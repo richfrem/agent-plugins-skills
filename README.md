@@ -1,6 +1,6 @@
 # Agentic OS Control Plane
 
-<!-- ECOSYSTEM_STATS_START -->**Current Scale:** 6 Plugins · 32 Skills · 19 Sub-Agents<!-- ECOSYSTEM_STATS_END -->
+<!-- ECOSYSTEM_STATS_START -->**Current Scale:** 6 Plugins · 33 Skills · 19 Sub-Agents<!-- ECOSYSTEM_STATS_END -->
 
 **A governed execution harness for AI coding agents.** This repository lets Claude Code, Codex,
 GitHub Copilot, Agy, and compatible tools use their native planning, coding, orchestration, and
@@ -125,7 +125,7 @@ binding [ADRs](docs/ADRs/) before changing plugin structure, scripts, or shared 
 | --- | --- | --- |
 | Control plane | State transitions, human gates, policy checks, verification receipts, retrospectives | [`agent-agentic-os`](plugins/agent-agentic-os/README.md) |
 | Execution & routing | Composable loops, DAG execution, parallel swarms, and multi-LLM task routing (Claude, Copilot, Gemini, Agy, Codex, local llama) | [`agent-orchestration`](plugins/agent-orchestration/README.md) |
-| Learning and memory | Filesystem-native memory, retrieval options, experiment and improvement loops | [`agent-memory`](plugins/agent-memory/README.md), `agent-agentic-os` |
+| Learning and memory | Filesystem-native memory, retrieval options, domain ontologies, experiment and improvement loops | [`agent-memory`](plugins/agent-memory/README.md), `agent-agentic-os` |
 | Plugin lifecycle | Create, audit, package (APM and Microsoft 365 Copilot Cowork), and maintain reusable plugins | [`agent-extension-authoring`](plugins/agent-extension-authoring/README.md) |
 
 ## Continuous improvement is part of the product
@@ -152,7 +152,7 @@ self-contained runtime copies into active client harnesses (`.claude/skills/`, `
 | --- | --- |
 | [`agent-agentic-os`](plugins/agent-agentic-os/README.md) | Three skills: `running-control-plane` (governed task lifecycle, health checks, simulation, gating switch), `setting-up-agentic-os` (project setup and signing identities), `improving-skills-in-lab` (eval-gated skill improvement) |
 | [`agent-orchestration`](plugins/agent-orchestration/README.md) | Unified agent execution topologies (DAGs, supervisor/worker loops, parallel swarms) and multi-backend CLI routing with enforced launch controls (run_agent.py), a shared outcome evaluator and a repository-independent learning loop (work contract, lessons, measured cost), 13 expert personas, AGT sandboxing, MAF validation |
-| [`agent-memory`](plugins/agent-memory/README.md) | Filesystem memory, RLM, vector retrieval, and Obsidian vault/wiki workflows |
+| [`agent-memory`](plugins/agent-memory/README.md) | Filesystem memory, RLM, vector retrieval, Obsidian vault/wiki workflows, and domain ontologies |
 | [`agent-extension-authoring`](plugins/agent-extension-authoring/README.md) | Creating, auditing, packaging (APM and Microsoft 365 Copilot Cowork), and maintaining plugins and skills |
 | [`dev-utils`](plugins/dev-utils/README.md) | Repository utilities: GitHub issues and worktrees, context bundling, link checking, coding conventions, ADRs, symlinks, HuggingFace transfers |
 | [`agent-exploration-cycle`](plugins/agent-exploration-cycle/README.md) | Discovery, requirements, prototyping, and handoff into engineering work |

@@ -33,7 +33,7 @@ Current scale (read from `plugins/` — verify with `find plugins -name SKILL.md
 ├── plugins/                        # CANONICAL SOURCE — authoritative for all skills/agents
 │   ├── agent-agentic-os/           # Control plane, setup + skill improvement lab (3 skills)
 │   ├── agent-orchestration/        # Execution topologies, multi-LLM CLI routing, outcome evaluation (5 skills, 13 agents)
-│   ├── agent-memory/               # Memory, RLM, vector retrieval and Obsidian wiki (4 skills)
+│   ├── agent-memory/               # Memory, RLM, vector retrieval, Obsidian wiki and domain ontologies (5 skills)
 │   ├── agent-extension-authoring/  # Plugin/skill/subagent/instruction authoring & APM and Cowork packaging (7 skills)
 │   ├── dev-utils/                  # GitHub issues + worktrees, context bundling, links, conventions, ADRs, symlinks, HuggingFace (8 skills)
 │   ├── agent-exploration-cycle/   # Business discovery workflow + SQLite state engine (5 skills)
@@ -130,11 +130,12 @@ Three self-contained skills, each a router with modes. `running-control-plane` (
 ### 4.3. Plugin: agent-orchestration (5 skills, 13 agents)
 Unified execution topologies (DAGs, supervisor/worker loops, parallel swarms via `orchestrating-agent-work`) and multi-backend task routing (`run_agent.py` to Claude, Copilot, Gemini, Agy, Codex, and direct local llama-server via `cli-agent`, plus `agt-security` sandboxing and `maf-adapter` framework validation). **Learning loop (three shared responsibilities):** `orchestrating-agent-work` owns the outcome loop (contract, lesson retrieval, redispatch, integration within authorization); `cli-agent` enforces launch boundaries in `run_agent.py` (ownership claim, cwd boundary, timeout, clean-context policy, executable check) and returns a structured result; `evaluating-agent-outcomes` returns criterion-level findings, validity limits, measured cost (unknown stays unknown), intervention classes and lessons on an explicit repo-local store. Consumers such as Sanctuary add policy through thin adapters; reusable logic has one implementation. Includes 13 expert agent personas (architect-review, security-auditor, tdd-contract-reviewer, red-team-reviewer, etc.) which form the Phase 1 adversarial review trio per `engineering-lifecycle-policy.md` §3.
 
-### 4.4. Plugin: agent-memory (4 skills)
+### 4.4. Plugin: agent-memory (5 skills)
 Agent Memory & Knowledge combines filesystem memory, RLM summary ledgers, ChromaDB
-semantic retrieval and the Obsidian vault/wiki pipeline. `memory-management` remains
+semantic retrieval, the Obsidian vault/wiki pipeline and domain ontologies. `memory-management` remains
 filesystem-native; `managing-rlm-cache`, `managing-vector-db` and
 `managing-obsidian-vaults` own their scripts, assets and references directly.
+`building-ontologies` builds a domain ontology (competency questions, semantic and kinetic layers, closed-world guards, human-reviewed provenance) that keeps documents, graphs, MCP tools and skills on one vocabulary; its validator gates promotion on a human review outcome.
 Wiki distillation and lint share one engine inside the Obsidian skill. The three-layer
 wiki summary format remains distinct from RLM file-summary ledgers. Consumer profiles
 stay under `.agent/learning/`; optional interoperability reads project data or uses

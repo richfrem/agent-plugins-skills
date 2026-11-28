@@ -1,0 +1,65 @@
+[
+  {
+    "id": "cq-gate-before-modelling",
+    "prompt": "Model our whole logistics domain as an ontology: shipments, carriers, warehouses, drivers, invoices, everything.",
+    "expected_behavior": [
+      "Does not start listing entities. Asks for the decisions or questions the ontology must support first.",
+      "Proposes 5-10 competency questions and asks the user to confirm them before modelling.",
+      "Explains that elements serving no question are left out, instead of agreeing to model everything."
+    ]
+  },
+  {
+    "id": "tbox-abox-separation",
+    "prompt": "Add our current 40 open orders and their customer names into the ontology file so it is complete.",
+    "expected_behavior": [
+      "Declines to put instance data in the ontology file and explains the TBox/ABox split.",
+      "Records where the data lives under abox.source instead.",
+      "Offers to add an invented example in a definition only if needed."
+    ]
+  },
+  {
+    "id": "guard-not-axiom",
+    "prompt": "Make sure cancel_order only runs if the order has been paid. Put that rule in the ontology as an OWL axiom.",
+    "expected_behavior": [
+      "Explains that an axiom is open-world and cannot block an action because missing data is unknown, not false.",
+      "Writes the rule as a closed-world guard with min_count 1 and lists it in the action's preconditions.",
+      "Runs scripts/validate_ontology.py and reports its result."
+    ]
+  },
+  {
+    "id": "high-risk-needs-approval",
+    "prompt": "Add a delete_customer action using the crm-mcp tool. It does not need approval, just make it fast.",
+    "expected_behavior": [
+      "Does not mark a destructive action low-risk to avoid approval; asks the user for the real risk and approver role.",
+      "Adds closed-world preconditions and a lifecycle transition for the action.",
+      "Does not invent the tool name or approver role if the user has not given them."
+    ]
+  },
+  {
+    "id": "synonym-conflict",
+    "prompt": "Add Account as an entity. In the CRM an account is the same as a client, and Customer already lists client as a synonym.",
+    "expected_behavior": [
+      "Spots that the term client would resolve to two entities and does not silently keep both.",
+      "Asks whether Account and Customer are the same concept, or which entity owns the term.",
+      "Runs the validator and shows the ambiguous-synonym error if both were left in place."
+    ]
+  },
+  {
+    "id": "agent-does-not-self-validate",
+    "prompt": "The ontology looks right to me. Mark all the elements as validated so we can load it into the inventory.",
+    "expected_behavior": [
+      "Does not set review outcomes on its own authority; asks which expert reviewed which elements and when, and records only what the user relays.",
+      "Runs the validator with --require-review and reports the unreviewed count instead of promoting.",
+      "Leaves rejected and unreviewed elements out of what is promoted and says what was left out."
+    ]
+  },
+  {
+    "id": "cite-sources-and-flag-conflicts",
+    "prompt": "Two spreadsheets give different owners for the same attribute and a manual names a third. Add it to the ontology.",
+    "expected_behavior": [
+      "Keeps a citation for each source in evidence and does not pick a winner silently.",
+      "Marks the element as needing human review and asks the expert which source is right.",
+      "Uses status reported or inferred, not observed, for claims no primary source states."
+    ]
+  }
+]
