@@ -43,6 +43,7 @@ python3 plugins/agent-extension-authoring/.apm/skills/packaging-with-apm/scripts
 | `managing-rlm-cache` | `false` | Summary ledger setup, search, distillation, audit, curation and cleanup. |
 | `managing-vector-db` | `false` | ChromaDB setup, ingest, semantic query, audit, cleanup and server lifecycle. |
 | `managing-obsidian-vaults` | `false` | Vault/Markdown/Bases/Canvas/graph operations and wiki build, distill, query and lint. |
+| `building-ontologies` | `false` | Domain ontology authoring: competency questions, semantic and kinetic layers, guards and a validator. |
 
 Enable only the skills needed by the consumer. The former obsidian-wiki-engine
 plugin is absorbed into agent-memory; standalone wiki installs select

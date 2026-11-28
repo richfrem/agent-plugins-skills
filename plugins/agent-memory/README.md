@@ -1,7 +1,7 @@
 # Agent Memory & Knowledge
 
-Four self-contained skills for filesystem memory, summary ledgers, vector retrieval
-and Obsidian knowledge. Version 2 consolidates the former agent-memory and
+Five self-contained skills for filesystem memory, summary ledgers, vector retrieval
+and Obsidian knowledge, plus a shared domain ontology. Version 2 consolidates the former agent-memory and
 obsidian-wiki-engine plugins.
 
 | Skill | Use it for | Dependencies |
@@ -10,6 +10,7 @@ obsidian-wiki-engine plugins.
 | [managing-vector-db](skills/managing-vector-db/SKILL.md) | Configure, ingest, query, audit and clean ChromaDB indexes | Its own requirements.in/txt, Python SQLite runtime; embeddings may need model downloads |
 | [managing-obsidian-vaults](skills/managing-obsidian-vaults/SKILL.md) | Notes, Bases, Canvas, Markdown, graphs, wiki build/distill/query/lint | Its own requirements.txt; chosen CLI for semantic distillation/lint |
 | [memory-management](skills/memory-management/SKILL.md) | Filesystem memory and session continuity | Standard library and filesystem tools |
+| [building-ontologies](skills/building-ontologies/SKILL.md) | Build a domain ontology (entities, synonyms, rules, guarded actions) shared by RAG, graphs, MCP tools and skills | PyYAML for the validator |
 
 Each skill owns its executable scripts, references and assets as real source files.
 There is no materialization step for this plugin. Interactive setup and operation run directly in the main conversation through
@@ -24,7 +25,8 @@ agent-memory/
       ├── managing-rlm-cache/         # scripts, references, assets, evals, dependencies
       ├── managing-vector-db/         # scripts, references, assets, evals, dependencies
       ├── managing-obsidian-vaults/   # scripts, references, assets, evals, dependencies
-      └── memory-management/         # scripts, references and evals
+      ├── memory-management/         # scripts, references and evals
+      └── building-ontologies/       # scripts, references, assets, evals
 ```
 
 ## Install

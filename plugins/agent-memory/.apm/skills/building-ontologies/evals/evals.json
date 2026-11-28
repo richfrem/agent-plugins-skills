@@ -1,0 +1,14 @@
+[
+  {"query": "Build an ontology for our order management domain so the RAG docs, the graph and our MCP tools use the same terms.", "should_trigger": true},
+  {"query": "Our CRM says client, ERP says customer and the graph says account. Define one canonical entity and the synonyms.", "should_trigger": true},
+  {"query": "Which system is the source of truth for each customer attribute? Write it into a shared domain model.", "should_trigger": true},
+  {"query": "Define guards so the cancel-order MCP tool cannot run unless refund preconditions hold, with a manager approval step.", "should_trigger": true},
+  {"query": "What is the difference between an OWL axiom and a SHACL constraint for blocking an action, and where should each rule live?", "should_trigger": true},
+  {"query": "Check this ontology.yaml: does every entity trace back to a competency question?", "should_trigger": true},
+  {"query": "Set up a Chroma vector database and ingest my docs folder.", "should_trigger": false},
+  {"query": "Load these customer rows into Neo4j and run a Cypher query for the top ten.", "should_trigger": false},
+  {"query": "Write a new SKILL.md for a PDF conversion skill.", "should_trigger": false},
+  {"query": "Create an Obsidian vault note template for meeting notes.", "should_trigger": false},
+  {"query": "Summarise this folder of files into the RLM cache.", "should_trigger": false},
+  {"query": "What time is it in New York?", "should_trigger": false}
+]

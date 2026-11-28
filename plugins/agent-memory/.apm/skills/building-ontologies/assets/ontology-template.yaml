@@ -1,0 +1,110 @@
+# Ontology template (TBox only). The domain below is invented; replace it.
+# Every element must list the competency questions it serves in `serves`.
+# Instance data (ABox) is NOT stored here; point to it under `abox.source`.
+#
+# Provenance on every element:
+#   evidence: list of source citations (document and location)
+#   status:   observed (a source states it) | reported (only a secondary source says so) | inferred (your guess)
+#   review:   set ONLY by a person after reviewing, never by the agent:
+#             review: {outcome: validated|corrected|rejected, by: <name>, on: <date>, note: <required if corrected or rejected>}
+
+ontology:
+  name: order-fulfilment
+  version: 0.1.0
+  domain: Order fulfilment for an online shop
+  status: draft            # draft | reviewed | approved
+
+competency_questions:      # 5-10 operational questions or decisions
+  - {id: CQ1, question: "Which orders may be cancelled today?", decision: "Offer or refuse cancellation"}
+  - {id: CQ2, question: "Which orders are ready to ship?", decision: "Release to the warehouse"}
+  - {id: CQ3, question: "Who owns a delayed shipment?", decision: "Route the escalation"}
+  - {id: CQ4, question: "What is our on-time delivery rate?", decision: "Report to operations"}
+  - {id: CQ5, question: "Which customer record is the right one when two disagree?", decision: "Pick the system to trust"}
+
+semantic:
+  entities:
+    - id: Order
+      definition: A customer's confirmed request to buy goods. Not a Quote, which has no payment commitment.
+      serves: [CQ1, CQ2, CQ3]
+      evidence: ["<source> (<location>)"]
+      status: observed
+      synonyms:
+        - {term: purchase, system: crm}
+        - {term: sales_order, system: erp}
+      lifecycle:
+        states: [placed, paid, shipped, cancelled]
+        initial: placed
+        transitions:
+          - {from: placed, to: paid}
+          - {from: paid, to: shipped}
+          - {from: placed, to: cancelled}
+          - {from: paid, to: cancelled}
+      attributes:
+        - {name: payment_status, type: string, source_of_truth: payments-service, serves: [CQ1, CQ2], evidence: ["<source> (<location>)"], status: observed}
+        - {name: owner, type: string, source_of_truth: erp, serves: [CQ3], evidence: ["<source> (<location>)"], status: observed}
+    - id: Customer
+      definition: A person or company that has placed at least one Order.
+      serves: [CQ5]
+      evidence: ["<source> (<location>)"]
+      status: observed
+      synonyms:
+        - {term: client, system: crm}
+      attributes:
+        - {name: email, type: string, source_of_truth: crm, serves: [CQ5], evidence: ["<source> (<location>)"], status: observed}
+  relationships:
+    - {id: places, from: Customer, to: Order, cardinality: one-to-many, serves: [CQ5, CQ3], evidence: ["<source> (<location>)"], status: observed}
+  metrics:
+    - {id: on_time_delivery_rate, definition: "Orders delivered by the promised date divided by orders shipped in the period", owner: operations, serves: [CQ4], evidence: ["<source> (<location>)"], status: observed}
+  axioms:                  # open-world meaning; never used as a gate
+    - {id: AX-1, kind: disjoint_with, subject: Order, object: Customer}
+
+kinetic:
+  guards:                  # closed-world checks; missing data fails
+    - id: G-PAID-BEFORE-SHIP
+      kind: guard
+      entity: Order
+      path: payment_status
+      check: {min_count: 1, in: [captured]}
+      message: Order cannot ship without captured payment.
+      evidence: ["<source> (<location>)"]
+      status: observed
+    - id: G-NOT-SHIPPED-FOR-CANCEL
+      kind: guard
+      entity: Order
+      path: payment_status
+      check: {min_count: 1, not_in: [refunded]}
+      message: Order already refunded; cancelling again would double-refund.
+      evidence: ["<source> (<location>)"]
+      status: observed
+    - id: INV-ORDER-HAS-OWNER
+      kind: invariant
+      entity: Order
+      path: owner
+      check: {min_count: 1}
+      message: Every order needs an owner.
+      evidence: ["<source> (<location>)"]
+      status: observed
+  actions:
+    - id: ship_order
+      entity: Order
+      tool: warehouse-mcp.release_order    # replace with the real tool name
+      risk: medium
+      preconditions: [G-PAID-BEFORE-SHIP]
+      transition: {from: paid, to: shipped}
+      approval: {required: false}
+      serves: [CQ2]
+      evidence: ["<source> (<location>)"]
+      status: observed
+    - id: cancel_order
+      entity: Order
+      tool: orders-mcp.cancel_order        # replace with the real tool name
+      risk: high
+      preconditions: [G-NOT-SHIPPED-FOR-CANCEL]
+      transition: {from: paid, to: cancelled}
+      approval: {required: true, approver_role: customer-service-lead}
+      serves: [CQ1]
+      evidence: ["<source> (<location>)"]
+      status: observed
+
+abox:
+  source: unknown          # path, graph name or system holding the instance data
