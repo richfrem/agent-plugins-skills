@@ -25,13 +25,14 @@ Gated engineering workflow: a task is registered in `context/control_plane.db`, 
 
 ## Critical constraints
 
-1. **Check the mode first.** Run `python3 scripts/control_plane_mode.py status`. In `disabled` mode, skip registration and gating. In `on-demand` mode, unregistered branches pass and only registered jobs are gated (note: `on-demand` is cooperative; `enabled` is the strictly enforcing mode).
-2. **Humans sign, agents never.** The three gates (Gate 1 `PLAN_REVIEW -> APPROVED`, Gate 3 `WORKTREE_REVIEW -> VERIFY_EXIT`, `DONE`) and review presets/skips (`signed_decisions`) need a human `ssh-keygen -Y sign`. Never record a decision, approval or review skip on the human's behalf, and never run key enrollment.
-3. **Read before acting.** Read the transition guidance and the database first; say which parts were read.
-4. **One question per turn**, answered from context and the running directives ledger first. Task artifacts live in `docs/plans/work-tasks/<task-id>/`.
-5. **Stop on a blocked gate.** State cause and cost; no workaround commands or direct database edits.
-6. **Lifecycle authority & ask before stopping.** Authorized retries and automatic containment/rollback inside the approved plan proceed on their own and save diagnostics (failed diff, logs, transcript path) BEFORE rollback. Any discretionary cancel, restart, retry beyond the plan, scope change, or discarding of output asks the human first; never choose or dispatch reviewers yourself.
-7. **Skills are read-only at runtime.** Tests and scripts never write into a skill folder, source or installed; artifacts go to the repository root the control plane resolves, a temp directory or a gitignored folder.
+1. **Check setup before intake.** For a requested governed job, follow [first-run setup](references/first-run-setup.md) before interpreting mode or accessing the database.
+2. **Check the mode first.** Run `python3 scripts/control_plane_mode.py status`. In `disabled` mode, skip registration and gating. In `on-demand` mode, unregistered branches pass and only registered jobs are gated (note: `on-demand` is cooperative; `enabled` is the strictly enforcing mode).
+3. **Humans sign, agents never.** The three gates (Gate 1 `PLAN_REVIEW -> APPROVED`, Gate 3 `WORKTREE_REVIEW -> VERIFY_EXIT`, `DONE`) and review presets/skips (`signed_decisions`) need a human `ssh-keygen -Y sign`. Never record a decision, approval or review skip on the human's behalf, and never run key enrollment.
+4. **Read before acting.** Read the transition guidance and the database first; say which parts were read.
+5. **One question per turn**, answered from context and the running directives ledger first. Task artifacts live in `docs/plans/work-tasks/<task-id>/`.
+6. **Stop on a blocked gate.** State cause and cost; no workaround commands or direct database edits.
+7. **Lifecycle authority & ask before stopping.** Authorized retries and automatic containment/rollback inside the approved plan proceed on their own and save diagnostics (failed diff, logs, transcript path) BEFORE rollback. Any discretionary cancel, restart, retry beyond the plan, scope change, or discarding of output asks the human first; never choose or dispatch reviewers yourself.
+8. **Skills are read-only at runtime.** Tests and scripts never write into a skill folder, source or installed; artifacts go to the repository root the control plane resolves, a temp directory or a gitignored folder.
 
 ## Quick start
 
