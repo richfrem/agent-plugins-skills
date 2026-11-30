@@ -36,6 +36,8 @@ One-time and occasional setup: bootstrap or retrofit a repository, and help a hu
 
 ## Quick start
 
+Install this skill’s pinned `requirements.txt` into the Python environment used for setup, then use that environment’s Python for the commands below. The installed sibling `running-control-plane` is also required.
+
 Classify the target repository before doing anything (from this skill's folder; the script ships with `running-control-plane`):
 
 ```bash
