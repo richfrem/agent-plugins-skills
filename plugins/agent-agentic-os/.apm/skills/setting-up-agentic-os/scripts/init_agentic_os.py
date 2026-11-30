@@ -31,7 +31,7 @@ Key Functions:
     - sync_instructions() — Preserves AGENTS.md and the optional CLAUDE.md pointer
     - _merge_rule_content_preserving_downstream() — Diff-merges upstream rules preserving local edits
     - sync_rules() — Synchronizes ecosystem rules into .agent/rules/
-    - retrofit_existing_skills() — Audits and auto-upgrades custom skills
+    - retrofit_existing_skills() — Audits custom skills read-only
     - _scaffold_root_files() — Scaffolds root instruction files
     - _scaffold_context_dir() — Scaffolds context/ runtime state and SQLite DB
     - _scaffold_claude_dir() — Scaffolds .claude/ directory and hooks
@@ -437,8 +437,8 @@ def sync_rules(target: Path, dry_run: bool) -> None:
 # Skill Auditor & Retrofit Migration Helper
 # ---------------------------------------------------------------------------
 
-def retrofit_existing_skills(target: Path, dry_run: bool, fix: bool = True) -> None:
-    """Scan target project for custom skills and run audit_skill.py with auto-fix."""
+def retrofit_existing_skills(target: Path, dry_run: bool) -> None:
+    """Audit custom skills without modifying them and report failures."""
     audit_script = _find_sibling_skill_script("authoring-skills", "scripts/audit_skill.py")
 
     skill_mds = list(target.glob("plugins/**/skills/*/SKILL.md")) + list(target.glob("skills/*/SKILL.md"))
@@ -446,15 +446,21 @@ def retrofit_existing_skills(target: Path, dry_run: bool, fix: bool = True) -> N
         announce("No custom skill folders detected for retrofitting.", dry_run)
         return
 
-    announce(f"Found {len(skill_mds)} skill(s) to audit/retrofit in {target.name}...", dry_run)
+    announce(f"Found {len(skill_mds)} skill(s) to audit in {target.name}...", dry_run)
+    if audit_script is None:
+        print("  WARNING: authoring-skills auditor unavailable; skill audits were skipped.")
+        return
+    failed = []
     for smd in skill_mds:
         s_dir = smd.parent
-        announce(f"Auditing & upgrading skill: {s_dir.name}", dry_run)
+        announce(f"Auditing skill: {s_dir.name}", dry_run)
         if not dry_run and audit_script is not None:
-            cmd = [sys.executable, str(audit_script), str(s_dir)]
-            if fix:
-                cmd.append("--fix")
-            subprocess.run(cmd, check=False)
+            cmd = [sys.executable, str(audit_script), str(s_dir), "--mode", "source"]
+            result = subprocess.run(cmd, check=False)
+            if result.returncode:
+                failed.append(s_dir.name)
+    if failed:
+        print(f"  WARNING: skill audits failed: {', '.join(failed)}; review their output.")
 
 
 # External comment: Scaffold plugin-level evolution substrates for local plugins
@@ -1137,7 +1143,7 @@ def _execute_action(target: Path, args: argparse.Namespace) -> None:
         _validate_and_finalize(target, args.dry_run)
         sync_instructions(target, args.dry_run)
         sync_rules(target, args.dry_run)
-        retrofit_existing_skills(target, args.dry_run, fix=True)
+        retrofit_existing_skills(target, args.dry_run)
         _scaffold_plugin_evolution_substrates(target, args.dry_run, args.force)
     else:
         create_project_structure(target, args.dry_run, args.force)

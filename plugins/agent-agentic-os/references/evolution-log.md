@@ -92,3 +92,5 @@ trivial test line
 | 2026-11-30 | Tier 1 | First-time control-plane requests lacked a clear setup handoff and missing mode files appeared enabled. | Added setup probing and routing to the setup skill before governed intake. | Fix Forward | VERIFIED — source skill audit passed; real first-run workflow not exercised. |
 
 | 2026-11-30 | Tier 1 | First-run setup failed when the selected Python environment lacked PyYAML. | Declared and pinned setup runtime dependencies and added environment guidance before probing. | Fix Forward | VERIFIED — requirements compiled; functional probe uses the pinned dependency. |
+
+| 2026-11-30 | Tier 1 | Installation probe counted retired transition history as active drift, and retrofit invoked the disabled audit --fix option. | Compare active transitions and run read-only skill audits with explicit failure reporting. | Fix Forward | VERIFIED — focused probe and retrofit checks; see change verification. |

@@ -84,10 +84,14 @@ def _database_findings(db_path: Path) -> list[str]:
         version = conn.execute("SELECT version FROM schema_version ORDER BY rowid DESC LIMIT 1").fetchone()
         if not version or version[0] != CURRENT_SCHEMA_VERSION:
             findings.append(f"schema version drift (expected {CURRENT_SCHEMA_VERSION})")
-        rows = conn.execute("SELECT from_state, to_state FROM valid_transitions").fetchall()
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(valid_transitions)")}
+        active_filter = " WHERE retired = 0" if "retired" in columns else ""
+        rows = conn.execute("SELECT from_state, to_state FROM valid_transitions" + active_filter).fetchall()
         if set(rows) != _expected_transitions():
             findings.append("valid transition rows drift from state_machine.py")
-        actor_rows = conn.execute("SELECT from_state, to_state, authorized_actor FROM valid_transitions").fetchall()
+        actor_rows = conn.execute(
+            "SELECT from_state, to_state, authorized_actor FROM valid_transitions" + active_filter
+        ).fetchall()
         expected_actors = _expected_authorized_actors()
         actor_drift = [
             (f, t, actual, expected_actors.get((f, t)))
