@@ -5,6 +5,7 @@
 - [Selection](#selection)
 - [Execution](#execution)
 - [Native facilities](#native-facilities)
+- [Billing and auth caution](#billing-and-auth-caution)
 
 ## Selection
 
@@ -37,3 +38,14 @@ Confirm installed help before using plan permissions, native worktree sessions,
 custom agents or background agents. Prefer native facilities only when Claude Code
 is the selected runtime. Otherwise delegate portable worktree coordination to the
 os-control-worktree skill. Native autonomy does not replace pipeline approval receipts.
+
+## Billing and auth caution
+
+`--cli claude` runs the `claude` CLI with whatever authentication the environment provides;
+the router neither reads nor sets `ANTHROPIC_API_KEY` and has no dollar or turn cap (only
+`--timeout`). In a subscription (login) session, runs use that plan. If `ANTHROPIC_API_KEY`
+is exported in the launching shell, every dispatch is pay-per-token and uncapped. Do not
+launch from such a shell unless the user accepts that cost. For Cyber Verification Program
+(Defense Access) work, use a capped, read-only headless run that injects the key into one
+child process only (for example the `setting-up-cyber-verification` skill's `headless`
+command) instead of exporting the key.
