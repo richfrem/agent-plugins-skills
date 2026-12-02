@@ -2046,3 +2046,5 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Friction observed**: 14 rules failed Antigravity YAML unmarshaling (`globs` as list instead of string) and 17 lacked `trigger:`; 8 stale rules remained in `.agent/rules/`; `COMPONENT_RETENTION_GUIDE.md` was obsolete.
 - **Recommended fix**: Convert `globs` to comma-separated strings, add `trigger:`, align rule sections with `authoring-instructions`, prune stale rules, and update `AGENTS.md` / `INSTALL.md`.
 - **Severity**: S | **Repeat**: NO | **Status**: RESOLVED
+
+- **2026-12-02** | Session: rule-cleanup | Artifact: `plugins/*/rules/*.md`, `.agent/rules/` | Friction: Missing `trigger:` and `globs:` as YAML seq caused Antigravity loader failures; 8 stale rules in `.agent/rules/` | Fix: Added `trigger:`, converted `globs:` to string, pruned 8 stale rules, updated `AGENTS.md`/`INSTALL.md` | Severity: M | Repeat: NO | Status: RESOLVED
