@@ -1,7 +1,12 @@
 ---
+trigger: glob
 description: Universal dependency management rules for Python and agent services.
-globs: ["requirements*.txt", "requirements*.in", "Dockerfile", "pyproject.toml", "apm.yml", "apm.lock.yaml"]
+globs: "requirements*.txt, requirements*.in, Dockerfile, pyproject.toml, apm.yml, apm.lock.yaml"
 ---
+
+## The Law
+
+All dependencies MUST be declared in tiered requirements and compiled/locked deterministically; NEVER install unpinned packages ad hoc.
 
 ## 🐍 Python Dependency Rules (Summary)
 
@@ -23,3 +28,13 @@ globs: ["requirements*.txt", "requirements*.in", "Dockerfile", "pyproject.toml",
 12. **Reproducible CI** — CI installs with `apm install --frozen`, which refuses when the lockfile and `apm.yml` disagree.
 13. **The APM CLI is a pinned dev dependency** — `apm-cli==<version>` in the `packaging-with-apm` skill's `requirements-dev.in` (the skill documents the install step), compiled with `pip-compile`; upgrade it only after re-verifying APM behaviour.
 14. **Skill Python dependencies are not installed by APM** — a skill with third-party imports keeps its own requirements file inside the skill (or documents the install step); plugin-root `requirements.txt` files are not deployed with skills.
+
+## Invariants & Forbidden Actions
+
+- NEVER add unpinned or untracked dependencies.
+- ALWAYS regenerate lockfiles when dependency manifests change.
+
+## Evaluation Checklist
+
+- [ ] Dependencies pinned in manifest
+- [ ] Lockfile updated and verified

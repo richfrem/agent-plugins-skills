@@ -1,9 +1,14 @@
 ---
+trigger: glob
 description: Rules for safe git operations — what requires explicit approval, what is forbidden, and how to handle push & lockfile conflicts.
-globs: ["**/*"]
+globs: "**/*"
 ---
 
 # Git Operations Policy
+
+## The Law
+
+All changes MUST use feature branches and clean commits; NEVER force-push `main`, rewrite shared history, or bypass pre-push hooks.
 
 ## Hard Rules (never violate)
 
@@ -109,3 +114,12 @@ The CI gate (`Verify Evolution & Map Debt Compliance`) enforces this post-hoc. T
 - Fetching and merging `origin/main` into the current working feature branch to keep it current — **but only while on that feature branch, and only if no local unreviewed commits would be lost or detached**
 - `git checkout -b <branch>` when the user asks for a new branch **and no unreviewed local commits are present on the current branch**
 
+## Invariants & Forbidden Actions
+
+- NEVER force-push to `main` or shared branches.
+- NEVER commit directly to `main` or bypass git hooks.
+
+## Evaluation Checklist
+
+- [ ] Working on a feature/issue branch
+- [ ] Commits are clean and hooks pass

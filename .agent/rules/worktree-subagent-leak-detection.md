@@ -1,6 +1,7 @@
 ---
+trigger: glob
 description: A subagent's pwd/git-branch confirmation does not guarantee its Edit/Write calls stay inside the assigned worktree — a mandatory post-task check does. Companion to worktree-lifecycle-management.md, which covers the full worktree lifecycle (create/commit/push/merge/cleanup) this file does not.
-globs: ["**/*"]
+globs: "**/*"
 ---
 
 # Worktree/Subagent Isolation (Leak Detection)
@@ -66,3 +67,13 @@ A subagent's `cd` and `pwd` confirmation at task start only changes its shell st
 - Applies to every task in a plan, not just the first or last — the leak in the C2
   incident happened during a mid-plan fix round (Task 7's second fix dispatch), not at
   the boundaries.
+
+## Invariants & Forbidden Actions
+
+- NEVER leave background child processes or subagents running after worktree teardown.
+- ALWAYS verify zero active subagent/process leaks before closing a worktree.
+
+## Evaluation Checklist
+
+- [ ] No lingering background processes or subagents in worktree
+- [ ] Leak check passed prior to teardown

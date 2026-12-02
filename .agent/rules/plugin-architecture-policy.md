@@ -1,6 +1,7 @@
 ---
+trigger: glob
 description: Universal rules for APM-native plugin packaging, self-contained skills, cross-plugin boundaries, Python script organization, and install-location-independent references.
-globs: ["plugins/**/.apm/**", "plugins/**/SKILL.md", "plugins/**/scripts/**/*.py", "plugins/**/*.md"]
+globs: "plugins/**/.apm/**, plugins/**/SKILL.md, plugins/**/scripts/**/*.py, plugins/**/*.md"
 ---
 
 # Plugin Architecture & Coupling Policy

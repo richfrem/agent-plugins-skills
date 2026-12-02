@@ -1,4 +1,5 @@
 ---
+trigger: always_on
 name: destructive-action-guard
 description: Pre-verification protocol required before any file or skill deletion, bulk cleanup, or stand-in conversion. Prevents data loss from blind cleanup passes and prohibits autonomous skill deletions based on absorption or redundancy rationalizations.
 metadata:
@@ -54,37 +55,37 @@ This verification applies before:
 
 ### Verification Protocol
 
-#### Step 1 — Extract the target from each file
+#### Verification Check 1 — Extract the target from each file
 For a single-line text stand-in at path `P` containing relative path `T`:
 ```bash
 cat P  # confirm single line, relative path
 ```
 
-#### Step 2 — Repo-wide target search
+#### Verification Check 2 — Repo-wide target search
 ```bash
 git ls-files | grep -i "<filename>"
 ```
 - **Target found in repo** → classify as **MISLOCATED_REFERENCE** — do not delete; propose correct path
 - **Target not found** → proceed to Step 3
 
-#### Step 3 — Git history check
+#### Verification Check 3 — Git history check
 ```bash
 git log --all --oneline --full-history -- "**/filename"
 ```
 - **File existed and was recently deleted** → classify as **POSSIBLE_ACCIDENTAL_DELETION** — add to Map Debt; do not delete
 - **File only appears in consolidation/migration commits with no subsequent history** → likely safe, classify as **DEAD_CROSS_REPO_REFERENCE**
 
-#### Step 4 — SKILL_ALIAS check (commands/ and agents/)
+#### Verification Check 4 — SKILL_ALIAS check (commands/ and agents/)
 If content matches `../skills/<name>/SKILL.md` pattern AND the target SKILL.md exists:
 - Classify as **SKILL_ALIAS** → replace with a short standalone agent/command definition that uses the skill by name (standard fix SF-12), do not delete
 
-#### Step 5 — Produce audit table before any change
+#### Verification Check 5 — Produce audit table before any change
 Output this table and wait for explicit confirmation:
 
 | File | Target | Exists in Repo | Classification | Action |
 |------|--------|----------------|----------------|--------|
 
-#### Step 6 — Kill switch
+#### Verification Check 6 — Kill switch
 **Stop and output the audit table only (no changes)** if any of the following:
 - 5+ files classified `POSSIBLE_ACCIDENTAL_DELETION`
 - Any ambiguity in target resolution
@@ -105,3 +106,8 @@ Output this table and wait for explicit confirmation:
 ## Why This Rule Exists
 
 The consolidation of repository plugins left pre-consolidation stand-ins with cross-repo paths that never existed post-merge. Blind deletion passes treat MISLOCATED and DEAD references identically — but only DEAD ones are safe to remove. The distinction requires git verification. Similarly, agents routinely rationalize deleting functional skills under the guise of "cleanup" or "absorption". This rule unifies both protections under one strict gate.
+
+## Invariants & Forbidden Actions
+
+- NEVER delete a skill directory, `SKILL.md`, or `evals/` without explicit user instruction naming the exact path.
+- NEVER delete files or stand-ins without running git history and repo-wide target verification first.

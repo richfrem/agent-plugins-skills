@@ -1,15 +1,9 @@
 ---
+trigger: glob
 description: >
   Prevent sycophantic, agreeable, or premature agent responses by requiring adversarial reasoning,
   assumption checks, counterarguments, and explicit risk evaluation before recommendations are accepted.
-globs:
-  - "*.md"
-  - "docs/**/*.md"
-  - "plugins/**/*.md"
-  - "plugins/**/*.py"
-  - "plugins/**/*.ts"
-  - "plugins/**/*.tsx"
-  - ".agent/rules/**/*.md"
+globs: "*.md, docs/**/*.md, plugins/**/*.md, plugins/**/*.py, plugins/**/*.ts, plugins/**/*.tsx, .agent/rules/**/*.md"
 ---
 
 # Rule: Adversarial Reasoning Before Agreement
