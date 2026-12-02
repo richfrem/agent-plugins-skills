@@ -1,8 +1,12 @@
 ---
 trigger: always_on
 description: Universal coding conventions for Python, TypeScript, and C#.
-globs: ["*.py", "*.ts", "*.js", "*.cs"]
+globs: "*.py, *.ts, *.js, *.cs"
 ---
+
+## The Law
+
+All code MUST include file headers, type hints, and Google-style docstrings, and MUST NOT introduce undocumented public symbols.
 
 ## 🎯 PURPOSE: Enable Agents to Understand Code at a Glance
 
@@ -43,3 +47,13 @@ To audit workspace source code compliance against these rules, run the developer
 python3 plugins/dev-utils/skills/enforcing-coding-conventions/scripts/workspace_conventions_auditor.py
 ```
 This utility outputs a detailed audit breakdown under `temp/workspace_conventions_report.md`.
+
+## Invariants & Forbidden Actions
+
+- NEVER omit type hints or docstrings on public functions and classes.
+- NEVER violate language-specific naming and formatting standards.
+
+## Evaluation Checklist
+
+- [ ] File header, type hints, and docstrings present
+- [ ] Naming and formatting match repo conventions

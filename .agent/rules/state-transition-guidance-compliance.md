@@ -1,13 +1,18 @@
 ---
+trigger: glob
 description: >
   Mandatory compliance rule for agents driving SQLite-control-plane state transitions
   (os-control-intake and equivalent pipelines). Exists because agents, including Claude, have
   repeatedly skipped or self-answered YAML transition guidance instead of following it
   literally.
-globs: ["**/*"]
+globs: "**/*"
 ---
 
 # State Transition Guidance Compliance
+
+## The Law
+
+Agents MUST follow state transition guidance templates verbatim and NEVER fabricate or skip required transition gates.
 
 ## The Failure Pattern This Rule Targets
 
@@ -125,3 +130,8 @@ guidance is still followable by an agent reading it cold — run
 `run_transition_simulation.py --from <STATE> --to <STATE>` for the specific
 edge you changed. This is opt-in (costs real time via LLM calls), not part of
 the default pytest suite.
+
+## Evaluation Checklist
+
+- [ ] Transition guidance template followed verbatim
+- [ ] Required gates and preconditions satisfied

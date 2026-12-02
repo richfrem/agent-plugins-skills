@@ -1,6 +1,7 @@
 ---
+trigger: glob
 description: Why the agentic pipeline's three human authorities are SSH-signed, how a human sets that up, and what agents must never do around it.
-globs: ["**/*"]
+globs: "**/*"
 ---
 
 # Rule: Cryptographic Human Gates

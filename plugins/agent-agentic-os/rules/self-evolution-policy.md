@@ -1,8 +1,12 @@
 ---
 trigger: always_on
 description: Universal rules for agent self-healing, selector repair, and error recovery policies.
-globs: ["**/*"]
+globs: "**/*"
 ---
+
+## The Law
+
+Every friction event MUST update the map (playbooks, rules, references) and log its status in `references/map-debt.md`; NEVER exceed 3 autonomous repair attempts.
 
 ## Self-Evolution & Self-Healing Policy
 
@@ -107,3 +111,13 @@ Each entry must include: Logged date (`YYYY-MM-DD`), Cycle/Session ID, Artifact 
 
 - **Aging rule:** If `OPEN` entry is older than 3 execution cycles or 14 days, auto-escalate before starting new work.
 - **Repeat = YES:** Must escalate on next encounter — no further deferral permitted.
+
+## Invariants & Forbidden Actions
+
+- NEVER exceed 3 autonomous repair attempts on the same failure.
+- ALWAYS log resolved or deferred friction in `references/map-debt.md`.
+
+## Evaluation Checklist
+
+- [ ] Autonomous repair attempts <= 3
+- [ ] Friction logged in `references/map-debt.md`

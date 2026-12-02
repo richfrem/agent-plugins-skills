@@ -1,14 +1,19 @@
 ---
+trigger: glob
 description: >
   Derive expected values, contracts, and magic strings from a live single source of
   truth (a registry, a config file, a production constant) rather than hardcoding
   literal copies of them into tests and scripts. Prevents the exact fragility this
   rule was written to name: adding one new required question broke 46 tests because
   each had its own hardcoded, literal answer sequence with no shared source.
-globs: ["plugins/**/*.py", "plugins/**/*.yaml", "plugins/**/*.yml"]
+globs: "plugins/**/*.py, plugins/**/*.yaml, plugins/**/*.yml"
 ---
 
 # Rule: Config-Driven / Data-Driven Over Hardcoding
+
+## The Law
+
+All domain constants, contracts, and expected values MUST be imported from a single source of truth (`constants.py` or config); NEVER hardcode literal copies or interpolate SQL.
 
 ## Why This Rule Exists
 
@@ -150,3 +155,8 @@ as a last-resort fallback if git is unavailable — never as the primary strateg
   `_resolve_repo_root()` (git-based) or an equivalent marker-anchored resolver.
 - Never rewrite `SCHEMA_MIGRATIONS` to reference `constants.py` — it is an immutable
   historical record and keeps its own literal strings forever.
+
+## Evaluation Checklist
+
+- [ ] Domain constants imported from `constants.py` or live config
+- [ ] SQL queries use `?` bind parameters (no string interpolation)

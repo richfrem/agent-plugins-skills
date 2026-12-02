@@ -1,6 +1,7 @@
 ---
+trigger: glob
 description: Mandatory protocol for creating, reporting on, and closing out git worktrees -- prevents the "where is it" confusion loop caused by collapsing five distinct states into one vague "done".
-globs: ["**/*"]
+globs: "**/*"
 ---
 
 # Worktree Lifecycle Management
@@ -90,3 +91,13 @@ Worktree-related changes frequently suffer from ambiguity when multiple git stat
 - Every worktree session in the repository.
 - Every report to the user about progress on worktree-based work, from creation through final deletion.
 - Applies in addition to, not instead of, `worktree-subagent-leak-detection.md` (which covers subagents writing outside assigned worktrees). Both apply simultaneously in any subagent session run inside a worktree.
+
+## Invariants & Forbidden Actions
+
+- NEVER work directly on `main` or leave orphaned worktrees behind.
+- ALWAYS allocate, lock, and tear down worktrees through the native worktree lifecycle.
+
+## Evaluation Checklist
+
+- [ ] Worktree created in isolated path
+- [ ] Worktree cleanly removed after merge/closure

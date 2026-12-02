@@ -1,13 +1,9 @@
 ---
+trigger: glob
 description: >
   Enforce Test-Driven Work (TDW) for all new code development (TDD) and orchestration flows (TDO).
   No implementation code is written or orchestration executed before a success contract or failing test exists.
-globs:
-  - "src/**/*"
-  - "tests/**/*"
-  - "plugins/**/*"
-  - "backend/**/*"
-  - "frontend/**/*"
+globs: "src/**/*, tests/**/*, plugins/**/*, backend/**/*, frontend/**/*"
 ---
 
 # Rule: Test-Driven Work (TDW) — Tests & Contracts Before Execution
@@ -212,3 +208,14 @@ For coordinator scripts, workflow engines, master orchestrators, agent prompts, 
 - `.agent/rules/coding-conventions.md` — coding conventions and documentation standards
 - `superpowers:test-driven-development` skill (if available) — invoke BEFORE writing any implementation
 - `engineering-lifecycle-policy.md` — test-driven execution and verification discipline
+
+## Invariants & Forbidden Actions
+
+- NEVER write production implementation before a failing test exists.
+- NEVER leave tests coupled to shared mutable state or unisolated fixtures.
+
+## Evaluation Checklist
+
+- [ ] Failing test written first (Red)
+- [ ] Minimal implementation passes test (Green)
+- [ ] Code refactored with tests passing (Refactor)

@@ -1,10 +1,14 @@
 ---
 trigger: always_on
 description: Policy and decision matrix governing when and how agent friction events, map debt, and bugs are logged as GitHub issues.
-globs: ["**/*"]
+globs: "**/*"
 ---
 
 # GitHub Issue Logging Policy (`github-issue-logging-policy`)
+
+## The Law
+
+Every GitHub issue MUST be dry-run deduplicated, taxonomy-validated, and secret-redacted before creation.
 
 ## 1. Purpose & Integration with `self-evolution-policy.md`
 
@@ -100,3 +104,13 @@ When completing a task where friction occurred:
 - State whether issue logging was executed or produced dry-run payload.
 - Include the issue number (if submitted live) or the dry-run payload summary (if in Phase 1).
 - Emit the standard `PRE-COMPLETION GATE` block per `self-evolution-policy.md`.
+
+## Invariants & Forbidden Actions
+
+- NEVER create duplicate issues without searching existing open/closed issues first.
+- NEVER include secrets, tokens, or unredacted credentials in issue payloads.
+
+## Evaluation Checklist
+
+- [ ] Existing issues searched for duplicates
+- [ ] Payload validated against taxonomy and redacted of secrets

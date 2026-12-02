@@ -1,10 +1,14 @@
 ---
 trigger: always_on
 description: Universal Execution Policy — Pre-Planning Intake Bookend, Native Plan Sandboxing, Worktree Isolation (.worktrees/task-<id>), Test-Driven Development, and Deterministic Exit Gates.
-globs: ["**/*"]
+globs: "**/*"
 ---
 
 # Engineering Lifecycle & Execution Discipline Policy
+
+## The Law
+
+Every governed task MUST follow the control-plane state machine; Stage 1 (`PLAN`) is strictly read-only, and implementation agents NEVER modify acceptance tests or verifier baselines.
 
 > **THE SUPREME LAW: CRYPTOGRAPHIC HUMAN GATE**
 > You MUST NOT execute ANY state-changing operation (code writes, commits, external commands) without EXPLICIT signed human authorization.
@@ -158,3 +162,13 @@ rest of this phase and into Phase 1:
 - **NEVER** run `git push` without explicit approval.
 - **NEVER** commit transient agent directories (`.agents/`, `.claude/`, `.gemini/`, `.codex/`).
 - UTF-8 encoding only. No smart quotes or non-ASCII characters in manifests and rules.
+
+## Invariants & Forbidden Actions
+
+- NEVER edit workspace files during `PLAN` stage.
+- NEVER modify acceptance tests, evaluation baselines, or verification scripts during implementation.
+
+## Evaluation Checklist
+
+- [ ] Task registered and transitioned through valid control-plane states
+- [ ] Verifier hashes and acceptance tests remain unmodified

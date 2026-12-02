@@ -2040,3 +2040,11 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - Gap: `cli-agent` lacked an automated, daemon-less subscription pooling mechanism for macOS M1. When primary CLI providers encountered quota or 429 rate limits, tasks aborted rather than automatically failing over to other paid consumer subscriptions (Claude Pro -> Gemini Pro -> ChatGPT Plus). Furthermore, Copilot risked accidental routing to personal/sovereign research without an explicit user authorization gate.
 - Resolution: Implemented `--fallback-chain` in `run_agent.py` with automatic rate-limit and capacity exhaustion detection (`429`, `ResourceExhausted`, `at capacity`, `resets in`, `Not logged in`), clean partial-output unlinking, and immediate halting on non-quota task errors. Enforced hard governance boundary requiring `--allow-copilot` before Copilot can be used in dispatch or fallback chains. Added `--validate-chain` pre-flight fallback verification and multi-tier auditing to `check_routing_readiness.py`. Documented setup requirements in `setup-subscription-pooling.md`.
 - Verification: 63/63 tests pass in `test_run_agent.py`; 8/8 tests pass in `test_check_routing_readiness.py`; `authoring-skills/scripts/audit_skill.py` passes with 0 errors.
+
+### 2026-12-02 — Rule frontmatter triggers/globs & stale rule cleanup
+- **Artifact affected**: `plugins/*/rules/*.md`, `.agent/rules/*.md`, `AGENTS.md`, `INSTALL.md`, `COMPONENT_RETENTION_GUIDE.md`
+- **Friction observed**: 14 rules failed Antigravity YAML unmarshaling (`globs` as list instead of string) and 17 lacked `trigger:`; 8 stale rules remained in `.agent/rules/`; `COMPONENT_RETENTION_GUIDE.md` was obsolete.
+- **Recommended fix**: Convert `globs` to comma-separated strings, add `trigger:`, align rule sections with `authoring-instructions`, prune stale rules, and update `AGENTS.md` / `INSTALL.md`.
+- **Severity**: S | **Repeat**: NO | **Status**: RESOLVED
+
+- **2026-12-02** | Session: rule-cleanup | Artifact: `plugins/*/rules/*.md`, `.agent/rules/` | Friction: Missing `trigger:` and `globs:` as YAML seq caused Antigravity loader failures; 8 stale rules in `.agent/rules/` | Fix: Added `trigger:`, converted `globs:` to string, pruned 8 stale rules, updated `AGENTS.md`/`INSTALL.md` | Severity: M | Repeat: NO | Status: RESOLVED

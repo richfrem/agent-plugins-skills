@@ -1,6 +1,7 @@
 ---
+trigger: glob
 description: Mandatory protocol for creating, reporting on, and closing out git worktrees -- prevents the "where is it" confusion loop caused by collapsing five distinct states into one vague "done".
-globs: ["**/*"]
+globs: "**/*"
 ---
 
 # Worktree Lifecycle Management
@@ -69,8 +70,8 @@ Worktree-related changes frequently suffer from ambiguity when multiple git stat
    and automated tests pass inside a worktree, AI agents MUST NEVER autonomously push to origin
    or open a PR. The agent MUST transition the task in `context/control_plane.db` to `WORKTREE_REVIEW`,
    present the diff and summary to the human user, and provide the user the explicit choice between:
-   - (A) Running adversarial code review inside `WORKTREE_REVIEW` across independent model perspectives (recording the review preset via `signed_decisions`), or
-   - (B) Signing Gate 3 (`WORKTREE_REVIEW -> VERIFY_EXIT`) to accept the diff and proceed to verification and closure.
+   - (A) Running multi-agent adversarial code review (`MULTI_AGENT_CODE_REVIEW`) across independent model perspectives, or
+   - (B) Authorizing direct `git push` and PR creation for human review.
 9. **Zero Autonomous Push Invariant**: Pushing code to origin without passing through the post-implementation
    review gate and receiving user authorization is an operational violation. Pre-push hooks and
    `agent_control.py update-worktree` will reject any attempt to mark a worktree as `pushed_to_origin`
@@ -90,3 +91,13 @@ Worktree-related changes frequently suffer from ambiguity when multiple git stat
 - Every worktree session in the repository.
 - Every report to the user about progress on worktree-based work, from creation through final deletion.
 - Applies in addition to, not instead of, `worktree-subagent-leak-detection.md` (which covers subagents writing outside assigned worktrees). Both apply simultaneously in any subagent session run inside a worktree.
+
+## Invariants & Forbidden Actions
+
+- NEVER work directly on `main` or leave orphaned worktrees behind.
+- ALWAYS allocate, lock, and tear down worktrees through the native worktree lifecycle.
+
+## Evaluation Checklist
+
+- [ ] Worktree created in isolated path
+- [ ] Worktree cleanly removed after merge/closure
