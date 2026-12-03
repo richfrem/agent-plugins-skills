@@ -1,0 +1,26 @@
+[
+  {
+    "prompt": "Create a new Copilot Cowork skill that extracts tables from PDFs using Python and stays under the 20-file limit.",
+    "should_trigger": true
+  },
+  {
+    "prompt": "Audit my Cowork appPackage plugin folder to verify manifest.json, icons, and the 20 companion file limit.",
+    "should_trigger": true
+  },
+  {
+    "prompt": "Can you check whether my Cowork skill will also work in M365 Copilot Chat?",
+    "should_trigger": true
+  },
+  {
+    "prompt": "Create an Azure AI Foundry hosted agent skill and deploy it with a GitHub Actions workflow.",
+    "should_trigger": false
+  },
+  {
+    "prompt": "Write a unit test for our React frontend component.",
+    "should_trigger": false
+  },
+  {
+    "prompt": "Publish an APM package to our internal registry with apm.yml.",
+    "should_trigger": false
+  }
+]

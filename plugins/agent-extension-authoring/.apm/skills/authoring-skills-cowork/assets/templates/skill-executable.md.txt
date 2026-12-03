@@ -1,0 +1,43 @@
+---
+name: {{ slug }}
+description: "{{ description }}"
+---
+
+# {{ title }}
+
+{{ purpose }}
+
+## Contents
+
+- [Constraints](#constraints)
+- [Quick start](#quick-start)
+- [Workflow](#workflow)
+- [Verification](#verification)
+- [References](#references)
+
+## Constraints
+
+- Deterministic first: run `scripts/{{ script_name }}` instead of improvising output.
+- Cowork sandbox: Python 3.12 stdlib/pre-installed packages only; no `pip install`.
+- If `scripts/{{ script_name }}` is not on disk in `/mnt`, read it via file viewer and copy to `/tmp/`, or ask the user to attach it.
+{% if chat_compatible %}- M365 Copilot Chat fallback: no local Linux sandbox is available in Chat; state this clearly if tools are absent.
+{% endif %}
+## Quick start
+
+```bash
+python3 scripts/{{ script_name }} --input <path> --output <path>
+```
+
+## Workflow
+
+1. Gather required inputs and read [the workflow guide](references/workflow-guide.md).
+2. Run `scripts/{{ script_name }}` with explicit arguments (non-interactive).
+3. Inspect the JSON/file output and write deliverables to the task output folder.
+
+## Verification
+
+- Confirm exit code `0` and verify generated output counts/checksums.
+
+## References
+
+- [Workflow guide](references/workflow-guide.md)

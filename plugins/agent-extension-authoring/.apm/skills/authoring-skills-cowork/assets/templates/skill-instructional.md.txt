@@ -1,0 +1,36 @@
+---
+name: {{ slug }}
+description: "{{ description }}"
+---
+
+# {{ title }}
+
+{{ purpose }}
+
+## Contents
+
+- [Constraints](#constraints)
+- [Workflow](#workflow)
+- [Verification](#verification)
+- [References](#references)
+
+## Constraints
+
+- Keep `SKILL.md` under 60 lines and companion files at 20 or fewer.
+- Self-contained: all relative links must resolve inside this skill folder.
+{% if chat_compatible %}- Compatible with M365 Copilot Chat and Cowork: do not require local Linux tools.
+{% endif %}
+## Workflow
+
+1. Confirm inputs and check [the workflow guide](references/workflow-guide.md) before acting.
+2. Apply the domain rules and produce the requested deliverable.
+3. Verify outputs against the acceptance checklist before responding.
+
+## Verification
+
+- Check all required outputs are complete and accurate.
+- Run `audit_cowork.py` if modifying skill files.
+
+## References
+
+- [Workflow guide](references/workflow-guide.md)

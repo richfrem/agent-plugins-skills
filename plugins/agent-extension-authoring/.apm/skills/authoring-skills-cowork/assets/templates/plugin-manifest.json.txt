@@ -1,0 +1,30 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.29/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.29",
+  "version": "{{ app_version }}",
+  "id": "{{ app_id }}",
+  "developer": {
+    "name": "{{ developer_name }}",
+    "websiteUrl": "{{ website_url }}",
+    "privacyUrl": "{{ privacy_url }}",
+    "termsOfUseUrl": "{{ terms_url }}"
+  },
+  "name": {
+    "short": "{{ name_short }}",
+    "full": "{{ name_full }}"
+  },
+  "description": {
+    "short": "{{ description_short }}",
+    "full": "{{ description_full }}"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "{{ accent_color }}",
+  "agentSkills": [
+    {
+      "folder": "skills/{{ slug }}"
+    }
+  ]
+}
