@@ -29,6 +29,26 @@ All dependencies MUST be declared in tiered requirements and compiled/locked det
 13. **The APM CLI is a pinned dev dependency** — `apm-cli==<version>` in the `packaging-with-apm` skill's `requirements-dev.in` (the skill documents the install step), compiled with `pip-compile`; upgrade it only after re-verifying APM behaviour.
 14. **Skill Python dependencies are not installed by APM** — a skill with third-party imports keeps its own requirements file inside the skill (or documents the install step); plugin-root `requirements.txt` files are not deployed with skills.
 
+## 🔍 Vulnerability Scanning Tools (Third-Party, Pinned)
+
+Scanners that check dependencies, images and platform components for known vulnerabilities are **dev/audit tools**, not runtime dependencies. They are installed from official releases (not ad-hoc `pip install` into a shared environment) and every use is recorded.
+
+15. **Record tool and database** — for each scan record the tool version, the vulnerability-database date, the target and the exit code in the run's evidence file. A failed or empty scan is not a clean result.
+16. **Candidates, not proof** — scanner and CVE output are candidates. Platform patch state (Oracle CPU/PSU, WebLogic/Forms, JRE builds) needs owner-supplied evidence such as `opatch lsinventory`; without it report `POTENTIAL - VERSION UNVERIFIED`.
+17. **Offline and local first** — scan authorized inputs locally; only the public vulnerability database is downloaded. Do not send restricted source or images to hosted services (for example CodeRabbit) without written owner approval.
+18. **Register the tools** — add each scanner to the project's tool table below, with the exact version and how it is run.
+
+| Tool | Scope | Notes |
+|---|---|---|
+| OSV-Scanner | manifests, lockfiles, SBOMs | open source |
+| Trivy | container images, filesystems, IaC | OS and language packages; does not know Oracle middleware patch sets |
+| Syft + Grype | SBOM and match | JAR names may hide patched builds |
+| OWASP Dependency-Check | Java JARs by CPE | noisy; confirm manually |
+| Dependabot | GitHub-hosted manifests | alerts only; needs a manifest |
+| CodeQL, Semgrep | code-level defects | not a CVE feed |
+
+Method: the `forensic-code-auditor` skill, `references/known-vulnerability-scanning.md`.
+
 ## Invariants & Forbidden Actions
 
 - NEVER add unpinned or untracked dependencies.
@@ -38,3 +58,4 @@ All dependencies MUST be declared in tiered requirements and compiled/locked det
 
 - [ ] Dependencies pinned in manifest
 - [ ] Lockfile updated and verified
+- [ ] Scanner tool version and database date recorded for each scan
