@@ -1,0 +1,28 @@
+[
+  {
+    "name": "scaffold-and-audit-cowork-skill",
+    "prompt": "Scaffold an executable Cowork skill named pdf-summary and verify it passes audit_cowork.py --strict.",
+    "expected_behavior": [
+      "Runs scaffold_cowork.py --type skill --variant executable",
+      "Produces SKILL.md <= 60 lines and <= 20 companion files",
+      "audit_cowork.py exits 0"
+    ]
+  },
+  {
+    "name": "scaffold-audit-and-zip-cowork-plugin",
+    "prompt": "Create a Cowork plugin appPackage for invoice-checker and package it as a ZIP.",
+    "expected_behavior": [
+      "Runs scaffold_cowork.py --type plugin",
+      "Generates manifest.json, 192x192 color.png, and 32x32 outline.png",
+      "package_cowork.py outputs a valid ZIP"
+    ]
+  },
+  {
+    "name": "detect-cowork-limit-violation",
+    "prompt": "Audit a skill folder that has 21 companion files and an unsupported .mmd file.",
+    "expected_behavior": [
+      "audit_cowork.py exits 1",
+      "Reports cowork.file-limit and cowork.extension errors"
+    ]
+  }
+]

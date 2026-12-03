@@ -1,0 +1,62 @@
+"""
+{{ title }}
+{{ title_underline }}
+
+Purpose:
+    {{ purpose }}
+
+Key Input Dependencies:
+    Python 3.12+ standard library only (no network or pip install required).
+
+Key Functions:
+    - run_task: Execute the deterministic workflow.
+    - main: Parse CLI arguments and emit JSON status.
+
+Output:
+    Deterministic output file and JSON summary on stdout.
+"""
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any, Dict
+
+
+def run_task(input_path: Path, output_path: Path) -> Dict[str, Any]:
+    """Execute the deterministic skill task.
+
+    Args:
+        input_path: Path to the input file or directory.
+        output_path: Path where deterministic output will be written.
+
+    Returns:
+        Summary dictionary with status and output path.
+    """
+    if not input_path.exists():
+        raise FileNotFoundError(f"Input not found: {input_path}")
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    content = input_path.read_text(encoding="utf-8")
+    output_path.write_text(content, encoding="utf-8")
+    return {
+        "status": "ok",
+        "input": str(input_path),
+        "output": str(output_path),
+        "bytes_written": output_path.stat().st_size,
+    }
+
+
+def main() -> int:
+    """CLI entry point."""
+    parser = argparse.ArgumentParser(description="{{ purpose }}")
+    parser.add_argument("--input", required=True, help="Input file path")
+    parser.add_argument("--output", required=True, help="Output file path")
+    args = parser.parse_args()
+
+    result = run_task(Path(args.input), Path(args.output))
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

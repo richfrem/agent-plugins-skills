@@ -1,0 +1,25 @@
+# {{ title }} — Workflow Guide
+
+Detailed instructions and acceptance criteria for `{{ slug }}`.
+
+## Contents
+
+- [Inputs and outputs](#inputs-and-outputs)
+- [Procedure](#procedure)
+- [Acceptance criteria](#acceptance-criteria)
+
+## Inputs and outputs
+
+- **Inputs**: Describe expected user inputs or attached files.
+- **Outputs**: Describe expected deliverables (saved to task output folder in Cowork).
+
+## Procedure
+
+1. Validate that all required inputs are present before starting.
+2. Execute the core workflow steps cleanly and deterministically.
+3. Format results for the user.
+
+## Acceptance criteria
+
+- All required fields/sections are present in the final output.
+- No fabricated data or unverified claims.
