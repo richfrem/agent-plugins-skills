@@ -1,0 +1,22 @@
+{
+  "default_apm_targets": ["claude", "copilot", "agy", "codex"],
+  "repos": [
+    {
+      "name": "<repo-name>",
+      "github_url": "https://github.com/<owner>/<repo>.git",
+      "path": "/path/to/local/clone/<repo-name>",
+      "branch": "main",
+      "apm_install": false,
+      "apm_scope": "global",
+      "apm_targets": ["claude", "copilot", "agy", "codex"],
+      "install_doc": "INSTALL.md",
+      "is_fork": false,
+      "upstream_url": "",
+      "enabled": true,
+      "post_sync_cmd": "",
+      "notes": "",
+      "last_synced_at": "",
+      "last_apm_installed_commit": ""
+    }
+  ]
+}
