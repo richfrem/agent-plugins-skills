@@ -38,7 +38,7 @@ Keeps a curated manifest of local git repositories up to date (`git checkout mai
    - Verify clean working tree (`git status --porcelain`). If dirty, skip and report.
    - Run `git checkout main && git pull --ff-only origin main` (or configured `branch`).
    - If `apm_install` is `true`, only run [apm-install-guide.md](references/apm-install-guide.md) when `HEAD` changed since `last_apm_installed_commit` (or it is empty), then update `last_synced_at` and `last_apm_installed_commit` in the manifest.
-3. **Report & cleanup**: Summarize per-repo status (updated, already up to date, skipped/dirty, APM installed) and list any merged/`: gone]` local branches, asking before deleting them.
+3. **Report & cleanup**: Summarize per-repo status (updated, already up to date, skipped/dirty, APM installed), recommend `AGENTS.md`/`INSTALL.md` updates if an `apm_install: true` repo lacks APM/commit-cycle guidance, and list any merged/`: gone]` local branches (asking before deleting).
 
 ## References
 
