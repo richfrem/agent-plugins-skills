@@ -2048,3 +2048,9 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Severity**: S | **Repeat**: NO | **Status**: RESOLVED
 
 - **2026-12-02** | Session: rule-cleanup | Artifact: `plugins/*/rules/*.md`, `.agent/rules/` | Friction: Missing `trigger:` and `globs:` as YAML seq caused Antigravity loader failures; 8 stale rules in `.agent/rules/` | Fix: Added `trigger:`, converted `globs:` to string, pruned 8 stale rules, updated `AGENTS.md`/`INSTALL.md` | Severity: M | Repeat: NO | Status: RESOLVED
+
+### 2026-12-04 — Add `syncing-repos` skill in `dev-utils`
+- **Artifact affected**: `plugins/dev-utils/.apm/skills/syncing-repos/`, `.gitignore`, `architecture.md`
+- **Friction observed**: No standardized skill existed for refreshing multiple local git repos (`fetch --prune`, `--ff-only`, fork upstream rebase, dirty-tree stash/compare) and running global/local APM installs from a user-owned manifest.
+- **Recommended fix**: Added `syncing-repos` skill with `repos-manifest.template.json` and `references/` (`git-sync-best-practices.md`, `apm-install-guide.md`, `cleanup-guide.md`), gitignored `context/repos-manifest.json`, and updated `architecture.md`.
+- **Severity**: S | **Repeat**: NO | **Status**: RESOLVED

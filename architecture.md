@@ -159,12 +159,13 @@ migration). Backed by a hardened Python state engine in `skills/running-explorat
 envelopes, approval gating). Any change to these files requires reading `docs/ADRs/007_maf_adapter_runtime_decision.md`
 first — no casual convenience bypasses to the authorization gate or path enforcement.
 
-### 4.9. Plugin: dev-utils (8 skills)
+### 4.9. Plugin: dev-utils (9 skills)
 Self-contained utilities: `managing-github-issues` (log, promote, rank, refactor proposals,
 resolution audits), `resolving-github-issues` (issue worktrees and the issue-to-PR flow),
 `bundling-context` (including Multi-Persona Fan-Out mode for parallel adversarial plan review),
 `checking-links`, `enforcing-coding-conventions`, `managing-adrs`, `managing-symlinks` (the only
-sanctioned way to create symlinks in this repo) and `managing-huggingface-assets`. The
+sanctioned way to create symlinks in this repo), `managing-huggingface-assets`, and `syncing-repos`
+(manifest-driven multi-repo git sync and APM install). The
 `dependency-management` rule (pip-compile `requirements.in → requirements.txt`, no manual
 `pip install`) now ships from dev-utils; the former dependency-management plugin is retired.
 

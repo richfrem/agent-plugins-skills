@@ -139,3 +139,4 @@ plugins/agent-agentic-os/scripts/context/
 skills-lock.json
 plugin-retention.json
 
+context/repos-manifest.json
