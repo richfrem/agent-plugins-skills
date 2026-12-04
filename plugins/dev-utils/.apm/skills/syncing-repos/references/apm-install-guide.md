@@ -31,3 +31,7 @@ When a repo in the manifest has `"apm_install": true`:
    - **Updating existing installs**: Include `--force` to overwrite prior skill files.
    - **Never edit deployed files** in harness folders; always change the source and reinstall.
    - **Reference**: See `packaging-with-apm` for full APM CLI options, `apm compile`, and troubleshooting.
+
+4. **Commit & Reinstall Cycle + Repo Guidance Check**:
+   - After editing or adding skills in any `apm_install: true` repo: commit on a branch → PR → merge → `git checkout main && git pull --ff-only` → re-run `apm install` per `apm_scope` and `apm_targets`.
+   - When syncing an `apm_install: true` repo, check whether its `AGENTS.md` and `INSTALL.md` document this cycle and the repo's `apm_scope` / `apm_targets`; if missing or outdated, recommend those updates to the user.

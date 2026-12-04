@@ -2054,3 +2054,9 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Friction observed**: No standardized skill existed for refreshing multiple local git repos (`fetch --prune`, `--ff-only`, fork upstream rebase, dirty-tree stash/compare) and running global/local APM installs from a user-owned manifest.
 - **Recommended fix**: Added `syncing-repos` skill with `repos-manifest.template.json` and `references/` (`git-sync-best-practices.md`, `apm-install-guide.md`, `cleanup-guide.md`), gitignored `context/repos-manifest.json`, and updated `architecture.md`.
 - **Severity**: S | **Repeat**: NO | **Status**: RESOLVED
+
+### 2026-12-04 — Document commit-and-reinstall cycle in `syncing-repos`
+- **Artifact affected**: `plugins/dev-utils/.apm/skills/syncing-repos/SKILL.md`, `references/apm-install-guide.md`
+- **Friction observed**: `syncing-repos` did not explicitly remind agents to check `AGENTS.md`/`INSTALL.md` for commit -> PR -> merge -> `apm install` guidance.
+- **Recommended fix**: Added section 4 to `apm-install-guide.md` and updated `SKILL.md` Workflow step 3.
+- **Severity**: S | **Repeat**: NO | **Status**: RESOLVED
