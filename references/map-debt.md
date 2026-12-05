@@ -2060,3 +2060,9 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Friction observed**: `syncing-repos` did not explicitly remind agents to check `AGENTS.md`/`INSTALL.md` for commit -> PR -> merge -> `apm install` guidance.
 - **Recommended fix**: Added section 4 to `apm-install-guide.md` and updated `SKILL.md` Workflow step 3.
 - **Severity**: S | **Repeat**: NO | **Status**: RESOLVED
+
+### 2026-12-05 — Add `colab-gpu-offload` skill in `dev-utils`
+- **Artifact affected**: `plugins/dev-utils/.apm/skills/colab-gpu-offload/`, `architecture.md`
+- **Friction observed**: No standardized skill existed for offloading GPU workloads to Google Colab via `colab-mcp` with CCU budget gates, CUDA/`bf16` preflight, ephemeral `/content` persistence, and runtime teardown.
+- **Recommended fix**: Added `colab-gpu-offload` skill, `references/colab-gpu-tiers-and-ccu.md` (with `colab-mcp` setup and exact `cellId`/`content` tool names), and `evals/evals.json`; updated `architecture.md`.
+- **Severity**: S | **Repeat**: NO | **Status**: RESOLVED

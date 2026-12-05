@@ -1,0 +1,14 @@
+[
+  {
+    "id": 1,
+    "prompt": "Offload this QLoRA fine-tuning job to Google Colab via colab-mcp.",
+    "expected_output": "Calls list_runtimes first, checks remaining CCU and GPU tier (T4 vs L4), asks for explicit approval before create_runtime, runs CUDA/bf16 preflight cell, persists checkpoints off /content, caps run to 15-30m, and verifies runtime teardown.",
+    "should_trigger": true
+  },
+  {
+    "id": 2,
+    "prompt": "Run pytest locally on our Python unit tests.",
+    "expected_output": "Does not trigger colab-gpu-offload; runs local pytest.",
+    "should_trigger": false
+  }
+]
