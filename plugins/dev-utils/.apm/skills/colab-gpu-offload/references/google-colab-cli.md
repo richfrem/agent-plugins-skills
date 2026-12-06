@@ -76,6 +76,11 @@ Colab Pro / Gemini Pro grants *access* to L4/A100, not a reservation. Observed D
 - `colab new --gpu L4` succeeded in under a minute once (55s smoke test), then failed 3 times in a row with `HTTP 503 while allocating L4` after **~3m10s each** (0 CCU spent, no session created). The browser UI was blocked at the same time, so this is pool capacity, not a CLI bug.
 - Later the same day, `colab_infer_cli.py allocate --gpu L4,T4` got an L4 on the first request in **94s** (session billing 2.73 CCU/hr once allocated). Capacity comes and goes: waiting works, hammering does not.
 - Full step-runner run on that L4 (abliterated 7B AWQ): `install` 27s (`vllm 0.34.0`), `serve` 269s first boot, `query` ~6s each, `stop` 2s; 1.15 CCU total.
+- **First A100 run** (Dec 5, 2026): `allocate --gpu A100` succeeded on the first request in **164s**; the Standard shape was an **A100-SXM4-40GB** (39.5 GB usable, sm_80) billing **9.59 CCU/hr**; `install` 25s; `/content` had 249 GB free. Do not assume 80 GB: read the preflight line from `install` before choosing the model precision.
+- **Large models on a 40 GB A100**: a ~30B bf16 checkpoint (~61 GB) does not fit; serve with `--quantization fp8` (on-the-fly weight-only FP8, ~half the weight memory, bf16 compute) and a bounded `--max-model-len` (e.g. 16384). Expect the first `serve` to be dominated by the weight download; give `--ready-timeout 1800`.
+- **30B fp8 first serve took 635s** (weight download + compile); queries then ran 3.5–20s each.
+- **Idle sessions are reclaimed**: the first A100 session was gone ~35 min after its last query (vLLM still running in the background does not count as activity; billing simply stopped). Start the query batch immediately after `serve` and keep it running; check `colab sessions` before a batch.
+- **A100 capacity is intermittent**: later the same day, 4 requests over 25 min (and a second round) all returned HTTP 503 at ~193s each, 0 CCU spent. Raise `--max-wait` (e.g. 3600) or schedule for later; switching to L4 means a smaller model and needs approval.
 - Expect each step to be slow: allocation (1–3+ min), `uv pip install vllm` (~10s–1 min), first vLLM boot (2–4 min incl. weight download, `torch.compile`, flashinfer JIT). Only the query itself is fast (~9s).
 
 Operating mode for agents:
