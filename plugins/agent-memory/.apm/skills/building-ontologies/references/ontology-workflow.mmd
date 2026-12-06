@@ -15,7 +15,8 @@ flowchart TD
     %% Validate & Export
     Val -->|"Errors"| FixSchema["Fix schema / provenance / guard issues"] --> Val
     Val -->|"Pass"| Export["export_ontology_graph.py -> ontology.graph.json + offline D3 ontology.html"]
-    Export --> Track["Update onboarding-tracker.md & open PR (never commit to main)"]
+    Export --> Align["Downstream plugin alignment: review consuming repo plugins/skills for gaps, inconsistencies, stale facts; edit on a separate branch; run plugin tests + audit"]
+    Align --> Track["Update onboarding-tracker.md & open PR (never commit to main)"]
 
     %% Path 3: Read-Only Ad Hoc Q&A
     Route -->|"Ad hoc question: What do we know about X?"| Query["query_ontology.py --manifest / --repo --query 'X' --json (Read-only, deterministic, classification-bounded)"]
