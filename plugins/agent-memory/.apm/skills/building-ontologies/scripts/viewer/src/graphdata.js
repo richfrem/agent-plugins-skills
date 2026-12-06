@@ -106,11 +106,13 @@ export function computeSubgraph(graph, f) {
   });
   const hasQuery = queryTokens(f.search).length > 0;
   let matchIds = new Set();
+  let matchRank = new Map();
   if (hasQuery) {
     const allowed = new Set(nodes.map((n) => n.id));
     let hits = searchConcepts(graph, f.search, allowed);
     if (!hits.length) hits = searchConcepts(graph, f.search, null);
     matchIds = new Set(hits.map((n) => n.id));
+    matchRank = new Map(hits.map((n, i) => [n.id, i]));
     const withNeighbours = new Set(matchIds);
     graph.edges.forEach((e) => {
       const s = nodeById.get(e.source);
@@ -121,7 +123,7 @@ export function computeSubgraph(graph, f) {
     });
     nodes = graph.nodes.filter((n) => withNeighbours.has(n.id));
   }
-  return { nodes, matchIds, queryActive: hasQuery, includeMeta };
+  return { nodes, matchIds, matchRank, queryActive: hasQuery, includeMeta };
 }
 
 // Keep the most connected concepts (plus the selection and its neighbours) so the default view is readable.

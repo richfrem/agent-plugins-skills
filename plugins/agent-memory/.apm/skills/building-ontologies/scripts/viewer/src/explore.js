@@ -20,6 +20,7 @@ let fitCurrent = () => {};
 let focusSelected = () => {};
 let stepZoom = () => {};
 let currentZoomK = 1;
+let lastSub = null;
 const listShown = new Map(); // family -> how many rows are shown
 
 const $ = (id) => document.getElementById(id);
@@ -114,13 +115,22 @@ function renderStatus(sub) {
 }
 
 function renderList(sub) {
+  lastSub = sub;
   const box = $("node-list");
   box.textContent = "";
-  if (sub.queryActive && !sub.nodes.length) box.appendChild(el("p", { class: "hint" }, "No concepts matched. Use Clear all filters to start again."));
-  const sorted = [...sub.nodes].sort((a, b) => {
+  const listQ = ($("list-filter")?.value || "").trim().toLowerCase();
+  const visible = listQ
+    ? sub.nodes.filter((n) => `${n.id} ${n.label || ""} ${shortLabel(n, 120)}`.toLowerCase().includes(listQ))
+    : sub.nodes;
+  if ((sub.queryActive || listQ) && !visible.length) box.appendChild(el("p", { class: "hint" }, listQ ? `No concepts in view match "${listQ}".` : "No concepts matched. Use Clear all filters to start again."));
+  const sorted = [...visible].sort((a, b) => {
     if (sub.queryActive) {
       const d = (sub.matchIds.has(b.id) ? 1 : 0) - (sub.matchIds.has(a.id) ? 1 : 0);
       if (d) return d;
+      if (sub.matchIds.has(a.id) && sub.matchRank) {
+        const rd = (sub.matchRank.get(a.id) ?? 1e9) - (sub.matchRank.get(b.id) ?? 1e9);
+        if (rd) return rd;
+      }
     }
     return (b.concept_degree || 0) - (a.concept_degree || 0) || a.id.localeCompare(b.id);
   });
@@ -129,7 +139,7 @@ function renderList(sub) {
   groups.forEach((nodes, fam) => {
     const det = el("details", { open: true });
     det.appendChild(el("summary", null, `${FAMILY_STYLE[fam].label} (${nodes.length})`));
-    const shown = listShown.get(fam) || LIST_GROUP_PAGE;
+    const shown = listQ ? nodes.length : (listShown.get(fam) || LIST_GROUP_PAGE);
     nodes.slice(0, shown).forEach((n) => {
       const btn = el("button", { class: "node-btn", type: "button", "data-id": n.id });
       if (n.id === state.selectedId) btn.setAttribute("aria-current", "true");
@@ -343,11 +353,19 @@ export function initExplore() {
   });
   $("filters-clear").addEventListener("click", () => {
     Object.assign(state.explore, { cq: "ALL", type: "ALL", review: "ALL", search: "" });
+    if ($("list-filter")) $("list-filter").value = "";
     state.explore.lenses.clear();
     state.explore.families.clear();
     state.selectedId = null;
     filtersChanged();
   });
+  const listFilter = $("list-filter");
+  if (listFilter) {
+    listFilter.addEventListener("input", () => { if (lastSub) renderList(lastSub); });
+    listFilter.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") { listFilter.value = ""; if (lastSub) renderList(lastSub); }
+    });
+  }
   $("show-all").addEventListener("click", () => { state.explore.showAll = !state.explore.showAll; renderExplorer(); });
   $("zoom-in").addEventListener("click", () => stepZoom(1.35));
   $("zoom-out").addEventListener("click", () => stepZoom(1 / 1.35));

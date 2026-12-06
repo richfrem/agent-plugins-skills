@@ -104,6 +104,8 @@ h4 { font-size: var(--text-body); }
 .chip-row-label { flex: none; width: 110px; font-size: var(--text-body-sm); font-weight: var(--fw-bold); }
 .explorer-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr) 360px; gap: var(--space-3); padding: var(--space-3) var(--layout-px); height: max(70vh, 560px); }
 .list-pane, .inspector-pane, .canvas-pane { background: var(--color-surface-white); border: 1px solid var(--color-border); border-radius: var(--radius-sm); overflow: auto; min-width: 0; }
+.list-filter-bar { position: sticky; top: 0; z-index: 2; background: var(--color-surface-white); padding: var(--space-2); border-bottom: 1px solid var(--color-border); }
+.list-filter-bar input { width: 100%; box-sizing: border-box; font: inherit; font-size: var(--text-body-sm); padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border-dark); border-radius: var(--radius-sm); }
 .inspector-pane { padding: var(--space-3); overflow-wrap: anywhere; }
 .list-pane details { padding: var(--space-1) var(--space-2); }
 .list-pane summary { font-weight: var(--fw-bold); font-size: var(--text-body-sm); cursor: pointer; padding: var(--space-1) 0; }
