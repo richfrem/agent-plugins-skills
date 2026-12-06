@@ -1,6 +1,6 @@
 ---
 name: building-ontologies
-description: "Builds operational domain ontologies that tie documents, knowledge graphs, MCP tools and skills to one vocabulary. Use when defining canonical entities, synonyms, relationships, business rules or guarded state-changing actions, setting up or continuing a named knowledge area, or when RAG, graph and tool vocabularies drift apart. Not for populating or querying a graph, or for vector search (use managing-vector-db)."
+description: "Builds operational domain ontologies that tie documents, knowledge graphs, MCP tools and skills to one vocabulary, and answers ad hoc questions against existing knowledge areas using deterministic evidence retrieval. Use when defining canonical entities, synonyms, relationships, business rules or guarded state-changing actions, setting up or continuing a named knowledge area, asking 'What do we know about X?' against a knowledge area, or when RAG, graph and tool vocabularies drift apart. Not for general vector search (use managing-vector-db)."
 ---
 
 # Building Ontologies
@@ -26,6 +26,8 @@ Produces one ontology file that every system shares: the RAG corpus, the knowled
 1. **Set up or resume the knowledge area** (see [knowledge-areas.md](references/knowledge-areas.md)):
    - *First run:* Ask three things—(a) 5-10 competency questions, (b) available sources across procedures, manuals, training, SharePoint/PDFs, code, APIs, database schemas/exports, and skills (registering unreadable sources for later), and (c) where the area lives. Verify Git-ignored roots with `git check-ignore` and initialize `ontology-area.yaml` via `scripts/workspace.py init`.
    - *Continue ("continue the ontology for X"):* Run `scripts/workspace.py locate` and `status` to reopen the manifest (including inside Git-ignored roots or via local pointer), summarize pending work without re-asking for paths, and run `check-revision` when revised sources arrive so earlier evidence and reviews are preserved while changed claims are flagged.
+   - *Answer ad hoc questions ("What do we know about X?"):* Keep Q&A read-only (do not edit competency questions). Resolve the target area via `--manifest` or `--repo [--area]`, run `scripts/query_ontology.py --query "<short term>" --json` first, and synthesize a concise chat answer citing exact sources/revisions, separating workspace facts from domain interpretation, and surfacing category gaps, conflicts, or stale citations. See [answering-knowledge-questions.md](references/answering-knowledge-questions.md).
+   - *Correct conflicts, stale claims, or gaps ("fix / reconcile X"):* When Q&A surfaces a contradiction or stale source, verify against primary authority, fix authorized source docs/guardrails (with a regression test), record separate scoped assertions preserving prior conflict history (never fabricating human validation), regenerate graph/HTML, and re-verify via the same Q&A query. See [correcting-knowledge.md](references/correcting-knowledge.md).
 2. Copy [assets/ontology-template.yaml](assets/ontology-template.yaml) to the area's ontology path and fill the semantic layer from the confirmed questions only. See [semantic-vs-kinetic.md](references/semantic-vs-kinetic.md). For databases, start from schema/data dictionary/views before any live connection.
 3. List the actions the questions imply. For each, write same-entity guards, the state transition and the approval gate. See [owl-shacl-patterns.md](references/owl-shacl-patterns.md).
 4. Run the validator and fix every error before showing the file as done.
@@ -40,6 +42,7 @@ python3 scripts/workspace.py init --repo . --id order-fulfilment --title "Order 
 cp assets/ontology-template.yaml temp/knowledge-area-order-fulfilment/ontology.yaml
 python3 scripts/validate_ontology.py temp/knowledge-area-order-fulfilment/ontology.yaml
 python3 scripts/export_ontology_graph.py --manifest temp/knowledge-area-order-fulfilment/ontology-area.yaml
+python3 scripts/query_ontology.py --manifest temp/knowledge-area-order-fulfilment/ontology-area.yaml --query "Order" --json
 ```
 
 ## Verification
@@ -57,6 +60,8 @@ Routing and task-success cases are in `evals/evals.json` and `evals/task-success
 ## References
 
 - [knowledge-areas.md](references/knowledge-areas.md): first-run interview, workspace manifest, Git-ignored discovery, continuation workflow, and database schema-first modeling.
+- [answering-knowledge-questions.md](references/answering-knowledge-questions.md): deterministic retrieval (`scripts/query_ontology.py`) and read-only evidence synthesis for ad hoc user questions ("What do we know about X?") without modifying competency questions.
+- [correcting-knowledge.md](references/correcting-knowledge.md): 5-step correction, source maintenance, and continuous improvement workflow when Q&A uncovers stale claims, conflicting guidance, or missing evidence.
 - [adding-sources-and-discovery.md](references/adding-sources-and-discovery.md): step-by-step playbook to onboard a Git repo, PDF/manual, MCP knowledge source (e.g. Microsoft Learn), DB schema, or BAE Word override and incrementally grow the graph and ontology.
 - [semantic-vs-kinetic.md](references/semantic-vs-kinetic.md): the two layers, what goes in each, synonym and source-of-truth rules.
 - [owl-shacl-patterns.md](references/owl-shacl-patterns.md): open-world axioms vs closed-world guards, missing-value rules, and OWL/SHACL export notes.

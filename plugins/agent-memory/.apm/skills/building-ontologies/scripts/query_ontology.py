@@ -1,0 +1,854 @@
+#!/usr/bin/env python3
+"""
+Purpose:
+    Deterministically retrieve bounded, classification-safe evidence packets
+    from an existing knowledge area (`ontology-area.yaml`, `ontology.graph.json`,
+    `assertions.json`, `sources.yaml`, and `ontology.yaml`) to answer ad hoc
+    user questions without modifying competency questions or calling any model
+    or network service.
+
+Key Input Dependencies:
+    - constants.py, yaml_loader.py, workspace.py in this folder.
+    - PyYAML (`pip install -r requirements.txt`).
+    - Exported `ontology.graph.json` (plus optional companion `sources.yaml`,
+      `assertions.json`, and `ontology.yaml` referenced by `ontology-area.yaml`).
+
+Usage:
+    python3 scripts/query_ontology.py --manifest /path/to/ontology-area.yaml --query "Azure Application Gateway" --json
+    python3 scripts/query_ontology.py --repo /path/to/repo --area jag-cso-alz --query "gateway" --json
+    python3 scripts/query_ontology.py --repo /path/to/repo --query "Bastion" --json
+
+Index:
+    _normalize_text                    CamelCase-aware lowercase token normalization
+    _query_tokens                      extract meaningful search tokens from a query
+    _discover_repo_manifests           find all unique area manifests in a repository
+    resolve_manifest                   resolve manifest via --manifest or --repo/--area
+    _load_area_paths                   resolve graph/ontology/sources/assertions paths
+    _check_graph_staleness             compare graph mtime against source input files
+    _extract_graph_allowed_sets        extract permitted sources and assertions from graph
+    _enrich_allowed_sources            merge source metadata from sources.yaml within scope
+    _enrich_allowed_assertions         merge assertion refs from assertions.json within scope
+    _load_allowed_companions           load sources/assertions strictly within graph scope
+    _extract_synonym_terms             extract normalized alias strings from synonym entries
+    _collect_ontology_aliases          gather canonical synonyms from ontology.yaml
+    _classify_source_category          bucket a source into 5 domain evidence categories
+    _index_node_evidence_text          collect allowed assertion text per concept node
+    _score_concept_node                compute deterministic tier and score for one node
+    _node_aliases                      merge ontology and graph aliases for one node
+    rank_concepts                      rank concept hits (exact > alias > partial > evidence)
+    _resolve_citation                  build one allowed citation entry and staleness record
+    _build_assertion_record            assemble bounded assertion record with citations
+    _index_conflicts_by_assertion      group graph conflict records by assertion id
+    _summarize_source_categories       count citations per bucket and list missing gaps
+    _collect_concept_details           gather relationships, assertions, related nodes, gaps
+    _build_export_metadata             build export/staleness/classification metadata block
+    _load_graph_payload                load and validate exported graph JSON
+    query_knowledge_area               end-to-end deterministic retrieval entry point
+    _format_text_report                render concise human-readable CLI summary
+    build_parser, main                 command line interface
+"""
+
+import argparse
+import json
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from constants import (
+    AUTHORITY_ROLE_PRIORITY,
+    CLASSIFICATION_RANK,
+    DEFAULT_MAX_ASSERTIONS,
+    DEFAULT_MAX_CANDIDATES,
+    DEFAULT_MAX_RELATED,
+    DEFAULT_MAX_RELATIONSHIPS,
+    EVIDENCE_HANDLING_NOTICE,
+    EXIT_ERRORS,
+    EXIT_OK,
+    EXIT_UNREADABLE,
+    MATCH_TIER_DEFINITION,
+    MATCH_TIER_EVIDENCE_ONLY,
+    MATCH_TIER_EXACT_ALIAS,
+    MATCH_TIER_EXACT_CANONICAL,
+    MATCH_TIER_LABELS,
+    MATCH_TIER_PARTIAL_NAME,
+    META_NODE_TYPES,
+    QUERY_STATUS_AMBIGUOUS,
+    QUERY_STATUS_AMBIGUOUS_WORKSPACE,
+    QUERY_STATUS_MATCHED,
+    QUERY_STATUS_MISSING_INPUTS,
+    QUERY_STATUS_NO_MATCH,
+    QUERY_STOP_WORDS,
+    SOURCE_CATEGORY_KEYS,
+)
+from workspace import (
+    DEFAULT_PATHS,
+    DEFAULT_SEARCH_ROOTS,
+    MANIFEST_FILENAME,
+    _load_pointers,
+    locate_workspace,
+)
+from yaml_loader import DuplicateKeyError, load_yaml_file, yaml
+
+EXTRA_DISCOVERY_ROOTS = ("ontology",)
+DEPLOYMENT_LOCATOR_HINTS = ("az provider", "subscription", ".csv")
+DEPLOYMENT_TITLE_HINTS = ("resource export", "deployed", "live_az", "live spoke")
+BCGOV_LOCATOR_HINTS = (
+    "public-cloud-techdocs",
+    "azure-lz-terraform-modules",
+    "action-deployer-vm-bastion-alz",
+    "guardrails",
+    "bcgov-ai-front-door",
+)
+
+
+# Normalize CamelCase and punctuation into lowercase space-separated words.
+def _normalize_text(raw: str) -> str:
+    """Split CamelCase and strip non-alphanumeric separators into lowercase text."""
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", str(raw or ""))
+    spaced = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", spaced)
+    return re.sub(r"[^a-z0-9]+", " ", spaced.lower()).strip()
+
+
+# Extract non-stop query tokens for deterministic matching.
+def _query_tokens(query: str) -> list[str]:
+    """Return ordered meaningful tokens from `query` after stop-word removal."""
+    words = _normalize_text(query).split()
+    filtered = [w for w in words if w not in QUERY_STOP_WORDS]
+    return filtered if filtered else words
+
+
+# Discover all unique knowledge-area manifests registered or stored in a repo.
+def _discover_repo_manifests(repo_root: Path) -> list[dict[str, str]]:
+    """Return sorted unique `{id, title, manifest}` entries found in `repo_root`."""
+    resolved = repo_root.resolve()
+    seen: set[Path] = set()
+    found: list[dict[str, str]] = []
+    for entry in _load_pointers(resolved).values():
+        mpath = Path(entry.get("manifest", ""))
+        if mpath.exists() and mpath.resolve() not in seen:
+            seen.add(mpath.resolve())
+            found.append({
+                "id": str(entry.get("id", mpath.parent.name)),
+                "title": str(entry.get("title", "")),
+                "manifest": str(mpath.resolve()),
+            })
+    for rel_root in (*DEFAULT_SEARCH_ROOTS, *EXTRA_DISCOVERY_ROOTS):
+        base = resolved / rel_root
+        if not base.exists():
+            continue
+        for mpath in sorted(base.rglob(MANIFEST_FILENAME)):
+            if mpath.resolve() in seen:
+                continue
+            try:
+                doc = load_yaml_file(mpath)
+            except Exception:
+                continue
+            if isinstance(doc, dict):
+                seen.add(mpath.resolve())
+                found.append({
+                    "id": str(doc.get("id", mpath.parent.name)),
+                    "title": str(doc.get("title", "")),
+                    "manifest": str(mpath.resolve()),
+                })
+    return sorted(found, key=lambda item: (item["id"], item["manifest"]))
+
+
+# Resolve the target `ontology-area.yaml` from --manifest or --repo/--area.
+def resolve_manifest(
+    manifest: Path | None,
+    repo: Path | None,
+    area: str | None,
+) -> tuple[Path | None, dict[str, Any] | None]:
+    """Return `(manifest_path, error_payload)` where one of the two is None."""
+    if manifest is not None:
+        resolved = manifest.resolve()
+        if resolved.exists():
+            return resolved, None
+        return None, {
+            "ok": False,
+            "status": QUERY_STATUS_MISSING_INPUTS,
+            "missing_files": [str(resolved)],
+            "message": f"Manifest not found: {resolved}",
+        }
+    if repo is None:
+        return None, {
+            "ok": False,
+            "status": QUERY_STATUS_MISSING_INPUTS,
+            "missing_files": [],
+            "message": "Provide --manifest <path/to/ontology-area.yaml> or --repo <dir> [--area <name>].",
+        }
+    if area:
+        loc = locate_workspace(repo, area)
+        if loc.get("ok") and loc.get("manifest"):
+            return Path(loc["manifest"]).resolve(), None
+        status = QUERY_STATUS_AMBIGUOUS_WORKSPACE if loc.get("ambiguous") else QUERY_STATUS_MISSING_INPUTS
+        return None, {
+            "ok": False,
+            "status": status,
+            "message": loc.get("error", "Workspace not found"),
+            "candidates": loc.get("matches", []),
+        }
+    discovered = _discover_repo_manifests(repo)
+    if len(discovered) == 1:
+        return Path(discovered[0]["manifest"]).resolve(), None
+    if len(discovered) > 1:
+        return None, {
+            "ok": False,
+            "status": QUERY_STATUS_AMBIGUOUS_WORKSPACE,
+            "message": f"Multiple knowledge areas found in {repo}; pass --area <id> or --manifest.",
+            "candidates": discovered,
+        }
+    return None, {
+        "ok": False,
+        "status": QUERY_STATUS_MISSING_INPUTS,
+        "missing_files": [str(repo.resolve() / MANIFEST_FILENAME)],
+        "message": f"No knowledge-area manifest found under {repo}.",
+    }
+
+
+# Resolve all workspace file paths declared in `ontology-area.yaml`.
+def _load_area_paths(manifest_path: Path) -> tuple[dict[str, Any], dict[str, Path]]:
+    """Read manifest YAML and return `(manifest_doc, resolved_paths_map)`."""
+    doc = load_yaml_file(manifest_path)
+    if not isinstance(doc, dict):
+        raise ValueError(f"Manifest {manifest_path} must be a YAML mapping")
+    raw_paths = doc.get("paths")
+    path_map = raw_paths if isinstance(raw_paths, dict) else {}
+    base = manifest_path.parent
+    paths: dict[str, Path] = {}
+    for key, default_rel in DEFAULT_PATHS.items():
+        val = path_map.get(key)
+        rel = val if isinstance(val, str) else default_rel
+        paths[key] = (base / rel).resolve()
+    return doc, paths
+
+
+# Detect whether `ontology.graph.json` is older than any source input file.
+def _check_graph_staleness(graph_path: Path, paths: dict[str, Path]) -> tuple[str, bool, list[str]]:
+    """Return `(graph_mtime_iso_utc, is_stale, newer_input_names)`."""
+    graph_mtime = graph_path.stat().st_mtime
+    iso_utc = datetime.fromtimestamp(graph_mtime, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    newer = [
+        key for key in ("ontology", "sources", "assertions", "overrides")
+        if paths.get(key) is not None and paths[key].exists() and paths[key].stat().st_mtime > graph_mtime + 1e-6
+    ]
+    return iso_utc, bool(newer), newer
+
+
+# Extract permitted source and assertion records directly from the exported graph.
+def _extract_graph_allowed_sets(
+    graph: dict[str, Any],
+    max_rank: int,
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    """Return `(allowed_sources, allowed_assertions)` present in `graph` within `max_rank`."""
+    sources: dict[str, dict[str, Any]] = {}
+    assertions: dict[str, dict[str, Any]] = {}
+    for node in graph.get("nodes", []):
+        ntype = node.get("type")
+        if ntype == "source":
+            cls = str(node.get("export_classification", "internal"))
+            if CLASSIFICATION_RANK.get(cls, 99) <= max_rank:
+                sources[str(node["id"]).removeprefix("source:")] = dict(node)
+        elif ntype == "assertion":
+            assertions[str(node["id"]).removeprefix("assertion:")] = dict(node)
+    return sources, assertions
+
+
+# Enrich allowed sources from `sources.yaml` without admitting omitted or restricted items.
+def _enrich_allowed_sources(
+    src_path: Path | None,
+    allowed_sources: dict[str, dict[str, Any]],
+    max_rank: int,
+) -> None:
+    """Update `allowed_sources` in place with title/locator/revision from `sources.yaml`."""
+    if not src_path or not src_path.exists():
+        return
+    try:
+        sdoc = load_yaml_file(src_path)
+    except Exception:
+        return
+    entries = sdoc.get("sources", []) if isinstance(sdoc, dict) else []
+    for raw in entries:
+        if not isinstance(raw, dict):
+            continue
+        sid = str(raw.get("id", ""))
+        cls = str(raw.get("export_classification", "internal"))
+        if sid not in allowed_sources or CLASSIFICATION_RANK.get(cls, 99) > max_rank:
+            continue
+        cur = allowed_sources[sid]
+        cur["title"] = raw.get("title") or cur.get("label") or sid
+        cur["kind"] = raw.get("kind") or cur.get("kind")
+        cur["locator"] = raw.get("locator") or cur.get("locator")
+        cur["revision"] = str(raw.get("revision", cur.get("revision", "")))
+        cur["export_classification"] = cls
+
+
+# Enrich allowed assertions from `assertions.json` strictly within allowed source scope.
+def _enrich_allowed_assertions(
+    asn_path: Path | None,
+    allowed_sources: dict[str, dict[str, Any]],
+    allowed_assertions: dict[str, dict[str, Any]],
+) -> None:
+    """Update `allowed_assertions` in place while dropping refs to omitted sources."""
+    if not asn_path or not asn_path.exists():
+        return
+    try:
+        adoc = json.loads(asn_path.read_text(encoding="utf-8"))
+    except Exception:
+        return
+    entries = adoc.get("assertions", []) if isinstance(adoc, dict) else []
+    for raw in entries:
+        if not isinstance(raw, dict):
+            continue
+        aid = str(raw.get("id", ""))
+        if aid not in allowed_assertions:
+            continue
+        refs = [
+            r for r in raw.get("evidence_refs", [])
+            if isinstance(r, dict) and str(r.get("source_id", "")) in allowed_sources
+        ]
+        allowed_assertions[aid]["evidence_refs"] = refs
+        if raw.get("review") and not allowed_assertions[aid].get("review"):
+            allowed_assertions[aid]["review"] = raw["review"]
+
+
+# Load companion sources.yaml and assertions.json strictly within graph scope.
+def _load_allowed_companions(
+    graph: dict[str, Any],
+    paths: dict[str, Path],
+) -> tuple[str, dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    """Return `(max_classification, allowed_sources, allowed_assertions)`."""
+    summary = graph.get("summary")
+    filtered = summary.get("filtered", {}) if isinstance(summary, dict) else {}
+    max_cls = str(filtered.get("max_classification", "internal"))
+    max_rank = CLASSIFICATION_RANK.get(max_cls, CLASSIFICATION_RANK["internal"])
+    allowed_sources, allowed_assertions = _extract_graph_allowed_sets(graph, max_rank)
+    _enrich_allowed_sources(paths.get("sources"), allowed_sources, max_rank)
+    _enrich_allowed_assertions(paths.get("assertions"), allowed_sources, allowed_assertions)
+    return max_cls, allowed_sources, allowed_assertions
+
+
+# Extract clean alias strings from a list of string or `{system, term}` synonyms.
+def _extract_synonym_terms(raw_syns: Any) -> list[str]:
+    """Return deduplicated sorted alias strings from a synonym list."""
+    if not isinstance(raw_syns, list):
+        return []
+    terms: set[str] = set()
+    for syn in raw_syns:
+        val = syn.get("term") if isinstance(syn, dict) else syn
+        if isinstance(val, str) and val.strip():
+            terms.add(val.strip())
+    return sorted(terms)
+
+
+# Collect recorded synonyms/aliases from `ontology.yaml` keyed by concept node id.
+def _collect_ontology_aliases(ontology_path: Path | None) -> dict[str, list[str]]:
+    """Return `{node_id: [alias_term, ...]}` extracted from `ontology.yaml`."""
+    if not ontology_path or not ontology_path.exists():
+        return {}
+    try:
+        doc = load_yaml_file(ontology_path)
+    except Exception:
+        return {}
+    semantic = doc.get("semantic") if isinstance(doc, dict) else None
+    if not isinstance(semantic, dict):
+        return {}
+    aliases: dict[str, list[str]] = {}
+    for ent in semantic.get("entities", []):
+        ent_id = ent.get("id") or ent.get("name") if isinstance(ent, dict) else None
+        if ent_id:
+            terms = _extract_synonym_terms(ent.get("synonyms"))
+            if terms:
+                aliases[f"entity:{ent_id}"] = terms
+    return aliases
+
+
+# Classify a source record into one of the 5 domain evidence buckets.
+def _classify_source_category(src: dict[str, Any] | None) -> str:
+    """Bucket a source into microsoft_learn, bcgov_guidance, our_skills, deployment_evidence, or other_repos."""
+    if not src:
+        return "other_repos"
+    kind = str(src.get("kind", "")).lower()
+    loc = str(src.get("locator", "")).lower()
+    title = str(src.get("title", src.get("label", ""))).lower()
+    if kind == "microsoft_learn" or "learn.microsoft.com" in loc:
+        return "microsoft_learn"
+    if kind == "skill" or "/skills/" in loc or "/.apm/skills/" in loc:
+        return "our_skills"
+    if any(h in loc for h in DEPLOYMENT_LOCATOR_HINTS) or any(h in title for h in DEPLOYMENT_TITLE_HINTS):
+        return "deployment_evidence"
+    if any(h in loc for h in BCGOV_LOCATOR_HINTS) or "bc gov" in title:
+        return "bcgov_guidance"
+    return "other_repos"
+
+
+# Index allowed evidence excerpts and relationship verbs per concept node.
+def _index_node_evidence_text(
+    graph: dict[str, Any],
+    allowed_assertions: dict[str, dict[str, Any]],
+) -> dict[str, str]:
+    """Return `{concept_id: combined_evidence_text}` using only allowed assertions."""
+    chunks: dict[str, list[str]] = {}
+    for edge in graph.get("edges", []):
+        if edge.get("direct_concept_edge"):
+            aid = str(edge.get("assertion_id", ""))
+            targets = (str(edge.get("source", "")), str(edge.get("target", "")))
+        elif edge.get("type") == "about" and str(edge.get("source", "")).startswith("assertion:"):
+            aid = str(edge["source"]).removeprefix("assertion:")
+            targets = (str(edge.get("target", "")),)
+        else:
+            continue
+        if aid and aid not in allowed_assertions:
+            continue
+        asn = allowed_assertions.get(aid, {})
+        refs = asn.get("evidence_refs", edge.get("evidence_refs", []))
+        excerpts = [str(r["excerpt"]) for r in refs if isinstance(r, dict) and r.get("excerpt")]
+        text = " ".join([str(edge.get("type", "")), *excerpts])
+        for nid in targets:
+            chunks.setdefault(nid, []).append(text)
+    return {nid: " ".join(vals) for nid, vals in chunks.items()}
+
+
+# Count how many query tokens appear in normalized or compact text.
+def _count_token_hits(tokens: list[str], hay: str) -> int:
+    """Return number of tokens present in `hay` or its whitespace-stripped form."""
+    compact = hay.replace(" ", "")
+    return sum(1 for t in tokens if t in hay or t in compact)
+
+
+# Score one concept node deterministically against a normalized query.
+def _score_concept_node(
+    node: dict[str, Any],
+    norm_query: str,
+    compact_query: str,
+    tokens: list[str],
+    aliases: list[str],
+    evidence_text: str,
+) -> tuple[int, float, int, str] | None:
+    """Return `(tier, specificity, token_hits, reason)` or None if no match."""
+    short_id = str(node["id"]).split(":", 1)[-1]
+    canonical_forms = [_normalize_text(str(node.get("label", ""))), _normalize_text(short_id)]
+    if norm_query in canonical_forms or compact_query in [f.replace(" ", "") for f in canonical_forms]:
+        return (MATCH_TIER_EXACT_CANONICAL, 1.0, len(tokens), "exact canonical name match")
+
+    alias_forms = [_normalize_text(a) for a in aliases]
+    if norm_query in alias_forms or compact_query in [f.replace(" ", "") for f in alias_forms]:
+        return (MATCH_TIER_EXACT_ALIAS, 1.0, len(tokens), "exact recorded alias match")
+
+    name_hay = " ".join(canonical_forms + alias_forms).strip()
+    name_hits = _count_token_hits(tokens, name_hay)
+    if name_hits == len(tokens):
+        best_len = min((len(f.split()) for f in canonical_forms + alias_forms if f), default=len(tokens))
+        return (MATCH_TIER_PARTIAL_NAME, round(min(1.0, len(tokens) / max(1, best_len)), 4), name_hits, "partial canonical/alias name match")
+
+    def_hay = _normalize_text(f"{name_hay} {node.get('definition', '')} {node.get('tool', '')}")
+    if _count_token_hits(tokens, def_hay) == len(tokens):
+        return (MATCH_TIER_DEFINITION, 0.5, len(tokens), "definition/metadata match")
+
+    ev_hits = _count_token_hits(tokens, _normalize_text(evidence_text))
+    if ev_hits == len(tokens):
+        return (MATCH_TIER_EVIDENCE_ONLY, 0.25, ev_hits, "evidence text match only")
+    if name_hits > 0:
+        return (MATCH_TIER_EVIDENCE_ONLY + 1, round(name_hits / len(tokens), 4), name_hits, "partial-token name match")
+    if ev_hits > 0:
+        return (MATCH_TIER_EVIDENCE_ONLY + 2, round(ev_hits / len(tokens), 4), ev_hits, "partial-token evidence match")
+    return None
+
+
+# Merge ontology-file aliases and graph-node synonyms for one node.
+def _node_aliases(node: dict[str, Any], aliases_by_id: dict[str, list[str]]) -> list[str]:
+    """Return sorted deduplicated aliases for `node`."""
+    merged = set(aliases_by_id.get(str(node["id"]), []))
+    merged.update(_extract_synonym_terms(node.get("synonyms")))
+    return sorted(merged)
+
+
+# Rank all non-meta concept nodes deterministically against `query`.
+def rank_concepts(
+    graph: dict[str, Any],
+    query: str,
+    aliases_by_id: dict[str, list[str]],
+    allowed_assertions: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Return deterministically sorted search hit dicts for `query`."""
+    tokens = _query_tokens(query)
+    if not tokens:
+        return []
+    norm_query, compact_query = " ".join(tokens), "".join(tokens)
+    ev_by_node = _index_node_evidence_text(graph, allowed_assertions)
+
+    scored: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
+    for node in graph.get("nodes", []):
+        if node.get("type") in META_NODE_TYPES:
+            continue
+        nid = str(node["id"])
+        aliases = _node_aliases(node, aliases_by_id)
+        res = _score_concept_node(node, norm_query, compact_query, tokens, aliases, ev_by_node.get(nid, ""))
+        if res is None:
+            continue
+        tier, specificity, token_hits, reason = res
+        degree = int(node.get("concept_degree", 0))
+        sort_key = (tier, -specificity, -token_hits, -degree, nid)
+        scored.append((sort_key, {
+            "id": nid,
+            "type": node.get("type"),
+            "label": node.get("label", nid),
+            "definition": node.get("definition"),
+            "concept_degree": degree,
+            "review_state": node.get("review_state", "unreviewed"),
+            "promotion_status": node.get("promotion_status"),
+            "has_human_override": bool(node.get("has_human_override")),
+            "human_overrides": node.get("human_overrides", []),
+            "aliases": aliases,
+            "match_tier": MATCH_TIER_LABELS.get(min(tier, MATCH_TIER_EVIDENCE_ONLY), "evidence_only"),
+            "match_tier_rank": tier,
+            "match_reason": reason,
+        }))
+    scored.sort(key=lambda item: item[0])
+    named_hits = [item[1] for item in scored if item[1]["match_tier_rank"] <= MATCH_TIER_DEFINITION]
+    if named_hits:
+        return named_hits
+    ev_hits = [item[1] for item in scored if item[1]["match_tier_rank"] <= MATCH_TIER_EVIDENCE_ONLY]
+    return ev_hits if ev_hits else [item[1] for item in scored]
+
+
+# Resolve one evidence reference against `allowed_sources` and detect staleness.
+def _resolve_citation(
+    ref: dict[str, Any],
+    allowed_sources: dict[str, dict[str, Any]],
+) -> tuple[dict[str, Any] | None, dict[str, str] | None]:
+    """Return `(citation_dict, stale_ref_dict)` or `(None, None)` if source is omitted."""
+    sid = str(ref.get("source_id", ""))
+    if sid not in allowed_sources:
+        return None, None
+    src = allowed_sources[sid]
+    cited_rev = str(ref.get("revision", ""))
+    current_rev = str(src.get("revision", cited_rev))
+    is_stale = bool(cited_rev and current_rev and cited_rev != current_rev)
+    stale_rec = {"source_id": sid, "cited_revision": cited_rev, "current_revision": current_rev} if is_stale else None
+    citation = {
+        "source_id": sid,
+        "source_title": src.get("title") or src.get("label") or sid,
+        "source_kind": src.get("kind"),
+        "source_category": _classify_source_category(src),
+        "locator": src.get("locator"),
+        "revision": cited_rev or current_rev,
+        "current_source_revision": current_rev,
+        "stale": is_stale,
+        "export_classification": src.get("export_classification"),
+        "excerpt": ref.get("excerpt"),
+    }
+    return citation, stale_rec
+
+
+# Assemble one bounded assertion record with resolved allowed source citations.
+def _build_assertion_record(
+    edge: dict[str, Any],
+    asn: dict[str, Any],
+    allowed_sources: dict[str, dict[str, Any]],
+    conflicts_by_aid: dict[str, list[dict[str, str]]],
+) -> dict[str, Any]:
+    """Return structured assertion dict with citations, review state, stale/conflict flags."""
+    aid = str(edge.get("assertion_id", str(asn.get("id", "")).removeprefix("assertion:")))
+    citations: list[dict[str, Any]] = []
+    stale_refs: list[dict[str, str]] = []
+    raw_refs = asn.get("evidence_refs", edge.get("evidence_refs", []))
+    for ref in raw_refs:
+        if not isinstance(ref, dict):
+            continue
+        cit, stale = _resolve_citation(ref, allowed_sources)
+        if cit is not None:
+            citations.append(cit)
+        if stale is not None:
+            stale_refs.append(stale)
+    citations.sort(key=lambda c: (c["source_category"], c["source_id"], c["revision"]))
+    return {
+        "id": aid,
+        "subject": edge.get("source"),
+        "relationship": edge.get("type"),
+        "object": edge.get("target"),
+        "authority_role": asn.get("authority_role", edge.get("authority_role")),
+        "established_by": asn.get("established_by", edge.get("established_by")),
+        "review_state": asn.get("review_state", "unreviewed"),
+        "review": asn.get("review"),
+        "disputed": bool(asn.get("disputed") or edge.get("disputed")),
+        "needs_re_review": bool(stale_refs or asn.get("needs_re_review") or edge.get("needs_re_review")),
+        "stale_evidence": stale_refs,
+        "superseded_by_override": asn.get("superseded_by_override", edge.get("superseded_by_override")),
+        "conflicts": conflicts_by_aid.get(aid, []),
+        "evidence": citations,
+    }
+
+
+# Index open conflicts from graph summary by both disputing and target assertion IDs.
+def _index_conflicts_by_assertion(graph: dict[str, Any]) -> dict[str, list[dict[str, str]]]:
+    """Return `{assertion_id: [conflict_dict, ...]}`."""
+    conflicts: dict[str, list[dict[str, str]]] = {}
+    summary = graph.get("summary")
+    raw_list = summary.get("conflicts", []) if isinstance(summary, dict) else []
+    for c in raw_list:
+        for key in ("assertion_id", "target_id"):
+            val = c.get(key)
+            if val:
+                conflicts.setdefault(str(val), []).append(c)
+    return conflicts
+
+
+# Count citations across the 5 domain evidence categories and list missing gaps.
+def _summarize_source_categories(assertions: list[dict[str, Any]]) -> dict[str, Any]:
+    """Return `{counts, gaps}` across `SOURCE_CATEGORY_KEYS`."""
+    cat_counts = {k: 0 for k in SOURCE_CATEGORY_KEYS}
+    for asn in assertions:
+        for ev in asn["evidence"]:
+            cat = ev["source_category"]
+            cat_counts[cat] = cat_counts.get(cat, 0) + 1
+    return {"counts": cat_counts, "gaps": [k for k in SOURCE_CATEGORY_KEYS if cat_counts[k] == 0]}
+
+
+# Gather bounded relationships, assertions, related concepts, and category gaps for one concept.
+def _collect_concept_details(
+    concept_id: str,
+    graph: dict[str, Any],
+    allowed_sources: dict[str, dict[str, Any]],
+    allowed_assertions: dict[str, dict[str, Any]],
+    limits: tuple[int, int, int],
+) -> dict[str, Any]:
+    """Return `{relationships, assertions, related_nodes, source_categories, flags}`."""
+    max_rels, max_asns, max_rel_nodes = limits
+    node_by_id = {str(n["id"]): n for n in graph.get("nodes", [])}
+    conflicts_by_aid = _index_conflicts_by_assertion(graph)
+    relationships: list[dict[str, Any]] = []
+    assertions: list[dict[str, Any]] = []
+    seen_aids: set[str] = set()
+    neighbor_ids: set[str] = set()
+
+    for edge in graph.get("edges", []):
+        src_id, tgt_id = str(edge.get("source", "")), str(edge.get("target", ""))
+        if concept_id not in (src_id, tgt_id):
+            continue
+        other_id = tgt_id if src_id == concept_id else src_id
+        other = node_by_id.get(other_id)
+        if not other or other.get("type") in META_NODE_TYPES:
+            continue
+        aid = str(edge.get("assertion_id", ""))
+        if aid and aid not in allowed_assertions:
+            continue
+        neighbor_ids.add(other_id)
+        relationships.append({
+            "direction": "outgoing" if src_id == concept_id else "incoming",
+            "relationship": edge.get("type"),
+            "other_id": other_id,
+            "other_label": other.get("label", other_id),
+            "other_type": other.get("type"),
+            "assertion_id": aid or None,
+            "authority_role": edge.get("authority_role"),
+            "disputed": bool(edge.get("disputed")),
+        })
+        if aid and aid not in seen_aids:
+            seen_aids.add(aid)
+            assertions.append(_build_assertion_record(edge, allowed_assertions[aid], allowed_sources, conflicts_by_aid))
+
+    relationships.sort(key=lambda r: (r["direction"], str(r["relationship"]), r["other_id"], str(r["assertion_id"] or "")))
+    assertions.sort(key=lambda a: (AUTHORITY_ROLE_PRIORITY.get(str(a.get("authority_role", "")), 9), a["id"]))
+    related = sorted(
+        [
+            {"id": nid, "type": node_by_id[nid].get("type"), "label": node_by_id[nid].get("label", nid), "concept_degree": int(node_by_id[nid].get("concept_degree", 0))}
+            for nid in neighbor_ids
+        ],
+        key=lambda n: (-n["concept_degree"], n["id"]),
+    )
+    return {
+        "relationships": relationships[:max_rels],
+        "assertions": assertions[:max_asns],
+        "related_nodes": related[:max_rel_nodes],
+        "source_categories": _summarize_source_categories(assertions),
+        "flags": {
+            "has_conflicts": any(a["disputed"] or a["conflicts"] for a in assertions),
+            "has_stale_evidence": any(a["needs_re_review"] or a["stale_evidence"] for a in assertions),
+            "total_relationships": len(relationships),
+            "total_assertions": len(assertions),
+            "total_related_nodes": len(related),
+            "truncated_relationships": len(relationships) > max_rels,
+            "truncated_assertions": len(assertions) > max_asns,
+            "truncated_related_nodes": len(related) > max_rel_nodes,
+        },
+    }
+
+
+# Build the export metadata block reporting revision, staleness, and classification bounds.
+def _build_export_metadata(
+    mdoc: dict[str, Any],
+    mpath: Path,
+    graph_path: Path,
+    graph: dict[str, Any],
+    max_cls: str,
+    staleness: tuple[str, bool, list[str]],
+) -> dict[str, Any]:
+    """Return structured export metadata dict."""
+    ont = graph.get("ontology", {})
+    filtered = graph.get("summary", {}).get("filtered", {})
+    graph_mtime_utc, stale_graph, newer_inputs = staleness
+    return {
+        "area_id": mdoc.get("id", mpath.parent.name),
+        "area_title": mdoc.get("title", ""),
+        "manifest_path": str(mpath),
+        "graph_path": str(graph_path),
+        "ontology_name": ont.get("name", "unknown"),
+        "ontology_version": str(ont.get("version", "0.0.0")),
+        "schema_version": graph.get("schema_version"),
+        "mode": graph.get("mode"),
+        "max_classification": max_cls,
+        "omitted_sources": int(filtered.get("omitted_sources", 0)),
+        "omitted_assertions": int(filtered.get("omitted_assertions", 0)),
+        "graph_mtime_utc": graph_mtime_utc,
+        "stale_graph": stale_graph,
+        "newer_inputs": newer_inputs,
+        "evidence_handling": EVIDENCE_HANDLING_NOTICE,
+    }
+
+
+# Load the exported graph JSON or return a structured missing_inputs error payload.
+def _load_graph_payload(mpath: Path, graph_path: Path) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """Return `(graph_dict, error_payload)`."""
+    if not graph_path.exists():
+        return None, {
+            "ok": False,
+            "status": QUERY_STATUS_MISSING_INPUTS,
+            "missing_files": [str(graph_path)],
+            "message": f"Exported graph missing: {graph_path}. Run export_ontology_graph.py --manifest {mpath}.",
+        }
+    try:
+        return json.loads(graph_path.read_text(encoding="utf-8")), None
+    except (OSError, json.JSONDecodeError) as exc:
+        return None, {"ok": False, "status": QUERY_STATUS_MISSING_INPUTS, "missing_files": [str(graph_path)], "message": str(exc)}
+
+
+# End-to-end deterministic retrieval for an ad hoc question against a knowledge area.
+def query_knowledge_area(
+    query: str,
+    manifest: Path | None = None,
+    repo: Path | None = None,
+    area: str | None = None,
+    max_candidates: int = DEFAULT_MAX_CANDIDATES,
+    max_relationships: int = DEFAULT_MAX_RELATIONSHIPS,
+    max_assertions: int = DEFAULT_MAX_ASSERTIONS,
+    max_related: int = DEFAULT_MAX_RELATED,
+) -> dict[str, Any]:
+    """Resolve workspace, load graph within classification bounds, and return structured retrieval packet."""
+    mpath, err = resolve_manifest(manifest, repo, area)
+    if err is not None or mpath is None:
+        return err or {"ok": False, "status": QUERY_STATUS_MISSING_INPUTS, "message": "Unable to resolve manifest."}
+    try:
+        mdoc, paths = _load_area_paths(mpath)
+    except (OSError, ValueError, DuplicateKeyError, yaml.YAMLError) as exc:
+        return {"ok": False, "status": QUERY_STATUS_MISSING_INPUTS, "missing_files": [str(mpath)], "message": str(exc)}
+
+    graph, gerr = _load_graph_payload(mpath, paths["graph"])
+    if gerr is not None or graph is None:
+        return gerr or {"ok": False, "status": QUERY_STATUS_MISSING_INPUTS, "message": "Unable to load graph."}
+
+    staleness = _check_graph_staleness(paths["graph"], paths)
+    max_cls, allowed_sources, allowed_assertions = _load_allowed_companions(graph, paths)
+    export_meta = _build_export_metadata(mdoc, mpath, paths["graph"], graph, max_cls, staleness)
+    hits = rank_concepts(graph, query, _collect_ontology_aliases(paths.get("ontology")), allowed_assertions)
+
+    if not hits:
+        return {
+            "ok": True,
+            "status": QUERY_STATUS_NO_MATCH,
+            "query": query,
+            "export_metadata": export_meta,
+            "matched_concept": None,
+            "candidates": [],
+            "relationships": [],
+            "assertions": [],
+            "related_nodes": [],
+            "source_categories": {"counts": {k: 0 for k in SOURCE_CATEGORY_KEYS}, "gaps": list(SOURCE_CATEGORY_KEYS)},
+            "flags": {"has_conflicts": False, "has_stale_evidence": False, "stale_graph": staleness[1]},
+        }
+
+    top = hits[0]
+    same_tier = sum(1 for h in hits if h["match_tier_rank"] == top["match_tier_rank"])
+    is_exact = top["match_tier_rank"] in (MATCH_TIER_EXACT_CANONICAL, MATCH_TIER_EXACT_ALIAS)
+    status = QUERY_STATUS_MATCHED if (is_exact and same_tier == 1) or len(hits) == 1 else QUERY_STATUS_AMBIGUOUS
+    details = _collect_concept_details(
+        top["id"], graph, allowed_sources, allowed_assertions, (max_relationships, max_assertions, max_related)
+    )
+    details["flags"]["stale_graph"] = staleness[1]
+    details["flags"]["has_human_override"] = bool(top.get("has_human_override"))
+    return {
+        "ok": True,
+        "status": status,
+        "query": query,
+        "export_metadata": export_meta,
+        "matched_concept": top,
+        "candidates": hits[:max_candidates],
+        "relationships": details["relationships"],
+        "assertions": details["assertions"],
+        "related_nodes": details["related_nodes"],
+        "source_categories": details["source_categories"],
+        "flags": details["flags"],
+    }
+
+
+# Format a concise human-readable summary for non-JSON terminal runs.
+def _format_text_report(packet: dict[str, Any]) -> str:
+    """Render a compact text view of `packet` for terminal inspection."""
+    if not packet.get("ok"):
+        return f"ERROR ({packet.get('status')}): {packet.get('message')}"
+    meta = packet["export_metadata"]
+    lines = [
+        f"Area: {meta['area_id']} ({meta['ontology_name']} v{meta['ontology_version']})",
+        f"Status: {packet['status']} | Query: {packet['query']}",
+        f"Export: {meta['graph_mtime_utc']} | Classification <= {meta['max_classification']} | Stale graph: {meta['stale_graph']}",
+    ]
+    top = packet.get("matched_concept")
+    if top:
+        lines.append(f"Top match: {top['id']} ({top['match_tier']}: {top['match_reason']})")
+        lines.append(f"Assertions: {len(packet['assertions'])} | Relationships: {len(packet['relationships'])} | Related: {len(packet['related_nodes'])}")
+        lines.append(f"Gaps: {', '.join(packet['source_categories']['gaps']) or 'none'}")
+    if len(packet.get("candidates", [])) > 1:
+        lines.append("Candidates: " + ", ".join(f"{c['id']} [{c['match_tier']}]" for c in packet["candidates"]))
+    return "\n".join(lines)
+
+
+# Build the CLI argument parser.
+def build_parser() -> argparse.ArgumentParser:
+    """Return configured argument parser for `query_ontology.py`."""
+    parser = argparse.ArgumentParser(description="Deterministically retrieve ontology evidence for ad hoc questions.")
+    parser.add_argument("--manifest", help="Path to ontology-area.yaml")
+    parser.add_argument("--repo", help="Repository root for automatic knowledge-area discovery")
+    parser.add_argument("--area", help="Knowledge area id or title (used with --repo)")
+    parser.add_argument("--query", required=True, help="Short concept/keyword query extracted from the user question")
+    parser.add_argument("--max-candidates", type=int, default=DEFAULT_MAX_CANDIDATES)
+    parser.add_argument("--max-relationships", type=int, default=DEFAULT_MAX_RELATIONSHIPS)
+    parser.add_argument("--max-assertions", type=int, default=DEFAULT_MAX_ASSERTIONS)
+    parser.add_argument("--max-related", type=int, default=DEFAULT_MAX_RELATED)
+    parser.add_argument("--json", action="store_true", help="Emit structured JSON retrieval packet")
+    return parser
+
+
+# CLI entry point.
+def main(argv: list[str] | None = None) -> int:
+    """Run deterministic retrieval and print JSON or text report."""
+    args = build_parser().parse_args(argv)
+    packet = query_knowledge_area(
+        query=args.query,
+        manifest=Path(args.manifest) if args.manifest else None,
+        repo=Path(args.repo) if args.repo else None,
+        area=args.area,
+        max_candidates=args.max_candidates,
+        max_relationships=args.max_relationships,
+        max_assertions=args.max_assertions,
+        max_related=args.max_related,
+    )
+    print(json.dumps(packet, indent=2, sort_keys=True) if args.json else _format_text_report(packet))
+    if not packet.get("ok"):
+        return EXIT_UNREADABLE if packet.get("status") == QUERY_STATUS_MISSING_INPUTS else EXIT_ERRORS
+    return EXIT_OK
+
+
+if __name__ == "__main__":
+    sys.exit(main())
