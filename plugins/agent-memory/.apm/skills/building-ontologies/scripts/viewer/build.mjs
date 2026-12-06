@@ -38,10 +38,20 @@ const html = `<!DOCTYPE html>
     </div>
   </header>
   <nav class="tabs" role="tablist" aria-label="Report views">
-    <button type="button" role="tab" data-tab="summary" aria-selected="true">Summary</button>
-    <button type="button" role="tab" data-tab="explorer" aria-selected="false">D3 Explorer</button>
+    <button type="button" role="tab" data-tab="explorer" aria-selected="true">D3 Explorer</button>
+    <button type="button" role="tab" data-tab="summary" aria-selected="false">Summary</button>
     <button type="button" role="tab" data-tab="inspector" aria-selected="false">Evidence Inspector</button>
-    <label>CQ: <select id="cq-select"></select></label>
+    <label>Perspective:
+      <select id="lens-select">
+        <option value="concepts">All Concepts (Default)</option>
+        <option value="technologies">Technologies &amp; Resources</option>
+        <option value="capabilities">Capabilities &amp; Actions</option>
+        <option value="policies">Policies &amp; Constraints</option>
+        <option value="initiatives">Initiatives &amp; Domains</option>
+        <option value="provenance">Full Provenance (Sources &amp; Assertions)</option>
+      </select>
+    </label>
+    <label>CQ Filter: <select id="cq-select"></select></label>
     <label>Type: <select id="type-filter"></select></label>
     <label>Review:
       <select id="review-filter">
@@ -55,9 +65,16 @@ const html = `<!DOCTYPE html>
       </select>
     </label>
   </nav>
+  <div class="legend" aria-label="Concept legend">
+    <span><i class="dot" style="background:#0284c7"></i>Resource</span>
+    <span><i class="dot" style="background:#d97706"></i>Policy / Guard</span>
+    <span><i class="dot" style="background:#e11d48"></i>Capability / Action</span>
+    <span><i class="dot" style="background:#7c3aed"></i>Initiative / Domain</span>
+    <span><i class="dot" style="background:#059669"></i>Entity</span>
+  </div>
   <main>
-    <section id="view-summary" class="view active"><div id="summary-content"></div></section>
-    <section id="view-explorer" class="view">
+    <section id="view-summary" class="view"><div id="summary-content"></div></section>
+    <section id="view-explorer" class="view active">
       <div class="explorer-layout">
         <aside class="list-pane" aria-label="Graph records"><div id="node-list"></div></aside>
         <div class="canvas-pane"><svg id="graph-svg" aria-label="Ontology force graph"></svg></div>

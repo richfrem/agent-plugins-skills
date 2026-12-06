@@ -104,6 +104,7 @@ EXPORT_CLASSIFICATIONS = frozenset(CLASSIFICATION_RANK)
 ASSERTION_RELATIONSHIPS = frozenset({
     "defines", "applies_to", "declares", "implements", "supplies_input",
     "invokes", "contradicts", "supersedes", "documents", "validates", "packages",
+    "constrains", "requires", "enables", "adopts", "deploys", "governs", "depends_on",
 })
 ESTABLISHED_BY_VALUES = frozenset({"parser", "agent_proposed", "human_authored"})
 AUTHORITY_ROLES = frozenset({

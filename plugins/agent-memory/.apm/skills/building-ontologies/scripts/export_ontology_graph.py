@@ -60,8 +60,24 @@ NODE_TYPE_ORDER = {
     "guard": 6,
     "action": 7,
     "external_subject": 8,
+    "resource": 8,
+    "policy": 8,
+    "capability": 8,
+    "initiative": 8,
+    "domain": 8,
     "assertion": 9,
     "source": 10,
+}
+
+META_NODE_TYPES = frozenset({"competency_question", "assertion", "source"})
+CONCEPT_PREFIX_TYPES = {
+    "resource:": "resource",
+    "azure_resource:": "resource",
+    "policy:": "policy",
+    "constraint:": "policy",
+    "capability:": "capability",
+    "initiative:": "initiative",
+    "domain:": "domain",
 }
 
 
@@ -189,18 +205,27 @@ def _add_assertion_nodes_and_edges(
     nodes: dict[str, dict[str, Any]],
     edges: list[dict[str, str]],
 ) -> list[dict[str, str]]:
-    """Add source and assertion nodes/edges and return conflict summary rows."""
+    """Add source/assertion nodes, direct concept edges, and return conflict rows."""
+    def infer_concept_type(nid: str) -> str:
+        for prefix, ntype in CONCEPT_PREFIX_TYPES.items():
+            if nid.startswith(prefix):
+                return ntype
+        return "external_subject"
+
     def ensure_node(nid: str) -> None:
         if nid not in nodes:
             nodes[nid] = {
-                "id": nid, "type": "external_subject",
+                "id": nid, "type": infer_concept_type(nid),
                 "label": nid.split(":", 1)[-1], "review_state": "n/a",
             }
 
-    def add_edge(src: str, etype: str, dst: str) -> None:
+    def add_edge(src: str, etype: str, dst: str, extra: dict[str, Any] | None = None) -> None:
         ensure_node(src)
         ensure_node(dst)
-        edges.append({"id": f"edge:{src}->{etype}->{dst}", "source": src, "target": dst, "type": etype})
+        edge: dict[str, Any] = {"id": f"edge:{src}->{etype}->{dst}", "source": src, "target": dst, "type": etype}
+        if extra:
+            edge.update(extra)
+        edges.append(edge)
 
     for sid, src in sorted(sources_by_id.items()):
         nid = f"source:{sid}"
@@ -247,13 +272,50 @@ def _add_assertion_nodes_and_edges(
             node["unresolved_note"] = asn["unresolved_note"]
         nodes[aid] = node
         add_edge(aid, "about", asn["subject"])
-        if isinstance(asn.get("object"), str):
-            add_edge(aid, asn["relationship"], asn["object"])
+        obj = asn.get("object")
+        if isinstance(obj, str):
+            add_edge(aid, asn["relationship"], obj)
+            # Direct concept-to-concept edge carrying assertion provenance for clean default canvas.
+            subj = asn["subject"]
+            ensure_node(subj)
+            ensure_node(obj)
+            if (
+                nodes[subj]["type"] not in META_NODE_TYPES
+                and nodes[obj]["type"] not in META_NODE_TYPES
+                and subj != obj
+            ):
+                add_edge(subj, asn["relationship"], obj, {
+                    "direct_concept_edge": True,
+                    "assertion_id": asn["id"],
+                    "label": asn.get("label") or asn["relationship"],
+                    "cq_ids": list(asn.get("cq_ids") or []),
+                    "established_by": asn["established_by"],
+                    "authority_role": asn["authority_role"],
+                    "evidence_refs": asn.get("evidence_refs", []),
+                    "disputed": is_disputed,
+                    "needs_re_review": bool(asn.get("needs_re_review")),
+                    "unresolved_note": asn.get("unresolved_note"),
+                })
         for cq_id in asn.get("cq_ids") or []:
             add_edge(aid, "addresses", f"cq:{cq_id}")
         for ref in asn.get("evidence_refs") or []:
             add_edge(aid, "evidenced_by", f"source:{ref['source_id']}")
     return conflicts
+
+
+# Attach `concept_degree` (count of distinct meaningful concept neighbors) to every node.
+def _attach_concept_degrees(nodes: dict[str, dict[str, Any]], edges: list[dict[str, Any]]) -> None:
+    """Compute distinct concept-neighbor degree excluding CQs, assertions, and sources."""
+    concept_neighbors: dict[str, set[str]] = {
+        nid: set() for nid, n in nodes.items() if n["type"] not in META_NODE_TYPES
+    }
+    for edge in edges:
+        src, dst = edge["source"], edge["target"]
+        if src in concept_neighbors and dst in concept_neighbors and src != dst:
+            concept_neighbors[src].add(dst)
+            concept_neighbors[dst].add(src)
+    for nid, node in nodes.items():
+        node["concept_degree"] = len(concept_neighbors.get(nid, set()))
 
 
 # Compute deterministic summary counts strictly from the filtered graph.
@@ -308,10 +370,10 @@ def build_graph(
     edges: list[dict[str, str]] = []
     _add_ontology_nodes_and_edges(doc, nodes, edges, promo_status, blocked_reasons)
     conflicts = _add_assertion_nodes_and_edges(kept_sources, kept_assertions, nodes, edges)
-
-    sorted_nodes = sorted(nodes.values(), key=lambda n: (NODE_TYPE_ORDER.get(n["type"], 99), n["id"]))
     unique_edges = {e["id"]: e for e in edges}
     sorted_edges = sorted(unique_edges.values(), key=lambda e: (e["source"], e["type"], e["target"], e["id"]))
+    _attach_concept_degrees(nodes, sorted_edges)
+    sorted_nodes = sorted(nodes.values(), key=lambda n: (NODE_TYPE_ORDER.get(n["type"], 99), n["id"]))
     filtered_info = {"max_classification": max_classification, **omitted}
     ont = doc.get("ontology") or {}
     return {

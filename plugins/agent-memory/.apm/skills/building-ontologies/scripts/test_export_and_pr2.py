@@ -23,6 +23,7 @@ Index:
     test_offline_html_zero_cdn_and_escape offline HTML has zero external URLs and escapes </script>
     test_classification_filter_fail_closed_and_zero_leak fail-closed without flag; zero leakage with flag
     test_classification_filter_direct_and_multihop direct source object + 2-hop chain stripped cleanly
+    test_concept_degree_invariant_to_cqs_and_citations adding CQs/citations leaves concept_degree unchanged
     test_end_to_end_resume_two_sessions ignored dir -> HTML -> revised procedure -> two fresh sessions
 """
 
@@ -280,6 +281,52 @@ def test_classification_filter_direct_and_multihop(tmp_path: Path) -> None:
     graph = json.loads(out_json.read_text(encoding="utf-8"))
     assert graph["summary"]["filtered"]["omitted_sources"] == 1
     assert graph["summary"]["filtered"]["omitted_assertions"] == 3
+
+
+# Adding extra CQs or extra citation links must leave concept_degree completely unchanged.
+def test_concept_degree_invariant_to_cqs_and_citations(tmp_path: Path) -> None:
+    """Verify concept_degree counts distinct concept neighbors, ignoring CQs and citations."""
+    area = tmp_path / "area_inv"
+    shutil.copytree(FORMS_DIR, area)
+    g1_path = tmp_path / "g1.json"
+    rc1, _, err1 = _run(EXPORTER, "--manifest", str(area / "ontology-area.yaml"), "--out-json", str(g1_path))
+    assert rc1 == 0, err1
+    g1 = json.loads(g1_path.read_text(encoding="utf-8"))
+    deg_before = {
+        n["id"]: n["concept_degree"]
+        for n in g1["nodes"]
+        if n["type"] not in {"competency_question", "assertion", "source"}
+    }
+
+    # Add extra CQ serves links and extra citation evidence_refs without changing concept edges.
+    ont = yaml.safe_load((area / "ontology.yaml").read_text(encoding="utf-8"))
+    ont["competency_questions"].append({
+        "id": "CQ6", "question": "Extra question?", "decision": "Extra decision",
+    })
+    ont["semantic"]["entities"][0]["serves"].append("CQ6")
+    ont["kinetic"]["actions"][0]["serves"].append("CQ6")
+    (area / "ontology.yaml").write_text(yaml.safe_dump(ont), encoding="utf-8")
+
+    asns = json.loads((area / "assertions.json").read_text(encoding="utf-8"))
+    asns["assertions"][0]["cq_ids"].append("CQ6")
+    asns["assertions"][0]["evidence_refs"].append({"source_id": "SRC-OPENAPI-SUBMIT", "revision": "1.2.0"})
+    (area / "assertions.json").write_text(json.dumps(asns, indent=2), encoding="utf-8")
+
+    g2_path = tmp_path / "g2.json"
+    rc2, _, err2 = _run(EXPORTER, "--manifest", str(area / "ontology-area.yaml"), "--out-json", str(g2_path))
+    assert rc2 == 0, err2
+    g2 = json.loads(g2_path.read_text(encoding="utf-8"))
+    deg_after = {
+        n["id"]: n["concept_degree"]
+        for n in g2["nodes"]
+        if n["type"] not in {"competency_question", "assertion", "source"}
+    }
+    assert deg_after == deg_before
+    # Direct concept edge from assertion must be present between guard and FormV1.
+    assert any(
+        e.get("direct_concept_edge") and e["source"] == "guard:G-SIGNATURE-REQUIRED" and e["target"] == "form_version:FormV1"
+        for e in g2["edges"]
+    )
 
 
 # End-to-end resume test across two fresh sessions with revised procedure.

@@ -150,3 +150,20 @@ th { background: var(--muted-bg); font-weight: 600; }
 .kv strong { display: inline-block; min-width: 115px; color: var(--muted); }
 .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: var(--muted-bg); padding: 1px 4px; border-radius: 3px; }
 footer { font-size: 11px; color: var(--muted); padding: 12px 20px; border-top: 1px solid var(--border); }
+.legend {
+  display: flex;
+  gap: 16px;
+  padding: 6px 20px;
+  background: var(--muted-bg);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: middle;
+}

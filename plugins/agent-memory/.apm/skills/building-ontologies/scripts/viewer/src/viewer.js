@@ -4,18 +4,30 @@ import { zoom, zoomIdentity } from "d3-zoom";
 import { drag } from "d3-drag";
 import { scaleSqrt } from "d3-scale";
 
+const META_TYPES = new Set(["competency_question", "assertion", "source"]);
 const TYPE_COLORS = {
-  competency_question: "#0f4c81",
-  entity: "#1b6e3c",
-  attribute: "#2b8a6e",
-  guard: "#9a5b00",
-  action: "#b42318",
-  assertion: "#6d28d9",
-  source: "#334155",
-  relationship: "#0284c7",
-  metric: "#0d9488",
+  resource: "#0284c7",
+  policy: "#d97706",
+  guard: "#d97706",
+  capability: "#e11d48",
+  action: "#e11d48",
+  initiative: "#7c3aed",
+  domain: "#6d28d9",
+  entity: "#059669",
+  attribute: "#0d9488",
+  relationship: "#0ea5e9",
+  metric: "#14b8a6",
   axiom: "#64748b",
-  external_subject: "#2563eb",
+  assertion: "#9333ea",
+  source: "#334155",
+  external_subject: "#475569",
+};
+
+const LENS_PRIMARY_TYPES = {
+  technologies: new Set(["resource", "attribute"]),
+  capabilities: new Set(["capability", "action"]),
+  policies: new Set(["policy", "guard"]),
+  initiatives: new Set(["initiative", "domain"]),
 };
 
 function el(tag, attrs, text) {
@@ -36,11 +48,8 @@ function safeHref(raw) {
 }
 
 function shortLabel(node) {
-  if (node.type === "competency_question") return node.id.replace(/^cq:/, "");
-  if (node.type === "assertion") return node.id.replace(/^assertion:/, "");
-  const raw = String(node.label || node.id);
-  const cleaned = raw.replace(/^\[[^\]]+\]\s*/, "");
-  return cleaned.length > 26 ? `${cleaned.slice(0, 24)}…` : cleaned;
+  const raw = String(node.label || node.id).replace(/^\[[^\]]+\]\s*/, "");
+  return raw.length > 26 ? `${raw.slice(0, 24)}…` : raw;
 }
 
 function hashPos(id, idx) {
@@ -50,7 +59,7 @@ function hashPos(id, idx) {
     h = Math.imul(h, 16777619);
   }
   const angle = ((h >>> 0) % 360) * (Math.PI / 180);
-  const radius = 100 + ((h >>> 8) % 220);
+  const radius = 110 + ((h >>> 8) % 210);
   return { x: 420 + Math.cos(angle) * radius, y: 300 + Math.sin(angle) * radius };
 }
 
@@ -66,34 +75,56 @@ function loadGraphData() {
   return JSON.parse(raw.textContent);
 }
 
-function computeSubgraph(graph, cqId, typeFilter, reviewFilter) {
-  const nodeById = new Map(graph.nodes.map((n) => [n.id, n]));
-  let allowedIds = new Set(graph.nodes.map((n) => n.id));
-  if (cqId && cqId !== "ALL") {
-    allowedIds = new Set([cqId]);
-    let changed = true;
-    while (changed) {
-      changed = false;
-      for (const edge of graph.edges) {
-        const srcNode = nodeById.get(edge.source);
-        const dstNode = nodeById.get(edge.target);
-        if (allowedIds.has(edge.source) && !allowedIds.has(edge.target)) {
-          if (!dstNode || dstNode.type !== "competency_question") {
-            allowedIds.add(edge.target);
-            changed = true;
-          }
-        }
-        if (allowedIds.has(edge.target) && !allowedIds.has(edge.source)) {
-          if (!srcNode || srcNode.type !== "competency_question") {
-            allowedIds.add(edge.source);
-            changed = true;
-          }
-        }
-      }
+// Compute the concepts that answer `cqId` without placing the CQ node on the canvas.
+function conceptsForCq(graph, cqId) {
+  const cqShort = cqId.replace(/^cq:/, "");
+  const ids = new Set();
+  for (const edge of graph.edges) {
+    if (edge.target === cqId && edge.type === "serves") ids.add(edge.source);
+    if (edge.direct_concept_edge && Array.isArray(edge.cq_ids) && edge.cq_ids.includes(cqShort)) {
+      ids.add(edge.source);
+      ids.add(edge.target);
     }
   }
-  const nodes = graph.nodes.filter((n) => {
-    if (!allowedIds.has(n.id)) return false;
+  return ids;
+}
+
+function computeSubgraph(graph, lens, cqId, typeFilter, reviewFilter) {
+  const nodeById = new Map(graph.nodes.map((n) => [n.id, n]));
+  const includeMeta = lens === "provenance";
+
+  let candidateNodes = graph.nodes.filter((n) => {
+    if (n.type === "competency_question") return false;
+    if (!includeMeta && META_TYPES.has(n.type)) return false;
+    return true;
+  });
+
+  if (cqId && cqId !== "ALL") {
+    const cqSet = conceptsForCq(graph, cqId);
+    candidateNodes = candidateNodes.filter((n) => {
+      if (cqSet.has(n.id)) return true;
+      if (includeMeta && n.type === "assertion") {
+        return graph.edges.some((e) => e.source === n.id && e.target === cqId);
+      }
+      return false;
+    });
+  }
+
+  let kept = new Set(candidateNodes.map((n) => n.id));
+  if (LENS_PRIMARY_TYPES[lens]) {
+    const primary = LENS_PRIMARY_TYPES[lens];
+    const seeds = new Set(candidateNodes.filter((n) => primary.has(n.type)).map((n) => n.id));
+    const expanded = new Set(seeds);
+    graph.edges.forEach((e) => {
+      if (!kept.has(e.source) || !kept.has(e.target)) return;
+      if (seeds.has(e.source)) expanded.add(e.target);
+      if (seeds.has(e.target)) expanded.add(e.source);
+    });
+    kept = expanded;
+  }
+
+  const nodes = candidateNodes.filter((n) => {
+    if (!kept.has(n.id)) return false;
     if (typeFilter !== "ALL" && n.type !== typeFilter) return false;
     if (reviewFilter !== "ALL") {
       if (reviewFilter === "needs_re_review" && !n.needs_re_review) return false;
@@ -102,8 +133,17 @@ function computeSubgraph(graph, cqId, typeFilter, reviewFilter) {
     }
     return true;
   });
-  const kept = new Set(nodes.map((n) => n.id));
-  const edges = graph.edges.filter((e) => kept.has(e.source) && kept.has(e.target));
+
+  const finalIds = new Set(nodes.map((n) => n.id));
+  const edges = graph.edges.filter((e) => {
+    if (!finalIds.has(e.source) || !finalIds.has(e.target)) return false;
+    if (!includeMeta) {
+      const s = nodeById.get(e.source);
+      const t = nodeById.get(e.target);
+      if (!s || !t || META_TYPES.has(s.type) || META_TYPES.has(t.type)) return false;
+    }
+    return true;
+  });
   return { nodes, edges };
 }
 
@@ -116,16 +156,17 @@ function initApp() {
   document.getElementById("hdr-meta").textContent =
     `Schema v${graph.schema_version} | Ontology v${graph.ontology.version} | Mode: ${graph.mode}`;
 
+  const lensSelect = document.getElementById("lens-select");
   const cqSelect = document.getElementById("cq-select");
-  cqSelect.appendChild(el("option", { value: "ALL" }, "All competency questions (full landscape)"));
+  cqSelect.appendChild(el("option", { value: "ALL" }, "All questions"));
   graph.nodes.filter((n) => n.type === "competency_question").forEach((cq) => {
     cqSelect.appendChild(el("option", { value: cq.id }, cq.label));
   });
   cqSelect.value = "ALL";
 
   const typeSelect = document.getElementById("type-filter");
-  typeSelect.appendChild(el("option", { value: "ALL" }, "All node types"));
-  [...new Set(graph.nodes.map((n) => n.type))].sort().forEach((t) => {
+  typeSelect.appendChild(el("option", { value: "ALL" }, "All types"));
+  [...new Set(graph.nodes.filter((n) => n.type !== "competency_question").map((n) => n.type))].sort().forEach((t) => {
     typeSelect.appendChild(el("option", { value: t }, t));
   });
 
@@ -140,9 +181,29 @@ function initApp() {
 
   let applyHighlight = () => {};
 
+  function inspectEdge(edge, jumpToInspector) {
+    selectedId = null;
+    applyHighlight(null);
+    if (edge.assertion_id && nodeById.has(`assertion:${edge.assertion_id}`)) {
+      renderInspector(nodeById.get(`assertion:${edge.assertion_id}`), edge);
+    } else {
+      renderInspector({
+        id: edge.id,
+        type: "relationship",
+        label: `${edge.source.id || edge.source} —${edge.type}→ ${edge.target.id || edge.target}`,
+        relationship: edge.type,
+        evidence_refs: edge.evidence_refs || [],
+        established_by: edge.established_by,
+        authority_role: edge.authority_role,
+        unresolved_note: edge.unresolved_note,
+      }, edge);
+    }
+    if (jumpToInspector) switchTab("inspector");
+  }
+
   function inspectNode(nodeId, jumpToInspector) {
     selectedId = nodeId;
-    renderInspector(nodeById.get(nodeId));
+    renderInspector(nodeById.get(nodeId), null);
     document.querySelectorAll(".node-btn").forEach((b) => {
       b.classList.toggle("selected", b.dataset.id === nodeId);
     });
@@ -150,28 +211,37 @@ function initApp() {
     if (jumpToInspector) switchTab("inspector");
   }
 
-  function renderInspector(node) {
+  function renderInspector(node, edgeContext) {
     ["explorer-inspector", "full-inspector"].forEach((containerId) => {
       const box = document.getElementById(containerId);
       box.textContent = "";
       if (!node) {
-        box.appendChild(el("p", null, "Select a node, assertion, or claim to inspect its evidence."));
+        box.appendChild(el("p", null, "Click any concept circle or relationship line to inspect its connections, underlying assertions, and supporting source citations."));
         return;
       }
       box.appendChild(el("h3", null, node.label || node.id));
       const badges = el("div", { class: "kv" });
       badges.appendChild(el("span", { class: "badge" }, node.type));
-      if (node.review_state) badges.appendChild(el("span", { class: `badge ${badgeClass(node.review_state)}` }, `[${node.review_state.toUpperCase()}]`));
+      if (typeof node.concept_degree === "number" && !META_TYPES.has(node.type)) {
+        badges.appendChild(el("span", { class: "badge" }, `${node.concept_degree} concept neighbor(s)`));
+      }
+      if (node.review_state && node.review_state !== "n/a") {
+        badges.appendChild(el("span", { class: `badge ${badgeClass(node.review_state)}` }, `[${node.review_state.toUpperCase()}]`));
+      }
       if (node.promotion_status) badges.appendChild(el("span", { class: `badge ${badgeClass(node.promotion_status)}` }, `[${node.promotion_status.toUpperCase()}]`));
       if (node.needs_re_review) badges.appendChild(el("span", { class: "badge warn" }, "[NEEDS RE-REVIEW]"));
       if (node.disputed) badges.appendChild(el("span", { class: "badge err" }, "[DISPUTED]"));
       box.appendChild(badges);
 
+      if (edgeContext) {
+        const sId = edgeContext.source.id || edgeContext.source;
+        const tId = edgeContext.target.id || edgeContext.target;
+        box.appendChild(el("div", { class: "kv code" }, `${sId} —${edgeContext.type}→ ${tId}`));
+      }
+
       const fields = [
         ["ID", node.id],
-        ["Layer", node.layer],
         ["Definition", node.definition],
-        ["Decision", node.decision],
         ["Tool", node.tool],
         ["Risk", node.risk],
         ["Transition", node.transition ? `${node.transition.from} -> ${node.transition.to}` : null],
@@ -181,7 +251,6 @@ function initApp() {
         ["Established By", node.established_by],
         ["Authority Role", node.authority_role],
         ["Relationship", node.relationship],
-        ["Object / Value", node.object !== undefined ? node.object : node.value],
         ["Unresolved Note", node.unresolved_note],
       ];
       fields.forEach(([label, val]) => {
@@ -189,11 +258,8 @@ function initApp() {
         const row = el("div", { class: "kv" });
         row.appendChild(el("strong", null, `${label}: `));
         const href = label === "Locator" ? safeHref(val) : null;
-        if (href) {
-          row.appendChild(el("a", { href, target: "_blank", rel: "noopener noreferrer" }, val));
-        } else {
-          row.appendChild(el("span", { class: label === "Locator" || label === "ID" ? "code" : null }, String(val)));
-        }
+        if (href) row.appendChild(el("a", { href, target: "_blank", rel: "noopener noreferrer" }, val));
+        else row.appendChild(el("span", { class: label === "Locator" || label === "ID" ? "code" : null }, String(val)));
         box.appendChild(row);
       });
 
@@ -203,14 +269,31 @@ function initApp() {
         revRow.appendChild(el("span", null, `${node.review.outcome} by ${node.review.by} on ${node.review.on}${node.review.note ? ` (${node.review.note})` : ""}`));
         box.appendChild(revRow);
       }
-      if (Array.isArray(node.stale_evidence_refs) && node.stale_evidence_refs.length) {
-        const warnBox = el("div", { class: "card" });
-        warnBox.appendChild(el("h3", null, "Stale Evidence (Needs Re-Review)"));
-        node.stale_evidence_refs.forEach((s) => {
-          warnBox.appendChild(el("div", { class: "kv" }, `${s.source_id}: reviewed at ${s.reviewed_revision}, current is ${s.current_revision}`));
+
+      // Show connected assertions & evidence when inspecting a concept node.
+      const relatedDirectEdges = graph.edges.filter(
+        (e) => e.direct_concept_edge && (e.source === node.id || e.target === node.id)
+      );
+      if (relatedDirectEdges.length) {
+        box.appendChild(el("h4", null, "Connected Relationships & Evidence"));
+        relatedDirectEdges.forEach((re) => {
+          const card = el("div", { class: "card" });
+          const other = re.source === node.id ? re.target : re.source;
+          const dir = re.source === node.id ? `—${re.type}→ ${other}` : `←${re.type}— ${other}`;
+          const btn = el("button", { class: "link-btn", type: "button" }, `${re.assertion_id}: ${dir}`);
+          btn.addEventListener("click", () => inspectEdge(re, false));
+          card.appendChild(btn);
+          if (re.label) card.appendChild(el("div", { class: "kv" }, re.label));
+          (re.evidence_refs || []).forEach((ref) => {
+            const srcNode = nodeById.get(`source:${ref.source_id}`);
+            const line = el("div", { class: "kv code" },
+              `${ref.source_id}@${ref.revision}${srcNode && srcNode.locator ? ` (${srcNode.locator})` : ""}`);
+            card.appendChild(line);
+          });
+          box.appendChild(card);
         });
-        box.appendChild(warnBox);
       }
+
       if (Array.isArray(node.evidence_refs) && node.evidence_refs.length) {
         box.appendChild(el("h4", null, "Supporting Sources"));
         node.evidence_refs.forEach((ref) => {
@@ -239,11 +322,12 @@ function initApp() {
     const root = document.getElementById("summary-content");
     root.textContent = "";
     const s = graph.summary;
+    const conceptCount = graph.nodes.filter((n) => !META_TYPES.has(n.type)).length;
     const cards = el("div", { class: "grid-summary" });
     [
-      ["Nodes", graph.nodes.length],
-      ["Edges", graph.edges.length],
-      ["Unreviewed", s.review.unreviewed],
+      ["Concepts", conceptCount],
+      ["Direct Links", graph.edges.filter((e) => e.direct_concept_edge).length],
+      ["Sources", graph.nodes.filter((n) => n.type === "source").length],
       ["Disputed Claims", (s.conflicts || []).length],
       ["Needs Re-Review", s.stale_assertions_count || 0],
       ["Promotion Ready", s.promotion_ready ? "YES" : "NO"],
@@ -254,12 +338,6 @@ function initApp() {
       cards.appendChild(c);
     });
     root.appendChild(cards);
-
-    if (s.filtered && (s.filtered.omitted_sources || s.filtered.omitted_assertions)) {
-      root.appendChild(el("p", null,
-        `Export filter applied (max classification: ${s.filtered.max_classification}): ` +
-        `${s.filtered.omitted_sources} source(s) and ${s.filtered.omitted_assertions} assertion(s) omitted.`));
-    }
 
     root.appendChild(el("h3", null, "Competency Question Coverage & Claims"));
     const cqTbl = el("table");
@@ -306,47 +384,33 @@ function initApp() {
       });
       root.appendChild(ct);
     }
-
-    if (Array.isArray(graph.diagnostics.blocked) && graph.diagnostics.blocked.length) {
-      root.appendChild(el("h3", null, "Promotion Blockers"));
-      const bt = el("table");
-      bt.appendChild(el("thead")).appendChild(el("tr"));
-      ["Element", "Reasons"].forEach((h) => bt.querySelector("tr").appendChild(el("th", null, h)));
-      const bb = bt.appendChild(el("tbody"));
-      graph.diagnostics.blocked.forEach((b) => {
-        const tr = el("tr");
-        const btn = el("button", { class: "link-btn", type: "button" }, b.id);
-        btn.addEventListener("click", () => inspectNode(b.id, true));
-        tr.appendChild(el("td")).appendChild(btn);
-        tr.appendChild(el("td", null, (b.reasons || []).join("; ")));
-        bb.appendChild(tr);
-      });
-      root.appendChild(bt);
-    }
   }
 
   function renderExplorer() {
-    const sub = computeSubgraph(graph, cqSelect.value, typeSelect.value, document.getElementById("review-filter").value);
-    const degree = new Map(sub.nodes.map((n) => [n.id, 0]));
+    const sub = computeSubgraph(
+      graph, lensSelect.value, cqSelect.value, typeSelect.value, document.getElementById("review-filter").value
+    );
     const neighbors = new Map(sub.nodes.map((n) => [n.id, new Set([n.id])]));
     sub.edges.forEach((e) => {
-      degree.set(e.source, (degree.get(e.source) || 0) + 1);
-      degree.set(e.target, (degree.get(e.target) || 0) + 1);
       if (neighbors.has(e.source)) neighbors.get(e.source).add(e.target);
       if (neighbors.has(e.target)) neighbors.get(e.target).add(e.source);
     });
-    const maxDeg = Math.max(1, ...degree.values());
-    const radiusScale = scaleSqrt().domain([0, maxDeg]).range([7, 26]);
 
-    // Sort left list by connection count descending so key hub nodes appear first.
-    const sortedForList = [...sub.nodes].sort((a, b) => (degree.get(b.id) || 0) - (degree.get(a.id) || 0) || a.id.localeCompare(b.id));
+    // Size circles strictly by distinct meaningful concept neighbors (immune to CQs/citations).
+    const maxConceptDeg = Math.max(1, ...sub.nodes.map((n) => n.concept_degree || 0));
+    const radiusScale = scaleSqrt().domain([0, maxConceptDeg]).range([8, 28]);
+
+    const sortedForList = [...sub.nodes].sort(
+      (a, b) => (b.concept_degree || 0) - (a.concept_degree || 0) || a.id.localeCompare(b.id)
+    );
     const listBox = document.getElementById("node-list");
     listBox.textContent = "";
     sortedForList.forEach((n) => {
       const btn = el("button", { class: "node-btn", type: "button", "data-id": n.id });
-      btn.appendChild(el("span", { class: "badge" }, `${n.type} (${degree.get(n.id) || 0})`));
-      if (n.needs_re_review) btn.appendChild(el("span", { class: "badge warn" }, "RE-REVIEW"));
-      if (n.disputed) btn.appendChild(el("span", { class: "badge err" }, "DISPUTED"));
+      const dot = el("span", { class: "dot" });
+      dot.style.background = TYPE_COLORS[n.type] || "#475569";
+      btn.appendChild(dot);
+      btn.appendChild(el("span", { class: "badge" }, `${n.type} (${n.concept_degree || 0})`));
       btn.appendChild(document.createTextNode(` ${shortLabel(n)}`));
       btn.addEventListener("click", () => inspectNode(n.id, false));
       listBox.appendChild(btn);
@@ -360,45 +424,55 @@ function initApp() {
     const g = svg.append("g");
     const zoomBehavior = zoom().scaleExtent([0.2, 4]).on("zoom", (ev) => g.attr("transform", ev.transform));
     svg.call(zoomBehavior);
+    svg.on("click", (ev) => {
+      if (ev.target === svgEl) {
+        selectedId = null;
+        applyHighlight(null);
+        renderInspector(null, null);
+      }
+    });
 
     const simNodes = sub.nodes.map((n, idx) => ({
       ...n,
-      degree: degree.get(n.id) || 0,
-      r: radiusScale(degree.get(n.id) || 0),
+      r: radiusScale(n.concept_degree || 0),
       ...hashPos(n.id, idx),
     }));
     const simEdges = sub.edges.map((e) => ({ ...e }));
 
     const sim = forceSimulation(simNodes)
-      .force("link", forceLink(simEdges).id((d) => d.id).distance((d) => 95 + (d.source.r || 10) + (d.target.r || 10)))
-      .force("charge", forceManyBody().strength(-420))
+      .force("link", forceLink(simEdges).id((d) => d.id).distance((d) => 110 + (d.source.r || 10) + (d.target.r || 10)))
+      .force("charge", forceManyBody().strength(-460))
       .force("center", forceCenter(width / 2, height / 2))
-      .force("collide", forceCollide((d) => d.r + 28))
+      .force("collide", forceCollide((d) => d.r + 32))
       .stop();
-    for (let i = 0; i < 160; i += 1) sim.tick();
+    for (let i = 0; i < 180; i += 1) sim.tick();
 
     const link = g.append("g").selectAll("line").data(simEdges).join("line")
-      .attr("stroke", (d) => (d.type === "contradicts" ? "#b42318" : "#94a3b8"))
-      .attr("stroke-width", (d) => (d.type === "contradicts" ? 2.5 : 1.4))
-      .attr("stroke-opacity", 0.7)
-      .attr("stroke-dasharray", (d) => (d.type === "contradicts" ? "5,3" : null));
+      .style("cursor", "pointer")
+      .attr("stroke", (d) => (d.disputed || d.type === "contradicts" ? "#b42318" : "#94a3b8"))
+      .attr("stroke-width", (d) => (d.direct_concept_edge ? 2.2 : 1.4))
+      .attr("stroke-opacity", 0.75)
+      .attr("stroke-dasharray", (d) => (d.disputed || d.type === "contradicts" ? "5,3" : null))
+      .on("click", (ev, d) => { ev.stopPropagation(); inspectEdge(d, false); });
 
     const edgeLabels = g.append("g").selectAll("text").data(simEdges).join("text")
-      .attr("font-size", "9px")
-      .attr("fill", "#475569")
+      .attr("font-size", "9.5px")
+      .attr("fill", "#334155")
       .attr("text-anchor", "middle")
-      .attr("opacity", 0)
+      .attr("paint-order", "stroke")
+      .attr("stroke", "#ffffff")
+      .attr("stroke-width", "3px")
+      .attr("opacity", (d) => (d.direct_concept_edge ? 0.85 : 0))
       .text((d) => d.type);
 
     const nodeG = g.append("g").selectAll("g").data(simNodes).join("g")
       .style("cursor", "pointer")
       .on("mouseenter", (_, d) => applyHighlight(d.id))
       .on("mouseleave", () => applyHighlight(selectedId))
-      .on("click", (_, d) => inspectNode(d.id, false))
-      .call(drag()
-        .on("drag", (ev, d) => { d.x = ev.x; d.y = ev.y; updatePositions(); }));
+      .on("click", (ev, d) => { ev.stopPropagation(); inspectNode(d.id, false); })
+      .call(drag().on("drag", (ev, d) => { d.x = ev.x; d.y = ev.y; updatePositions(); }));
 
-    nodeG.append("title").text((d) => `${d.label || d.id} (${d.type}, ${d.degree} connections)`);
+    nodeG.append("title").text((d) => `${d.label || d.id} (${d.type}, ${d.concept_degree || 0} concept neighbors)`);
 
     nodeG.append("circle")
       .attr("r", (d) => d.r)
@@ -407,10 +481,10 @@ function initApp() {
       .attr("stroke-width", (d) => (d.disputed || d.promotion_status === "blocked" ? 3 : 2));
 
     nodeG.append("text")
-      .attr("y", (d) => d.r + 13)
+      .attr("y", (d) => d.r + 14)
       .attr("text-anchor", "middle")
-      .attr("font-size", (d) => (d.degree >= Math.max(3, maxDeg * 0.5) ? "12px" : "10px"))
-      .attr("font-weight", (d) => (d.degree >= Math.max(3, maxDeg * 0.5) ? "700" : "500"))
+      .attr("font-size", (d) => ((d.concept_degree || 0) >= Math.max(3, maxConceptDeg * 0.5) ? "12px" : "10.5px"))
+      .attr("font-weight", (d) => ((d.concept_degree || 0) >= Math.max(3, maxConceptDeg * 0.5) ? "700" : "500"))
       .attr("fill", "#1c2430")
       .attr("paint-order", "stroke")
       .attr("stroke", "#ffffff")
@@ -420,14 +494,14 @@ function initApp() {
     applyHighlight = (focusId) => {
       if (!focusId || !neighbors.has(focusId)) {
         nodeG.attr("opacity", 1);
-        link.attr("stroke-opacity", 0.65);
-        edgeLabels.attr("opacity", 0);
+        link.attr("stroke-opacity", 0.75);
+        edgeLabels.attr("opacity", (d) => (d.direct_concept_edge ? 0.85 : 0));
         return;
       }
       const active = neighbors.get(focusId);
       nodeG.attr("opacity", (d) => (active.has(d.id) ? 1 : 0.16));
-      link.attr("stroke-opacity", (d) => (d.source.id === focusId || d.target.id === focusId ? 0.95 : 0.08));
-      edgeLabels.attr("opacity", (d) => (d.source.id === focusId || d.target.id === focusId ? 0.95 : 0));
+      link.attr("stroke-opacity", (d) => (d.source.id === focusId || d.target.id === focusId ? 0.95 : 0.1));
+      edgeLabels.attr("opacity", (d) => (d.source.id === focusId || d.target.id === focusId ? 1 : 0));
     };
 
     function updatePositions() {
@@ -440,9 +514,8 @@ function initApp() {
     }
     updatePositions();
 
-    // Auto-fit entire graph cleanly inside the SVG viewport with padding.
     if (simNodes.length) {
-      const pad = 55;
+      const pad = 65;
       const xs = simNodes.map((n) => n.x);
       const ys = simNodes.map((n) => n.y);
       const minX = Math.min(...xs) - pad;
@@ -451,17 +524,15 @@ function initApp() {
       const maxY = Math.max(...ys) + pad;
       const bw = Math.max(1, maxX - minX);
       const bh = Math.max(1, maxY - minY);
-      const k = Math.min(1.2, Math.min(width / bw, height / bh));
+      const k = Math.min(1.15, Math.min(width / bw, height / bh));
       const tx = (width - bw * k) / 2 - minX * k;
       const ty = (height - bh * k) / 2 - minY * k;
       svg.call(zoomBehavior.transform, zoomIdentity.translate(tx, ty).scale(k));
     }
 
-    if (selectedId && nodeById.has(selectedId)) {
-      applyHighlight(selectedId);
-    } else if (sortedForList.length) {
-      inspectNode(sortedForList[0].id, false);
-    }
+    // Start with NO node selected and NO fading on opening view.
+    applyHighlight(selectedId);
+    if (!selectedId) renderInspector(null, null);
   }
 
   document.querySelectorAll(".tabs button[data-tab]").forEach((btn) => {
@@ -470,11 +541,13 @@ function initApp() {
       if (btn.dataset.tab === "explorer") renderExplorer();
     });
   });
+  lensSelect.addEventListener("change", () => { selectedId = null; renderExplorer(); });
   cqSelect.addEventListener("change", () => { selectedId = null; renderExplorer(); });
   typeSelect.addEventListener("change", () => { selectedId = null; renderExplorer(); });
   document.getElementById("review-filter").addEventListener("change", () => { selectedId = null; renderExplorer(); });
 
   renderSummary();
+  switchTab("explorer");
   renderExplorer();
 }
 
