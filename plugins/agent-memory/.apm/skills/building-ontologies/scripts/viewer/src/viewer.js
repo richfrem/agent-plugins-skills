@@ -1,7 +1,8 @@
 import { select } from "d3-selection";
 import { forceSimulation, forceLink, forceManyBody, forceCenter, forceCollide } from "d3-force";
-import { zoom } from "d3-zoom";
+import { zoom, zoomIdentity } from "d3-zoom";
 import { drag } from "d3-drag";
+import { scaleSqrt } from "d3-scale";
 
 const TYPE_COLORS = {
   competency_question: "#0f4c81",
@@ -14,7 +15,7 @@ const TYPE_COLORS = {
   relationship: "#0284c7",
   metric: "#0d9488",
   axiom: "#64748b",
-  external_subject: "#475569",
+  external_subject: "#2563eb",
 };
 
 function el(tag, attrs, text) {
@@ -31,8 +32,15 @@ function el(tag, attrs, text) {
 function safeHref(raw) {
   if (typeof raw !== "string") return null;
   const trimmed = raw.trim();
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return null;
+  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+}
+
+function shortLabel(node) {
+  if (node.type === "competency_question") return node.id.replace(/^cq:/, "");
+  if (node.type === "assertion") return node.id.replace(/^assertion:/, "");
+  const raw = String(node.label || node.id);
+  const cleaned = raw.replace(/^\[[^\]]+\]\s*/, "");
+  return cleaned.length > 26 ? `${cleaned.slice(0, 24)}…` : cleaned;
 }
 
 function hashPos(id, idx) {
@@ -42,8 +50,8 @@ function hashPos(id, idx) {
     h = Math.imul(h, 16777619);
   }
   const angle = ((h >>> 0) % 360) * (Math.PI / 180);
-  const radius = 80 + ((h >>> 8) % 160);
-  return { x: 380 + Math.cos(angle) * radius, y: 280 + Math.sin(angle) * radius };
+  const radius = 100 + ((h >>> 8) % 220);
+  return { x: 420 + Math.cos(angle) * radius, y: 300 + Math.sin(angle) * radius };
 }
 
 function badgeClass(state) {
@@ -67,13 +75,16 @@ function computeSubgraph(graph, cqId, typeFilter, reviewFilter) {
     while (changed) {
       changed = false;
       for (const edge of graph.edges) {
+        const srcNode = nodeById.get(edge.source);
+        const dstNode = nodeById.get(edge.target);
         if (allowedIds.has(edge.source) && !allowedIds.has(edge.target)) {
-          allowedIds.add(edge.target);
-          changed = true;
+          if (!dstNode || dstNode.type !== "competency_question") {
+            allowedIds.add(edge.target);
+            changed = true;
+          }
         }
         if (allowedIds.has(edge.target) && !allowedIds.has(edge.source)) {
-          const srcNode = nodeById.get(edge.source);
-          if (srcNode && srcNode.type !== "competency_question") {
+          if (!srcNode || srcNode.type !== "competency_question") {
             allowedIds.add(edge.source);
             changed = true;
           }
@@ -106,12 +117,11 @@ function initApp() {
     `Schema v${graph.schema_version} | Ontology v${graph.ontology.version} | Mode: ${graph.mode}`;
 
   const cqSelect = document.getElementById("cq-select");
-  cqSelect.appendChild(el("option", { value: "ALL" }, "All competency questions"));
+  cqSelect.appendChild(el("option", { value: "ALL" }, "All competency questions (full landscape)"));
   graph.nodes.filter((n) => n.type === "competency_question").forEach((cq) => {
     cqSelect.appendChild(el("option", { value: cq.id }, cq.label));
   });
-  const firstCq = graph.nodes.find((n) => n.type === "competency_question");
-  if (firstCq) cqSelect.value = firstCq.id;
+  cqSelect.value = "ALL";
 
   const typeSelect = document.getElementById("type-filter");
   typeSelect.appendChild(el("option", { value: "ALL" }, "All node types"));
@@ -128,12 +138,15 @@ function initApp() {
     });
   }
 
+  let applyHighlight = () => {};
+
   function inspectNode(nodeId, jumpToInspector) {
     selectedId = nodeId;
     renderInspector(nodeById.get(nodeId));
     document.querySelectorAll(".node-btn").forEach((b) => {
       b.classList.toggle("selected", b.dataset.id === nodeId);
     });
+    applyHighlight(nodeId);
     if (jumpToInspector) switchTab("inspector");
   }
 
@@ -199,17 +212,14 @@ function initApp() {
         box.appendChild(warnBox);
       }
       if (Array.isArray(node.evidence_refs) && node.evidence_refs.length) {
-        const evTitle = el("h4", null, "Supporting Sources");
-        box.appendChild(evTitle);
+        box.appendChild(el("h4", null, "Supporting Sources"));
         node.evidence_refs.forEach((ref) => {
           const srcNode = nodeById.get(`source:${ref.source_id}`);
           const p = el("div", { class: "kv" });
           const btn = el("button", { class: "link-btn", type: "button" }, `${ref.source_id} (${ref.revision})`);
           btn.addEventListener("click", () => inspectNode(`source:${ref.source_id}`, false));
           p.appendChild(btn);
-          if (srcNode && srcNode.locator) {
-            p.appendChild(el("span", { class: "code" }, ` ${srcNode.locator}`));
-          }
+          if (srcNode && srcNode.locator) p.appendChild(el("span", { class: "code" }, ` ${srcNode.locator}`));
           if (ref.excerpt) p.appendChild(el("div", null, `"${ref.excerpt}"`));
           box.appendChild(p);
         });
@@ -317,70 +327,152 @@ function initApp() {
 
   function renderExplorer() {
     const sub = computeSubgraph(graph, cqSelect.value, typeSelect.value, document.getElementById("review-filter").value);
+    const degree = new Map(sub.nodes.map((n) => [n.id, 0]));
+    const neighbors = new Map(sub.nodes.map((n) => [n.id, new Set([n.id])]));
+    sub.edges.forEach((e) => {
+      degree.set(e.source, (degree.get(e.source) || 0) + 1);
+      degree.set(e.target, (degree.get(e.target) || 0) + 1);
+      if (neighbors.has(e.source)) neighbors.get(e.source).add(e.target);
+      if (neighbors.has(e.target)) neighbors.get(e.target).add(e.source);
+    });
+    const maxDeg = Math.max(1, ...degree.values());
+    const radiusScale = scaleSqrt().domain([0, maxDeg]).range([7, 26]);
+
+    // Sort left list by connection count descending so key hub nodes appear first.
+    const sortedForList = [...sub.nodes].sort((a, b) => (degree.get(b.id) || 0) - (degree.get(a.id) || 0) || a.id.localeCompare(b.id));
     const listBox = document.getElementById("node-list");
     listBox.textContent = "";
-    sub.nodes.forEach((n) => {
+    sortedForList.forEach((n) => {
       const btn = el("button", { class: "node-btn", type: "button", "data-id": n.id });
-      btn.appendChild(el("span", { class: "badge" }, n.type));
+      btn.appendChild(el("span", { class: "badge" }, `${n.type} (${degree.get(n.id) || 0})`));
       if (n.needs_re_review) btn.appendChild(el("span", { class: "badge warn" }, "RE-REVIEW"));
       if (n.disputed) btn.appendChild(el("span", { class: "badge err" }, "DISPUTED"));
-      btn.appendChild(document.createTextNode(` ${n.label || n.id}`));
+      btn.appendChild(document.createTextNode(` ${shortLabel(n)}`));
       btn.addEventListener("click", () => inspectNode(n.id, false));
       listBox.appendChild(btn);
     });
 
     const svg = select("#graph-svg");
     svg.selectAll("*").remove();
+    const svgEl = document.getElementById("graph-svg");
+    const width = svgEl.clientWidth || 760;
+    const height = svgEl.clientHeight || 600;
     const g = svg.append("g");
-    svg.call(zoom().scaleExtent([0.3, 3]).on("zoom", (ev) => g.attr("transform", ev.transform)));
+    const zoomBehavior = zoom().scaleExtent([0.2, 4]).on("zoom", (ev) => g.attr("transform", ev.transform));
+    svg.call(zoomBehavior);
 
-    const simNodes = sub.nodes.map((n, idx) => ({ ...n, ...hashPos(n.id, idx) }));
+    const simNodes = sub.nodes.map((n, idx) => ({
+      ...n,
+      degree: degree.get(n.id) || 0,
+      r: radiusScale(degree.get(n.id) || 0),
+      ...hashPos(n.id, idx),
+    }));
     const simEdges = sub.edges.map((e) => ({ ...e }));
 
     const sim = forceSimulation(simNodes)
-      .force("link", forceLink(simEdges).id((d) => d.id).distance(110))
-      .force("charge", forceManyBody().strength(-260))
-      .force("center", forceCenter(380, 280))
-      .force("collide", forceCollide(30))
+      .force("link", forceLink(simEdges).id((d) => d.id).distance((d) => 95 + (d.source.r || 10) + (d.target.r || 10)))
+      .force("charge", forceManyBody().strength(-420))
+      .force("center", forceCenter(width / 2, height / 2))
+      .force("collide", forceCollide((d) => d.r + 28))
       .stop();
-    for (let i = 0; i < 120; i += 1) sim.tick();
+    for (let i = 0; i < 160; i += 1) sim.tick();
 
     const link = g.append("g").selectAll("line").data(simEdges).join("line")
       .attr("stroke", (d) => (d.type === "contradicts" ? "#b42318" : "#94a3b8"))
-      .attr("stroke-width", (d) => (d.type === "contradicts" ? 2.5 : 1.5))
+      .attr("stroke-width", (d) => (d.type === "contradicts" ? 2.5 : 1.4))
+      .attr("stroke-opacity", 0.7)
       .attr("stroke-dasharray", (d) => (d.type === "contradicts" ? "5,3" : null));
+
+    const edgeLabels = g.append("g").selectAll("text").data(simEdges).join("text")
+      .attr("font-size", "9px")
+      .attr("fill", "#475569")
+      .attr("text-anchor", "middle")
+      .attr("opacity", 0)
+      .text((d) => d.type);
 
     const nodeG = g.append("g").selectAll("g").data(simNodes).join("g")
       .style("cursor", "pointer")
+      .on("mouseenter", (_, d) => applyHighlight(d.id))
+      .on("mouseleave", () => applyHighlight(selectedId))
       .on("click", (_, d) => inspectNode(d.id, false))
       .call(drag()
         .on("drag", (ev, d) => { d.x = ev.x; d.y = ev.y; updatePositions(); }));
 
+    nodeG.append("title").text((d) => `${d.label || d.id} (${d.type}, ${d.degree} connections)`);
+
     nodeG.append("circle")
-      .attr("r", (d) => (d.type === "competency_question" ? 13 : 9))
+      .attr("r", (d) => d.r)
       .attr("fill", (d) => TYPE_COLORS[d.type] || "#475569")
-      .attr("stroke", (d) => (d.disputed || d.promotion_status === "blocked" ? "#b42318" : "#fff"))
-      .attr("stroke-width", (d) => (d.disputed || d.promotion_status === "blocked" ? 3 : 1.5));
+      .attr("stroke", (d) => (d.disputed || d.promotion_status === "blocked" ? "#b42318" : "#ffffff"))
+      .attr("stroke-width", (d) => (d.disputed || d.promotion_status === "blocked" ? 3 : 2));
 
     nodeG.append("text")
-      .attr("x", 14).attr("y", 4).attr("font-size", "11px").attr("fill", "#1c2430")
-      .text((d) => d.label || d.id);
+      .attr("y", (d) => d.r + 13)
+      .attr("text-anchor", "middle")
+      .attr("font-size", (d) => (d.degree >= Math.max(3, maxDeg * 0.5) ? "12px" : "10px"))
+      .attr("font-weight", (d) => (d.degree >= Math.max(3, maxDeg * 0.5) ? "700" : "500"))
+      .attr("fill", "#1c2430")
+      .attr("paint-order", "stroke")
+      .attr("stroke", "#ffffff")
+      .attr("stroke-width", "3px")
+      .text((d) => shortLabel(d));
+
+    applyHighlight = (focusId) => {
+      if (!focusId || !neighbors.has(focusId)) {
+        nodeG.attr("opacity", 1);
+        link.attr("stroke-opacity", 0.65);
+        edgeLabels.attr("opacity", 0);
+        return;
+      }
+      const active = neighbors.get(focusId);
+      nodeG.attr("opacity", (d) => (active.has(d.id) ? 1 : 0.16));
+      link.attr("stroke-opacity", (d) => (d.source.id === focusId || d.target.id === focusId ? 0.95 : 0.08));
+      edgeLabels.attr("opacity", (d) => (d.source.id === focusId || d.target.id === focusId ? 0.95 : 0));
+    };
 
     function updatePositions() {
       link.attr("x1", (d) => d.source.x).attr("y1", (d) => d.source.y)
         .attr("x2", (d) => d.target.x).attr("y2", (d) => d.target.y);
+      edgeLabels
+        .attr("x", (d) => (d.source.x + d.target.x) / 2)
+        .attr("y", (d) => (d.source.y + d.target.y) / 2 - 4);
       nodeG.attr("transform", (d) => `translate(${d.x},${d.y})`);
     }
     updatePositions();
-    if (!selectedId && sub.nodes.length) inspectNode(sub.nodes[0].id, false);
+
+    // Auto-fit entire graph cleanly inside the SVG viewport with padding.
+    if (simNodes.length) {
+      const pad = 55;
+      const xs = simNodes.map((n) => n.x);
+      const ys = simNodes.map((n) => n.y);
+      const minX = Math.min(...xs) - pad;
+      const maxX = Math.max(...xs) + pad;
+      const minY = Math.min(...ys) - pad;
+      const maxY = Math.max(...ys) + pad;
+      const bw = Math.max(1, maxX - minX);
+      const bh = Math.max(1, maxY - minY);
+      const k = Math.min(1.2, Math.min(width / bw, height / bh));
+      const tx = (width - bw * k) / 2 - minX * k;
+      const ty = (height - bh * k) / 2 - minY * k;
+      svg.call(zoomBehavior.transform, zoomIdentity.translate(tx, ty).scale(k));
+    }
+
+    if (selectedId && nodeById.has(selectedId)) {
+      applyHighlight(selectedId);
+    } else if (sortedForList.length) {
+      inspectNode(sortedForList[0].id, false);
+    }
   }
 
   document.querySelectorAll(".tabs button[data-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    btn.addEventListener("click", () => {
+      switchTab(btn.dataset.tab);
+      if (btn.dataset.tab === "explorer") renderExplorer();
+    });
   });
-  cqSelect.addEventListener("change", renderExplorer);
-  typeSelect.addEventListener("change", renderExplorer);
-  document.getElementById("review-filter").addEventListener("change", renderExplorer);
+  cqSelect.addEventListener("change", () => { selectedId = null; renderExplorer(); });
+  typeSelect.addEventListener("change", () => { selectedId = null; renderExplorer(); });
+  document.getElementById("review-filter").addEventListener("change", () => { selectedId = null; renderExplorer(); });
 
   renderSummary();
   renderExplorer();
