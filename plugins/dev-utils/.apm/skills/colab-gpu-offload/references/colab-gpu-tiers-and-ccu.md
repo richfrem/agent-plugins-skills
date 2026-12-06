@@ -13,7 +13,7 @@ Burn rates vary; always read the live rate from `colab usage` after allocation. 
 |---|---|---|---|
 | **NVIDIA T4** | 16 GB | ~1.1–1.3 CCU/hr | Light fine-tuning, cheap testing, `fp16` / `GGUF Q4_K_M` (no hardware `bf16` tensor cores) |
 | **NVIDIA L4** | 24 GB (22.0 GB usable) | ~1.5–2.7 CCU/hr (observed 2.73/hr via `colab usage`, Dec 2026) | Mid-sized models, faster inference, native `bf16` support |
-| **NVIDIA A100** | 40 GB / 80 GB | ~5.5–7.5 CCU/hr | Heavy LLM training, large datasets, 30B+ MoE / 32K+ context |
+| **NVIDIA A100** | 40 GB / 80 GB (Standard shape observed: `A100-SXM4-40GB`, 39.5 GB usable) | ~5.5–9.6 CCU/hr (observed 9.59/hr, Dec 2026) | Heavy LLM training, large datasets, 30B+ MoE / 32K+ context |
 | **NVIDIA G4** | 96 GB | Pro / Pro+ CCU | RTX PRO 6000 Blackwell — large 30B–70B+ `bf16` / `Q8_0` inference |
 
 ## 3. Connecting & Running via `colab-mcp`

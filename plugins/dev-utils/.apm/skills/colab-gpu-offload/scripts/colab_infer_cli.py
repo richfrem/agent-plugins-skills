@@ -236,7 +236,7 @@ def main() -> int:
     p.add_argument("--model", default="Qwen/Qwen2.5-Coder-7B-Instruct")
     p.add_argument("--gguf-file", default=None, help="GGUF filename (selects llama_cpp).")
     p.add_argument("--dtype", default="auto", choices=["auto", "bfloat16", "float16"])
-    p.add_argument("--quantization", default=None, choices=[None, "awq", "gptq"])
+    p.add_argument("--quantization", default=None, choices=[None, "awq", "gptq", "fp8"], help="fp8 = on-the-fly weight quantization (fits ~30B bf16 models on a 40 GB A100).")
     p.add_argument("--max-model-len", type=int, default=4096)
     p.add_argument("--port", type=int, default=8090)
     p.add_argument("--ready-timeout", type=int, default=900, help="serve: seconds to wait for /v1/models (default 15 min).")
