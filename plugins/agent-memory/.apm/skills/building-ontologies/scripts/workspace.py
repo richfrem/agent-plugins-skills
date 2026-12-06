@@ -25,8 +25,8 @@ Index:
     is_git_ignored                     verify whether a path is gitignored
     _load_pointers, _save_pointers     read/write local out-of-root area pointers
     _normalize_name                    case/separator-insensitive area matching
-    init_workspace                     create manifest, folder layout and pointer
-    locate_workspace                   find area manifest by id or title
+    init_workspace                     create or preserve manifest and pointer
+    locate_workspace                   find area manifest (exact ID > title; error on ambiguity)
     workspace_status                   summarize ontology, sources and assertions
     _find_source_revision              read recorded revision for one source id
     _find_affected_assertions          list assertions referencing one source id
@@ -99,7 +99,7 @@ def _normalize_name(text: str) -> str:
     return " ".join(text.strip().lower().replace("-", " ").replace("_", " ").split())
 
 
-# Create a knowledge-area manifest and register a pointer if outside default roots.
+# Create a knowledge-area manifest without clobbering an existing one.
 def init_workspace(
     repo_root: Path,
     area_id: str,
@@ -107,12 +107,15 @@ def init_workspace(
     root: Path,
     expect_ignored: bool = False,
 ) -> dict[str, Any]:
-    """Initialize a knowledge-area directory and its `ontology-area.yaml` manifest."""
+    """Initialize a knowledge area, or preserve an existing matching manifest."""
     resolved_repo = repo_root.resolve()
     target_dir = (resolved_repo / root).resolve() if not root.is_absolute() else root.resolve()
     ignored = is_git_ignored(resolved_repo, target_dir)
     if expect_ignored and not ignored:
         raise ValueError(f"path '{root}' is not Git-ignored; add it to .gitignore before writing")
+    manifest_path = target_dir / MANIFEST_FILENAME
+    if manifest_path.exists():
+        return _preserve_existing_manifest(manifest_path, area_id, title, ignored)
     target_dir.mkdir(parents=True, exist_ok=True)
     (target_dir / "outputs").mkdir(parents=True, exist_ok=True)
     try:
@@ -128,7 +131,6 @@ def init_workspace(
     }
     if rel_root is not None:
         manifest_data["repo_relative_root"] = rel_root
-    manifest_path = target_dir / MANIFEST_FILENAME
     manifest_path.write_text(yaml.safe_dump(manifest_data, sort_keys=False), encoding="utf-8")
     in_default_root = rel_root is not None and any(
         rel_root == r or rel_root.startswith(f"{r}/") for r in DEFAULT_SEARCH_ROOTS
@@ -137,12 +139,43 @@ def init_workspace(
         pointers = _load_pointers(resolved_repo)
         pointers[area_id] = {"title": title, "manifest": str(manifest_path)}
         _save_pointers(resolved_repo, pointers)
-    return {"manifest": str(manifest_path), "git_ignored": ignored, "pointer_registered": not in_default_root}
+    return {
+        "manifest": str(manifest_path),
+        "git_ignored": ignored,
+        "pointer_registered": not in_default_root,
+        "preserved": False,
+    }
 
 
-# Locate a knowledge-area manifest by id or title across default roots and pointers.
-def locate_workspace(repo_root: Path, query: str) -> dict[str, Any] | None:
-    """Find a knowledge area by id or title, including inside Git-ignored roots."""
+# Return an existing manifest when id/title match, or raise on conflict.
+def _preserve_existing_manifest(
+    manifest_path: Path,
+    area_id: str,
+    title: str,
+    ignored: bool,
+) -> dict[str, Any]:
+    """Preserve existing manifest paths when matching; fail on id/title conflict."""
+    existing = load_yaml_file(manifest_path)
+    if not isinstance(existing, dict):
+        raise ValueError(f"existing manifest at '{manifest_path}' is not a mapping")
+    ex_id, ex_title = str(existing.get("id", "")), str(existing.get("title", ""))
+    if ex_id != area_id or ex_title != title:
+        raise ValueError(
+            f"manifest already exists at '{manifest_path}' for id={ex_id!r}, title={ex_title!r}; "
+            f"refusing to overwrite with id={area_id!r}, title={title!r}"
+        )
+    return {
+        "manifest": str(manifest_path),
+        "git_ignored": bool(existing.get("git_ignored", ignored)),
+        "pointer_registered": False,
+        "preserved": True,
+        "paths": existing.get("paths", {}),
+    }
+
+
+# Locate a knowledge-area manifest preferring exact ID over title, failing on ambiguity.
+def locate_workspace(repo_root: Path, query: str) -> dict[str, Any]:
+    """Find a knowledge area by id or title; return ambiguity list on multiple hits."""
     resolved_repo = repo_root.resolve()
     needle = _normalize_name(query)
     candidates: list[Path] = []
@@ -154,6 +187,30 @@ def locate_workspace(repo_root: Path, query: str) -> dict[str, Any] | None:
         ptr_path = Path(entry.get("manifest", ""))
         if ptr_path.exists() and ptr_path not in candidates:
             candidates.append(ptr_path)
+    id_matches, title_matches = _match_manifests(candidates, needle)
+    winning = id_matches if id_matches else title_matches
+    if not winning:
+        return {"found": False, "ambiguous": False, "query": query}
+    if len(winning) > 1:
+        return {
+            "found": False,
+            "ambiguous": True,
+            "query": query,
+            "candidates": [m["manifest"] for m in winning],
+        }
+    hit = dict(winning[0])
+    hit["found"] = True
+    return hit
+
+
+# Partition candidate manifests into exact-ID matches and title matches.
+def _match_manifests(
+    candidates: list[Path],
+    needle: str,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Return (id_matches, title_matches) for `needle` across candidate paths."""
+    id_matches: list[dict[str, Any]] = []
+    title_matches: list[dict[str, Any]] = []
     for manifest_path in candidates:
         try:
             doc = load_yaml_file(manifest_path)
@@ -163,9 +220,12 @@ def locate_workspace(repo_root: Path, query: str) -> dict[str, Any] | None:
             continue
         area_id = str(doc.get("id", ""))
         title = str(doc.get("title", ""))
-        if needle in (_normalize_name(area_id), _normalize_name(title)):
-            return {"id": area_id, "title": title, "manifest": str(manifest_path), "paths": doc.get("paths", {})}
-    return None
+        rec = {"id": area_id, "title": title, "manifest": str(manifest_path), "paths": doc.get("paths", {})}
+        if _normalize_name(area_id) == needle:
+            id_matches.append(rec)
+        elif _normalize_name(title) == needle:
+            title_matches.append(rec)
+    return id_matches, title_matches
 
 
 # Summarize what files exist and what review work is pending in a workspace.
@@ -299,8 +359,8 @@ def main(argv: list[str] | None = None) -> int:
             result = init_workspace(Path(args.repo), args.id, args.title, Path(args.root), args.expect_ignored)
         elif args.cmd == "locate":
             result = locate_workspace(Path(args.repo), args.name)
-            if result is None:
-                print(json.dumps({"found": False, "query": args.name}, indent=2))
+            if not result.get("found"):
+                print(json.dumps(result, indent=2))
                 return EXIT_ERRORS
         elif args.cmd == "status":
             result = workspace_status(Path(args.manifest))

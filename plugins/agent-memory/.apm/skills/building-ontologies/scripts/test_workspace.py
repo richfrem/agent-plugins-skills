@@ -17,6 +17,8 @@ Index:
     test_init_expect_ignored_enforced  verify git check-ignore gate on init
     test_locate_inside_git_ignored_dir locate area by title/id inside temp/
     test_locate_via_out_of_root_pointer locate out-of-root area via local pointer
+    test_init_preserves_existing_manifest init preserves custom paths and rejects conflicts
+    test_locate_prefers_id_and_flags_ambiguity exact ID beats title; duplicate IDs return ambiguous
     test_status_and_check_revision     detect affected assertions preserving prior review
 """
 
@@ -108,6 +110,68 @@ def test_locate_via_out_of_root_pointer(tmp_path: Path) -> None:
     rc_loc, found = _run_ws("locate", "--repo", str(repo), "--name", "Forms intake")
     assert rc_loc == 0
     assert Path(found["manifest"]) == external / "ontology-area.yaml"
+
+
+# Re-running init preserves custom paths when matching and errors on conflict.
+def test_init_preserves_existing_manifest(tmp_path: Path) -> None:
+    """Ensure init does not overwrite custom paths and refuses conflicting id/title."""
+    _init_git_repo(tmp_path)
+    rc, init_data = _run_ws(
+        "init", "--repo", str(tmp_path),
+        "--id", "doc-val", "--title", "Document validation",
+        "--root", "temp/knowledge-area-doc-val", "--expect-ignored",
+    )
+    assert rc == 0
+    manifest = Path(init_data["manifest"])
+    doc = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+    doc["paths"]["report"] = "custom/review.html"
+    manifest.write_text(yaml.safe_dump(doc, sort_keys=False), encoding="utf-8")
+
+    rc_same, same_data = _run_ws(
+        "init", "--repo", str(tmp_path),
+        "--id", "doc-val", "--title", "Document validation",
+        "--root", "temp/knowledge-area-doc-val", "--expect-ignored",
+    )
+    assert rc_same == 0
+    assert same_data["preserved"] is True
+    assert same_data["paths"]["report"] == "custom/review.html"
+
+    rc_diff, diff_data = _run_ws(
+        "init", "--repo", str(tmp_path),
+        "--id", "other-area", "--title", "Other area",
+        "--root", "temp/knowledge-area-doc-val", "--expect-ignored",
+    )
+    assert rc_diff == 1
+    assert "refusing to overwrite" in diff_data["error"]
+
+
+# Exact ID match wins over title match; duplicate IDs return explicit ambiguity error.
+def test_locate_prefers_id_and_flags_ambiguity(tmp_path: Path) -> None:
+    """Prefer exact ID over title; report all candidates when two areas share an ID."""
+    _init_git_repo(tmp_path)
+    _run_ws(
+        "init", "--repo", str(tmp_path),
+        "--id", "alpha", "--title", "Beta",
+        "--root", "temp/area-1", "--expect-ignored",
+    )
+    _run_ws(
+        "init", "--repo", str(tmp_path),
+        "--id", "beta", "--title", "Something else",
+        "--root", "temp/area-2", "--expect-ignored",
+    )
+    rc_exact, hit = _run_ws("locate", "--repo", str(tmp_path), "--name", "beta")
+    assert rc_exact == 0
+    assert hit["id"] == "beta"
+
+    _run_ws(
+        "init", "--repo", str(tmp_path),
+        "--id", "beta", "--title", "Duplicate beta",
+        "--root", "temp/area-3", "--expect-ignored",
+    )
+    rc_amb, amb = _run_ws("locate", "--repo", str(tmp_path), "--name", "beta")
+    assert rc_amb == 1
+    assert amb["ambiguous"] is True
+    assert len(amb["candidates"]) == 2
 
 
 # Summarize workspace and detect assertions affected by a revised procedure source.
