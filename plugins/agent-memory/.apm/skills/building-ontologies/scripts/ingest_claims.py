@@ -50,6 +50,7 @@ from constants import (  # noqa: E402
     EXPORT_CLASSIFICATIONS,
     IDENTIFIER_PATTERN,
     MAX_SOURCE_SUMMARY_CHARS,
+    SOURCE_KINDS,
 )
 
 MAX_EXCERPT_CHARS = 180
@@ -143,9 +144,19 @@ def _repo_revision(repo_root: Path) -> str:
     return out.stdout.strip()
 
 
+# Locator recorded on the source: the original document if the extraction names one, else repo/path.
+def _locator(extraction: dict[str, Any], repo_root: Path) -> str:
+    """Return the extraction's own `locator` (for example a PDF name or URL) or `<repo>/<path>`."""
+    declared = extraction.get("locator")
+    if isinstance(declared, str) and declared.strip() and "/Users/" not in declared:
+        return " ".join(declared.split())
+    return f"{repo_root.name}/{extraction['path']}"
+
+
 # Turn a verified extraction into one source plus its assertions.
 def build_records(
     extraction: dict[str, Any], repo_root: Path, id_prefix: str, classification: str, revision: str,
+    kind: str = "doc",
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Build the `sources.yaml` entry and `assertions.json` entries for one file."""
     slug = slugify(extraction["path"])
@@ -153,8 +164,8 @@ def build_records(
     source = {
         "id": source_id,
         "title": extraction.get("title") or extraction["path"],
-        "kind": "doc",
-        "locator": f"{repo_root.name}/{extraction['path']}",
+        "kind": kind,
+        "locator": _locator(extraction, repo_root),
         "revision": revision,
         "export_classification": classification,
     }
@@ -200,15 +211,24 @@ def _area_context(manifest: Path) -> tuple[dict[str, Any], set[str], set[str], s
 # Append records to the area files, or only report what would change.
 def merge_extraction(
     manifest: Path, repo_root: Path, extraction: dict[str, Any], id_prefix: str,
-    classification: str, dry_run: bool,
+    classification: str, dry_run: bool, revision: str | None = None, kind: str = "doc",
 ) -> dict[str, Any]:
-    """Verify then append one extraction; return a result summary (never partial writes)."""
+    """Verify then append one extraction; return a result summary (never partial writes).
+
+    `revision` overrides the Git revision for sources that are not Git repos (converted PDFs,
+    web exports); `kind` is a `SOURCE_KINDS` value.
+    """
+    if kind not in SOURCE_KINDS:
+        return {"ok": False, "problems": [f"kind {kind!r} is not one of {sorted(SOURCE_KINDS)}"]}
     paths, cqs, nodes, source_ids = _area_context(manifest)
     problems = verify_extraction(extraction, repo_root, cqs)
     if problems:
         return {"ok": False, "problems": problems}
-    revision = _repo_revision(repo_root)
-    source, assertions = build_records(extraction, repo_root, id_prefix, classification, revision)
+    try:
+        revision = revision or _repo_revision(repo_root)
+    except (subprocess.CalledProcessError, OSError):
+        return {"ok": False, "problems": ["not a Git repo; pass --revision (a date, version or SHA-256 prefix)"]}
+    source, assertions = build_records(extraction, repo_root, id_prefix, classification, revision, kind)
     if source["id"] in source_ids:
         return {"ok": False, "problems": [f"source {source['id']} already exists; remove it first to re-ingest"]}
     used = {n for a in assertions for n in (a["subject"], a["object"])}
@@ -291,6 +311,8 @@ def _parser() -> argparse.ArgumentParser:
     merge.add_argument("--id-prefix", required=True)
     merge.add_argument("--classification", default="public", choices=sorted(EXPORT_CLASSIFICATIONS))
     merge.add_argument("--dry-run", action="store_true")
+    merge.add_argument("--revision", default=None, help="revision for non-Git sources (date, version, hash)")
+    merge.add_argument("--kind", default="doc", choices=sorted(SOURCE_KINDS))
     return parser
 
 
@@ -319,7 +341,7 @@ def main(argv: list[str] | None = None) -> int:
             print("invalid --id-prefix", file=sys.stderr)
             return 2
         result = merge_extraction(args.manifest, args.repo_root, extraction, args.id_prefix,
-                                  args.classification, args.dry_run)
+                                  args.classification, args.dry_run, args.revision, args.kind)
     print(json.dumps(result, indent=2) if args.json else result)
     return 0 if result["ok"] else 1
 
