@@ -42,15 +42,16 @@ Adding a repository, PDF, or MCP endpoint to `sources.yaml` is only inventory. A
 
 ## Incremental construction loop
 
-Follow these 6 steps every time a new source is onboarded into an existing knowledge area:
+Follow these steps every time a new source is onboarded into an existing knowledge area. The end-to-end process map is in [ontology-workflow.mmd](ontology-workflow.mmd).
 
+0. **Scoping gate (one repo/source at a time):** before mining, record the branch, commit SHA, folder tree and file counts, propose the in-scope folders, and confirm scope and emphasis with the user. Never batch several repos without approval. If an `onboarding-tracker.md` exists in the area, update the repo's status.
 1. **Locate the area** without re-asking for output paths:
    ```bash
    python3 scripts/workspace.py locate --repo <repo-root> --name "<area-name>"
    ```
-2. **Inspect the new source deeply** (read files/pages/MCP results; note exact `revision`, `locator`, and `export_classification`).
+2. **Inspect the new source deeply** (read every in-scope file in full; for large doc sets of 30-50 files, fan out parallel read-only research subagents that return exact path, heading and verbatim excerpts of at most 180 characters; verify each excerpt you cite with `grep -F` against the file at the recorded revision; note exact `revision`, `locator`, and `export_classification`). Excerpts in `evidence_refs` must be verbatim quotes, never paraphrases.
 3. **Append to `sources.yaml`** with unique IDs (`^[A-Za-z][A-Za-z0-9_-]*$`). Never delete unrelated existing sources.
-4. **Append atomic claims to `assertions.json`** — each with `cq_ids`, `subject`, `relationship`, `object`/`value`, `evidence_refs: [{source_id, revision, excerpt}]`, `established_by`, and `authority_role`.
+4. **Append atomic claims to `assertions.json`** — one fact per assertion, one concrete node per concept (never umbrella nodes that bundle several services), each with `cq_ids`, `subject`, `relationship`, `object`/`value`, `evidence_refs: [{source_id, revision, excerpt}]`, `established_by`, and `authority_role`.
 5. **Update `ontology.yaml` only if needed** to add new canonical TBox entities, attributes, guards, or actions serving a competency question.
 6. **Validate and regenerate outputs at the recorded manifest paths:**
    ```bash

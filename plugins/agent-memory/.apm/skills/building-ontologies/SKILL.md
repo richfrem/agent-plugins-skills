@@ -59,6 +59,7 @@ Routing and task-success cases are in `evals/evals.json` and `evals/task-success
 
 ## References
 
+- [ontology-workflow.mmd](references/ontology-workflow.mmd): end-to-end Mermaid workflow diagram covering workspace setup/resume, pre-mining scoping gate, deep-read source onboarding, validation/export, read-only Q&A, conflict correction, and continuous skill improvement.
 - [knowledge-areas.md](references/knowledge-areas.md): first-run interview, workspace manifest, Git-ignored discovery, continuation workflow, and database schema-first modeling.
 - [answering-knowledge-questions.md](references/answering-knowledge-questions.md): deterministic retrieval (`scripts/query_ontology.py`) and read-only evidence synthesis for ad hoc user questions ("What do we know about X?") without modifying competency questions.
 - [correcting-knowledge.md](references/correcting-knowledge.md): 5-step correction, source maintenance, and continuous improvement workflow when Q&A uncovers stale claims, conflicting guidance, or missing evidence.
