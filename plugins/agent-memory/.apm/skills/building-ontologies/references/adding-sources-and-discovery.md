@@ -1,60 +1,79 @@
-# Adding Sources & Multi-Source Discovery
+# Onboarding Sources & Incremental Graph Construction
 
 ## Contents
 
-- [Core rule: mine claims, never just list repos](#core-rule-mine-claims-never-just-list-repos) • [How to add a new source](#how-to-add-a-new-source) • [Pattern & conflict discovery checklist](#pattern--conflict-discovery-checklist) • [Revising an existing source](#revising-an-existing-source) • [Anti-patterns](#anti-patterns)
+- [Core rule: mine claims, never just list sources](#core-rule-mine-claims-never-just-list-sources) • [Onboarding by source type](#onboarding-by-source-type) • [Incremental construction loop](#incremental-construction-loop) • [Pattern & conflict discovery checklist](#pattern--conflict-discovery-checklist) • [Revising an existing source](#revising-an-existing-source) • [Anti-patterns](#anti-patterns)
 
-## Core rule: mine claims, never just list repos
+## Core rule: mine claims, never just list sources
 
-Registering a repository name in `sources.yaml` is only inventory. A knowledge graph becomes useful only when the agent **digs into each source** to extract specific, evidence-backed claims:
+Adding a repository, PDF, or MCP endpoint to `sources.yaml` is only inventory. A knowledge graph becomes useful only when the agent **mines each source deeply** to extract atomic, evidence-backed claims:
 
-- **Concepts & resource types:** exact entities, Azure/cloud resource types, schemas, or APIs named in the source.
-- **Constraints & policy guardrails:** rules that forbid or require specific configurations (e.g., `public_network_access_enabled = false`, `ignore_changes = [private_dns_zone_group]`, `/bcgovhealthcheck`).
-- **Distinction of claim layers:** separate **platform guidance** (`policy`), **reusable module capability** (`configuration`), **workload configuration** (`configuration`), **runtime behavior** (`runtime_behavior`), and **observed deployment/test result** (`verification`).
-- **Cross-source patterns & contradictions:** where two repos reinforce the same constraint, pin different module versions, or disagree on architecture or paths.
+- **Concepts & resources:** concrete entities, Azure/cloud resource types, policies/constraints, capabilities, and initiatives.
+- **Direct relationships:** connect concepts directly (`policy:X —constrains→ resource:Y`, `capability:A —requires→ resource:Y`, `initiative:Z —adopts→ capability:A`) rather than stopping at a flat list of files.
+- **Claim layer separation:** distinguish **platform guidance** (`policy`), **reusable module capability** (`configuration`), **workload configuration** (`configuration`), **runtime behavior** (`runtime_behavior`), **observed deployment/test result** (`verification`), and **human/BAE override** (`human_override` — precedence #1).
 
-## How to add a new source
+## Onboarding by source type
 
-When expanding an existing knowledge area with a new repo, document, skill, schema, or API contract:
+### 1. Git repository (local path or `repos-manifest.json`)
+1. Record the repo's exact short commit SHA (`git -C <repo> rev-parse --short HEAD`) as `revision`.
+2. Inventory high-signal folders before reading: `architecture/`, `adrs/`, `.apm/skills/*/SKILL.md`, `.apm/skills/*/references/`, `rules/`, `infrastructure/` (`*.tf`), `.github/workflows/`, `architecture-registry.json`, `contracts/`.
+3. Register one `sources.yaml` entry per authoritative artifact or subsystem (e.g., `kind: manifest`, `kind: skill`, `kind: code_symbol`, `kind: procedure`, `kind: doc`) with exact `locator` (`<repo>/<path>#Lstart-Lend` or `<repo>/<path>::<symbol>`).
+4. Extract atomic `assertions.json` records for each concrete resource, policy constraint, capability, ADR gate, or drift found.
 
-1. **Locate the existing area** without re-asking for paths:
+### 2. PDF, Word document, manual, or slide deck
+1. Record the document version/date or SHA-256 prefix as `revision`, `kind: pdf` (or `manual`/`training`), and `export_classification`.
+2. Extract readable text offline (using `converting-sharepoint-documents`, `pdftotext`, or Python) — never guess contents from filenames.
+3. Cite exact page/section/slide locators (`docs/policy.pdf#page=14` or `deck.pptx#slide-8`) in `locator` and short verbatim quotes in `evidence_refs[*].excerpt`.
+4. If an older PDF/deck disagrees with live code or policy, record both claims and link them with `relationship: contradicts`.
+
+### 3. MCP knowledge source (e.g., Microsoft Learn MCP, SharePoint MCP, internal API MCP)
+1. Query the MCP server through its sanctioned read-only tool for the specific concept or gap (e.g., filling an empty **Microsoft Learn** bucket on a Concept Page).
+2. Register the retrieved document in `sources.yaml` with `kind: microsoft_learn` (or `kind: mcp` / `kind: sharepoint`), the canonical `https://...` URL as `locator` (so the HTML viewer renders a clickable link), and the retrieval date or page `ms.date` (`YYYY-MM-DD`) as `revision`.
+3. Never fabricate MCP responses or citations; if a source is unreachable, leave the gap explicit and record an `unresolved_note`.
+
+### 4. Database schema, data dictionary, or approved export
+1. Start from DDL, migrations, views, or an approved export (`kind: db_column`, `revision: <migration-id>`).
+2. Separate **where a value is stored** (schema) from **what it means** (procedure/owner) and **when it transitions** (application code).
+
+### 5. Human / BAE override (Precedence #1)
+1. Generate a Word template for the domain: `python3 scripts/overrides.py create-docx --out <area>/overrides-bae.docx --domain <domain>`.
+2. After the BAE edits the Word table, extract into `overrides.json`: `python3 scripts/overrides.py extract-docx --docx <area>/overrides-bae.docx --out <area>/overrides.json --domain <domain>`.
+3. Re-export the graph; active overrides automatically take #1 precedence on Concept Pages and resolve superseded conflicts.
+
+## Incremental construction loop
+
+Follow these 6 steps every time a new source is onboarded into an existing knowledge area:
+
+1. **Locate the area** without re-asking for output paths:
    ```bash
    python3 scripts/workspace.py locate --repo <repo-root> --name "<area-name>"
    ```
-2. **Inspect the new source deeply** before editing any manifest:
-   - Capture the exact `revision` (Git short SHA, document version, or migration ID) and exact `locator` (`repo/path/file#Lstart-Lend` or `path/file.py::symbol`).
-   - Assign `export_classification` (`public`, `internal`, or `restricted`).
-3. **Append to `sources.yaml`** with a stable `id` (matching `^[A-Za-z][A-Za-z0-9_-]*$`). Never delete or overwrite unrelated existing sources.
-4. **Add atomic assertions in `assertions.json`:**
-   - One focused claim per assertion (`subject` → `relationship` → `object` or `value`), linked to the competency question(s) it serves in `cq_ids`.
-   - Bind every `evidence_refs` item to `{source_id, revision, excerpt}`.
-   - Set `established_by` honestly (`parser` for direct code/config/schema reads, `agent_proposed` for cross-document synthesis, `human_authored` for SME statements).
-   - If a link is missing (for example, no live deployment receipt), add an explicit `unresolved_note` stating what evidence would establish it.
-5. **Update `ontology.yaml` only when new canonical entities, attributes, guards, or actions are required** to answer a competency question. Keep TBox lean.
-6. **Validate and regenerate outputs at the saved manifest paths:**
+2. **Inspect the new source deeply** (read files/pages/MCP results; note exact `revision`, `locator`, and `export_classification`).
+3. **Append to `sources.yaml`** with unique IDs (`^[A-Za-z][A-Za-z0-9_-]*$`). Never delete unrelated existing sources.
+4. **Append atomic claims to `assertions.json`** — each with `cq_ids`, `subject`, `relationship`, `object`/`value`, `evidence_refs: [{source_id, revision, excerpt}]`, `established_by`, and `authority_role`.
+5. **Update `ontology.yaml` only if needed** to add new canonical TBox entities, attributes, guards, or actions serving a competency question.
+6. **Validate and regenerate outputs at the recorded manifest paths:**
    ```bash
    python3 scripts/validate_ontology.py <area>/ontology.yaml
    python3 scripts/export_ontology_graph.py --manifest <area>/ontology-area.yaml
    ```
-7. **Report what changed:** list new patterns uncovered, new contradictions (`relationship: contradicts`), and remaining unresolved gaps for human review.
+7. **Report delta:** newly added concepts/edges, newly closed evidence-category gaps, newly surfaced contradictions, and remaining unresolved gaps.
 
 ## Pattern & conflict discovery checklist
 
-When mining multiple repos into one knowledge area, explicitly look for:
 - **Shared constraints across repos** (same policy enforced by Terraform module, skill rule, and CI workflow).
 - **Version or config drift** (workload pins an older module/action tag than the reference repo).
-- **Capability vs. adoption gaps** (module supports a feature, vision calls for it, but workload does not configure it yet—or configures it without deployment proof).
-- **Unresolved operational boundaries** (external CLI, manual `workflow_dispatch`, or live cloud state not captured in Git).
+- **Capability vs. adoption gaps** (module supports a feature, vision calls for it, workload doesn't configure it yet—or lacks live deployment proof).
+- **Source-category gaps** (e.g., Concept Page shows **Our Skills** evidence but zero **Microsoft Learn** or **BC Gov Guidance** citations).
 
 ## Revising an existing source
 
-When a previously registered source moves to a new revision:
 1. Update `revision` in `sources.yaml`.
-2. Run `scripts/workspace.py check-revision --manifest <path> --source-id <id> --new-revision <rev>` to list every affected assertion.
-3. Keep prior `evidence_refs` (at the old revision) and prior `review` records intact until a human re-reviews; `export_ontology_graph.py` automatically flags affected assertions with `needs_re_review: true` in JSON and HTML.
+2. Run `python3 scripts/workspace.py check-revision --manifest <path> --source-id <id> --new-revision <rev>`.
+3. Preserve prior `evidence_refs` (old revision) and prior `review` records; `export_ontology_graph.py` automatically marks affected assertions `needs_re_review: true`.
 
 ## Anti-patterns
 
-- **Repo-name link dumps:** lumping 4–5 repos into one generic assertion instead of extracting concrete claims from each.
-- **Conflating layers:** treating a reusable module's input variable as proof that a workload configured or deployed it.
-- **Overwriting conflicts:** silently picking one repo over another instead of recording both with `relationship: contradicts`.
+- **Repo-name link dumps:** lumping multiple repos into one generic assertion instead of extracting concrete claims from each file.
+- **Conflating layers:** treating a reusable module's variable as proof that a workload configured or deployed it.
+- **Overwriting conflicts or BAE overrides:** never overwrite `overrides.json` during automated re-mining, and never hide contradictions—record `relationship: contradicts` until a human/BAE resolves it.

@@ -97,7 +97,7 @@ GRAPH_SCHEMA_VERSION = "1.0.0"
 SOURCE_KINDS = frozenset({
     "procedure", "manual", "training", "form_spec", "openapi",
     "code_symbol", "db_column", "skill", "manifest", "test",
-    "sharepoint", "teams", "email", "doc",
+    "sharepoint", "teams", "email", "doc", "pdf", "microsoft_learn", "mcp",
 })
 CLASSIFICATION_RANK = {"public": 0, "internal": 1, "restricted": 2}
 EXPORT_CLASSIFICATIONS = frozenset(CLASSIFICATION_RANK)

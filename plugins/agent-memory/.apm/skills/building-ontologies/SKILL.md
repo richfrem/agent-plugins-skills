@@ -57,7 +57,7 @@ Routing and task-success cases are in `evals/evals.json` and `evals/task-success
 ## References
 
 - [knowledge-areas.md](references/knowledge-areas.md): first-run interview, workspace manifest, Git-ignored discovery, continuation workflow, and database schema-first modeling.
-- [adding-sources-and-discovery.md](references/adding-sources-and-discovery.md): how to mine new repos/sources deeply, add atomic assertions, uncover cross-source patterns/conflicts, and handle revisions.
+- [adding-sources-and-discovery.md](references/adding-sources-and-discovery.md): step-by-step playbook to onboard a Git repo, PDF/manual, MCP knowledge source (e.g. Microsoft Learn), DB schema, or BAE Word override and incrementally grow the graph and ontology.
 - [semantic-vs-kinetic.md](references/semantic-vs-kinetic.md): the two layers, what goes in each, synonym and source-of-truth rules.
 - [owl-shacl-patterns.md](references/owl-shacl-patterns.md): open-world axioms vs closed-world guards, missing-value rules, and OWL/SHACL export notes.
 - [acceptance-criteria.md](references/acceptance-criteria.md): what must hold before the skill's output is called done.
