@@ -22,6 +22,7 @@ Index:
     test_forms_signature_fixture_graph zero dangling edges, deterministic JSON, V1 disputed / V2 supported
     test_offline_html_zero_cdn_and_escape offline HTML has zero external URLs and escapes </script>
     test_classification_filter_fail_closed_and_zero_leak fail-closed without flag; zero leakage with flag
+    test_classification_filter_direct_and_multihop direct source object + 2-hop chain stripped cleanly
     test_end_to_end_resume_two_sessions ignored dir -> HTML -> revised procedure -> two fresh sessions
 """
 
@@ -210,6 +211,75 @@ def test_classification_filter_fail_closed_and_zero_leak(tmp_path: Path) -> None
     assert graph["summary"]["filtered"]["omitted_sources"] == 1
     assert graph["summary"]["filtered"]["omitted_assertions"] == 1
     assert len(graph["summary"]["conflicts"]) == 1  # only the non-restricted Form V1 conflict remains
+
+
+# Direct subject/object source references and 2-hop assertion chains must not leak omitted IDs.
+def test_classification_filter_direct_and_multihop(tmp_path: Path) -> None:
+    """Strip assertions pointing to an omitted source directly or via a 2-hop assertion chain."""
+    area = tmp_path / "area_multihop"
+    shutil.copytree(FORMS_DIR, area)
+    sources = yaml.safe_load((area / "sources.yaml").read_text(encoding="utf-8"))
+    sources["sources"].append({
+        "id": "SRC-RESTRICTED-99",
+        "title": "Restricted Architecture Doc",
+        "kind": "doc",
+        "locator": "private/restricted-99.md#L1",
+        "revision": "r1",
+        "export_classification": "restricted",
+    })
+    (area / "sources.yaml").write_text(yaml.safe_dump(sources), encoding="utf-8")
+
+    asns = json.loads((area / "assertions.json").read_text(encoding="utf-8"))
+    asns["assertions"].extend([
+        {
+            "id": "ASN-DIRECT-OBJ",
+            "label": "Direct link to restricted source",
+            "cq_ids": ["CQ1"],
+            "subject": "action:submit_form",
+            "relationship": "documents",
+            "object": "source:SRC-RESTRICTED-99",
+            "evidence_refs": [{"source_id": "SRC-PROC-SIGN", "revision": "v3"}],
+            "established_by": "human_authored",
+            "authority_role": "advisory",
+        },
+        {
+            "id": "ASN-HOP-1",
+            "label": "Hop 1 referencing direct assertion",
+            "cq_ids": ["CQ1"],
+            "subject": "assertion:ASN-DIRECT-OBJ",
+            "relationship": "supersedes",
+            "object": "action:submit_form",
+            "evidence_refs": [{"source_id": "SRC-PROC-SIGN", "revision": "v3"}],
+            "established_by": "human_authored",
+            "authority_role": "advisory",
+        },
+        {
+            "id": "ASN-HOP-2",
+            "label": "Hop 2 referencing hop 1",
+            "cq_ids": ["CQ1"],
+            "subject": "form_version:FormV2",
+            "relationship": "contradicts",
+            "object": "assertion:ASN-HOP-1",
+            "evidence_refs": [{"source_id": "SRC-PROC-SIGN", "revision": "v3"}],
+            "established_by": "human_authored",
+            "authority_role": "advisory",
+        },
+    ])
+    (area / "assertions.json").write_text(json.dumps(asns, indent=2), encoding="utf-8")
+
+    out_json, out_html = tmp_path / "mh.json", tmp_path / "mh.html"
+    rc, _, err = _run(
+        EXPORTER, "--manifest", str(area / "ontology-area.yaml"),
+        "--max-classification", "internal", "--omit-restricted",
+        "--out-json", str(out_json), "--out-html", str(out_html),
+    )
+    assert rc == 0, err
+    serialized = out_json.read_text(encoding="utf-8") + "\n" + out_html.read_text(encoding="utf-8")
+    for forbidden in ("SRC-RESTRICTED-99", "ASN-DIRECT-OBJ", "ASN-HOP-1", "ASN-HOP-2", "private/restricted-99.md"):
+        assert forbidden not in serialized
+    graph = json.loads(out_json.read_text(encoding="utf-8"))
+    assert graph["summary"]["filtered"]["omitted_sources"] == 1
+    assert graph["summary"]["filtered"]["omitted_assertions"] == 3
 
 
 # End-to-end resume test across two fresh sessions with revised procedure.

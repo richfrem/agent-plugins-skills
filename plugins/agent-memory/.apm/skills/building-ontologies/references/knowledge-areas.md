@@ -55,3 +55,8 @@ Start with the **schema, data dictionary, view definitions, or an approved expor
 - Application code and APIs establish **runtime transition logic** (when `Approved` may be set).
 
 Model those layers and their source links first; connect live database extraction later only when needed.
+
+## Export classification scope
+
+`export_ontology_graph.py --max-classification <level> --omit-restricted` transitively omits sources above the permitted classification and every assertion referencing them (via `evidence_refs`, `subject`, or `object` across multi-hop chains) before computing summaries and serializing JSON/HTML. Note that **`ontology.yaml` text and validator diagnostics are serialized separately**: never copy restricted details into `ontology.yaml` definitions or messages if you plan to export a shareable HTML report.
+

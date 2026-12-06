@@ -17,7 +17,8 @@ Index:
     validate_sources                   validate sources.yaml entries and return id map
     _check_evidence_refs               validate source_id + revision and flag stale refs
     validate_assertions                validate assertions.json against sources & revisions
-    filter_by_classification           fail-closed or explicit omission of restricted items
+    filter_by_classification           fail-closed or explicit transitive omission of restricted items
+    _references_dropped                check evidence_refs/subject/object for omitted IDs
     load_and_validate_assertions       load files, validate and return structured state
 """
 
@@ -186,7 +187,7 @@ def filter_by_classification(
     max_classification: str = "internal",
     omit_restricted: bool = False,
 ) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]], dict[str, int]]:
-    """Enforce export_classification ceiling; strip hidden sources and dependent assertions."""
+    """Enforce export_classification ceiling; transitively strip hidden sources and assertions."""
     ceiling = CLASSIFICATION_RANK[max_classification]
     blocked_sources = sorted(
         sid for sid, src in sources_by_id.items()
@@ -194,26 +195,46 @@ def filter_by_classification(
     )
     if blocked_sources and not omit_restricted:
         raise RestrictedExportError(blocked_sources, max_classification)
-    blocked_set = set(blocked_sources)
-    kept_sources = {sid: src for sid, src in sources_by_id.items() if sid not in blocked_set}
-    kept_assertions: list[dict[str, Any]] = []
-    dropped_assertion_ids: set[str] = set()
-    for asn in assertions:
-        refs = asn.get("evidence_refs") or []
-        if any(isinstance(r, dict) and r.get("source_id") in blocked_set for r in refs):
-            dropped_assertion_ids.add(str(asn.get("id")))
-        else:
-            kept_assertions.append(asn)
-    # Also drop any assertion whose object targets a dropped assertion (e.g., contradicts).
-    final_assertions = [
-        asn for asn in kept_assertions
-        if not (isinstance(asn.get("object"), str) and asn["object"].removeprefix("assertion:") in dropped_assertion_ids)
-    ]
-    omitted_assertions = len(assertions) - len(final_assertions)
-    return kept_sources, final_assertions, {
+    blocked_src_set = set(blocked_sources)
+    kept_sources = {sid: src for sid, src in sources_by_id.items() if sid not in blocked_src_set}
+    dropped_asns: set[str] = set()
+    kept = list(assertions)
+    changed = True
+    while changed:
+        changed = False
+        next_kept: list[dict[str, Any]] = []
+        for asn in kept:
+            if _references_dropped(asn, blocked_src_set, dropped_asns):
+                dropped_asns.add(str(asn.get("id")))
+                changed = True
+            else:
+                next_kept.append(asn)
+        kept = next_kept
+    return kept_sources, kept, {
         "omitted_sources": len(blocked_sources),
-        "omitted_assertions": omitted_assertions,
+        "omitted_assertions": len(dropped_asns),
     }
+
+
+# Return True if an assertion cites or links to any omitted source or assertion.
+def _references_dropped(
+    asn: dict[str, Any],
+    dropped_sources: set[str],
+    dropped_assertions: set[str],
+) -> bool:
+    """Check evidence_refs, subject and object for omitted source or assertion IDs."""
+    for ref in asn.get("evidence_refs") or []:
+        if isinstance(ref, dict) and ref.get("source_id") in dropped_sources:
+            return True
+    for field in ("subject", "object"):
+        val = asn.get(field)
+        if not isinstance(val, str):
+            continue
+        if val.startswith("source:") and val.removeprefix("source:") in dropped_sources:
+            return True
+        if val.startswith("assertion:") and val.removeprefix("assertion:") in dropped_assertions:
+            return True
+    return False
 
 
 # Load and validate optional sources.yaml and assertions.json files.
