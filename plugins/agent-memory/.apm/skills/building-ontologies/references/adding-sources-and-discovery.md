@@ -71,6 +71,7 @@ Follow these 6 steps every time a new source is onboarded into an existing knowl
 1. Update `revision` in `sources.yaml`.
 2. Run `python3 scripts/workspace.py check-revision --manifest <path> --source-id <id> --new-revision <rev>`.
 3. Preserve prior `evidence_refs` (old revision) and prior `review` records; `export_ontology_graph.py` automatically marks affected assertions `needs_re_review: true`.
+4. When a revised source or newly onboarded document exposes a contradiction or stale claim in owned docs/guardrails, switch to [correcting-knowledge.md](correcting-knowledge.md) to verify primary authority, reconcile authorized sources, preserve supersession history, and re-verify via Q&A.
 
 ## Anti-patterns
 
