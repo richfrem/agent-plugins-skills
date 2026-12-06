@@ -110,6 +110,7 @@ ESTABLISHED_BY_VALUES = frozenset({"parser", "agent_proposed", "human_authored"}
 AUTHORITY_ROLES = frozenset({
     "human_override", "policy", "runtime_behavior", "configuration", "advisory", "verification",
 })
+MAX_SOURCE_SUMMARY_CHARS = 1200
 OVERRIDE_STATUSES = frozenset({"active", "superseded", "withdrawn"})
 
 # Process exit codes.

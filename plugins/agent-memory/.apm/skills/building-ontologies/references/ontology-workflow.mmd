@@ -1,0 +1,32 @@
+flowchart TD
+    Start(["User Request"]) --> Route{"Intent?"}
+
+    %% Path 1: Setup or Resume
+    Route -->|"Set up / Resume area"| WS["workspace.py init / locate / status"]
+    WS --> TBox["Draft or update ontology.yaml (TBox, CQs, guards, actions)"]
+    TBox --> Val["validate_ontology.py"]
+
+    %% Path 2: Onboard Reference Repo / Source
+    Route -->|"Onboard repo / PDF / MCP / DB"| Gate["Scoping Conversation Gate (One repo at a time; confirm branch & folders with user)"]
+    Gate --> DeepRead["Deep Read Every In-Scope File (Parallel research subagents; no lazy keyword search)"]
+    DeepRead --> Extract["Append Atomic Claims to sources.yaml & assertions.json (Separate Vendor / Platform Policy / Skills / Modules / Deployment)"]
+    Extract --> Val
+
+    %% Validate & Export
+    Val -->|"Errors"| FixSchema["Fix schema / provenance / guard issues"] --> Val
+    Val -->|"Pass"| Export["export_ontology_graph.py -> ontology.graph.json + offline D3 ontology.html"]
+    Export --> Align["Downstream plugin alignment: review consuming repo plugins/skills for gaps, inconsistencies, stale facts; edit on a separate branch; run plugin tests + audit"]
+    Align --> Track["Update onboarding-tracker.md & open PR (never commit to main)"]
+
+    %% Path 3: Read-Only Ad Hoc Q&A
+    Route -->|"Ad hoc question: What do we know about X?"| Query["query_ontology.py --manifest / --repo --query 'X' --json (Read-only, deterministic, classification-bounded)"]
+    Query --> Synth["Synthesize Chat Answer (Exact citations + revisions, fact vs interpretation, explicit category gaps)"]
+    Synth --> Issue{"Conflict, stale claim, or gap user wants fixed?"}
+    Issue -->|"No"| Done(["Answer Delivered (Read-only)"])
+
+    %% Path 4: Correction & Continuous Improvement Loop
+    Issue -->|"Yes: Fix / Reconcile"| Verify["Verify Primary Authority (Vendor docs, Platform Policy, Live az/Terraform exports)"]
+    Verify --> FixSource["Reconcile Authorized Source Docs & Guardrails + Add Regression Test"]
+    FixSource --> Supersede["Record Scoped Assertions + Supersession (Preserve history; never fabricate human validation)"]
+    Supersede --> Export
+    FixSource -.->|"Process or tooling friction found"| Evolve["Continuous Improvement: Open feature branch in agent-plugins-skills, update skill/scripts/tests & evolution-log.md"]

@@ -380,6 +380,7 @@ function initApp() {
         ["Risk", node.risk],
         ["Transition", node.transition ? `${node.transition.from} -> ${node.transition.to}` : null],
         ["Locator", node.locator],
+        ["Source Summary", node.summary],
         ["Revision", node.revision],
         ["Classification", node.export_classification],
         ["Established By", node.established_by],
@@ -468,6 +469,7 @@ function initApp() {
               card.appendChild(el("div", { class: "kv code" },
                 `${ref.source_id}@${ref.revision}${srcNode && srcNode.locator ? ` (${srcNode.locator})` : ""}`));
               if (ref.excerpt) card.appendChild(el("div", { class: "kv" }, `"${ref.excerpt}"`));
+              if (srcNode && srcNode.summary) card.appendChild(el("div", { class: "kv" }, `Source summary: ${srcNode.summary}`));
               det.appendChild(card);
             });
           }
@@ -485,6 +487,7 @@ function initApp() {
           p.appendChild(btn);
           if (srcNode && srcNode.locator) p.appendChild(el("span", { class: "code" }, ` ${srcNode.locator}`));
           if (ref.excerpt) p.appendChild(el("div", null, `"${ref.excerpt}"`));
+          if (srcNode && srcNode.summary) p.appendChild(el("div", { class: "kv" }, `Source summary: ${srcNode.summary}`));
           box.appendChild(p);
         });
       }

@@ -237,6 +237,8 @@ def _add_assertion_nodes_and_edges(
             "export_classification": src.get("export_classification"),
             "review_state": "n/a",
         }
+        if src.get("summary"):
+            nodes[nid]["summary"] = src["summary"]
 
     disputed_targets: set[str] = set()
     conflicts: list[dict[str, str]] = []

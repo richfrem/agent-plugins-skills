@@ -2,7 +2,7 @@
 
 ## Contents
 
-- [Core rule: mine claims, never just list sources](#core-rule-mine-claims-never-just-list-sources) • [Onboarding by source type](#onboarding-by-source-type) • [Incremental construction loop](#incremental-construction-loop) • [Pattern & conflict discovery checklist](#pattern--conflict-discovery-checklist) • [Revising an existing source](#revising-an-existing-source) • [Anti-patterns](#anti-patterns)
+- [Core rule: mine claims, never just list sources](#core-rule-mine-claims-never-just-list-sources) • [Onboarding by source type](#onboarding-by-source-type) • [Incremental construction loop](#incremental-construction-loop) • [Downstream plugin alignment](#downstream-plugin-alignment) • [Pattern & conflict discovery checklist](#pattern--conflict-discovery-checklist) • [Revising an existing source](#revising-an-existing-source) • [Anti-patterns](#anti-patterns)
 
 ## Core rule: mine claims, never just list sources
 
@@ -42,15 +42,16 @@ Adding a repository, PDF, or MCP endpoint to `sources.yaml` is only inventory. A
 
 ## Incremental construction loop
 
-Follow these 6 steps every time a new source is onboarded into an existing knowledge area:
+Follow these steps every time a new source is onboarded into an existing knowledge area. The end-to-end process map is in [ontology-workflow.mmd](ontology-workflow.mmd).
 
+0. **Scoping gate (one repo/source at a time):** before mining, record the branch, commit SHA, folder tree and file counts, propose the in-scope folders, and confirm scope and emphasis with the user. Never batch several repos without approval. If an `onboarding-tracker.md` exists in the area, update the repo's status.
 1. **Locate the area** without re-asking for output paths:
    ```bash
    python3 scripts/workspace.py locate --repo <repo-root> --name "<area-name>"
    ```
-2. **Inspect the new source deeply** (read files/pages/MCP results; note exact `revision`, `locator`, and `export_classification`).
-3. **Append to `sources.yaml`** with unique IDs (`^[A-Za-z][A-Za-z0-9_-]*$`). Never delete unrelated existing sources.
-4. **Append atomic claims to `assertions.json`** — each with `cq_ids`, `subject`, `relationship`, `object`/`value`, `evidence_refs: [{source_id, revision, excerpt}]`, `established_by`, and `authority_role`.
+2. **Inspect the new source deeply** (read every in-scope file in full; for large doc sets of 30-50 files, fan out parallel read-only research subagents that return exact path, heading and verbatim excerpts of at most 180 characters; verify each excerpt you cite with `grep -F` against the file at the recorded revision; note exact `revision`, `locator`, and `export_classification`). Excerpts in `evidence_refs` must be verbatim quotes, never paraphrases.
+3. **Append to `sources.yaml`** with unique IDs (`^[A-Za-z][A-Za-z0-9_-]*$`). Never delete unrelated existing sources. Give every source a `summary:` (60-1200 characters, a dense digest of the whole file: what it defines, its key rules or components, what it depends on). The summary is a map so later readers need not reopen the file; it never replaces `evidence_refs`, which still need verbatim excerpts. For many files use [subagent-extraction-prompt.md](subagent-extraction-prompt.md) (one file per subagent) and merge with `scripts/ingest_claims.py`, which writes the summary and claims together and rejects non-verbatim quotes.
+4. **Append atomic claims to `assertions.json`** — one fact per assertion, one concrete node per concept (never umbrella nodes that bundle several services), each with `cq_ids`, `subject`, `relationship`, `object`/`value`, `evidence_refs: [{source_id, revision, excerpt}]`, `established_by`, and `authority_role`.
 5. **Update `ontology.yaml` only if needed** to add new canonical TBox entities, attributes, guards, or actions serving a competency question.
 6. **Validate and regenerate outputs at the recorded manifest paths:**
    ```bash
@@ -58,6 +59,25 @@ Follow these 6 steps every time a new source is onboarded into an existing knowl
    python3 scripts/export_ontology_graph.py --manifest <area>/ontology-area.yaml
    ```
 7. **Report delta:** newly added concepts/edges, newly closed evidence-category gaps, newly surfaced contradictions, and remaining unresolved gaps.
+8. **Downstream plugin alignment:** check whether the consuming repo's plugins, skills and references need updating because of what was learned (see below).
+
+## Downstream plugin alignment
+
+The ontology is only useful if the skills that guide people agree with it. After every onboarding or correction, review the plugins in the repo that owns the knowledge area (the repo holding `ontology-area.yaml`, for example its `plugins/<name>/` skills and references):
+
+1. **Find the candidates.** List the plugin skills and references that cover the topics the new claims touch (grep the plugin for the new node names, service names and rule keywords).
+2. **Compare.** For each candidate, read it against the new `policy` and `runtime_behavior` assertions and the contradiction list from the delta. Classify each finding as: *gap* (a new platform rule or limit the plugin never mentions), *inconsistency* (the plugin says something an assertion contradicts or supersedes), or *stale* (a revision, date, SKU or name that has changed).
+3. **Edit conservatively.** Fix only what an assertion with a verbatim excerpt supports. Where evidence conflicts (for example the platform says Prevention but a deployed repo uses Detection), state both and mark the point unverified; do not pick a winner. Mark your own inferences as inferences.
+4. **Use a separate branch.** Make plugin edits on their own feature branch or worktree in the consuming repo, apart from the ontology data branch, so each can be reviewed alone.
+5. **Check and report.** Run the plugin's own tests and `audit_skill.py`. Compare any audit failure against the unedited copy so you do not take blame for, or hide, an existing failure. Add the list of edited files, with the assertion IDs behind each, to the delta report; if nothing needed changing, say so.
+
+## Source summaries
+
+`sources.yaml` entries accept an optional `summary` string. It is shown on the source node and beside each supporting citation in the viewer, and returned as `source_summary` by `query_ontology.py`. Rules:
+
+- Written from the file itself, after reading all of it; never from the filename.
+- Names the concrete rules, services, limits and hand-offs, keeps platform rule / vendor behaviour / recommendation distinct, and carries no filler.
+- Regenerate it when the source `revision` changes; a stale summary is worse than none. Backfill earlier sources with the summary-only prompt and `ingest_claims.py set-summary`.
 
 ## Pattern & conflict discovery checklist
 

@@ -284,6 +284,8 @@ def _enrich_allowed_sources(
         cur["locator"] = raw.get("locator") or cur.get("locator")
         cur["revision"] = str(raw.get("revision", cur.get("revision", "")))
         cur["export_classification"] = cls
+        if raw.get("summary"):
+            cur["summary"] = raw["summary"]
 
 
 # Enrich allowed assertions from `assertions.json` strictly within allowed source scope.
@@ -552,6 +554,8 @@ def _resolve_citation(
         "export_classification": src.get("export_classification"),
         "excerpt": ref.get("excerpt"),
     }
+    if src.get("summary"):
+        citation["source_summary"] = src["summary"]
     return citation, stale_rec
 
 

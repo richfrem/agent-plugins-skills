@@ -14,6 +14,7 @@ Usage:
 
 Index:
     RestrictedExportError              raised when restricted items lack --omit-restricted
+    _check_source_summary              validate the optional per-source summary digest
     validate_sources                   validate sources.yaml entries and return id map
     _check_evidence_refs               validate source_id + revision and flag stale refs
     validate_assertions                validate assertions.json against sources & revisions
@@ -32,6 +33,7 @@ from constants import (
     CLASSIFICATION_RANK,
     ESTABLISHED_BY_VALUES,
     EXPORT_CLASSIFICATIONS,
+    MAX_SOURCE_SUMMARY_CHARS,
     OUTCOMES,
     OUTCOMES_NEEDING_NOTE,
     SOURCE_KINDS,
@@ -52,6 +54,17 @@ class RestrictedExportError(Exception):
             f"sources {source_ids} exceed max classification '{max_classification}'; "
             "pass --omit-restricted to exclude them explicitly"
         )
+
+
+# Validate the optional per-source `summary` (a dense digest of the whole file).
+def _check_source_summary(where: str, summary: Any, errors: list[dict[str, str]]) -> None:
+    """Flag a present-but-blank or over-long `summary`; absence is allowed."""
+    if summary is None:
+        return
+    if not is_non_empty_str(summary if isinstance(summary, str) else ""):
+        errors.append({"where": where, "message": "`summary` must be a non-empty string when present"})
+    elif len(summary) > MAX_SOURCE_SUMMARY_CHARS:
+        errors.append({"where": where, "message": f"`summary` exceeds {MAX_SOURCE_SUMMARY_CHARS} characters"})
 
 
 # Validate `sources.yaml` entries and return (sources_by_id, errors).
@@ -84,6 +97,7 @@ def validate_sources(doc: Any) -> tuple[dict[str, dict[str, Any]], list[dict[str
         for req in ("locator", "revision"):
             if not is_non_empty_str(str(raw.get(req) or "")):
                 errors.append({"where": f"{where} ({sid})", "message": f"missing `{req}`"})
+        _check_source_summary(f"{where} ({sid})", raw.get("summary"), errors)
         sources_by_id[sid] = raw
     return sources_by_id, errors
 
