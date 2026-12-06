@@ -1,7 +1,8 @@
 """
 Purpose:
-    Domain constants for the building-ontologies validator: section names, limits,
-    allowed values and exit codes. Import from here instead of repeating literals.
+    Domain constants for the building-ontologies validator: section names, type
+    contracts, identifier rules, limits, allowed values, error codes and exit
+    codes. Import from here instead of repeating literals.
 
 Key Input Dependencies:
     - None (pure constants; Python standard library only).
@@ -16,18 +17,30 @@ SKILL_NAME = "building-ontologies"
 MIN_COMPETENCY_QUESTIONS = 5
 MAX_COMPETENCY_QUESTIONS = 10
 
-# Top-level sections every ontology file must have.
+# Top-level sections every ontology file must have and their expected types.
 REQUIRED_SECTIONS = ("ontology", "competency_questions", "semantic", "kinetic")
+REQUIRED_SECTION_TYPES = {
+    "ontology": dict,
+    "competency_questions": list,
+    "semantic": dict,
+    "kinetic": dict,
+}
+OPTIONAL_SECTION_TYPES = {"abox": dict}
 
 # Top-level keys that would put instance data (ABox) into the schema file.
 INSTANCE_KEYS = ("instances", "individuals", "data")
+
+# Identifier syntax preventing separator collisions in compound graph IDs.
+IDENTIFIER_PATTERN = r"^[A-Za-z][A-Za-z0-9_-]*$"
 
 # Open-world axiom kinds and closed-world rule kinds.
 AXIOM_KINDS = frozenset({"subclass_of", "equivalent_to", "disjoint_with"})
 KIND_GUARD = "guard"
 KIND_INVARIANT = "invariant"
 GUARD_KINDS = frozenset({KIND_GUARD, KIND_INVARIANT})
-CHECK_KEYS = frozenset({"min_count", "max_count", "in", "not_in", "pattern", "min", "max"})
+COUNT_CHECK_KEYS = frozenset({"min_count", "max_count"})
+VALUE_CHECK_KEYS = frozenset({"in", "not_in", "pattern", "min", "max"})
+CHECK_KEYS = COUNT_CHECK_KEYS | VALUE_CHECK_KEYS
 
 # Action risk levels. High risk must require human approval.
 RISK_HIGH = "high"
@@ -39,7 +52,30 @@ OUTCOME_VALIDATED = "validated"
 OUTCOME_CORRECTED = "corrected"
 OUTCOME_REJECTED = "rejected"
 OUTCOMES = frozenset({OUTCOME_VALIDATED, OUTCOME_CORRECTED, OUTCOME_REJECTED})
+RETAINED_OUTCOMES = frozenset({OUTCOME_VALIDATED, OUTCOME_CORRECTED})
 OUTCOMES_NEEDING_NOTE = frozenset({OUTCOME_CORRECTED, OUTCOME_REJECTED})
+
+# Promotion eligibility classifications.
+PROMOTION_ELIGIBLE = "eligible"
+PROMOTION_EXCLUDED = "excluded"
+PROMOTION_BLOCKED = "blocked"
+PROMOTION_UNREVIEWED = "unreviewed"
+
+# Placeholder citation patterns allowed in drafts but blocked at promotion.
+PLACEHOLDER_EVIDENCE_PATTERNS = (
+    r"<[^<>]+>",
+    r"^(?:tbd|todo|unknown|n/?a|placeholder)$",
+)
+
+# Structured diagnostic error codes.
+CODE_DEPENDENCY_MISSING = "DEPENDENCY_MISSING"
+CODE_FILE_READ_ERROR = "FILE_READ_ERROR"
+CODE_YAML_SYNTAX_ERROR = "YAML_SYNTAX_ERROR"
+CODE_DUPLICATE_YAML_KEY = "DUPLICATE_YAML_KEY"
+CODE_PROMOTION_UNREVIEWED = "PROMOTION_UNREVIEWED"
+CODE_PROMOTION_MISSING_EVIDENCE = "PROMOTION_MISSING_EVIDENCE"
+CODE_PLACEHOLDER_EVIDENCE = "PLACEHOLDER_EVIDENCE"
+CODE_PROMOTION_BLOCKED_DEPENDENCY = "PROMOTION_BLOCKED_DEPENDENCY"
 
 # Process exit codes.
 EXIT_OK = 0

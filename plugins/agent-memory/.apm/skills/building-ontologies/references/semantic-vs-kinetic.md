@@ -12,23 +12,25 @@ Retrieval and graphs answer "what is true". Tools and skills change what is true
 
 | Element | Required fields | Rule |
 |---|---|---|
-| `entities` | `id`, `definition`, `serves` | One canonical id per concept. The definition says what it is and what it is not. |
+| `entities` | `id`, `definition`, `serves` | One canonical id per concept (`^[A-Za-z][A-Za-z0-9_-]*$`). The definition says what it is and what it is not. |
 | `synonyms` (on an entity) | `term`, `system` | A term may resolve to one entity only. Two entities claiming one term is drift; the validator reports it. |
-| `attributes` | `name`, `type`, `source_of_truth`, `serves` | Name the single system that wins when systems disagree. Other systems copy from it. |
+| `attributes` | `name`, `type`, `source_of_truth`, `serves` | Name the single system that wins when systems disagree. Other systems copy from it. Attribute names are unique per entity. |
 | `lifecycle` | `states`, `initial`, `transitions` | Every transition names existing states. Actions refer to these states. |
 | `relationships` | `id`, `from`, `to`, `serves` | Directed and typed. `from` and `to` are entity ids. Add `cardinality` when it matters to a guard. |
 | `metrics` | `id`, `definition`, `owner`, `serves` | One definition per metric, so a dashboard and an agent compute the same number. |
+| `axioms` | `id`, `kind`, `subject`, `object` | Open-world taxonomy/meaning only; never gates. Carries `evidence`, `status`, and `review` for promotion. |
 
 ## Kinetic layer
 
 Each `action` has:
 
+- `id`: unique action identifier (`^[A-Za-z][A-Za-z0-9_-]*$`).
 - `tool`: the MCP tool or API that performs it. Ask for the real name.
 - `entity`: the entity it changes.
-- `risk`: `low`, `medium` or `high`. High risk or irreversible actions must have `approval.required: true`.
-- `preconditions`: ids of guards that must all pass first (closed-world).
-- `transition`: `from` and `to` lifecycle states of that entity.
-- `approval`: `required`, and `approver_role` when required (human-in-the-loop).
+- `risk`: `low`, `medium` or `high`. High risk or irreversible actions must have boolean `approval.required: true`.
+- `preconditions`: ids of same-entity `kind: guard` rules that must all pass first (closed-world; missing data fails). Do not list `kind: invariant` rules here.
+- `transition`: `from` and `to` lifecycle states of that entity. Note: declaring a permitted transition is separate from runtime enforcement, which happens at the tool/service boundary.
+- `approval`: boolean `required`, and `approver_role` when required (human-in-the-loop).
 - `serves`: the competency questions or decisions that justify having the action.
 
 An action with no guard, no transition or no tool is unfinished, not low-risk.
@@ -50,4 +52,5 @@ Traceability runs both ways: every element points at a question, and every quest
 - Modelling the whole domain "to be complete". Delete anything no question needs.
 - Two systems both listed as source of truth for one attribute.
 - A guard written as a definition ("a valid order is one that ...") instead of a check on data.
+- Writing `not_in` without `min_count: 1`, which would leave missing data ambiguous.
 - Marking an action `risk: low` to avoid approval. Decide risk from what breaks if it is wrong, and ask the owner.
