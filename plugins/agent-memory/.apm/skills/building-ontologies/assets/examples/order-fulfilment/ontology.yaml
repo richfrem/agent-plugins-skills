@@ -1,0 +1,118 @@
+# Reviewed synthetic order-fulfilment TBox fixture (ABox stored separately).
+ontology:
+  name: order-fulfilment
+  version: 0.2.0
+  domain: Order fulfilment for an online shop
+  status: reviewed
+
+competency_questions:
+  - {id: CQ1, question: "Which orders may be cancelled today?", decision: "Offer or refuse cancellation"}
+  - {id: CQ2, question: "Which orders are ready to ship?", decision: "Release to the warehouse"}
+  - {id: CQ3, question: "Who owns a delayed shipment?", decision: "Route the escalation"}
+  - {id: CQ4, question: "What is our on-time delivery rate?", decision: "Report to operations"}
+  - {id: CQ5, question: "Which customer record is the right one when two disagree?", decision: "Pick the system to trust"}
+
+semantic:
+  entities:
+    - id: Order
+      definition: A customer's confirmed request to buy goods. Not a Quote, which has no payment commitment.
+      serves: [CQ1, CQ2, CQ3]
+      evidence: ["ops-sop-v2.md#order-definition"]
+      status: observed
+      review: {outcome: validated, by: ops-lead, "on": "2026-12-06"}
+      synonyms:
+        - {term: purchase, system: crm}
+        - {term: sales_order, system: erp}
+      lifecycle:
+        states: [placed, paid, shipped, cancelled]
+        initial: placed
+        transitions:
+          - {from: placed, to: paid}
+          - {from: paid, to: shipped}
+          - {from: placed, to: cancelled}
+          - {from: paid, to: cancelled}
+      attributes:
+        - {name: payment_status, type: string, source_of_truth: payments-service, serves: [CQ1, CQ2], evidence: ["payments-api-v3.md#payment-status"], status: observed, review: {outcome: validated, by: ops-lead, "on": "2026-12-06"}}
+        - {name: fulfilment_status, type: string, source_of_truth: warehouse-service, serves: [CQ1, CQ2], evidence: ["warehouse-api-v2.md#fulfilment"], status: observed, review: {outcome: validated, by: ops-lead, "on": "2026-12-06"}}
+        - {name: owner, type: string, source_of_truth: erp, serves: [CQ3], evidence: ["erp-handbook.md#ownership"], status: observed, review: {outcome: validated, by: ops-lead, "on": "2026-12-06"}}
+    - id: Customer
+      definition: A person or company that has placed at least one Order.
+      serves: [CQ5]
+      evidence: ["crm-handbook.md#customer"]
+      status: observed
+      review: {outcome: validated, by: ops-lead, "on": "2026-12-06"}
+      synonyms:
+        - {term: client, system: crm}
+      attributes:
+        - {name: email, type: string, source_of_truth: crm, serves: [CQ5], evidence: ["crm-handbook.md#email"], status: observed, review: {outcome: validated, by: ops-lead, "on": "2026-12-06"}}
+  relationships:
+    - {id: places, from: Customer, to: Order, cardinality: one-to-many, serves: [CQ5, CQ3], evidence: ["ops-sop-v2.md#relations"], status: observed, review: {outcome: validated, by: ops-lead, "on": "2026-12-06"}}
+  metrics:
+    - {id: on_time_delivery_rate, definition: "Orders delivered by the promised date divided by orders shipped in the period", owner: operations, serves: [CQ4], evidence: ["ops-kpi-v1.md#otd"], status: observed, review: {outcome: validated, by: ops-lead, "on": "2026-12-06"}}
+  axioms:
+    - {id: AX-1, kind: disjoint_with, subject: Order, object: Customer, evidence: ["ops-sop-v2.md#axioms"], status: observed, review: {outcome: validated, by: ops-lead, "on": "2026-12-06"}}
+
+kinetic:
+  guards:
+    - id: G-PAID-BEFORE-SHIP
+      kind: guard
+      entity: Order
+      path: payment_status
+      check: {min_count: 1, in: [captured]}
+      message: Order cannot ship without captured payment.
+      evidence: ["ops-sop-v2.md#payment-capture"]
+      status: observed
+      review: {outcome: validated, by: ops-lead, "on": "2026-12-06"}
+    - id: G-NOT-SHIPPED-FOR-CANCEL
+      kind: guard
+      entity: Order
+      path: fulfilment_status
+      check: {min_count: 1, not_in: [shipped]}
+      message: Order has already shipped and cannot be cancelled.
+      evidence: ["ops-sop-v2.md#cancellation"]
+      status: observed
+      review: {outcome: validated, by: ops-lead, "on": "2026-12-06"}
+    - id: G-NOT-REFUNDED-FOR-CANCEL
+      kind: guard
+      entity: Order
+      path: payment_status
+      check: {min_count: 1, not_in: [refunded]}
+      message: Order already refunded; cancelling again would double-refund.
+      evidence: ["ops-sop-v2.md#refunds"]
+      status: observed
+      review: {outcome: validated, by: ops-lead, "on": "2026-12-06"}
+    - id: INV-ORDER-HAS-OWNER
+      kind: invariant
+      entity: Order
+      path: owner
+      check: {min_count: 1}
+      message: Every order needs an owner.
+      evidence: ["ops-sop-v2.md#ownership"]
+      status: observed
+      review: {outcome: validated, by: ops-lead, "on": "2026-12-06"}
+  actions:
+    - id: ship_order
+      entity: Order
+      tool: warehouse-mcp.release_order
+      risk: medium
+      preconditions: [G-PAID-BEFORE-SHIP]
+      transition: {from: paid, to: shipped}
+      approval: {required: false}
+      serves: [CQ2]
+      evidence: ["ops-sop-v2.md#shipping-release"]
+      status: observed
+      review: {outcome: validated, by: ops-lead, "on": "2026-12-06"}
+    - id: cancel_order
+      entity: Order
+      tool: orders-mcp.cancel_order
+      risk: high
+      preconditions: [G-NOT-SHIPPED-FOR-CANCEL, G-NOT-REFUNDED-FOR-CANCEL]
+      transition: {from: paid, to: cancelled}
+      approval: {required: true, approver_role: customer-service-lead}
+      serves: [CQ1]
+      evidence: ["ops-sop-v2.md#cancellation"]
+      status: observed
+      review: {outcome: validated, by: ops-lead, "on": "2026-12-06"}
+
+abox:
+  source: order-fulfilment-abox.json

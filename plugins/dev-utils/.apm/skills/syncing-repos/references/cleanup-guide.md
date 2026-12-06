@@ -13,5 +13,5 @@ When cleaning up old or unbacked skills in global harness folders (`~/.agents/sk
 1. **APM-managed**:
    - Global: run `apm deps list --global` and `apm prune`.
    - Project-local (`"apm_scope": "local"`): run `(cd "$REPO_PATH" && apm deps list && apm prune)`.
-2. **Unbacked skills**: Compare folders in the harness `skills/` directories against your manifest's `apm_install: true` repos and `apm deps list`.
+2. **Unbacked skills**: Compare folders in the harness `skills/` directories against `apm_install: true` repos in `~/.config/syncing-repos/repos-manifest.json` and `apm deps list`.
 3. **List and ask**: Present any unbacked/stale skill folders to the user and **ask before deleting**—never auto-delete, as some may be built-ins, repo-local custom skills, or external installs.

@@ -1,0 +1,557 @@
+#!/usr/bin/env python3
+"""
+Purpose:
+    Build a deterministic, versioned `ontology.graph.json` and standalone
+    offline D3 HTML review report from a knowledge-area workspace manifest
+    (`--manifest`) or explicit ontology/sources/assertions paths. Reuses
+    `validate_ontology.py` and `assertions.py` so CLI diagnostics, promotion
+    status, stale-revision flags, conflicts, and classification filtering match
+    across JSON and HTML.
+
+Key Input Dependencies:
+    - PyYAML (`pip install -r requirements.txt`).
+    - constants.py, yaml_loader.py, validate_ontology.py, assertions.py.
+    - ../assets/viewer-template.html (prebuilt offline D3 viewer).
+
+Usage:
+    python3 export_ontology_graph.py --manifest temp/area/ontology-area.yaml [--max-classification internal] [--omit-restricted]
+    python3 export_ontology_graph.py --ontology ontology.yaml [--sources sources.yaml] [--assertions assertions.json] --out-json graph.json --out-html report.html
+
+Index:
+    _promo_status_map                  extract per-element promotion status map
+    _add_ontology_nodes_and_edges      convert TBox YAML into scoped nodes & edges
+    _add_assertion_nodes_and_edges     convert filtered sources & assertions to graph
+    _build_summary                     compute CQ coverage, conflicts & stale counts
+    build_graph                        assemble deterministic graph payload
+    render_html                        inject safely-escaped JSON into viewer template
+    resolve_io_paths                   resolve paths from --manifest and CLI overrides
+    build_parser, main                 command line interface
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from assertions import (
+    RestrictedExportError,
+    filter_by_classification,
+    load_and_validate_assertions,
+)
+from constants import (
+    EXIT_ERRORS,
+    EXIT_OK,
+    EXIT_UNREADABLE,
+    EXPORT_CLASSIFICATIONS,
+    GRAPH_SCHEMA_VERSION,
+)
+from overrides import validate_overrides_doc
+from validate_ontology import validate
+from yaml_loader import DuplicateKeyError, load_yaml_file, yaml
+
+TEMPLATE_HTML = Path(__file__).resolve().parent.parent / "assets" / "viewer-template.html"
+NODE_TYPE_ORDER = {
+    "competency_question": 0,
+    "entity": 1,
+    "attribute": 2,
+    "relationship": 3,
+    "metric": 4,
+    "axiom": 5,
+    "guard": 6,
+    "action": 7,
+    "external_subject": 8,
+    "resource": 8,
+    "policy": 8,
+    "capability": 8,
+    "initiative": 8,
+    "domain": 8,
+    "assertion": 9,
+    "source": 10,
+}
+
+META_NODE_TYPES = frozenset({"competency_question", "assertion", "source"})
+CONCEPT_PREFIX_TYPES = {
+    "resource:": "resource",
+    "azure_resource:": "resource",
+    "policy:": "policy",
+    "constraint:": "policy",
+    "capability:": "capability",
+    "initiative:": "initiative",
+    "domain:": "domain",
+}
+
+
+# Build lookup maps for promotion status and blocked reasons from Report.promotion.
+def _promo_status_map(promotion: dict[str, Any] | None) -> tuple[dict[str, str], dict[str, list[str]]]:
+    """Return (status_by_id, blocked_reasons_by_id) from a promotion summary."""
+    status: dict[str, str] = {}
+    reasons: dict[str, list[str]] = {}
+    if not promotion:
+        return status, reasons
+    for sid in promotion.get("eligible_ids", []):
+        status[sid] = "eligible"
+    for sid in promotion.get("excluded_ids", []):
+        status[sid] = "excluded"
+    for item in promotion.get("blocked", []):
+        status[item["id"]] = "blocked"
+        reasons[item["id"]] = list(item.get("reasons", []))
+    return status, reasons
+
+
+# Extract review_state label from an ontology element dict.
+def _review_state(item: dict[str, Any]) -> str:
+    """Return review outcome string or 'unreviewed'."""
+    rev = item.get("review")
+    if isinstance(rev, dict) and isinstance(rev.get("outcome"), str):
+        return rev["outcome"]
+    return "unreviewed"
+
+
+# Convert TBox ontology sections into scoped graph nodes and edges.
+def _add_ontology_nodes_and_edges(
+    doc: dict[str, Any],
+    nodes: dict[str, dict[str, Any]],
+    edges: list[dict[str, str]],
+    promo_status: dict[str, str],
+    blocked_reasons: dict[str, list[str]],
+) -> None:
+    """Populate `nodes` and `edges` from competency_questions, semantic, and kinetic."""
+    def add_edge(src: str, etype: str, dst: str) -> None:
+        edges.append({"id": f"edge:{src}->{etype}->{dst}", "source": src, "target": dst, "type": etype})
+
+    def attach_common(nid: str, item: dict[str, Any], base: dict[str, Any]) -> dict[str, Any]:
+        base["review_state"] = _review_state(item)
+        base["promotion_status"] = promo_status.get(nid, "unreviewed")
+        if nid in blocked_reasons:
+            base["blocked_reasons"] = blocked_reasons[nid]
+        if isinstance(item.get("evidence"), list):
+            base["evidence"] = item["evidence"]
+        if isinstance(item.get("review"), dict):
+            base["review"] = item["review"]
+        return base
+
+    for cq in doc.get("competency_questions") or []:
+        cid = cq["id"]
+        nodes[f"cq:{cid}"] = {
+            "id": f"cq:{cid}", "type": "competency_question",
+            "label": f"{cid}: {cq.get('question', '')}", "decision": cq.get("decision", ""),
+            "review_state": "n/a", "promotion_status": "eligible",
+        }
+    sem = doc.get("semantic") or {}
+    for ent in sem.get("entities") or []:
+        eid = f"entity:{ent['id']}"
+        nodes[eid] = attach_common(eid, ent, {
+            "id": eid, "type": "entity", "label": ent["id"], "layer": "semantic",
+            "definition": ent.get("definition", ""),
+        })
+        for cq in ent.get("serves") or []:
+            add_edge(eid, "serves", f"cq:{cq}")
+        for attr in ent.get("attributes") or []:
+            aid = f"attr:{ent['id']}.{attr['name']}"
+            nodes[aid] = attach_common(aid, attr, {
+                "id": aid, "type": "attribute", "label": f"{ent['id']}.{attr['name']}",
+                "layer": "semantic", "data_type": attr.get("type", ""),
+                "source_of_truth": attr.get("source_of_truth", ""),
+            })
+            add_edge(aid, "belongs_to", eid)
+            for cq in attr.get("serves") or []:
+                add_edge(aid, "serves", f"cq:{cq}")
+    for rel in sem.get("relationships") or []:
+        rid = f"rel:{rel['id']}"
+        nodes[rid] = attach_common(rid, rel, {"id": rid, "type": "relationship", "label": rel["id"], "layer": "semantic"})
+        add_edge(f"entity:{rel['from']}", "from_rel", rid)
+        add_edge(rid, "to_rel", f"entity:{rel['to']}")
+        for cq in rel.get("serves") or []:
+            add_edge(rid, "serves", f"cq:{cq}")
+    for met in sem.get("metrics") or []:
+        mid = f"metric:{met['id']}"
+        nodes[mid] = attach_common(mid, met, {
+            "id": mid, "type": "metric", "label": met["id"], "layer": "semantic",
+            "definition": met.get("definition", ""), "owner": met.get("owner", ""),
+        })
+        for cq in met.get("serves") or []:
+            add_edge(mid, "serves", f"cq:{cq}")
+    for ax in sem.get("axioms") or []:
+        axid = f"axiom:{ax['id']}"
+        nodes[axid] = attach_common(axid, ax, {"id": axid, "type": "axiom", "label": ax["id"], "layer": "semantic"})
+        add_edge(axid, "subject", f"entity:{ax['subject']}")
+        add_edge(axid, "object", f"entity:{ax['object']}")
+    kin = doc.get("kinetic") or {}
+    for g in kin.get("guards") or []:
+        gid = f"guard:{g['id']}"
+        nodes[gid] = attach_common(gid, g, {
+            "id": gid, "type": "guard", "label": g["id"], "layer": "kinetic",
+            "kind": g.get("kind"), "check": g.get("check"), "message": g.get("message", ""),
+        })
+        add_edge(gid, "checks", f"attr:{g['entity']}.{g['path']}")
+    for act in kin.get("actions") or []:
+        aid = f"action:{act['id']}"
+        nodes[aid] = attach_common(aid, act, {
+            "id": aid, "type": "action", "label": act["id"], "layer": "kinetic",
+            "tool": act.get("tool", ""), "risk": act.get("risk", ""),
+            "transition": act.get("transition"), "approval": act.get("approval"),
+        })
+        add_edge(aid, "targets", f"entity:{act['entity']}")
+        for pre in act.get("preconditions") or []:
+            add_edge(aid, "requires_guard", f"guard:{pre}")
+        for cq in act.get("serves") or []:
+            add_edge(aid, "serves", f"cq:{cq}")
+
+
+# Convert filtered sources and assertions into graph nodes/edges with zero dangling endpoints.
+def _add_assertion_nodes_and_edges(
+    sources_by_id: dict[str, dict[str, Any]],
+    assertions: list[dict[str, Any]],
+    nodes: dict[str, dict[str, Any]],
+    edges: list[dict[str, str]],
+) -> list[dict[str, str]]:
+    """Add source/assertion nodes, direct concept edges, and return conflict rows."""
+    def infer_concept_type(nid: str) -> str:
+        for prefix, ntype in CONCEPT_PREFIX_TYPES.items():
+            if nid.startswith(prefix):
+                return ntype
+        return "external_subject"
+
+    def ensure_node(nid: str) -> None:
+        if nid not in nodes:
+            nodes[nid] = {
+                "id": nid, "type": infer_concept_type(nid),
+                "label": nid.split(":", 1)[-1], "review_state": "n/a",
+            }
+
+    def add_edge(src: str, etype: str, dst: str, extra: dict[str, Any] | None = None) -> None:
+        ensure_node(src)
+        ensure_node(dst)
+        edge: dict[str, Any] = {"id": f"edge:{src}->{etype}->{dst}", "source": src, "target": dst, "type": etype}
+        if extra:
+            edge.update(extra)
+        edges.append(edge)
+
+    for sid, src in sorted(sources_by_id.items()):
+        nid = f"source:{sid}"
+        nodes[nid] = {
+            "id": nid, "type": "source", "label": src.get("title") or sid,
+            "kind": src.get("kind"), "locator": src.get("locator"),
+            "revision": str(src.get("revision", "")),
+            "export_classification": src.get("export_classification"),
+            "review_state": "n/a",
+        }
+
+    disputed_targets: set[str] = set()
+    conflicts: list[dict[str, str]] = []
+    for asn in assertions:
+        if asn.get("relationship") == "contradicts" and isinstance(asn.get("object"), str):
+            target = asn["object"].removeprefix("assertion:")
+            disputed_targets.add(target)
+            conflicts.append({
+                "assertion_id": asn["id"],
+                "target_id": target,
+                "message": asn.get("summary") or f"{asn['id']} contradicts {target}",
+            })
+
+    for asn in assertions:
+        aid = f"assertion:{asn['id']}"
+        is_disputed = asn["id"] in disputed_targets or asn.get("relationship") == "contradicts"
+        node: dict[str, Any] = {
+            "id": aid, "type": "assertion", "label": asn.get("label") or asn["id"],
+            "relationship": asn["relationship"], "subject": asn["subject"],
+            "established_by": asn["established_by"], "authority_role": asn["authority_role"],
+            "evidence_refs": asn.get("evidence_refs", []),
+            "review_state": asn.get("review_state", "unreviewed"),
+            "needs_re_review": bool(asn.get("needs_re_review")),
+            "stale_evidence_refs": asn.get("stale_evidence_refs", []),
+            "disputed": is_disputed,
+        }
+        if "object" in asn:
+            node["object"] = asn["object"]
+        if "value" in asn:
+            node["value"] = asn["value"]
+        if "review" in asn:
+            node["review"] = asn["review"]
+        if "unresolved_note" in asn:
+            node["unresolved_note"] = asn["unresolved_note"]
+        nodes[aid] = node
+        add_edge(aid, "about", asn["subject"])
+        obj = asn.get("object")
+        if isinstance(obj, str):
+            add_edge(aid, asn["relationship"], obj)
+            # Direct concept-to-concept edge carrying assertion provenance for clean default canvas.
+            subj = asn["subject"]
+            ensure_node(subj)
+            ensure_node(obj)
+            if (
+                nodes[subj]["type"] not in META_NODE_TYPES
+                and nodes[obj]["type"] not in META_NODE_TYPES
+                and subj != obj
+            ):
+                add_edge(subj, asn["relationship"], obj, {
+                    "direct_concept_edge": True,
+                    "assertion_id": asn["id"],
+                    "label": asn.get("label") or asn["relationship"],
+                    "cq_ids": list(asn.get("cq_ids") or []),
+                    "established_by": asn["established_by"],
+                    "authority_role": asn["authority_role"],
+                    "evidence_refs": asn.get("evidence_refs", []),
+                    "disputed": is_disputed,
+                    "needs_re_review": bool(asn.get("needs_re_review")),
+                    "unresolved_note": asn.get("unresolved_note"),
+                })
+        for cq_id in asn.get("cq_ids") or []:
+            add_edge(aid, "addresses", f"cq:{cq_id}")
+        for ref in asn.get("evidence_refs") or []:
+            add_edge(aid, "evidenced_by", f"source:{ref['source_id']}")
+    return conflicts
+
+
+# Attach `concept_degree` (count of distinct meaningful concept neighbors) to every node.
+def _attach_concept_degrees(nodes: dict[str, dict[str, Any]], edges: list[dict[str, Any]]) -> None:
+    """Compute distinct concept-neighbor degree excluding CQs, assertions, and sources."""
+    concept_neighbors: dict[str, set[str]] = {
+        nid: set() for nid, n in nodes.items() if n["type"] not in META_NODE_TYPES
+    }
+    for edge in edges:
+        src, dst = edge["source"], edge["target"]
+        if src in concept_neighbors and dst in concept_neighbors and src != dst:
+            concept_neighbors[src].add(dst)
+            concept_neighbors[dst].add(src)
+    for nid, node in nodes.items():
+        node["concept_degree"] = len(concept_neighbors.get(nid, set()))
+
+
+# Compute deterministic summary counts strictly from the filtered graph.
+def _build_summary(
+    doc: dict[str, Any],
+    report: Any,
+    assertions: list[dict[str, Any]],
+    edges: list[dict[str, str]],
+    conflicts: list[dict[str, str]],
+    filtered: dict[str, Any],
+) -> dict[str, Any]:
+    """Build CQ coverage, conflict summary, stale count and promotion status."""
+    cq_coverage: list[dict[str, Any]] = []
+    for cq in doc.get("competency_questions") or []:
+        cid = cq["id"]
+        cq_node = f"cq:{cid}"
+        linked_elems = sum(1 for e in edges if e["target"] == cq_node and e["type"] == "serves")
+        linked_asns = sorted(a["id"] for a in assertions if cid in (a.get("cq_ids") or []))
+        cq_coverage.append({
+            "id": cid,
+            "question": cq.get("question", ""),
+            "element_count": linked_elems,
+            "assertion_ids": linked_asns,
+            "summary_note": f"{linked_elems} model element(s), {len(linked_asns)} assertion(s)",
+        })
+    return {
+        "ok": not report.errors,
+        "promotion_ready": bool(report.promotion and report.promotion.get("ready")),
+        "review": report.review_counts,
+        "cq_coverage": cq_coverage,
+        "conflicts": conflicts,
+        "stale_assertions_count": sum(1 for a in assertions if a.get("needs_re_review")),
+        "filtered": filtered,
+    }
+
+
+# Apply active Human / BAE overrides as top-precedence sources of truth.
+def _apply_human_overrides(
+    overrides: list[dict[str, Any]],
+    nodes: dict[str, dict[str, Any]],
+    edges: list[dict[str, Any]],
+    conflicts: list[dict[str, str]],
+) -> tuple[list[dict[str, str]], list[dict[str, str]], int]:
+    """Attach BAE overrides to target concepts and resolve superseded conflicts."""
+    active = [o for o in overrides if isinstance(o, dict) and o.get("status") == "active"]
+    superseded_by: dict[str, str] = {}
+    for ovr in active:
+        target = ovr.get("target_id")
+        if isinstance(target, str) and target in nodes:
+            nodes[target].setdefault("human_overrides", []).append(ovr)
+            nodes[target]["has_human_override"] = True
+        for aid in ovr.get("supersedes_assertion_ids") or []:
+            superseded_by[str(aid)] = str(ovr["id"])
+    for aid, oid in superseded_by.items():
+        if f"assertion:{aid}" in nodes:
+            nodes[f"assertion:{aid}"]["superseded_by_override"] = oid
+            nodes[f"assertion:{aid}"]["disputed"] = False
+    for edge in edges:
+        if edge.get("assertion_id") in superseded_by:
+            edge["superseded_by_override"] = superseded_by[edge["assertion_id"]]
+            edge["disputed"] = False
+    open_conflicts: list[dict[str, str]] = []
+    resolved_conflicts: list[dict[str, str]] = []
+    for c in conflicts:
+        if c["assertion_id"] in superseded_by or c["target_id"] in superseded_by:
+            oid = superseded_by.get(c["assertion_id"]) or superseded_by.get(c["target_id"])
+            resolved_conflicts.append({**c, "resolved_by_override": str(oid)})
+        else:
+            open_conflicts.append(c)
+    return open_conflicts, resolved_conflicts, len(active)
+
+
+# Assemble the canonical, byte-deterministic graph JSON payload.
+def build_graph(
+    doc: dict[str, Any],
+    sources_by_id: dict[str, dict[str, Any]],
+    assertions: list[dict[str, Any]],
+    max_classification: str = "internal",
+    omit_restricted: bool = False,
+    overrides: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Validate ontology, filter assertions, apply BAE overrides, and build graph."""
+    report = validate(doc, check_promotion=True)
+    kept_sources, kept_assertions, omitted = filter_by_classification(
+        sources_by_id, assertions, max_classification=max_classification, omit_restricted=omit_restricted
+    )
+    promo_status, blocked_reasons = _promo_status_map(report.promotion)
+    nodes: dict[str, dict[str, Any]] = {}
+    edges: list[dict[str, str]] = []
+    _add_ontology_nodes_and_edges(doc, nodes, edges, promo_status, blocked_reasons)
+    conflicts = _add_assertion_nodes_and_edges(kept_sources, kept_assertions, nodes, edges)
+    open_conflicts, resolved_conflicts, active_override_count = _apply_human_overrides(
+        overrides or [], nodes, edges, conflicts
+    )
+    unique_edges = {e["id"]: e for e in edges}
+    sorted_edges = sorted(unique_edges.values(), key=lambda e: (e["source"], e["type"], e["target"], e["id"]))
+    _attach_concept_degrees(nodes, sorted_edges)
+    sorted_nodes = sorted(nodes.values(), key=lambda n: (NODE_TYPE_ORDER.get(n["type"], 99), n["id"]))
+    filtered_info = {"max_classification": max_classification, **omitted}
+    ont = doc.get("ontology") or {}
+    summary = _build_summary(doc, report, kept_assertions, sorted_edges, open_conflicts, filtered_info)
+    summary["human_overrides_count"] = active_override_count
+    summary["resolved_conflicts"] = resolved_conflicts
+    return {
+        "schema_version": GRAPH_SCHEMA_VERSION,
+        "mode": "draft",
+        "ontology": {
+            "name": ont.get("name", "unknown"),
+            "version": str(ont.get("version", "0.0.0")),
+            "domain": ont.get("domain", ""),
+            "status": ont.get("status", "draft"),
+            "abox_source": (doc.get("abox") or {}).get("source", "unknown"),
+        },
+        "summary": summary,
+        "nodes": sorted_nodes,
+        "edges": sorted_edges,
+        "diagnostics": {
+            "errors": report.errors,
+            "warnings": report.warnings,
+            "blocked": (report.promotion or {}).get("blocked", []),
+        },
+    }
+
+
+# Inject safely escaped JSON into the prebuilt offline viewer HTML template.
+def render_html(graph: dict[str, Any], template_path: Path = TEMPLATE_HTML) -> str:
+    """Return standalone offline HTML containing the embedded graph JSON."""
+    template = template_path.read_text(encoding="utf-8")
+    payload = (
+        json.dumps(graph, sort_keys=True)
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+    )
+    return template.replace("__ONTOLOGY_GRAPH_JSON__", payload, 1)
+
+
+# Resolve input/output paths from `--manifest` plus explicit CLI overrides.
+def resolve_io_paths(args: argparse.Namespace) -> dict[str, Path | None]:
+    """Return resolved paths dict `{ontology, sources, assertions, out_json, out_html}`."""
+    paths: dict[str, Path | None] = {
+        "ontology": None, "sources": None, "assertions": None, "overrides": None,
+        "out_json": None, "out_html": None,
+    }
+    if args.manifest:
+        mpath = Path(args.manifest).resolve()
+        mdoc = load_yaml_file(mpath)
+        mp = mdoc.get("paths") if isinstance(mdoc, dict) and isinstance(mdoc.get("paths"), dict) else {}
+        base = mpath.parent
+        for key, mkey in [
+            ("ontology", "ontology"), ("sources", "sources"), ("assertions", "assertions"),
+            ("overrides", "overrides"), ("out_json", "graph"), ("out_html", "report"),
+        ]:
+            if isinstance(mp.get(mkey), str):
+                paths[key] = (base / mp[mkey]).resolve()
+        if paths["overrides"] is None and (base / "overrides.json").exists():
+            paths["overrides"] = (base / "overrides.json").resolve()
+    for key in ("ontology", "sources", "assertions", "overrides", "out_json", "out_html"):
+        val = getattr(args, key, None)
+        if val:
+            paths[key] = Path(val).resolve()
+    return paths
+
+
+# Build the command line parser.
+def build_parser() -> argparse.ArgumentParser:
+    """Return CLI argument parser supporting --manifest and standalone overrides."""
+    parser = argparse.ArgumentParser(description="Export ontology graph JSON and offline D3 HTML report.")
+    parser.add_argument("--manifest", help="path to ontology-area.yaml workspace manifest")
+    parser.add_argument("--ontology", help="override path to ontology.yaml")
+    parser.add_argument("--sources", help="override path to sources.yaml")
+    parser.add_argument("--assertions", help="override path to assertions.json")
+    parser.add_argument("--overrides", help="override path to overrides.json (BAE/SME overrides)")
+    parser.add_argument("--out-json", help="override output path for ontology.graph.json")
+    parser.add_argument("--out-html", help="override output path for standalone HTML report")
+    parser.add_argument("--max-classification", default="internal", choices=sorted(EXPORT_CLASSIFICATIONS))
+    parser.add_argument("--omit-restricted", action="store_true", help="explicitly omit items above max-classification")
+    return parser
+
+
+# Command line entry point.
+def main(argv: list[str] | None = None) -> int:
+    """Load inputs, build graph, write JSON and/or HTML, and return exit code."""
+    args = build_parser().parse_args(argv)
+    if yaml is None:
+        print("PyYAML is required: pip install -r requirements.txt", file=sys.stderr)
+        return EXIT_UNREADABLE
+    try:
+        io_paths = resolve_io_paths(args)
+        if io_paths["ontology"] is None:
+            print("Provide --manifest or --ontology", file=sys.stderr)
+            return EXIT_ERRORS
+        doc = load_yaml_file(io_paths["ontology"])
+        sources_by_id, assertions, asn_errors = load_and_validate_assertions(
+            io_paths["sources"], io_paths["assertions"]
+        )
+        if asn_errors:
+            print(json.dumps({"ok": False, "assertion_errors": asn_errors}, indent=2), file=sys.stderr)
+            return EXIT_ERRORS
+        overrides_list: list[dict[str, Any]] = []
+        if io_paths["overrides"] and io_paths["overrides"].exists():
+            ovr_doc = json.loads(io_paths["overrides"].read_text(encoding="utf-8"))
+            ovr_errors = validate_overrides_doc(ovr_doc)
+            if ovr_errors:
+                print(json.dumps({"ok": False, "override_errors": ovr_errors}, indent=2), file=sys.stderr)
+                return EXIT_ERRORS
+            overrides_list = ovr_doc.get("overrides", [])
+        graph = build_graph(
+            doc, sources_by_id, assertions,
+            max_classification=args.max_classification,
+            omit_restricted=args.omit_restricted,
+            overrides=overrides_list,
+        )
+    except RestrictedExportError as exc:
+        print(json.dumps({"ok": False, "error": str(exc), "blocked_sources": exc.source_ids}, indent=2), file=sys.stderr)
+        return EXIT_ERRORS
+    except (OSError, UnicodeDecodeError, DuplicateKeyError, yaml.YAMLError, json.JSONDecodeError) as exc:
+        print(f"export load error: {exc}", file=sys.stderr)
+        return EXIT_UNREADABLE
+
+    if io_paths["out_json"]:
+        io_paths["out_json"].parent.mkdir(parents=True, exist_ok=True)
+        io_paths["out_json"].write_text(json.dumps(graph, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    if io_paths["out_html"]:
+        io_paths["out_html"].parent.mkdir(parents=True, exist_ok=True)
+        io_paths["out_html"].write_text(render_html(graph), encoding="utf-8")
+    print(json.dumps({
+        "ok": True,
+        "nodes": len(graph["nodes"]),
+        "edges": len(graph["edges"]),
+        "out_json": str(io_paths["out_json"]) if io_paths["out_json"] else None,
+        "out_html": str(io_paths["out_html"]) if io_paths["out_html"] else None,
+    }, indent=2))
+    return EXIT_OK
+
+
+if __name__ == "__main__":
+    sys.exit(main())

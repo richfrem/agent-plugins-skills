@@ -1,0 +1,12 @@
+schema_version: 1
+id: forms-signature-trace
+title: Forms signature validation trace
+repo_relative_root: plugins/agent-memory/.apm/skills/building-ontologies/assets/examples/forms-signature-trace
+git_ignored: false
+paths:
+  ontology: ontology.yaml
+  sources: sources.yaml
+  assertions: assertions.json
+  review_log: review-log.md
+  graph: outputs/ontology.graph.json
+  report: outputs/ontology.html

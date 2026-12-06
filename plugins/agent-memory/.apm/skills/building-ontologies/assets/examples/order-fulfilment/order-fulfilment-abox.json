@@ -1,0 +1,18 @@
+{
+  "description": "Synthetic ABox fixture isolating G-PAID-BEFORE-SHIP: both orders have lifecycle_state='paid', only ORD-1001 has payment_status='captured'.",
+  "records": [
+    {
+      "id": "ORD-1001",
+      "lifecycle_state": "paid",
+      "payment_status": "captured",
+      "fulfilment_status": "pending",
+      "owner": "fulfilment-team-a"
+    },
+    {
+      "id": "ORD-1002",
+      "lifecycle_state": "paid",
+      "fulfilment_status": "pending",
+      "owner": "fulfilment-team-a"
+    }
+  ]
+}

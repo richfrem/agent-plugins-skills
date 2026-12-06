@@ -1,6 +1,6 @@
 # APM Install Guide for Synced Repos
 
-When a repo in the manifest has `"apm_install": true`:
+When a repo in `~/.config/syncing-repos/repos-manifest.json` has `"apm_install": true`:
 
 1. **Read `install_doc` (e.g., `INSTALL.md`) first**:
    - Follow any repo-specific `apm install` command if documented.

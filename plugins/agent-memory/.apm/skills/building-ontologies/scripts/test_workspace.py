@@ -1,0 +1,231 @@
+"""
+Purpose:
+    Tests for named knowledge-area workspace setup, Git-ignored discovery,
+    out-of-root pointer lookup, status reporting, and source revision impact
+    detection in `scripts/workspace.py`.
+
+Key Input Dependencies:
+    - workspace.py in this folder.
+    - PyYAML (`requirements.txt`), pytest, and git.
+
+Usage:
+    python3 -m pytest plugins/agent-memory/.apm/skills/building-ontologies/scripts/test_workspace.py -q
+
+Index:
+    _init_git_repo                     create a temp git repo with .gitignore
+    _run_ws                            invoke workspace.py via subprocess
+    test_init_expect_ignored_enforced  verify git check-ignore gate on init
+    test_locate_inside_git_ignored_dir locate area by title/id inside temp/
+    test_locate_via_out_of_root_pointer locate out-of-root area via local pointer
+    test_init_preserves_existing_manifest init preserves custom paths and rejects conflicts
+    test_locate_prefers_id_and_flags_ambiguity exact ID beats title; duplicate IDs return ambiguous
+    test_status_and_check_revision     detect affected assertions preserving prior review
+"""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+import yaml
+
+WORKSPACE_SCRIPT = Path(__file__).resolve().parent / "workspace.py"
+
+
+# Initialize a temporary git repository ignoring `temp/`.
+def _init_git_repo(repo: Path) -> None:
+    """Create a minimal git repo with `temp/` and `.agent/` in .gitignore."""
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    (repo / ".gitignore").write_text("temp/\n.agent/\n", encoding="utf-8")
+
+
+# Run workspace.py in a subprocess and return (exit_code, parsed_json).
+def _run_ws(*args: str) -> tuple[int, dict]:
+    """Invoke workspace.py CLI and decode its JSON stdout."""
+    proc = subprocess.run(
+        [sys.executable, str(WORKSPACE_SCRIPT), *args],
+        capture_output=True,
+        text=True,
+    )
+    return proc.returncode, json.loads(proc.stdout)
+
+
+# Verify `--expect-ignored` succeeds for ignored paths and fails for tracked paths.
+def test_init_expect_ignored_enforced(tmp_path: Path) -> None:
+    """Reject non-ignored root when --expect-ignored is requested; accept temp/."""
+    _init_git_repo(tmp_path)
+    rc_bad, data_bad = _run_ws(
+        "init", "--repo", str(tmp_path),
+        "--id", "doc-val", "--title", "Document validation",
+        "--root", "docs/doc-val", "--expect-ignored",
+    )
+    assert rc_bad == 1
+    assert "not Git-ignored" in data_bad["error"]
+
+    rc_ok, data_ok = _run_ws(
+        "init", "--repo", str(tmp_path),
+        "--id", "doc-val", "--title", "Document validation",
+        "--root", "temp/knowledge-area-doc-val", "--expect-ignored",
+    )
+    assert rc_ok == 0
+    assert data_ok["git_ignored"] is True
+    assert data_ok["pointer_registered"] is False
+
+
+# Locate a knowledge area by title or id even when its entire folder is Git-ignored.
+def test_locate_inside_git_ignored_dir(tmp_path: Path) -> None:
+    """Find manifest inside ignored temp/ by both title and id."""
+    _init_git_repo(tmp_path)
+    rc, _ = _run_ws(
+        "init", "--repo", str(tmp_path),
+        "--id", "document-validation", "--title", "Document validation",
+        "--root", "temp/knowledge-area-document-validation", "--expect-ignored",
+    )
+    assert rc == 0
+
+    rc_title, found_title = _run_ws("locate", "--repo", str(tmp_path), "--name", "Document validation")
+    assert rc_title == 0
+    assert found_title["id"] == "document-validation"
+    assert found_title["paths"]["report"] == "outputs/ontology.html"
+
+    rc_id, found_id = _run_ws("locate", "--repo", str(tmp_path), "--name", "document-validation")
+    assert rc_id == 0
+    assert found_id["manifest"] == found_title["manifest"]
+
+
+# Locate an out-of-root knowledge area in a fresh session via the local pointer.
+def test_locate_via_out_of_root_pointer(tmp_path: Path) -> None:
+    """Register and resolve a local pointer when the area lives outside default roots."""
+    repo = tmp_path / "repo"
+    external = tmp_path / "external-area"
+    repo.mkdir()
+    _init_git_repo(repo)
+    rc, data = _run_ws(
+        "init", "--repo", str(repo),
+        "--id", "forms-intake", "--title", "Forms intake",
+        "--root", str(external),
+    )
+    assert rc == 0
+    assert data["pointer_registered"] is True
+
+    rc_loc, found = _run_ws("locate", "--repo", str(repo), "--name", "Forms intake")
+    assert rc_loc == 0
+    assert Path(found["manifest"]) == external / "ontology-area.yaml"
+
+
+# Re-running init preserves custom paths when matching and errors on conflict.
+def test_init_preserves_existing_manifest(tmp_path: Path) -> None:
+    """Ensure init does not overwrite custom paths and refuses conflicting id/title."""
+    _init_git_repo(tmp_path)
+    rc, init_data = _run_ws(
+        "init", "--repo", str(tmp_path),
+        "--id", "doc-val", "--title", "Document validation",
+        "--root", "temp/knowledge-area-doc-val", "--expect-ignored",
+    )
+    assert rc == 0
+    manifest = Path(init_data["manifest"])
+    doc = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+    doc["paths"]["report"] = "custom/review.html"
+    manifest.write_text(yaml.safe_dump(doc, sort_keys=False), encoding="utf-8")
+
+    rc_same, same_data = _run_ws(
+        "init", "--repo", str(tmp_path),
+        "--id", "doc-val", "--title", "Document validation",
+        "--root", "temp/knowledge-area-doc-val", "--expect-ignored",
+    )
+    assert rc_same == 0
+    assert same_data["preserved"] is True
+    assert same_data["paths"]["report"] == "custom/review.html"
+
+    rc_diff, diff_data = _run_ws(
+        "init", "--repo", str(tmp_path),
+        "--id", "other-area", "--title", "Other area",
+        "--root", "temp/knowledge-area-doc-val", "--expect-ignored",
+    )
+    assert rc_diff == 1
+    assert "refusing to overwrite" in diff_data["error"]
+
+
+# Exact ID match wins over title match; duplicate IDs return explicit ambiguity error.
+def test_locate_prefers_id_and_flags_ambiguity(tmp_path: Path) -> None:
+    """Prefer exact ID over title; report all candidates when two areas share an ID."""
+    _init_git_repo(tmp_path)
+    _run_ws(
+        "init", "--repo", str(tmp_path),
+        "--id", "alpha", "--title", "Beta",
+        "--root", "temp/area-1", "--expect-ignored",
+    )
+    _run_ws(
+        "init", "--repo", str(tmp_path),
+        "--id", "beta", "--title", "Something else",
+        "--root", "temp/area-2", "--expect-ignored",
+    )
+    rc_exact, hit = _run_ws("locate", "--repo", str(tmp_path), "--name", "beta")
+    assert rc_exact == 0
+    assert hit["id"] == "beta"
+
+    _run_ws(
+        "init", "--repo", str(tmp_path),
+        "--id", "beta", "--title", "Duplicate beta",
+        "--root", "temp/area-3", "--expect-ignored",
+    )
+    rc_amb, amb = _run_ws("locate", "--repo", str(tmp_path), "--name", "beta")
+    assert rc_amb == 1
+    assert amb["ambiguous"] is True
+    assert len(amb["candidates"]) == 2
+
+
+# Summarize workspace and detect assertions affected by a revised procedure source.
+def test_status_and_check_revision(tmp_path: Path) -> None:
+    """Flag assertions referencing a revised source while preserving prior review."""
+    _init_git_repo(tmp_path)
+    rc, init_data = _run_ws(
+        "init", "--repo", str(tmp_path),
+        "--id", "document-validation", "--title", "Document validation",
+        "--root", "temp/knowledge-area-document-validation", "--expect-ignored",
+    )
+    assert rc == 0
+    manifest = Path(init_data["manifest"])
+    area_dir = manifest.parent
+
+    (area_dir / "sources.yaml").write_text(
+        yaml.safe_dump({"sources": [{"id": "SRC-PROC-1", "kind": "procedure", "revision": "v1"}]}),
+        encoding="utf-8",
+    )
+    (area_dir / "assertions.json").write_text(
+        json.dumps({
+            "assertions": [
+                {
+                    "id": "ASN-001",
+                    "subject": "guard:G-SIGNATURE-REQUIRED",
+                    "relationship": "defines",
+                    "evidence_refs": [{"source_id": "SRC-PROC-1"}],
+                    "review": {"outcome": "validated", "by": "ops-lead", "on": "2026-12-06"},
+                },
+                {
+                    "id": "ASN-002",
+                    "subject": "action:submit_form",
+                    "relationship": "invokes",
+                    "evidence_refs": [{"source_id": "SRC-SKILL-1"}],
+                    "review": {"outcome": "validated", "by": "ops-lead", "on": "2026-12-06"},
+                },
+            ]
+        }),
+        encoding="utf-8",
+    )
+
+    rc_st, st = _run_ws("status", "--manifest", str(manifest))
+    assert rc_st == 0
+    assert st["sources_count"] == 1
+    assert st["assertions_count"] == 2
+
+    rc_rev, rev = _run_ws(
+        "check-revision", "--manifest", str(manifest),
+        "--source-id", "SRC-PROC-1", "--new-revision", "v2",
+    )
+    assert rc_rev == 0
+    assert rev["changed"] is True
+    assert len(rev["affected_assertions"]) == 1
+    hit = rev["affected_assertions"][0]
+    assert hit["id"] == "ASN-001"
+    assert hit["needs_re_review"] is True
+    assert hit["prior_review"]["outcome"] == "validated"

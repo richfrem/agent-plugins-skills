@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "overrides": [
+    {
+      "authority_role": "human_override",
+      "decided_by": "Jane Doe (BAE)",
+      "decided_on": "2026-12-06",
+      "domain": "example-domain",
+      "id": "OVR-001",
+      "rationale": "Confirmed with platform architect; supersedes older manual reference.",
+      "statement": "In our TEST landing zone, Bastion Standard with jumpbox automation is mandatory for private endpoint access.",
+      "status": "active",
+      "supersedes_assertion_ids": [
+        "ASN-EXAMPLE-001"
+      ],
+      "target_id": "resource:AzureBastion"
+    }
+  ]
+}
