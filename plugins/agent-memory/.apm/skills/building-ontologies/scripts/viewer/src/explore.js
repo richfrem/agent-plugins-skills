@@ -16,6 +16,9 @@ let lastSignature = "";
 let lastTransform = null;
 let zoomBehavior = null;
 let applyHighlight = () => {};
+let fitCurrent = () => {};
+let focusSelected = () => {};
+let stepZoom = () => {};
 let currentZoomK = 1;
 const listShown = new Map(); // family -> how many rows are shown
 
@@ -131,8 +134,9 @@ function renderList(sub) {
       const btn = el("button", { class: "node-btn", type: "button", "data-id": n.id });
       if (n.id === state.selectedId) btn.setAttribute("aria-current", "true");
       btn.appendChild(shapeIcon(fam, 14));
+      const label = shortLabel(n, 48).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
+      btn.appendChild(el("span", { class: "node-name" }, label));
       if (sub.queryActive && sub.matchIds.has(n.id)) btn.appendChild(el("span", { class: "tag tag-blue" }, "Match"));
-      btn.appendChild(el("span", { class: "node-name" }, shortLabel(n, 40)));
       btn.appendChild(el("span", { class: "node-deg" }, String(n.concept_degree || 0)));
       btn.addEventListener("click", () => inspectNode(n.id, false));
       det.appendChild(btn);
@@ -169,15 +173,17 @@ function layout(simNodes, simEdges, width, height) {
   }
 }
 
-function fit(svg, svgEl, simNodes, width, height) {
+function fit(svg, simNodes, width, height, { maxK = 1.15, trim = true } = {}) {
   if (!simNodes.length) return;
   const pad = 65;
-  const xs = simNodes.map((n) => n.x);
-  const ys = simNodes.map((n) => n.y);
-  const minX = Math.min(...xs) - pad; const maxX = Math.max(...xs) + pad;
-  const minY = Math.min(...ys) - pad; const maxY = Math.max(...ys) + pad;
+  const xs = simNodes.map((n) => n.x).sort((a, b) => a - b);
+  const ys = simNodes.map((n) => n.y).sort((a, b) => a - b);
+  const lo = trim && simNodes.length > 10 ? Math.floor(simNodes.length * 0.04) : 0;
+  const hi = trim && simNodes.length > 10 ? Math.ceil(simNodes.length * 0.96) - 1 : simNodes.length - 1;
+  const minX = xs[lo] - pad; const maxX = xs[hi] + pad;
+  const minY = ys[lo] - pad; const maxY = ys[hi] + pad;
   const bw = Math.max(1, maxX - minX); const bh = Math.max(1, maxY - minY);
-  const k = Math.min(1.15, Math.min(width / bw, height / bh));
+  const k = Math.min(maxK, Math.min(width / bw, height / bh));
   svg.call(zoomBehavior.transform, zoomIdentity.translate((width - bw * k) / 2 - minX * k, (height - bh * k) / 2 - minY * k).scale(k));
 }
 
@@ -256,6 +262,8 @@ function drawGraph(sub, force) {
   }
   applyHighlight = (focusId) => {
     edgeLabelLayer.selectAll("*").remove();
+    const active = Boolean(state.selectedId && neighbours.has(state.selectedId));
+    $("zoom-focus").hidden = !active;
     if (!focusId || !neighbours.has(focusId)) {
       focusSet = null;
       nodeG.attr("opacity", 1);
@@ -277,8 +285,16 @@ function drawGraph(sub, force) {
   }
   place();
 
+  fitCurrent = () => fit(svg, simNodes, width, height);
+  focusSelected = () => {
+    if (!state.selectedId || !neighbours.has(state.selectedId)) return;
+    const group = simNodes.filter((n) => neighbours.get(state.selectedId).has(n.id));
+    fit(svg, group, width, height, { maxK: 1.8, trim: false });
+  };
+  stepZoom = (factor) => svg.transition().duration(180).call(zoomBehavior.scaleBy, factor);
+
   const cachedShare = simNodes.filter((n) => n.cached).length / Math.max(1, simNodes.length);
-  if (!lastTransform || cachedShare < 0.5) fit(svg, svgEl, simNodes, width, height);
+  if (!lastTransform || cachedShare < 0.5) fit(svg, simNodes, width, height);
   else svg.call(zoomBehavior.transform, lastTransform);
   $("graph-desc").textContent = `Network diagram of ${plural(simNodes.length, "concept")}. Use the list on the left to select a concept with the keyboard.`;
   updateLabels();
@@ -286,7 +302,12 @@ function drawGraph(sub, force) {
 
 export function renderExplorer(force = false) {
   readSelects();
+  if (!state.explore.lenses.has("provenance")) {
+    state.explore.families.delete("source");
+    state.explore.families.delete("assertion");
+  }
   const sub = currentSubgraph();
+  renderLensChips();
   renderChips();
   renderLegend(sub);
   renderStatus(sub);
@@ -328,7 +349,10 @@ export function initExplore() {
     filtersChanged();
   });
   $("show-all").addEventListener("click", () => { state.explore.showAll = !state.explore.showAll; renderExplorer(); });
-  $("zoom-fit").addEventListener("click", () => renderExplorer(true));
+  $("zoom-in").addEventListener("click", () => stepZoom(1.35));
+  $("zoom-out").addEventListener("click", () => stepZoom(1 / 1.35));
+  $("zoom-fit").addEventListener("click", () => fitCurrent());
+  $("zoom-focus").addEventListener("click", () => focusSelected());
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "/" && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) {
       ev.preventDefault();

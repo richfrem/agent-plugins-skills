@@ -47,7 +47,12 @@
     <div class="explorer-layout">
       <aside class="list-pane" aria-label="Concepts in view"><div id="node-list"></div></aside>
       <div class="canvas-pane">
-        <div class="canvas-tools"><button type="button" id="zoom-fit" class="btn btn-outline btn-sm">Fit to view</button></div>
+        <div class="canvas-tools">
+          <button type="button" id="zoom-in" class="btn btn-outline btn-sm" aria-label="Zoom in" title="Zoom in">+</button>
+          <button type="button" id="zoom-out" class="btn btn-outline btn-sm" aria-label="Zoom out" title="Zoom out">−</button>
+          <button type="button" id="zoom-fit" class="btn btn-outline btn-sm">Fit to view</button>
+          <button type="button" id="zoom-focus" class="btn btn-outline btn-sm" hidden>Center selected</button>
+        </div>
         <svg id="graph-svg" role="img" aria-labelledby="graph-desc"></svg>
         <p id="graph-desc" class="visually-hidden"></p>
       </div>
