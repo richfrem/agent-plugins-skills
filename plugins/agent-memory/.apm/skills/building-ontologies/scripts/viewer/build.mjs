@@ -41,10 +41,12 @@ const html = `<!DOCTYPE html>
     <button type="button" role="tab" data-tab="explorer" aria-selected="true">D3 Explorer</button>
     <button type="button" role="tab" data-tab="summary" aria-selected="false">Summary</button>
     <button type="button" role="tab" data-tab="inspector" aria-selected="false">Concept Page / Evidence</button>
-    <label>Search:
-      <input id="concept-search" type="search" placeholder="e.g. What do we know about Azure Application Gateway?" size="38" />
+    <label>Search / Filter:
+      <input id="concept-search" type="search" placeholder="e.g. application gateway, bastion, key vault" size="34" />
     </label>
     <button type="button" id="search-go">Find</button>
+    <button type="button" id="search-clear" title="Clear keyword filter">Clear</button>
+    <span id="search-status" class="search-status" aria-live="polite"></span>
     <label>Perspective:
       <select id="lens-select">
         <option value="concepts">All Concepts (Default)</option>

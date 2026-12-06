@@ -85,23 +85,72 @@ function classifySourceBucket(srcNode) {
   return "other";
 }
 
-function searchConcepts(graph, query) {
+function normalizeSearchText(raw) {
+  return String(raw || "")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function queryTokens(query) {
   const stop = new Set(["what", "do", "we", "know", "about", "the", "a", "an", "for", "of", "in", "on", "to", "is", "are", "how", "where"]);
-  const tokens = String(query || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter((t) => t && !stop.has(t));
+  return normalizeSearchText(query).split(/\s+/).filter((t) => t && !stop.has(t));
+}
+
+function searchConcepts(graph, query, allowedIds) {
+  const tokens = queryTokens(query);
   if (!tokens.length) return [];
-  const scored = [];
-  graph.nodes.filter((n) => !META_TYPES.has(n.type)).forEach((n) => {
-    const hay = `${n.id} ${n.label || ""} ${n.definition || ""}`.toLowerCase();
-    const compact = hay.replace(/[^a-z0-9]/g, "");
-    let score = 0;
-    tokens.forEach((t) => {
-      if (hay.includes(t)) score += 2;
-      else if (compact.includes(t)) score += 1;
+  const phrase = tokens.join(" ");
+  const compactPhrase = tokens.join("");
+
+  // Index connected direct-edge relationship & excerpt text per concept.
+  const edgeTextByNode = new Map();
+  graph.edges.forEach((e) => {
+    if (!e.direct_concept_edge) return;
+    const parts = [e.type || ""];
+    (e.evidence_refs || []).forEach((ref) => {
+      if (ref.excerpt) parts.push(ref.excerpt);
+      if (ref.source_id) parts.push(ref.source_id);
     });
-    if (score > 0) scored.push({ node: n, score });
+    const snippet = parts.join(" ");
+    [e.source, e.target].forEach((nid) => {
+      const prev = edgeTextByNode.get(nid) || "";
+      edgeTextByNode.set(nid, `${prev} ${snippet}`);
+    });
   });
-  scored.sort((a, b) => b.score - a.score || (b.node.concept_degree || 0) - (a.node.concept_degree || 0));
-  return scored.map((s) => s.node);
+
+  const allTokenHits = [];
+  const partialHits = [];
+  graph.nodes.filter((n) => !META_TYPES.has(n.type) && (!allowedIds || allowedIds.has(n.id))).forEach((n) => {
+    const primaryRaw = `${n.id} ${n.label || ""} ${n.definition || ""} ${n.tool || ""} ${n.locator || ""}`;
+    const primaryNorm = normalizeSearchText(primaryRaw);
+    const primaryCompact = primaryNorm.replace(/\s+/g, "");
+    const fullNorm = `${primaryNorm} ${normalizeSearchText(edgeTextByNode.get(n.id) || "")}`;
+    const fullCompact = fullNorm.replace(/\s+/g, "");
+
+    let matchedCount = 0;
+    let score = 0;
+    if (primaryNorm.includes(phrase) || primaryCompact.includes(compactPhrase)) score += 10;
+    else if (fullNorm.includes(phrase) || fullCompact.includes(compactPhrase)) score += 5;
+
+    tokens.forEach((t) => {
+      if (primaryNorm.includes(t) || primaryCompact.includes(t)) {
+        matchedCount += 1;
+        score += 4;
+      } else if (fullNorm.includes(t) || fullCompact.includes(t)) {
+        matchedCount += 1;
+        score += 1;
+      }
+    });
+    if (matchedCount === tokens.length) allTokenHits.push({ node: n, score });
+    else if (matchedCount > 0) partialHits.push({ node: n, score });
+  });
+
+  const pool = allTokenHits.length ? allTokenHits : partialHits;
+  pool.sort((a, b) => b.score - a.score || (b.node.concept_degree || 0) - (a.node.concept_degree || 0));
+  return pool.map((s) => s.node);
 }
 
 function loadGraphData() {
@@ -124,7 +173,7 @@ function conceptsForCq(graph, cqId) {
   return ids;
 }
 
-function computeSubgraph(graph, lens, cqId, typeFilter, reviewFilter) {
+function computeSubgraph(graph, lens, cqId, typeFilter, reviewFilter, searchQuery) {
   const nodeById = new Map(graph.nodes.map((n) => [n.id, n]));
   const includeMeta = lens === "provenance";
 
@@ -158,7 +207,7 @@ function computeSubgraph(graph, lens, cqId, typeFilter, reviewFilter) {
     kept = expanded;
   }
 
-  const nodes = candidateNodes.filter((n) => {
+  let nodes = candidateNodes.filter((n) => {
     if (!kept.has(n.id)) return false;
     if (typeFilter !== "ALL" && n.type !== typeFilter) return false;
     if (reviewFilter !== "ALL") {
@@ -168,6 +217,28 @@ function computeSubgraph(graph, lens, cqId, typeFilter, reviewFilter) {
     }
     return true;
   });
+
+  const hasQuery = queryTokens(searchQuery).length > 0;
+  let matchIds = new Set();
+  if (hasQuery) {
+    const allowedInLens = new Set(nodes.map((n) => n.id));
+    let hits = searchConcepts(graph, searchQuery, allowedInLens);
+    // If current lens/filter hides every match, broaden across all non-meta concepts so search always finds them.
+    if (!hits.length) {
+      hits = searchConcepts(graph, searchQuery, null);
+    }
+    matchIds = new Set(hits.map((n) => n.id));
+    const withNeighbors = new Set(matchIds);
+    graph.edges.forEach((e) => {
+      const s = nodeById.get(e.source);
+      const t = nodeById.get(e.target);
+      if (!s || !t) return;
+      if (!includeMeta && (META_TYPES.has(s.type) || META_TYPES.has(t.type))) return;
+      if (matchIds.has(e.source)) withNeighbors.add(e.target);
+      if (matchIds.has(e.target)) withNeighbors.add(e.source);
+    });
+    nodes = graph.nodes.filter((n) => withNeighbors.has(n.id));
+  }
 
   const finalIds = new Set(nodes.map((n) => n.id));
   const edges = graph.edges.filter((e) => {
@@ -179,7 +250,7 @@ function computeSubgraph(graph, lens, cqId, typeFilter, reviewFilter) {
     }
     return true;
   });
-  return { nodes, edges };
+  return { nodes, edges, matchIds, queryActive: hasQuery };
 }
 
 function initApp() {
@@ -487,9 +558,21 @@ function initApp() {
   }
 
   function renderExplorer() {
+    const searchVal = document.getElementById("concept-search").value;
     const sub = computeSubgraph(
-      graph, lensSelect.value, cqSelect.value, typeSelect.value, document.getElementById("review-filter").value
+      graph, lensSelect.value, cqSelect.value, typeSelect.value, document.getElementById("review-filter").value, searchVal
     );
+    const searchStatusEl = document.getElementById("search-status");
+    if (searchStatusEl) {
+      if (!sub.queryActive) {
+        searchStatusEl.textContent = "";
+      } else if (!sub.matchIds.size) {
+        searchStatusEl.textContent = `No matches for "${searchVal.trim()}"`;
+      } else {
+        const neighborCount = Math.max(0, sub.nodes.length - sub.matchIds.size);
+        searchStatusEl.textContent = `${sub.matchIds.size} match(es)` + (neighborCount ? ` (+${neighborCount} neighbors)` : "");
+      }
+    }
     const neighbors = new Map(sub.nodes.map((n) => [n.id, new Set([n.id])]));
     sub.edges.forEach((e) => {
       if (neighbors.has(e.source)) neighbors.get(e.source).add(e.target);
@@ -500,16 +583,27 @@ function initApp() {
     const maxConceptDeg = Math.max(1, ...sub.nodes.map((n) => n.concept_degree || 0));
     const radiusScale = scaleSqrt().domain([0, maxConceptDeg]).range([8, 28]);
 
-    const sortedForList = [...sub.nodes].sort(
-      (a, b) => (b.concept_degree || 0) - (a.concept_degree || 0) || a.id.localeCompare(b.id)
-    );
+    const sortedForList = [...sub.nodes].sort((a, b) => {
+      if (sub.queryActive) {
+        const am = sub.matchIds.has(a.id) ? 1 : 0;
+        const bm = sub.matchIds.has(b.id) ? 1 : 0;
+        if (am !== bm) return bm - am;
+      }
+      return (b.concept_degree || 0) - (a.concept_degree || 0) || a.id.localeCompare(b.id);
+    });
     const listBox = document.getElementById("node-list");
     listBox.textContent = "";
+    if (sub.queryActive && !sortedForList.length) {
+      listBox.appendChild(el("p", { class: "kv" }, `No concepts matched "${searchVal.trim()}". Click Clear to show all.`));
+    }
     sortedForList.forEach((n) => {
       const btn = el("button", { class: "node-btn", type: "button", "data-id": n.id });
       const dot = el("span", { class: "dot" });
       dot.style.background = TYPE_COLORS[n.type] || "#475569";
       btn.appendChild(dot);
+      if (sub.queryActive && sub.matchIds.has(n.id)) {
+        btn.appendChild(el("span", { class: "badge match" }, "match"));
+      }
       btn.appendChild(el("span", { class: "badge" }, `${n.type} (${n.concept_degree || 0})`));
       btn.appendChild(document.createTextNode(` ${shortLabel(n)}`));
       btn.addEventListener("click", () => inspectNode(n.id, false));
@@ -577,8 +671,15 @@ function initApp() {
     nodeG.append("circle")
       .attr("r", (d) => d.r)
       .attr("fill", (d) => TYPE_COLORS[d.type] || "#475569")
-      .attr("stroke", (d) => (d.has_human_override ? "#1b6e3c" : (d.disputed || d.promotion_status === "blocked" ? "#b42318" : "#ffffff")))
-      .attr("stroke-width", (d) => (d.has_human_override || d.disputed || d.promotion_status === "blocked" ? 3.5 : 2));
+      .attr("stroke", (d) => {
+        if (sub.queryActive && sub.matchIds.has(d.id)) return "#0f4c81";
+        if (d.has_human_override) return "#1b6e3c";
+        if (d.disputed || d.promotion_status === "blocked") return "#b42318";
+        return "#ffffff";
+      })
+      .attr("stroke-width", (d) => (
+        (sub.queryActive && sub.matchIds.has(d.id)) || d.has_human_override || d.disputed || d.promotion_status === "blocked" ? 3.5 : 2
+      ));
 
     nodeG.append("text")
       .attr("y", (d) => d.r + 14)
@@ -642,14 +743,34 @@ function initApp() {
     });
   });
   const searchInput = document.getElementById("concept-search");
-  const runSearch = () => {
-    const hits = searchConcepts(graph, searchInput.value);
-    if (hits.length) {
-      inspectNode(hits[0].id, true);
+  let searchTimer = null;
+  const runSearch = (selectTop) => {
+    switchTab("explorer");
+    renderExplorer();
+    if (selectTop) {
+      const hits = searchConcepts(graph, searchInput.value, null);
+      if (hits.length) inspectNode(hits[0].id, false);
     }
   };
-  document.getElementById("search-go").addEventListener("click", runSearch);
-  searchInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") runSearch(); });
+  searchInput.addEventListener("input", () => {
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => runSearch(false), 120);
+  });
+  document.getElementById("search-go").addEventListener("click", () => runSearch(true));
+  document.getElementById("search-clear").addEventListener("click", () => {
+    searchInput.value = "";
+    selectedId = null;
+    renderExplorer();
+    searchInput.focus();
+  });
+  searchInput.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") runSearch(true);
+    if (ev.key === "Escape") {
+      searchInput.value = "";
+      selectedId = null;
+      renderExplorer();
+    }
+  });
 
   lensSelect.addEventListener("change", () => { renderExplorer(); });
   cqSelect.addEventListener("change", () => { renderExplorer(); });

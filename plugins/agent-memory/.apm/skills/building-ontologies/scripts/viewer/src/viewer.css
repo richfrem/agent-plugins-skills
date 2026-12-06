@@ -53,6 +53,23 @@ header .meta { font-size: 12px; opacity: 0.9; }
   border-color: var(--accent);
 }
 .tabs select, .tabs label { font-size: 13px; }
+.tabs select { max-width: min(340px, 90vw); }
+.tabs input[type="search"] {
+  font-size: 13px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.search-status {
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.badge.match {
+  color: #0f4c81;
+  background: #dbeafe;
+  border-color: #93c5fd;
+}
 main { padding: 16px 20px; }
 .view { display: none; }
 .view.active { display: block; }
