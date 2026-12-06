@@ -1,0 +1,114 @@
+# Guided Ingestion: From Nothing to a Source in the Ontology
+
+End-to-end guided runbook for requests like "ingest this repo / PDF / MCP source / schema into the ontology at <place>" or "start an ontology for X". It works whether or not a knowledge area exists yet, and it walks the user through each stage. Everything needed is here and in the linked references; the user should not have to paste a long prompt. Detail for each step lives in [adding-sources-and-discovery.md](adding-sources-and-discovery.md) and [subagent-extraction-prompt.md](subagent-extraction-prompt.md). The flowchart is [ontology-workflow.mmd](ontology-workflow.mmd).
+
+## Contents
+
+- [Where are we?](#where-are-we) • [Guiding the user](#guiding-the-user) • [Source types](#source-types) • [Inputs to resolve](#inputs-to-resolve) • [Runbook](#runbook) • [Rules that apply every time](#rules-that-apply-every-time) • [Infrastructure-as-code and code repos](#infrastructure-as-code-and-code-repos) • [Finish](#finish)
+
+## Where are we?
+
+Start every session by finding out, with tools, which stage applies; then tell the user in two or three lines where things stand and what comes next.
+
+| Finding | Stage | Next |
+|---|---|---|
+| No area at the named place, or the user has no place yet | **A. Create the area** | Run the interview below, then `scripts/workspace.py init` |
+| Area exists but `ontology.yaml` has no competency questions or has placeholders | **B. Define the questions** | Collect 5-10 CQs; draft the TBox from them only; validate |
+| Area and CQs exist, no sources yet | **C. First source** | Inventory sources, choose the first one, then step 1 of the runbook |
+| Area with sources; user names a new repo | **D. Add a repo** | Runbook from step 1 |
+| Area with sources; repo already ingested at an older revision | **E. Refresh** | `workspace.py check-revision`, re-scope the changed files, keep old assertions as history |
+| User asks a question or reports a wrong answer | **F. Q&A or correction** | `answering-knowledge-questions.md` or `correcting-knowledge.md` |
+
+Detect with `scripts/workspace.py locate --repo <repo> --name "<area>"` and `status --manifest <path>`. Do not re-ask for paths the manifest already records.
+
+## Guiding the user
+
+Work in short stages and stop at each gate. Interaction rules (from `authoring-skills` `hitl-interaction-design.md`):
+
+- **One question at a time**, broad to narrow; tie at most two together when one answer depends on the other. Give an example with each open question.
+- **Recommend a default and say why**, so the user can reply "go with that". Use a numbered menu (3-7 options, recommended one marked, last option "Other (describe)") when the choices are discrete, and a small table when options differ on several dimensions (scope, cost, risk).
+- **Recap before you act.** Before anything that writes files, creates branches, or spends tokens (creating the area, starting a pilot, fanning out workers), list what you understood and what you will do (paths, scope, worker count and model tier, classification) and ask "does this look right? (yes / adjust)".
+- **Show progress between phases:** one line per phase done, what is next, and how many questions remain.
+- Never move on after silence, and never invent an answer; record `unknown` and ask.
+
+**This is an interactive interview, and the request can pre-answer it.** Read the user's request and any handoff file they name first. Treat every answer they already gave (area path, classification, reviewer, scope decisions, "go ahead after scoping", batching choice) as settled: restate the ones you will rely on in one line so they can correct you, and ask only the questions still open. A user who supplies every answer gets no interview, but you still stop at the scoping report unless they have explicitly approved a named scope. If an answer in the request conflicts with what you find on disk, ask instead of choosing.
+
+**Stage A: create the area.** Ask these one at a time, in this order, each with a recommended default (skip any already answered):
+1. What decisions or questions should this knowledge help answer, and who asks them? (This seeds the competency questions.)
+2. Where should the area live: inside which repo and folder, and should that folder be Git-ignored? Recommend a repo-relative folder in the repo that will consume the knowledge (for example `ontology/`), outputs included.
+3. What sources exist (repos, documents, MCP knowledge, databases, our own skills), which are the most authoritative, and which are unreadable for now?
+4. What export classification applies by default, and are there restricted sources?
+5. Who reviews and approves assertions? (A human always sets the `review` outcome; you never do.)
+Then run `workspace.py init`, write the manifest, and show the user the created paths.
+
+**Stage B: define the questions.** Propose 5-10 competency questions from the answers, mark which are general and which are specific to one workload, and ask the user to confirm, change or drop each. Draft `ontology.yaml` from the template using only confirmed questions, run `validate_ontology.py`, and show the user the result. Missing structure is reported, not invented: ask or record `unknown`.
+
+**Stage C: choose the first source.** Present the source inventory ranked by authority and by how many competency questions it can answer, and recommend one to start with. Create an onboarding tracker in the area listing every source, status `NOT_STARTED`, so progress survives across sessions.
+
+**Stage D/E: each repo.** Follow the runbook below. The scoping report is the user's main decision point; present it as a table (folders, file counts, in or out) with your recommendation and the two or three questions that change the outcome.
+
+**After each stage** tell the user: what changed (paths), what was verified and what was not, the open questions, and what you propose next. Keep the tracker current so a new session can resume from it without chat history.
+
+## Source types
+
+The stages and gates are the same for every source type; the unit of work, evidence and revision differ. `ingest_claims.py` needs a folder of text files; convert first where needed.
+
+| Source | Prepare | Unit of work | Revision | `merge` flags |
+|---|---|---|---|---|
+| Git repo (docs) | None; read in place | One file | Git short SHA (automatic) | defaults |
+| Git repo (IaC, workflows, code) | None | One stack, module or workflow folder | Git short SHA | defaults; see the IaC section |
+| PDF, Word, slide deck | Convert to text or Markdown into a scratch folder (for example with the `converting-pdf-for-agents` skill) and keep page or heading markers | One document, or one chapter for long ones | Document version or date, or SHA-256 prefix | `--revision <v> --kind pdf|manual|training`; set `"locator"` in the extraction to the original file name |
+| MCP knowledge source (Microsoft Learn and similar) | Fetch each page to a text file with its URL | One page | Retrieval date | `--revision <date> --kind microsoft_learn|mcp`; `"locator"` is the URL |
+| Database schema or data dictionary | Export DDL, dictionary or views to text; no live connection before the user agrees | One schema or table group | Export date | `--revision <date> --kind db_column`; follow `knowledge-areas.md` |
+| BAE or SME Word override | Not agent extraction | n/a | n/a | Use `scripts/overrides.py` (human decisions only); never `agent_proposed` |
+
+The excerpt must be a verbatim quote of the converted text. Say so in the scoping report, because PDF-to-text conversion can change spacing and hyphenation; the gate normalises whitespace only.
+
+## Inputs to resolve
+
+Resolve these yourself where you can, and ask only for what is missing:
+
+| Input | How |
+|---|---|
+| Knowledge area | Path or name from the user; `scripts/workspace.py locate --repo <consuming repo> --name "<area>"` finds the manifest |
+| Source | Repo clone path, document, URL or export; for a repo, record `branch`, `rev-parse --short HEAD` and a clean status (fast-forward pull only if the user agrees); for anything else, record version or date and how it was converted |
+| Existing coverage | Search the area's `sources.yaml` for the repo name; an earlier shallow seed is replaced or extended, never left as a competing source |
+| Context lists | `scripts/ingest_claims.py context --manifest <manifest> --out-dir <scratch>` |
+| Id prefix | Short unique prefix per repo (`--id-prefix`); never reuse another repo's |
+| Export classification | `public`, `internal` or `restricted`; take it from the area's existing sources for the same org, confirm with the user |
+| Source category | Vendor docs, platform guidance, our skills, other repos, or deployment evidence; see `_classify_source_category` in `scripts/query_ontology.py` and confirm the repo is classified as intended |
+
+## Runbook
+
+1. **Scope first, then stop.** Report branch, commit, tree and file counts; propose in-scope folders, skip list, emphasis and classification; update the area's onboarding tracker to `SCOPED`. Wait for the user's go-ahead. One repo at a time.
+2. **Branches.** New feature branches from a freshly pulled `main`: one for the area data, one for any skill change, one for any consuming-plugin edits. Never commit to `main`.
+3. **Pilot.** Run the extraction prompt on three representative files, verify, and fix the prompt (and its failure log) before fanning out.
+4. **Fan out.** One cheap subagent per file (or per unit for code, see below), in parallel batches, each writing JSON to a scratch folder and self-running `verify`. Re-run `context` after each merge batch.
+5. **Gate and merge.** `verify`, then `merge --dry-run` and read `new_nodes` for near-duplicates of existing IDs (rename in the JSON), then `merge`.
+6. **Validate, export, spot-check.** `validate_ontology.py`, `export_ontology_graph.py`, then `query_ontology.py` on the repo's main topics: source categories, gaps, summaries in citations. Record conflicts with `contradicts`; never delete the earlier assertion.
+7. **Update the tracker** row with revision, counts, conflicts and skill improvements. Tell the user to refresh the area's `ontology.html`.
+8. **Downstream plugin alignment** (see the section in the playbook): review the consuming repo's plugins and edit only what a verbatim-backed assertion supports.
+9. **Improve the skill** when a worker or script failed in a repeatable way: fix, add a test, add an `evolution-log.md` row, update the prompt's failure log.
+
+## Rules that apply every time
+
+- Commit, push, open PRs and merge only when the user asks. When asked, write plain commit and PR descriptions without any AI or tool signature unless the user's instructions say otherwise.
+- Follow the repo's own rules before git steps (`AGENTS.md`, `.agent/rules/git-operations.md`): no stash, no `--no-verify`, never commit machine-local install state, run the pre-push audits.
+- Never write `review.outcome`, overrides or human approvals; new assertions stay unreviewed.
+- Keep layers apart: vendor behaviour, platform policy, reusable modules, our skills, workload configuration, observed deployment. `policy` only when the source says the platform requires or denies it.
+- Do not edit competency questions without asking; propose changes instead.
+- Excerpts are verbatim (the script enforces it), claims atomic, one node per real product, locators repo-relative.
+
+## Infrastructure-as-code and code repos
+
+Terraform, Bicep, workflows and scripts carry little prose, so a file-per-worker run yields many weak claims. Use these settings:
+
+- **Unit of work:** one worker per stack, module or workflow folder. The worker reads every file in the unit, writes one summary per unit (the unit's main file is the source `path`), and claims only for explicit settings: SKU, mode, region, CIDR, private-endpoint or public-access flags, identity and role assignments, required inputs.
+- **Evidence kind:** configuration and `deployment_evidence`, not `policy`. What a module sets is what it deploys, not a platform rule.
+- **Variables:** a value taken from a variable default or `tfvars` names the file it came from; if the effective value depends on an environment, say so in `unsure`.
+- **Skip:** generated output, lock files, vendored dependencies, assets, test fixtures, UI code unless asked.
+- Run the pilot on three units of different kinds (a network module, a stack, a workflow) before fanning out.
+
+## Finish
+
+Report what was ingested (counts, new nodes, conflicts, source categories before and after), what the plugin review changed, what was verified and what was not, and the open questions for the user.

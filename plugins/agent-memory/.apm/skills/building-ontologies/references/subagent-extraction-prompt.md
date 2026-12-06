@@ -12,6 +12,7 @@ Reusable prompt for cheap read-only subagents (Haiku-class) that extract a file 
 2. Spawn one subagent per file, in parallel, with the prompt below. Fill the `{{...}}` fields. Workers write only to the scratch folder, never to the area files.
 3. Per output run `python3 scripts/ingest_claims.py verify --repo-root <repo> --extraction <json>`. Failures go back to the same worker with the exact problem list (one retry); persistent failures mean the prompt needs a fix.
 4. Run `merge --dry-run`, review `new_nodes` for near-duplicates of existing IDs (rename in the JSON, never mint twins), then run `merge`.
+   For a source that is not a Git repo (converted PDF, fetched page, schema export), pass `--revision <version or date>` and `--kind <kind>` to `merge` (see the source-types table in [guided-ingestion.md](guided-ingestion.md)).
 5. After all files: validate, export, spot-check Q&A (see [adding-sources-and-discovery.md](adding-sources-and-discovery.md)).
 
 ## The prompt
@@ -27,6 +28,7 @@ Output JSON exactly like this:
 {
   "path": "{{path}}",
   "title": "<the page title>",
+  "locator": "<optional: original document name or URL when the file you read is a converted copy>",
   "summary": "<dense digest of the whole file, 60 to 1200 characters>",
   "claims": [
     {

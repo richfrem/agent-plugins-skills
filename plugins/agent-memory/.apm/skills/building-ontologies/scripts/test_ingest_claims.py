@@ -24,6 +24,7 @@ Index:
     test_summary_stored_on_source      merge stores summary; validators accept it
     test_set_summary_backfills_existing_source  backfill adds a summary once
     test_blank_summary_flagged_by_validator  validator checks optional summary
+    test_non_git_source_needs_revision  converted PDF text works with --revision, kind and locator
 """
 
 import json
@@ -187,3 +188,22 @@ def test_blank_summary_flagged_by_validator() -> None:
     ]}
     _by_id, errors = asn.validate_sources(doc)
     assert [e["where"] for e in errors] == ["sources[0] (S1)"]
+
+
+def test_non_git_source_needs_revision(tmp_path: Path) -> None:
+    """A converted PDF (not a Git repo) merges with an explicit revision, kind and original locator."""
+    _repo, manifest = _make_fixture(tmp_path)
+    folder = tmp_path / "converted"
+    (folder / "docs").mkdir(parents=True)
+    (folder / "docs" / "appgw.md").write_text(DOC, encoding="utf-8")
+    ext = _extraction()
+    ext["locator"] = "AppGw-Standard-v3.pdf"
+    refused = ic.merge_extraction(manifest, folder, ext, "T", "internal", False)
+    assert not refused["ok"] and "--revision" in refused["problems"][0]
+    assert not ic.merge_extraction(manifest, folder, ext, "T", "internal", False, "2026-12-06", "nonsense")["ok"]
+    assert ic.merge_extraction(manifest, folder, ext, "T", "internal", False, "2026-12-06", "pdf")["ok"]
+    area = manifest.parent
+    sources, _asn, errors = asn.load_and_validate_assertions(area / "sources.yaml", area / "assertions.json")
+    src = sources["SRC-T-APPGW"]
+    assert errors == [] and src["kind"] == "pdf" and src["locator"] == "AppGw-Standard-v3.pdf"
+    assert src["revision"] == "2026-12-06"
