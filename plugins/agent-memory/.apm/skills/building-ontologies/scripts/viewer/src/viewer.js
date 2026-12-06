@@ -69,11 +69,21 @@ function badgeClass(state) {
   return "warn";
 }
 
+function isMicrosoftLearnUrl(raw) {
+  if (typeof raw !== "string") return false;
+  try {
+    const parsed = new URL(raw.trim());
+    return (parsed.protocol === "https:" || parsed.protocol === "http:") && parsed.hostname.toLowerCase() === "learn.microsoft.com";
+  } catch {
+    return false;
+  }
+}
+
 function classifySourceBucket(srcNode) {
   if (!srcNode) return "other";
   const loc = String(srcNode.locator || "").toLowerCase();
   const title = String(srcNode.label || "").toLowerCase();
-  if (srcNode.kind === "microsoft_learn" || loc.includes("learn.microsoft.com")) return "ms_learn";
+  if (srcNode.kind === "microsoft_learn" || isMicrosoftLearnUrl(srcNode.locator)) return "ms_learn";
   if (srcNode.kind === "skill") return "skills";
   if (
     loc.includes("public-cloud-techdocs") ||
