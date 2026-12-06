@@ -55,6 +55,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from constants import (
     AUTHORITY_ROLE_PRIORITY,
@@ -365,15 +366,26 @@ def _collect_ontology_aliases(ontology_path: Path | None) -> dict[str, list[str]
     return aliases
 
 
+# Return True if `raw` is an http(s) URL hosted on learn.microsoft.com.
+def _is_microsoft_learn_url(raw: str) -> bool:
+    """Parse URL and check exact hostname to avoid substring spoofing."""
+    try:
+        parsed = urlparse(raw.strip())
+    except ValueError:
+        return False
+    return parsed.scheme in ("http", "https") and (parsed.hostname or "").lower() == "learn.microsoft.com"
+
+
 # Classify a source record into one of the 5 domain evidence buckets.
 def _classify_source_category(src: dict[str, Any] | None) -> str:
     """Bucket a source into microsoft_learn, bcgov_guidance, our_skills, deployment_evidence, or other_repos."""
     if not src:
         return "other_repos"
     kind = str(src.get("kind", "")).lower()
-    loc = str(src.get("locator", "")).lower()
+    raw_loc = str(src.get("locator", ""))
+    loc = raw_loc.lower()
     title = str(src.get("title", src.get("label", ""))).lower()
-    if kind == "microsoft_learn" or "learn.microsoft.com" in loc:
+    if kind == "microsoft_learn" or _is_microsoft_learn_url(raw_loc):
         return "microsoft_learn"
     if kind == "skill" or "/skills/" in loc or "/.apm/skills/" in loc:
         return "our_skills"
