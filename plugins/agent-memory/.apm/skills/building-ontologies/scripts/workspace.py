@@ -289,13 +289,16 @@ def _find_affected_assertions(
         refs = asn.get("evidence_refs") if isinstance(asn, dict) else None
         if not isinstance(refs, list):
             continue
-        if any(isinstance(r, dict) and r.get("source_id") == source_id for r in refs):
+        matched = [r for r in refs if isinstance(r, dict) and r.get("source_id") == source_id]
+        if matched:
+            rev_cited = matched[0].get("revision")
             affected.append({
                 "id": asn.get("id"),
                 "subject": asn.get("subject"),
                 "relationship": asn.get("relationship"),
+                "reviewed_revision": rev_cited,
                 "prior_review": asn.get("review"),
-                "needs_re_review": changed,
+                "needs_re_review": changed or (rev_cited is not None and str(rev_cited) != str(asn.get("current_revision", rev_cited))),
             })
     return affected
 

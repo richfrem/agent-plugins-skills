@@ -341,9 +341,9 @@ def check_competency_questions(ctx: Context, doc: dict[str, Any]) -> None:
         )
 
 
-# Check one entity's synonyms; a term may resolve to one entity only.
-def check_synonyms(ctx: Context, where: str, ent: dict[str, Any], terms: dict[str, str]) -> None:
-    """Check synonym fields and report a term that resolves to two entities."""
+# Check one entity's synonyms; `(system, term)` may resolve to one entity only.
+def check_synonyms(ctx: Context, where: str, ent: dict[str, Any], terms: dict[tuple[str, str], str]) -> None:
+    """Check synonym fields and report a `(system, term)` resolving to two entities."""
     eid = ent.get("id")
     for idx, raw in enumerate(expect_list(ctx, where, ent, "synonyms")):
         swhere = f"{where}.synonyms[{idx}]"
@@ -353,9 +353,12 @@ def check_synonyms(ctx: Context, where: str, ent: dict[str, Any], terms: dict[st
         if not is_non_empty_str(syn.get("term")) or not is_non_empty_str(syn.get("system")):
             ctx.report.error(swhere, "synonym needs non-empty string `term` and `system`")
             continue
-        key = syn["term"].strip().lower()
+        key = (syn["system"].strip().lower(), syn["term"].strip().lower())
         if key in terms and terms[key] != eid:
-            ctx.report.error(swhere, f"term '{syn['term']}' also resolves to '{terms[key]}': ambiguous synonym")
+            ctx.report.error(
+                swhere,
+                f"term '{syn['term']}' in system '{syn['system']}' also resolves to '{terms[key]}': ambiguous synonym",
+            )
         elif isinstance(eid, str):
             terms[key] = eid
 
@@ -415,7 +418,7 @@ def check_lifecycle(ctx: Context, where: str, ent: dict[str, Any]) -> None:
 # Check every entity and register it for later cross-references.
 def check_entities(ctx: Context, sem: dict[str, Any]) -> None:
     """Check entities, their synonyms, attributes and lifecycles."""
-    terms: dict[str, str] = {}
+    terms: dict[tuple[str, str], str] = {}
     for i, raw in enumerate(expect_list(ctx, "semantic", sem, "entities")):
         base = f"semantic.entities[{i}]"
         ent = expect_dict(ctx, base, raw)

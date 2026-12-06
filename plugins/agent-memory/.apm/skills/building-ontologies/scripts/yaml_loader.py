@@ -53,6 +53,8 @@ if yaml is not None:
             mapping: dict[Any, Any] = {}
             for key_node, value_node in node.value:
                 key = self.construct_object(key_node, deep=deep)
+                if isinstance(key_node, yaml.ScalarNode) and key_node.value == "on" and key is True:
+                    key = "on"
                 try:
                     exists = key in mapping
                 except TypeError as exc:

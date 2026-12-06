@@ -15,7 +15,7 @@ Produces one ontology file that every system shares: the RAG corpus, the knowled
 
 1. **Competency questions first.** Collect 5-10 operational questions or decisions the ontology must answer before modelling anything. Every entity, attribute, relationship, metric and action carries `serves: [CQ ids]`. Anything that serves no question is deleted, not kept "for later".
 2. **TBox and ABox stay apart.** The ontology file holds the schema only: definitions, relationships, rules, actions. Instance data (real customers, orders, rows) lives elsewhere and is referenced by `abox.source`. Never embed instances in the file.
-3. **Semantic layer** names the world: canonical entities, cross-system synonyms, one `source_of_truth` per attribute, typed directed relationships, lifecycle states, metric definitions.
+3. **Semantic layer** names the world: canonical entities, `(system, term)` scoped synonyms, one `source_of_truth` per attribute, typed directed relationships, lifecycle states, metric definitions.
 4. **Kinetic layer** names what may change it: each action maps to one MCP tool or API, lists closed-world same-entity `kind: guard` preconditions, a post-condition state transition and a human approval gate.
 5. **Open-world meaning vs closed-world checks.** `axioms` (subclass, equivalence, disjointness) define meaning and allow inference. `guards` and `invariants` are strict pass/fail checks where missing data fails closed: value checks (`in`, `not_in`, `pattern`, `min`, `max`) require `min_count >= 1`, and explicit absence uses `max_count: 0`. Never use an axiom as a gate.
 6. **You draft, a person validates.** Every element (including axioms) carries `evidence` and `status` (`observed`, `reported` or `inferred`). The `review` field (`validated`, `corrected` or `rejected`, with `by` and `on`) is set only after a human expert decides; never set it yourself. Review records are application data whose freshness the CLI cannot yet verify.
@@ -39,6 +39,7 @@ pip install -r requirements.txt
 python3 scripts/workspace.py init --repo . --id order-fulfilment --title "Order fulfilment" --root temp/knowledge-area-order-fulfilment --expect-ignored
 cp assets/ontology-template.yaml temp/knowledge-area-order-fulfilment/ontology.yaml
 python3 scripts/validate_ontology.py temp/knowledge-area-order-fulfilment/ontology.yaml
+python3 scripts/export_ontology_graph.py --manifest temp/knowledge-area-order-fulfilment/ontology-area.yaml
 ```
 
 ## Verification
@@ -61,3 +62,4 @@ Routing and task-success cases are in `evals/evals.json` and `evals/task-success
 - [acceptance-criteria.md](references/acceptance-criteria.md): what must hold before the skill's output is called done.
 - [assets/ontology-template.yaml](assets/ontology-template.yaml): working ontology template for an invented example domain.
 - [assets/workspace-manifest-template.yaml](assets/workspace-manifest-template.yaml): relative-path knowledge-area manifest template.
+- [assets/viewer-template.html](assets/viewer-template.html): prebuilt offline 3-view D3 viewer (rebuilt from `scripts/viewer/` using skill-root `package.json` + `package-lock.json`; zero Node/CDN at runtime).

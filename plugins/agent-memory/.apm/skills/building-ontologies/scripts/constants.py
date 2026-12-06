@@ -92,6 +92,24 @@ CODE_PLACEHOLDER_EVIDENCE = "PLACEHOLDER_EVIDENCE"
 CODE_PROMOTION_UNRESOLVED_BINDING = "PROMOTION_UNRESOLVED_BINDING"
 CODE_PROMOTION_BLOCKED_DEPENDENCY = "PROMOTION_BLOCKED_DEPENDENCY"
 
+# Graph and companion-assertion schema constants (PR 2).
+GRAPH_SCHEMA_VERSION = "1.0.0"
+SOURCE_KINDS = frozenset({
+    "procedure", "manual", "training", "form_spec", "openapi",
+    "code_symbol", "db_column", "skill", "manifest", "test",
+    "sharepoint", "teams", "email", "doc",
+})
+CLASSIFICATION_RANK = {"public": 0, "internal": 1, "restricted": 2}
+EXPORT_CLASSIFICATIONS = frozenset(CLASSIFICATION_RANK)
+ASSERTION_RELATIONSHIPS = frozenset({
+    "defines", "applies_to", "declares", "implements", "supplies_input",
+    "invokes", "contradicts", "supersedes", "documents", "validates", "packages",
+})
+ESTABLISHED_BY_VALUES = frozenset({"parser", "agent_proposed", "human_authored"})
+AUTHORITY_ROLES = frozenset({
+    "policy", "runtime_behavior", "configuration", "advisory", "verification",
+})
+
 # Process exit codes.
 EXIT_OK = 0
 EXIT_ERRORS = 1

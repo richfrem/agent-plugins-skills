@@ -1,0 +1,131 @@
+{
+  "schema_version": "1.0.0",
+  "assertions": [
+    {
+      "id": "ASN-V1-POLICY",
+      "label": "Form V1 requires signature (policy)",
+      "cq_ids": ["CQ1", "CQ4"],
+      "subject": "guard:G-SIGNATURE-REQUIRED",
+      "relationship": "applies_to",
+      "object": "form_version:FormV1",
+      "evidence_refs": [
+        {
+          "source_id": "SRC-PROC-SIGN",
+          "revision": "v3",
+          "excerpt": "All FormV1 submissions received after 2025-01-01 must carry a verified signature."
+        }
+      ],
+      "established_by": "human_authored",
+      "authority_role": "policy",
+      "review": {"outcome": "validated", "by": "domain-owner", "on": "2026-12-06"}
+    },
+    {
+      "id": "ASN-V2-POLICY",
+      "label": "Form V2 requires signature (policy)",
+      "cq_ids": ["CQ1"],
+      "subject": "guard:G-SIGNATURE-REQUIRED",
+      "relationship": "applies_to",
+      "object": "form_version:FormV2",
+      "evidence_refs": [
+        {
+          "source_id": "SRC-PROC-SIGN",
+          "revision": "v3",
+          "excerpt": "FormV2 requires signature_present=true before transition to submitted."
+        }
+      ],
+      "established_by": "human_authored",
+      "authority_role": "policy",
+      "review": {"outcome": "validated", "by": "domain-owner", "on": "2026-12-06"}
+    },
+    {
+      "id": "ASN-V1-TRAINING",
+      "label": "Training deck disputes Form V1 signature requirement",
+      "summary": "Form V1 is disputed: training deck 2024.1 states FormV1 is exempt, contradicting procedure v3.",
+      "cq_ids": ["CQ1", "CQ4"],
+      "subject": "form_version:FormV1",
+      "relationship": "contradicts",
+      "object": "assertion:ASN-V1-POLICY",
+      "evidence_refs": [
+        {
+          "source_id": "SRC-TRAIN-DECK",
+          "revision": "2024.1",
+          "excerpt": "Legacy FormV1 submissions do not require a signature."
+        }
+      ],
+      "established_by": "agent_proposed",
+      "authority_role": "advisory",
+      "review": {"outcome": "validated", "by": "domain-owner", "on": "2026-12-06"}
+    },
+    {
+      "id": "ASN-OPENAPI-DECLARES",
+      "label": "OpenAPI declares /forms/submit endpoint",
+      "cq_ids": ["CQ1", "CQ3"],
+      "subject": "source:SRC-OPENAPI-SUBMIT",
+      "relationship": "declares",
+      "object": "action:submit_form",
+      "evidence_refs": [
+        {
+          "source_id": "SRC-OPENAPI-SUBMIT",
+          "revision": "1.2.0",
+          "excerpt": "POST /forms/submit requires signature_present boolean in request body."
+        }
+      ],
+      "established_by": "parser",
+      "authority_role": "configuration",
+      "review": {"outcome": "validated", "by": "domain-owner", "on": "2026-12-06"}
+    },
+    {
+      "id": "ASN-CODE-IMPLEMENTS",
+      "label": "Code symbol calls require_signature validator",
+      "cq_ids": ["CQ1"],
+      "subject": "source:SRC-CODE-SIG-CHECK",
+      "relationship": "implements",
+      "object": "guard:G-SIGNATURE-REQUIRED",
+      "evidence_refs": [
+        {
+          "source_id": "SRC-CODE-SIG-CHECK",
+          "revision": "commit-a1b2c3d",
+          "excerpt": "def require_signature(sub): raises MissingSignatureError if not sub.signature_present"
+        }
+      ],
+      "established_by": "parser",
+      "authority_role": "runtime_behavior"
+    },
+    {
+      "id": "ASN-DB-SUPPLIES",
+      "label": "DB column supplies signature_present",
+      "cq_ids": ["CQ1", "CQ2"],
+      "subject": "source:SRC-DB-SIG-COL",
+      "relationship": "supplies_input",
+      "object": "attr:FormSubmission.signature_present",
+      "evidence_refs": [
+        {
+          "source_id": "SRC-DB-SIG-COL",
+          "revision": "migration-014",
+          "excerpt": "ALTER TABLE form_submissions ADD COLUMN signature_present BOOLEAN NOT NULL DEFAULT FALSE;"
+        }
+      ],
+      "established_by": "parser",
+      "authority_role": "configuration",
+      "review": {"outcome": "validated", "by": "domain-owner", "on": "2026-12-06"}
+    },
+    {
+      "id": "ASN-SKILL-INVOKES",
+      "label": "Submitting Forms skill invokes submit_form",
+      "cq_ids": ["CQ1", "CQ3"],
+      "subject": "source:SRC-SKILL-SUBMIT",
+      "relationship": "invokes",
+      "object": "action:submit_form",
+      "evidence_refs": [
+        {
+          "source_id": "SRC-SKILL-SUBMIT",
+          "revision": "v1.0.0",
+          "excerpt": "Call forms-mcp.submit_form after validating required fields."
+        }
+      ],
+      "established_by": "parser",
+      "authority_role": "runtime_behavior",
+      "review": {"outcome": "validated", "by": "domain-owner", "on": "2026-12-06"}
+    }
+  ]
+}

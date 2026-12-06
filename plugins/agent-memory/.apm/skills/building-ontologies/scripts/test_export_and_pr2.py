@@ -1,0 +1,262 @@
+"""
+Purpose:
+    PR 2 regression and acceptance tests for scoped synonyms, order-fulfilment
+    vertical slice, form-signature cross-domain fixture, deterministic graph
+    JSON + offline D3 HTML export, explicit fail-closed classification
+    filtering with zero-leak assertions, and end-to-end two-session workspace
+    resume with revision-bound stale evidence.
+
+Key Input Dependencies:
+    - export_ontology_graph.py, check_vertical_slice.py, workspace.py,
+      validate_ontology.py, assertions.py in this folder.
+    - ../assets/examples/order-fulfilment/ and ../assets/examples/forms-signature-trace/.
+    - PyYAML (`requirements.txt`), pytest, and git.
+
+Usage:
+    python3 -m pytest plugins/agent-memory/.apm/skills/building-ontologies/scripts/test_export_and_pr2.py -q
+
+Index:
+    _run                               subprocess helper returning (rc, stdout, stderr)
+    test_synonyms_scoped_by_system     same term allowed across systems, rejected within one
+    test_order_vertical_slice_and_block ORD-1001 matches, ORD-1002 fails closed, rejected guard blocks
+    test_forms_signature_fixture_graph zero dangling edges, deterministic JSON, V1 disputed / V2 supported
+    test_offline_html_zero_cdn_and_escape offline HTML has zero external URLs and escapes </script>
+    test_classification_filter_fail_closed_and_zero_leak fail-closed without flag; zero leakage with flag
+    test_end_to_end_resume_two_sessions ignored dir -> HTML -> revised procedure -> two fresh sessions
+"""
+
+import copy
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+import yaml
+
+SKILL_DIR = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = SKILL_DIR / "scripts"
+VALIDATOR = SCRIPTS_DIR / "validate_ontology.py"
+EXPORTER = SCRIPTS_DIR / "export_ontology_graph.py"
+SLICE_CHECKER = SCRIPTS_DIR / "check_vertical_slice.py"
+WORKSPACE = SCRIPTS_DIR / "workspace.py"
+ORDER_DIR = SKILL_DIR / "assets" / "examples" / "order-fulfilment"
+FORMS_DIR = SKILL_DIR / "assets" / "examples" / "forms-signature-trace"
+
+
+# Invoke a Python script in a subprocess and return (returncode, stdout, stderr).
+def _run(script: Path, *args: str) -> tuple[int, str, str]:
+    """Run `script` with `args` under current Python interpreter."""
+    proc = subprocess.run([sys.executable, str(script), *args], capture_output=True, text=True)
+    return proc.returncode, proc.stdout, proc.stderr
+
+
+# Synonyms are scoped by (system, term): same term across systems passes; same system fails.
+def test_synonyms_scoped_by_system(tmp_path: Path) -> None:
+    """Allow identical synonym term in different systems; reject within the same system."""
+    doc = yaml.safe_load((ORDER_DIR / "ontology.yaml").read_text(encoding="utf-8"))
+    doc["semantic"]["entities"][0]["synonyms"].append({"term": "client", "system": "billing"})
+    p_ok = tmp_path / "cross_sys_syn.yaml"
+    p_ok.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    rc_ok, out_ok, _ = _run(VALIDATOR, str(p_ok), "--json")
+    assert rc_ok == 0
+    assert json.loads(out_ok)["ok"] is True
+
+    doc_bad = copy.deepcopy(doc)
+    doc_bad["semantic"]["entities"][0]["synonyms"].append({"term": "client", "system": "crm"})
+    p_bad = tmp_path / "same_sys_syn.yaml"
+    p_bad.write_text(yaml.safe_dump(doc_bad), encoding="utf-8")
+    rc_bad, out_bad, _ = _run(VALIDATOR, str(p_bad), "--json")
+    assert rc_bad == 1
+    assert any("in system 'crm'" in e["message"] for e in json.loads(out_bad)["errors"])
+
+
+# Order vertical slice: ORD-1001 matches, ORD-1002 fails closed, rejected guard blocks ship_order.
+def test_order_vertical_slice_and_block(tmp_path: Path) -> None:
+    """Verify CQ2 vertical slice on separate ABox and rejected-guard blocking in export."""
+    rc, out, _ = _run(
+        SLICE_CHECKER,
+        "--ontology", str(ORDER_DIR / "ontology.yaml"),
+        "--abox", str(ORDER_DIR / "order-fulfilment-abox.json"),
+        "--action", "ship_order",
+    )
+    assert rc == 0
+    res = {r["record_id"]: r for r in json.loads(out)["results"]}
+    assert res["ORD-1001"]["matched"] is True
+    assert res["ORD-1001"]["result_label"] == "Matches the modeled shipping conditions"
+    assert res["ORD-1002"]["matched"] is False
+    assert res["ORD-1002"]["failures"][0]["guard"] == "G-PAID-BEFORE-SHIP"
+
+    doc = yaml.safe_load((ORDER_DIR / "ontology.yaml").read_text(encoding="utf-8"))
+    doc["kinetic"]["guards"][0]["review"] = {
+        "outcome": "rejected", "by": "ops-lead", "on": "2026-12-06", "note": "Needs fraud check"
+    }
+    rej_ont = tmp_path / "rej_order.yaml"
+    rej_ont.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    out_json = tmp_path / "rej.graph.json"
+    out_html = tmp_path / "rej.html"
+    rc_exp, _, _ = _run(
+        EXPORTER, "--ontology", str(rej_ont), "--out-json", str(out_json), "--out-html", str(out_html)
+    )
+    assert rc_exp == 0
+    graph = json.loads(out_json.read_text(encoding="utf-8"))
+    nodes = {n["id"]: n for n in graph["nodes"]}
+    assert nodes["action:ship_order"]["promotion_status"] == "blocked"
+    assert any("guard:G-PAID-BEFORE-SHIP" in r for r in nodes["action:ship_order"]["blocked_reasons"])
+
+
+# Cross-domain form-signature fixture: zero dangling edges, byte-identical JSON, V1 disputed / V2 supported.
+def test_forms_signature_fixture_graph(tmp_path: Path) -> None:
+    """Verify deterministic graph export, zero dangling references, and V1/V2 distinction."""
+    j1, h1 = tmp_path / "g1.json", tmp_path / "r1.html"
+    j2 = tmp_path / "g2.json"
+    rc1, _, err1 = _run(
+        EXPORTER, "--manifest", str(FORMS_DIR / "ontology-area.yaml"),
+        "--out-json", str(j1), "--out-html", str(h1),
+    )
+    assert rc1 == 0, err1
+    rc2, _, _ = _run(
+        EXPORTER, "--manifest", str(FORMS_DIR / "ontology-area.yaml"),
+        "--out-json", str(j2),
+    )
+    assert rc2 == 0
+    assert j1.read_bytes() == j2.read_bytes()
+
+    graph = json.loads(j1.read_text(encoding="utf-8"))
+    node_ids = {n["id"] for n in graph["nodes"]}
+    for edge in graph["edges"]:
+        assert edge["source"] in node_ids, f"dangling source {edge['source']}"
+        assert edge["target"] in node_ids, f"dangling target {edge['target']}"
+
+    nodes = {n["id"]: n for n in graph["nodes"]}
+    assert nodes["assertion:ASN-V1-POLICY"]["disputed"] is True
+    assert nodes["assertion:ASN-V2-POLICY"]["disputed"] is False
+    assert nodes["assertion:ASN-CODE-IMPLEMENTS"]["established_by"] == "parser"
+    assert nodes["assertion:ASN-CODE-IMPLEMENTS"]["review_state"] == "unreviewed"
+    cq1 = next(c for c in graph["summary"]["cq_coverage"] if c["id"] == "CQ1")
+    assert {"ASN-V1-POLICY", "ASN-V2-POLICY", "ASN-V1-TRAINING", "ASN-CODE-IMPLEMENTS"} <= set(cq1["assertion_ids"])
+
+
+# Offline HTML has zero external URLs and safely escapes </script> sequences.
+def test_offline_html_zero_cdn_and_escape(tmp_path: Path) -> None:
+    """Verify offline HTML makes no external requests and escapes closing script tags."""
+    doc = yaml.safe_load((ORDER_DIR / "ontology.yaml").read_text(encoding="utf-8"))
+    doc["semantic"]["entities"][0]["definition"] = "Injected </script><script>alert(1)</script> test"
+    ont_path = tmp_path / "xss.yaml"
+    ont_path.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    out_html = tmp_path / "xss.html"
+    rc, _, _ = _run(EXPORTER, "--ontology", str(ont_path), "--out-html", str(out_html))
+    assert rc == 0
+    html = out_html.read_text(encoding="utf-8")
+    assert not re.search(r'<script[^>]+src=["\']https?://', html, re.IGNORECASE)
+    assert not re.search(r'<link[^>]+href=["\']https?://', html, re.IGNORECASE)
+    assert "Injected </script>" not in html
+    assert "\\u003c/script\\u003e" in html
+
+
+# Explicit classification filter: fail-closed without flag; zero leakage with --omit-restricted.
+def test_classification_filter_fail_closed_and_zero_leak(tmp_path: Path) -> None:
+    """Fail closed on restricted sources; with --omit-restricted verify zero serialized leakage."""
+    area = tmp_path / "area"
+    shutil.copytree(FORMS_DIR, area)
+    sources = yaml.safe_load((area / "sources.yaml").read_text(encoding="utf-8"))
+    sources["sources"].append({
+        "id": "SRC-SECRET-MEMO",
+        "title": "Restricted Secret Memo",
+        "kind": "doc",
+        "locator": "vault/secret-locator-xyz.pdf#p9",
+        "revision": "r1",
+        "export_classification": "restricted",
+    })
+    (area / "sources.yaml").write_text(yaml.safe_dump(sources), encoding="utf-8")
+
+    asns = json.loads((area / "assertions.json").read_text(encoding="utf-8"))
+    asns["assertions"].append({
+        "id": "ASN-SECRET-CLAIM",
+        "label": "Restricted Secret Label XYZ",
+        "summary": "Restricted conflict text XYZ",
+        "cq_ids": ["CQ1"],
+        "subject": "form_version:FormV2",
+        "relationship": "contradicts",
+        "object": "assertion:ASN-V2-POLICY",
+        "evidence_refs": [{"source_id": "SRC-SECRET-MEMO", "revision": "r1", "excerpt": "TOP_SECRET_EXCERPT_999"}],
+        "established_by": "human_authored",
+        "authority_role": "advisory",
+    })
+    (area / "assertions.json").write_text(json.dumps(asns, indent=2), encoding="utf-8")
+
+    out_json, out_html = tmp_path / "f.json", tmp_path / "f.html"
+    rc_fail, _, err_fail = _run(
+        EXPORTER, "--manifest", str(area / "ontology-area.yaml"),
+        "--max-classification", "internal",
+        "--out-json", str(out_json), "--out-html", str(out_html),
+    )
+    assert rc_fail == 1
+    assert "SRC-SECRET-MEMO" in err_fail
+
+    rc_ok, _, err_ok = _run(
+        EXPORTER, "--manifest", str(area / "ontology-area.yaml"),
+        "--max-classification", "internal", "--omit-restricted",
+        "--out-json", str(out_json), "--out-html", str(out_html),
+    )
+    assert rc_ok == 0, err_ok
+    serialized = out_json.read_text(encoding="utf-8") + "\n" + out_html.read_text(encoding="utf-8")
+    for forbidden in (
+        "SRC-SECRET-MEMO", "vault/secret-locator-xyz.pdf", "TOP_SECRET_EXCERPT_999",
+        "ASN-SECRET-CLAIM", "Restricted Secret Label XYZ", "Restricted conflict text XYZ",
+    ):
+        assert forbidden not in serialized
+    graph = json.loads(out_json.read_text(encoding="utf-8"))
+    assert graph["summary"]["filtered"]["omitted_sources"] == 1
+    assert graph["summary"]["filtered"]["omitted_assertions"] == 1
+    assert len(graph["summary"]["conflicts"]) == 1  # only the non-restricted Form V1 conflict remains
+
+
+# End-to-end resume test across two fresh sessions with revised procedure.
+def test_end_to_end_resume_two_sessions(tmp_path: Path) -> None:
+    """Create ignored area, export HTML, revise procedure, resume twice and verify stale flag persists."""
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / ".gitignore").write_text("temp/\n.agent/\n", encoding="utf-8")
+
+    rc_init, out_init, _ = _run(
+        WORKSPACE, "init", "--repo", str(tmp_path),
+        "--id", "document-validation", "--title", "Document validation",
+        "--root", "temp/knowledge-area-document-validation", "--expect-ignored",
+    )
+    assert rc_init == 0
+    manifest = Path(json.loads(out_init)["manifest"])
+    area_dir = manifest.parent
+    for fname in ("ontology.yaml", "sources.yaml", "assertions.json"):
+        shutil.copy2(FORMS_DIR / fname, area_dir / fname)
+
+    # First export via --manifest (reuses recorded paths)
+    rc_e1, _, err_e1 = _run(EXPORTER, "--manifest", str(manifest))
+    assert rc_e1 == 0, err_e1
+    graph1 = json.loads((area_dir / "outputs" / "ontology.graph.json").read_text(encoding="utf-8"))
+    assert graph1["summary"]["stale_assertions_count"] == 0
+
+    # Revise SRC-PROC-SIGN from v3 -> v4 in sources.yaml
+    src_doc = yaml.safe_load((area_dir / "sources.yaml").read_text(encoding="utf-8"))
+    src_doc["sources"][0]["revision"] = "v4"
+    (area_dir / "sources.yaml").write_text(yaml.safe_dump(src_doc), encoding="utf-8")
+
+    # Fresh session 1: locate by name, regenerate at saved paths
+    rc_loc1, out_loc1, _ = _run(WORKSPACE, "locate", "--repo", str(tmp_path), "--name", "Document validation")
+    assert rc_loc1 == 0
+    found_manifest = Path(json.loads(out_loc1)["manifest"])
+    rc_e2, _, _ = _run(EXPORTER, "--manifest", str(found_manifest))
+    assert rc_e2 == 0
+
+    # Fresh session 2: locate again, verify prior review preserved and HTML still shows needs_re_review
+    rc_loc2, out_loc2, _ = _run(WORKSPACE, "locate", "--repo", str(tmp_path), "--name", "document-validation")
+    assert rc_loc2 == 0
+    assert Path(json.loads(out_loc2)["manifest"]) == found_manifest
+    graph2 = json.loads((area_dir / "outputs" / "ontology.graph.json").read_text(encoding="utf-8"))
+    html2 = (area_dir / "outputs" / "ontology.html").read_text(encoding="utf-8")
+    assert graph2["summary"]["stale_assertions_count"] == 2
+    n_v1 = next(n for n in graph2["nodes"] if n["id"] == "assertion:ASN-V1-POLICY")
+    assert n_v1["needs_re_review"] is True
+    assert n_v1["review"]["outcome"] == "validated"
+    assert n_v1["evidence_refs"][0]["revision"] == "v3"
+    assert n_v1["stale_evidence_refs"][0]["current_revision"] == "v4"
+    assert '"needs_re_review": true' in html2 or '"needs_re_review":true' in html2
