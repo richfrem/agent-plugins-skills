@@ -25,6 +25,11 @@ Index:
     test_set_summary_backfills_existing_source  backfill adds a summary once
     test_blank_summary_flagged_by_validator  validator checks optional summary
     test_non_git_source_needs_revision  converted PDF text works with --revision, kind and locator
+    test_render_prompt_fills_fields      render-prompt writes a prompt with no unresolved placeholders
+    test_twins_found_across_extractions  parallel workers minting the same concept twice are grouped
+    test_rename_applies_map_and_drops_self_edges  canonical rename rewrites files and removes self-edges
+    test_twins_catch_inserted_word       CollectHubOutputs and CollectHubTerraformOutputs are grouped
+    test_rename_in_assertions_keeps_format  area-level rename changes only the renamed lines
 """
 
 import json
@@ -207,3 +212,84 @@ def test_non_git_source_needs_revision(tmp_path: Path) -> None:
     src = sources["SRC-T-APPGW"]
     assert errors == [] and src["kind"] == "pdf" and src["locator"] == "AppGw-Standard-v3.pdf"
     assert src["revision"] == "2026-12-06"
+
+
+def _write_extraction(folder: Path, name: str, subject: str, obj: str) -> None:
+    """Write a one-claim extraction JSON used by the twin and rename tests."""
+    payload = _extraction(subject=subject, object=obj)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{name}.json").write_text(json.dumps(payload), encoding="utf-8")
+
+
+def test_render_prompt_fills_fields(tmp_path: Path) -> None:
+    """`render-prompt` resolves every placeholder and names the file and output path."""
+    repo, _ = _make_fixture(tmp_path)
+    out = ic.render_prompt(repo, "docs/appgw.md", tmp_path / "scratch")
+    text = out.read_text(encoding="utf-8")
+    assert "{{" not in text
+    assert str(repo / "docs/appgw.md") in text and str(tmp_path / "scratch") in text
+    assert out.parent.name == "prompts" and out.suffix == ".txt"
+    assert "NOT a closed set" in text
+
+
+def test_twins_found_across_extractions(tmp_path: Path) -> None:
+    """Spelling and type variants minted by parallel workers fall into one group."""
+    _, manifest = _make_fixture(tmp_path)
+    folder = tmp_path / "wave"
+    _write_extraction(folder, "a", "resource:PIIRedactionService", "resource:AzureAPIM")
+    _write_extraction(folder, "b", "capability:PiiRedactionService", "resource:AzureAPIM")
+    _write_extraction(folder, "c", "resource:Unrelated", "resource:AzureAPIM")
+    groups = ic.find_twins(manifest, folder)
+    assert ["capability:PiiRedactionService", "resource:PIIRedactionService"] in groups
+    assert all("resource:Unrelated" not in g for g in groups)
+
+
+def test_rename_applies_map_and_drops_self_edges(tmp_path: Path) -> None:
+    """Renaming twins to one ID rewrites files and removes claims that become self-edges."""
+    folder = tmp_path / "wave"
+    _write_extraction(folder, "a", "resource:Old", "resource:Canon")
+    _write_extraction(folder, "b", "resource:Other", "resource:AzureAPIM")
+    result = ic.rename_nodes(folder, {"resource:Old": "resource:Canon"})
+    assert result == {"files_changed": 1, "claims_dropped": 1}
+    assert json.loads((folder / "a.json").read_text())["claims"] == []
+    assert json.loads((folder / "b.json").read_text())["claims"][0]["subject"] == "resource:Other"
+
+
+def test_twins_catch_inserted_word(tmp_path: Path) -> None:
+    """A name with one extra word is grouped with its shorter twin."""
+    _, manifest = _make_fixture(tmp_path)
+    folder = tmp_path / "wave"
+    _write_extraction(folder, "a", "capability:CollectHubOutputs", "resource:AzureAPIM")
+    _write_extraction(folder, "b", "capability:CollectHubTerraformOutputs", "resource:AzureAPIM")
+    assert ["capability:CollectHubOutputs", "capability:CollectHubTerraformOutputs"] in ic.find_twins(manifest, folder)
+
+
+def test_rename_in_assertions_keeps_format(tmp_path: Path) -> None:
+    """Area-level rename rewrites IDs, drops self-edges, and keeps the file's JSON format."""
+    repo, manifest = _make_fixture(tmp_path)
+    ic.merge_extraction(manifest, repo, _extraction(subject="policy:Old"), "T", "public", dry_run=False)
+    path = manifest.parent / "assertions.json"
+    before = path.read_text(encoding="utf-8")
+    result = ic.rename_in_assertions(path, {"policy:Old": "policy:Canon"})
+    after = path.read_text(encoding="utf-8")
+    assert result == {"ids_renamed": 1, "assertions_dropped": 0}
+    assert after == before.replace("policy:Old", "policy:Canon")
+    selfie = ic.rename_in_assertions(path, {"policy:Canon": "resource:AzureApplicationGateway"})
+    assert selfie["assertions_dropped"] == 1
+
+
+def test_short_id_clash_uses_full_path_id(tmp_path: Path) -> None:
+    """`docs/appgw.md` and `appgw.md` share a short ID; the second gets a full-path ID and both validate."""
+    repo, manifest = _make_fixture(tmp_path)
+    (repo / "appgw.md").write_text((repo / "docs" / "appgw.md").read_text(encoding="utf-8"), encoding="utf-8")
+    assert ic.merge_extraction(manifest, repo, _extraction(), "T", "public", False)["ok"]
+    other = {**_extraction(), "path": "appgw.md"}
+    result = ic.merge_extraction(manifest, repo, other, "T", "public", False)
+    assert result["ok"] and result["source_id"] == "SRC-T-APPGW-MD"
+    area = manifest.parent
+    _s, assertions, errors = asn.load_and_validate_assertions(area / "sources.yaml", area / "assertions.json")
+    assert errors == [] and len({a["id"] for a in assertions}) == 2
+    # Re-ingesting either file is still refused, and set-summary finds the right record for each.
+    assert not ic.merge_extraction(manifest, repo, other, "T", "public", False)["ok"]
+    summary = ic.set_summary(manifest, repo, {"path": "appgw.md", "summary": SUMMARY}, "T")
+    assert "SRC-T-APPGW-MD" in summary["problems"][0]  # resolved to the full-path source, which already has a summary

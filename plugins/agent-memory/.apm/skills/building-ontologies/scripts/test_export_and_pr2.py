@@ -119,7 +119,7 @@ def test_forms_signature_fixture_graph(tmp_path: Path) -> None:
     assert rc1 == 0, err1
     rc2, _, _ = _run(
         EXPORTER, "--manifest", str(FORMS_DIR / "ontology-area.yaml"),
-        "--out-json", str(j2),
+        "--out-json", str(j2), "--out-html", str(tmp_path / "r2.html"),
     )
     assert rc2 == 0
     assert j1.read_bytes() == j2.read_bytes()

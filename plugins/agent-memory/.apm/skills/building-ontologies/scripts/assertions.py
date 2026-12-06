@@ -23,6 +23,7 @@ Index:
     load_and_validate_assertions       load files, validate and return structured state
 """
 
+import re
 import json
 from pathlib import Path
 from typing import Any
@@ -89,6 +90,8 @@ def validate_sources(doc: Any) -> tuple[dict[str, dict[str, Any]], list[dict[str
             continue
         if raw.get("kind") not in SOURCE_KINDS:
             errors.append({"where": f"{where} ({sid})", "message": f"`kind` must be one of {sorted(SOURCE_KINDS)}"})
+        if "category" in raw and not re.fullmatch(r"[a-z][a-z0-9_-]{0,39}", str(raw["category"])):
+            errors.append({"where": f"{where} ({sid})", "message": "`category` must be a short lowercase slug"})
         if raw.get("export_classification") not in EXPORT_CLASSIFICATIONS:
             errors.append({
                 "where": f"{where} ({sid})",

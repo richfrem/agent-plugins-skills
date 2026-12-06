@@ -1,0 +1,14 @@
+{
+  "repo": "richfrem/bc-gov-design-system",
+  "commit": "unknown",
+  "tokens": "5.0.0",
+  "components": "0.8.1",
+  "synced": "2026-12-06",
+  "sha256": {
+    "colors_and_type.css": "8448ed91969f3e505c51f6bd4cdfcd41ad26cfb28f05031af1cf8f63d42c5834",
+    "fonts/BCSans-Regular.woff2": "2be3c26332e665acd7b3202b37667f18f9e44dfe1c046bc8b64ced9b3130e441",
+    "fonts/BCSans-Bold.woff2": "f282c0793f0b72af7cd5a00808f53e284c3ef2164186d4525a821254ade27d96",
+    "fonts/LICENSE": "136a1bebab4b2ffec8bb267666204637180bd6162fa3c019fbbf6c8ad81d398a",
+    "icons/bc-logo.png": "a7722be3a2eeb7d6eedf8157e54e736189a240a5d891717254e4cb0821966b30"
+  }
+}

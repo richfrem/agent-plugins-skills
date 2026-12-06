@@ -239,6 +239,8 @@ def _add_assertion_nodes_and_edges(
         }
         if src.get("summary"):
             nodes[nid]["summary"] = src["summary"]
+        if src.get("category"):
+            nodes[nid]["category"] = src["category"]
 
     disputed_targets: set[str] = set()
     conflicts: list[dict[str, str]] = []
@@ -399,8 +401,12 @@ def build_graph(
     max_classification: str = "internal",
     omit_restricted: bool = False,
     overrides: list[dict[str, Any]] | None = None,
+    viewer: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Validate ontology, filter assertions, apply BAE overrides, and build graph."""
+    """Validate ontology, filter assertions, apply BAE overrides, and build graph.
+
+    `viewer` is the optional `viewer:` block of `ontology-area.yaml` (source categories for the report).
+    """
     report = validate(doc, check_promotion=True)
     kept_sources, kept_assertions, omitted = filter_by_classification(
         sources_by_id, assertions, max_classification=max_classification, omit_restricted=omit_restricted
@@ -433,6 +439,7 @@ def build_graph(
             "abox_source": (doc.get("abox") or {}).get("source", "unknown"),
         },
         "summary": summary,
+        "viewer": viewer or {},
         "nodes": sorted_nodes,
         "edges": sorted_edges,
         "diagnostics": {
@@ -441,6 +448,31 @@ def build_graph(
             "blocked": (report.promotion or {}).get("blocked", []),
         },
     }
+
+
+# Smaller copy of the graph for the HTML report only: edge citations live once, on the assertion node.
+def slim_graph(graph: dict[str, Any]) -> dict[str, Any]:
+    """Return a copy of `graph` whose edges drop `evidence_refs` when their assertion node holds them.
+
+    The report reads an edge's citations from `assertion:<id>` when the edge has none; the JSON file is unchanged.
+    """
+    held = {n["id"] for n in graph["nodes"] if n["type"] == "assertion" and n.get("evidence_refs")}
+    slim_edges = [
+        {k: v for k, v in e.items() if k != "evidence_refs"}
+        if e.get("assertion_id") and f"assertion:{e['assertion_id']}" in held else e
+        for e in graph["edges"]
+    ]
+    return {**graph, "edges": slim_edges}
+
+
+# Read the optional `viewer:` block (source categories) from the area manifest.
+def _manifest_viewer(manifest: str | None) -> dict[str, Any]:
+    """Return the manifest's `viewer` mapping, or an empty dict."""
+    if not manifest:
+        return {}
+    doc = load_yaml_file(Path(manifest).resolve())
+    block = doc.get("viewer") if isinstance(doc, dict) else None
+    return block if isinstance(block, dict) else {}
 
 
 # Inject safely escaped JSON into the prebuilt offline viewer HTML template.
@@ -495,6 +527,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--out-json", help="override output path for ontology.graph.json")
     parser.add_argument("--out-html", help="override output path for standalone HTML report")
     parser.add_argument("--max-classification", default="internal", choices=sorted(EXPORT_CLASSIFICATIONS))
+    parser.add_argument("--html-payload", choices=["full", "slim"], default="full",
+                        help="slim drops citations on non-direct edges from the HTML copy only")
     parser.add_argument("--omit-restricted", action="store_true", help="explicitly omit items above max-classification")
     return parser
 
@@ -531,6 +565,7 @@ def main(argv: list[str] | None = None) -> int:
             max_classification=args.max_classification,
             omit_restricted=args.omit_restricted,
             overrides=overrides_list,
+            viewer=_manifest_viewer(args.manifest),
         )
     except RestrictedExportError as exc:
         print(json.dumps({"ok": False, "error": str(exc), "blocked_sources": exc.source_ids}, indent=2), file=sys.stderr)
@@ -544,7 +579,8 @@ def main(argv: list[str] | None = None) -> int:
         io_paths["out_json"].write_text(json.dumps(graph, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     if io_paths["out_html"]:
         io_paths["out_html"].parent.mkdir(parents=True, exist_ok=True)
-        io_paths["out_html"].write_text(render_html(graph), encoding="utf-8")
+        html_graph = slim_graph(graph) if args.html_payload == "slim" else graph
+        io_paths["out_html"].write_text(render_html(html_graph), encoding="utf-8")
     print(json.dumps({
         "ok": True,
         "nodes": len(graph["nodes"]),

@@ -1,0 +1,64 @@
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header">
+  <div class="header-main">
+    <div class="header-left">
+      <img class="header-logo" src="__BC_LOGO_DATA_URI__" data-asset="bc-logo.png" alt="Government of British Columbia" width="99" height="38">
+      <span class="header-divider" aria-hidden="true"></span>
+      <span class="header-title">Ontology review</span>
+    </div>
+    <div class="header-right">
+      <span id="hdr-title" class="header-ontology"></span>
+      <span id="hdr-status" class="tag tag-yellow"></span>
+      <span id="hdr-meta" class="header-meta"></span>
+    </div>
+  </div>
+  <nav class="subheader" aria-label="Report views">
+    <div class="subheader-inner" role="tablist">
+      <button type="button" role="tab" id="tab-overview" aria-controls="view-overview" aria-selected="true" tabindex="0" class="subnav-link">Overview</button>
+      <button type="button" role="tab" id="tab-explore" aria-controls="view-explore" aria-selected="false" tabindex="-1" class="subnav-link">Explore graph</button>
+      <button type="button" role="tab" id="tab-review" aria-controls="view-review" aria-selected="false" tabindex="-1" class="subnav-link">Review queue</button>
+      <button type="button" role="tab" id="tab-details" aria-controls="view-details" aria-selected="false" tabindex="-1" class="subnav-link">Concept details</button>
+    </div>
+  </nav>
+</header>
+<main id="main">
+  <p id="announce" class="visually-hidden" aria-live="polite"></p>
+  <section id="view-overview" role="tabpanel" aria-labelledby="tab-overview" class="view page-width"></section>
+  <section id="view-explore" role="tabpanel" aria-labelledby="tab-explore" class="view" hidden>
+    <form class="filter-bar" role="search" onsubmit="return false">
+      <div class="field"><label for="concept-search">Search concepts</label>
+        <input id="concept-search" type="search" aria-describedby="search-hint"></div>
+      <div class="field"><label for="cq-select">Question</label><select id="cq-select"></select></div>
+      <div class="field"><label for="type-filter">Type</label><select id="type-filter"></select></div>
+      <div class="field"><label for="review-filter">Review status</label><select id="review-filter"></select></div>
+      <button type="button" id="filters-clear" class="btn btn-outline btn-sm">Clear all filters</button>
+      <p id="search-hint" class="visually-hidden">Matches names, definitions and evidence. Press / to search from anywhere.</p>
+    </form>
+    <div class="chip-panel">
+      <div class="chip-row"><span class="chip-row-label" id="lens-label">Perspective</span><div id="lens-chips" class="multi-chips" aria-labelledby="lens-label"></div></div>
+      <div class="chip-row"><span class="chip-row-label" id="types-label">Concept types</span><div id="legend" class="multi-chips" aria-labelledby="types-label"></div></div>
+    </div>
+    <div id="filter-chips" class="chips" aria-label="Active filters"></div>
+    <div class="explore-note">
+      <p id="search-status" class="result-count" aria-live="polite"></p>
+      <button type="button" id="show-all" class="btn btn-outline btn-sm" hidden></button>
+    </div>
+    <div id="large-graph" class="alert alert-info" role="note" hidden><p>Large graph: labels are hidden until you zoom in or select a concept.</p></div>
+    <div class="explorer-layout">
+      <aside class="list-pane" aria-label="Concepts in view"><div id="node-list"></div></aside>
+      <div class="canvas-pane">
+        <div class="canvas-tools"><button type="button" id="zoom-fit" class="btn btn-outline btn-sm">Fit to view</button></div>
+        <svg id="graph-svg" role="img" aria-labelledby="graph-desc"></svg>
+        <p id="graph-desc" class="visually-hidden"></p>
+      </div>
+      <aside class="inspector-pane" aria-label="Selected concept"><div id="explorer-inspector"></div></aside>
+    </div>
+  </section>
+  <section id="view-review" role="tabpanel" aria-labelledby="tab-review" class="view page-width" hidden></section>
+  <section id="view-details" role="tabpanel" aria-labelledby="tab-details" class="view page-width" hidden><div id="full-inspector"></div></section>
+</main>
+<footer class="site-footer">
+  <div class="ack-band"><p>The B.C. Public Service acknowledges the territories of First Nations around B.C. and is grateful to carry out our work on these lands. We acknowledge the rights, interests, priorities, and concerns of all Indigenous Peoples — First Nations, Métis, and Inuit — respecting and acknowledging their distinct cultures, histories, rights, laws, and governments.</p></div>
+  <div class="info-band"><p id="ftr-meta"></p><p>Offline standalone report. No external network requests are made.</p></div>
+  <div class="copyright-band"><p>© Government of British Columbia. Graph rendering by D3.js (© Mike Bostock, ISC licence).</p></div>
+</footer>

@@ -33,7 +33,7 @@ Produces one ontology file that every system shares: the RAG corpus, the knowled
 3. List the actions the questions imply. For each, write same-entity guards, the state transition and the approval gate. See [owl-shacl-patterns.md](references/owl-shacl-patterns.md).
 4. Run the validator and fix every error before showing the file as done.
 5. Report the questions that no element serves and the elements that serve none; ask the user which to drop or add.
-6. Hand the draft to the expert as specific confirm, correct or reject questions, riskiest first. Record their decisions in `review` as the user relays them. Use `--require-review` to verify every element has a recorded decision, and `--check-promotion` before promoting: isolated rejected items may be omitted, but any retained item depending on an excluded or unreviewed item—or carrying missing/placeholder evidence or unresolved bindings—blocks promotion.
+6. Hand the draft to the expert as specific confirm, correct or reject questions, riskiest first. Open the report's Review queue and take the expert through it riskiest first; record their decisions in `review` as the user relays them. Use `--require-review` to verify every element has a recorded decision, and `--check-promotion` before promoting: isolated rejected items may be omitted, but any retained item depending on an excluded or unreviewed item—or carrying missing/placeholder evidence or unresolved bindings—blocks promotion.
 
 ## Quick start
 
@@ -73,4 +73,5 @@ Routing and task-success cases are in `evals/evals.json` and `evals/task-success
 - [assets/ontology-template.yaml](assets/ontology-template.yaml): working ontology template for an invented example domain.
 - [assets/workspace-manifest-template.yaml](assets/workspace-manifest-template.yaml): relative-path knowledge-area manifest template.
 - [assets/override-template.docx](assets/override-template.docx) & [assets/override-template.json](assets/override-template.json): BAE/SME Word & JSON override templates (`scripts/overrides.py create-docx | extract-docx | validate`); active human overrides take #1 precedence in exported JSON and HTML.
-- [assets/viewer-template.html](assets/viewer-template.html): prebuilt offline 3-view D3 viewer (rebuilt from `scripts/viewer/` using skill-root `package.json` + `package-lock.json`; zero Node/CDN at runtime).
+- [report-viewer.md](references/report-viewer.md): the report's four tabs (Overview, Explore graph, Review queue, Concept details), the reviewer workflow, design rules, rebuild and verify.
+- [assets/viewer-template.html](assets/viewer-template.html): prebuilt offline report in the B.C. Design System style (rebuilt from `scripts/viewer/` using skill-root `package.json` + `package-lock.json`; zero Node/CDN at runtime).

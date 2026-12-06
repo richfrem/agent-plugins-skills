@@ -1,0 +1,68 @@
+import { humanize } from "./config.js";
+
+// Create an element with attributes and optional text (always via textContent, never innerHTML).
+export function el(tag, attrs, text) {
+  const node = document.createElement(tag);
+  if (attrs) {
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== false) node.setAttribute(k, v === true ? "" : String(v));
+    });
+  }
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
+
+export function safeHref(raw) {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+}
+
+export function shortLabel(node, max = 26) {
+  const raw = String(node.label || node.id).replace(/^\[[^\]]+\]\s*/, "");
+  return raw.length > max ? `${raw.slice(0, max - 2)}…` : raw;
+}
+
+export function hashPos(id, idx) {
+  let h = 2166136261 ^ idx;
+  for (let i = 0; i < id.length; i += 1) {
+    h ^= id.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const angle = ((h >>> 0) % 360) * (Math.PI / 180);
+  const radius = 110 + ((h >>> 8) % 210);
+  return { x: 420 + Math.cos(angle) * radius, y: 300 + Math.sin(angle) * radius };
+}
+
+// Review and promotion states shown as BC tags (sentence case, no brackets).
+export function tagClass(state) {
+  if (["validated", "corrected", "eligible"].includes(state)) return "tag-green";
+  if (["rejected", "blocked", "disputed", "excluded"].includes(state)) return "tag-red";
+  if (state === "needs_re_review") return "tag-yellow";
+  return "tag-gray";
+}
+
+export function tag(state, text) {
+  return el("span", { class: `tag ${tagClass(state)}` }, text || humanize(state));
+}
+
+export const plural = (n, one, many) => `${n.toLocaleString("en-CA")} ${n === 1 ? one : many || `${one}s`}`;
+
+// Spreadsheet formula characters at the start of a cell are neutralised before CSV export.
+export function csvCell(value) {
+  let s = String(value ?? "");
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
+export function announce(message) {
+  const box = document.getElementById("announce");
+  if (box) box.textContent = message;
+}
+
+// Citations for an edge: its own, or (in the slim HTML payload) those held once on the assertion node.
+export function edgeRefs(graphNodes, edge) {
+  if (edge.evidence_refs) return edge.evidence_refs;
+  const holder = edge.assertion_id && graphNodes.get(`assertion:${edge.assertion_id}`);
+  return (holder && holder.evidence_refs) || [];
+}

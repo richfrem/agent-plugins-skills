@@ -28,6 +28,19 @@
   - `--require-review` exits `0` when all elements have a decision (including rejected) and omits the `promotion` field from `--json` output unless `--check-promotion` is passed.
 - `evals/evals.json` routes ontology requests to this skill and sends vector-database, graph-loading and skill-writing requests elsewhere. `evals/task-success.json` scenarios are static: they do not prove model behaviour until run against the intended models.
 
+
+## Report viewer
+
+- Opens offline with zero network requests; fonts and logo are data URIs.
+- BC Sans for all text; only BC type-scale sizes; all colours from tokens.
+- BC header (logo PNG, correct alt) and the full footer with the Indigenous acknowledgment.
+- Graph uses colour plus shape; state rings are dashed or doubled, never colour alone.
+- Visible focus ring on every interactive element; tabs follow the WAI-ARIA tabs pattern; every graph action is reachable from the list.
+- Lands on Overview, which states promotion status with counts.
+- Explore draws at most 40 concepts by default, with "Show all"; layout stays stable across filter changes.
+- Review queue lists every reviewable item sorted by risk and exports CSV.
+- No domain-specific strings in the viewer source (`test_viewer_design.py`).
+
 ## Not covered
 
 - Exporting to OWL or SHACL, running a reasoner, verifying cryptographic review freshness, enforcing live runtime approvals, and populating or querying a graph are outside this skill.

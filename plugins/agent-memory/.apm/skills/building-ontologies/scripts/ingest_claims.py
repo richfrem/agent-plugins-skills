@@ -18,6 +18,9 @@ Usage:
     python3 ingest_claims.py verify --repo-root <reference-repos/repo> --extraction <file.json> [--json]
     python3 ingest_claims.py set-summary --manifest <ontology-area.yaml> --repo-root <repo> --summary-file <file.json> --id-prefix PCTD
     python3 ingest_claims.py context --manifest <ontology-area.yaml> --out-dir <scratch>
+    python3 ingest_claims.py render-prompt --repo-root <repo> --path <repo-relative file> --scratch-dir <dir> [--slug <slug>]
+    python3 ingest_claims.py twins --manifest <ontology-area.yaml> --extraction-dir <dir> [--json]
+    python3 ingest_claims.py rename [--extraction-dir <dir>] [--assertions <area>/assertions.json] --map <rename-map.json>
     python3 ingest_claims.py merge --manifest <ontology-area.yaml> --repo-root <reference-repos/repo> --extraction <file.json> --id-prefix PCTD [--classification public] [--dry-run] [--json]
 
 Index:
@@ -28,6 +31,10 @@ Index:
     build_records                      turn a verified extraction into source + assertion records
     set_summary                        backfill a summary onto an already-merged source
     write_context                      write node_ids.txt and cqs.txt for subagents
+    render_prompt                      write one worker prompt file from the reference prompt block
+    find_twins                         list near-duplicate node IDs across extractions and the area
+    rename_nodes                       apply an ID rename map to extractions and drop self-edges
+    rename_in_assertions               apply an ID rename map to an area's assertions.json
     merge_extraction                   append records to the area files (or dry-run)
     main                               CLI entry point
 """
@@ -56,6 +63,13 @@ from constants import (  # noqa: E402
 MAX_EXCERPT_CHARS = 180
 MIN_SUMMARY_CHARS = 60
 CONTEXT_NODE_TYPES = frozenset({"resource", "policy", "capability", "initiative"})
+PROMPT_REFERENCE = "references/subagent-extraction-prompt.md"
+PROMPT_BLOCK_PATTERN = r"## The prompt\n\n```text\n(.*?)\n```"
+TWIN_MIN_NAME_LENGTH = 8
+TWIN_LENGTH_SLACK = 6
+TWIN_MIN_WORD_OVERLAP = 0.75
+TWIN_MIN_WORDS = 3
+CAMEL_WORD_PATTERN = r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+"
 NODE_ID_PATTERN = re.compile(r"^[a-z][a-z_]*:[A-Za-z][A-Za-z0-9_-]*$")
 CQ_PATTERN = re.compile(r"^CQ\d+$")
 _SPACE_RUN = re.compile(r"\s+")
@@ -68,10 +82,17 @@ def normalize_text(text: str) -> str:
 
 
 # Build a stable ID fragment from a repo-relative path.
-def slugify(path: str) -> str:
-    """Return an uppercase ID fragment such as `AZURE-APPLICATION-GATEWAY`."""
-    stem = re.sub(r"\.[A-Za-z0-9]+$", "", path)
-    stem = re.sub(r"^docs/", "", stem)
+def slugify(path: str, full: bool = False) -> str:
+    """Return an uppercase ID fragment such as `AZURE-APPLICATION-GATEWAY`.
+
+    The short form drops the extension and a leading `docs/`. `full=True` keeps both, so
+    `docs/README.md` and `README.md` (or `a.tf` and `a.sh`) get different IDs; it is the
+    fallback when the short form is already taken by a different file.
+    """
+    stem = path
+    if not full:
+        stem = re.sub(r"\.[A-Za-z0-9]+$", "", stem)
+        stem = re.sub(r"^docs/", "", stem)
     return re.sub(r"[^A-Za-z0-9]+", "-", stem).strip("-").upper()
 
 
@@ -156,10 +177,10 @@ def _locator(extraction: dict[str, Any], repo_root: Path) -> str:
 # Turn a verified extraction into one source plus its assertions.
 def build_records(
     extraction: dict[str, Any], repo_root: Path, id_prefix: str, classification: str, revision: str,
-    kind: str = "doc",
+    kind: str = "doc", full_slug: bool = False,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Build the `sources.yaml` entry and `assertions.json` entries for one file."""
-    slug = slugify(extraction["path"])
+    slug = slugify(extraction["path"], full=full_slug)
     source_id = f"SRC-{id_prefix}-{slug}"
     source = {
         "id": source_id,
@@ -208,6 +229,15 @@ def _area_context(manifest: Path) -> tuple[dict[str, Any], set[str], set[str], s
     return paths, cqs, nodes, {s["id"] for s in sources}
 
 
+# Map source id to locator, so a short-ID clash between two different files can be told from a re-ingest.
+def _source_locators(sources_file: Path) -> dict[str, str]:
+    """Return {source id: locator} from `sources.yaml`."""
+    import yaml
+
+    rows = yaml.safe_load(sources_file.read_text(encoding="utf-8"))["sources"] or []
+    return {s["id"]: str(s.get("locator", "")) for s in rows}
+
+
 # Append records to the area files, or only report what would change.
 def merge_extraction(
     manifest: Path, repo_root: Path, extraction: dict[str, Any], id_prefix: str,
@@ -229,8 +259,15 @@ def merge_extraction(
     except (subprocess.CalledProcessError, OSError):
         return {"ok": False, "problems": ["not a Git repo; pass --revision (a date, version or SHA-256 prefix)"]}
     source, assertions = build_records(extraction, repo_root, id_prefix, classification, revision, kind)
+    locators = _source_locators(paths["sources"])
     if source["id"] in source_ids:
-        return {"ok": False, "problems": [f"source {source['id']} already exists; remove it first to re-ingest"]}
+        if locators.get(source["id"]) == source["locator"]:
+            return {"ok": False, "problems": [f"source {source['id']} already exists; remove it first to re-ingest"]}
+        # Same short ID, different file (for example docs/README.md vs README.md): use the full-path ID.
+        source, assertions = build_records(
+            extraction, repo_root, id_prefix, classification, revision, kind, full_slug=True)
+        if source["id"] in source_ids:
+            return {"ok": False, "problems": [f"source {source['id']} already exists; remove it first to re-ingest"]}
     used = {n for a in assertions for n in (a["subject"], a["object"])}
     result = {
         "ok": True, "source_id": source["id"], "assertions": len(assertions),
@@ -257,6 +294,11 @@ def set_summary(manifest: Path, repo_root: Path, payload: dict[str, Any], id_pre
     if not isinstance(path, str) or not (repo_root / path).is_file():
         problems.append(f"path does not resolve to a file inside the repo root: {path}")
     source_id = f"SRC-{id_prefix}-{slugify(str(path))}"
+    locator = f"{repo_root.name}/{path}"
+    locators = _source_locators(paths["sources"])
+    full_id = f"SRC-{id_prefix}-{slugify(str(path), full=True)}"
+    if locators.get(source_id) != locator and locators.get(full_id) == locator:
+        source_id = full_id  # the short ID belongs to a different file
     if source_id not in source_ids:
         problems.append(f"no merged source {source_id}; merge its claims first")
     if problems:
@@ -288,6 +330,119 @@ def write_context(manifest: Path, out_dir: Path) -> dict[str, int]:
     return {"nodes": len(node_ids), "cqs": len(cq_lines)}
 
 
+# Render the reference worker prompt for one file.
+def render_prompt(repo_root: Path, path: str, scratch_dir: Path, slug: str | None = None) -> Path:
+    """Write `<scratch_dir>/prompts/<slug>.txt` from the prompt block and return its path."""
+    reference = Path(__file__).resolve().parent.parent / PROMPT_REFERENCE
+    block = re.search(PROMPT_BLOCK_PATTERN, reference.read_text(encoding="utf-8"), re.S)
+    if not block:
+        raise ValueError(f"no prompt block found in {reference}")
+    slug = slug or slugify(path).lower()
+    text = block.group(1).replace("python3 {{skill_dir}}", f"{sys.executable} {{{{skill_dir}}}}")
+    values = {"repo_root": repo_root, "path": path, "scratch_dir": scratch_dir, "slug": slug,
+              "skill_dir": Path(__file__).resolve().parent.parent}
+    for key, value in values.items():
+        text = text.replace("{{" + key + "}}", str(value))
+    out = scratch_dir / "prompts" / f"{slug}.txt"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    return out
+
+
+# Normalised form used to spot twin node IDs.
+def _node_key(node_id: str) -> str:
+    """Lower-case the name part of a `type:Name` ID and drop non-alphanumerics."""
+    return re.sub(r"[^a-z0-9]", "", node_id.split(":", 1)[-1].lower())
+
+
+# CamelCase words of a node name, lower-cased.
+def _node_words(node_id: str) -> frozenset[str]:
+    """Return the set of lower-cased CamelCase words in the name part of a node ID."""
+    return frozenset(w.lower() for w in re.findall(CAMEL_WORD_PATTERN, node_id.split(":", 1)[-1]))
+
+
+# Find near-duplicate node IDs.
+def find_twins(manifest: Path, extraction_dir: Path) -> list[list[str]]:
+    """Return groups of node IDs that look like the same thing minted twice.
+
+    Workers run in parallel and cannot see each other's new IDs, so the same
+    concept can arrive as `PIIRedactionService` and `PiiRedactionService`, or as
+    a resource and a capability. Groups match on the normalised name, or when one
+    name contains the other and they differ by at most TWIN_LENGTH_SLACK characters, or when their CamelCase word sets overlap by at least TWIN_MIN_WORD_OVERLAP (catches an inserted word).
+    """
+    _paths, _cqs, nodes, _sources = _area_context(manifest)
+    ids = {n for n in nodes if n.split(":")[0] in CONTEXT_NODE_TYPES}
+    for file in sorted(extraction_dir.glob("*.json")):
+        for claim in json.loads(file.read_text(encoding="utf-8")).get("claims", []):
+            ids.update((claim["subject"], claim["object"]))
+    ordered = sorted(ids)
+    groups: list[set[str]] = []
+    for node in ordered:
+        for other in ordered:
+            if node >= other:
+                continue
+            a, b = _node_key(node), _node_key(other)
+            close = len(a) >= TWIN_MIN_NAME_LENGTH and (a in b or b in a) and abs(len(a) - len(b)) <= TWIN_LENGTH_SLACK
+            wa, wb = _node_words(node), _node_words(other)
+            shared = len(wa & wb) / max(len(wa), len(wb)) if wa and wb else 0.0
+            overlap = min(len(wa), len(wb)) >= TWIN_MIN_WORDS - 1 and max(len(wa), len(wb)) >= TWIN_MIN_WORDS and shared >= TWIN_MIN_WORD_OVERLAP
+            if a == b or close or overlap:
+                merged = [g for g in groups if node in g or other in g]
+                for group in merged:
+                    groups.remove(group)
+                groups.append({node, other}.union(*merged))
+    return [sorted(g) for g in sorted(groups, key=sorted)]
+
+
+# Apply a rename map to every extraction in a folder.
+def rename_nodes(extraction_dir: Path, rename_map: dict[str, str]) -> dict[str, int]:
+    """Rewrite subject and object IDs per `rename_map`; drop claims that become self-edges."""
+    changed = dropped = 0
+    for file in sorted(extraction_dir.glob("*.json")):
+        payload = json.loads(file.read_text(encoding="utf-8"))
+        kept = []
+        touched = False
+        for claim in payload.get("claims", []):
+            for field in ("subject", "object"):
+                if claim[field] in rename_map:
+                    claim[field] = rename_map[claim[field]]
+                    touched = True
+            if claim["subject"] == claim["object"]:
+                dropped += 1
+                touched = True
+                continue
+            kept.append(claim)
+        if touched:
+            payload["claims"] = kept
+            file.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+            changed += 1
+    return {"files_changed": changed, "claims_dropped": dropped}
+
+
+# Apply a rename map to an area's assertions.json.
+def rename_in_assertions(assertions_file: Path, rename_map: dict[str, str]) -> dict[str, int]:
+    """Rewrite subject and object IDs in `assertions_file`; drop claims that become self-edges.
+
+    Used after a merge, when twins only show up across files. Output keeps the
+    writer's `ensure_ascii=True` format so the diff shows only the renames.
+    """
+    doc = json.loads(assertions_file.read_text(encoding="utf-8"))
+    renamed = dropped = 0
+    kept = []
+    for record in doc.get("assertions", []):
+        for field in ("subject", "object"):
+            if record.get(field) in rename_map:
+                record[field] = rename_map[record[field]]
+                renamed += 1
+        if record.get("subject") == record.get("object"):
+            dropped += 1
+            continue
+        kept.append(record)
+    doc["assertions"] = kept
+    assertions_file.write_text(json.dumps(doc, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
+    return {"ids_renamed": renamed, "assertions_dropped": dropped}
+
+
 # Build the CLI parser.
 def _parser() -> argparse.ArgumentParser:
     """Return the argument parser for `verify` and `merge`."""
@@ -307,6 +462,18 @@ def _parser() -> argparse.ArgumentParser:
     ctx = sub.add_parser("context")
     ctx.add_argument("--manifest", required=True, type=Path)
     ctx.add_argument("--out-dir", required=True, type=Path)
+    rp = sub.add_parser("render-prompt")
+    rp.add_argument("--repo-root", required=True, type=Path)
+    rp.add_argument("--path", required=True)
+    rp.add_argument("--scratch-dir", required=True, type=Path)
+    rp.add_argument("--slug", default=None)
+    tw = sub.add_parser("twins")
+    tw.add_argument("--manifest", required=True, type=Path)
+    tw.add_argument("--extraction-dir", required=True, type=Path)
+    rn = sub.add_parser("rename")
+    rn.add_argument("--extraction-dir", type=Path, help="folder of extraction JSON files to rewrite")
+    rn.add_argument("--assertions", type=Path, help="an area's assertions.json to rewrite (after a merge)")
+    rn.add_argument("--map", required=True, type=Path, help="JSON object of old node ID -> canonical node ID")
     merge = sub.choices["merge"]
     merge.add_argument("--id-prefix", required=True)
     merge.add_argument("--classification", default="public", choices=sorted(EXPORT_CLASSIFICATIONS))
@@ -327,6 +494,24 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if result["ok"] else 1
     if args.command == "context":
         print(json.dumps(write_context(args.manifest, args.out_dir)))
+        return 0
+    if args.command == "render-prompt":
+        print(render_prompt(args.repo_root, args.path, args.scratch_dir, args.slug))
+        return 0
+    if args.command == "twins":
+        print(json.dumps({"twin_groups": find_twins(args.manifest, args.extraction_dir)}, indent=2))
+        return 0
+    if args.command == "rename":
+        mapping = json.loads(args.map.read_text(encoding="utf-8"))
+        if not args.extraction_dir and not args.assertions:
+            print("give --extraction-dir and/or --assertions", file=sys.stderr)
+            return 2
+        result = {}
+        if args.extraction_dir:
+            result["extractions"] = rename_nodes(args.extraction_dir, mapping)
+        if args.assertions:
+            result["assertions"] = rename_in_assertions(args.assertions, mapping)
+        print(json.dumps(result))
         return 0
     try:
         extraction = json.loads(args.extraction.read_text(encoding="utf-8"))
