@@ -12,12 +12,13 @@
 - Every reviewable element (including axioms) has `evidence` and `status`. `review` is empty until a person decides; the agent never sets it. Review freshness is not verified by the CLI.
 - `--require-review` verifies that every reviewable element has a recorded decision (including `rejected`).
 - `--check-promotion` enforces promotion eligibility: isolated `rejected` items are omitted (`excluded_ids`), while any unreviewed item, missing/invalid `status`, invalid `review.on` date (`YYYY-MM-DD`), missing/placeholder evidence, unresolved `tool`/`approver_role` (`unknown`/placeholder) on a retained item, or direct/transitive dependency of a retained item on an excluded/blocked item fails with exit `1`.
+- Each named knowledge area stores a relative-path `ontology-area.yaml` manifest at the user-chosen root (verifying `git check-ignore` before writing to ignored paths, and storing a local pointer for out-of-root paths so fresh sessions can resume by name). Continuing an area reuses recorded paths, preserves prior evidence and review decisions, and flags assertions affected by revised sources.
 - The validator runs and reports before the file is called done. A pass means structure, traceability and promotion rules hold, not that domain definitions are right.
 
 ## Evidence
 
 - `python3 scripts/validate_ontology.py assets/ontology-template.yaml` exits `0` with no errors (placeholder-evidence warnings remain in draft mode).
-- `python3 -m pytest scripts/test_validate_ontology.py -q` passes 100%, covering:
+- `python3 -m pytest scripts/test_validate_ontology.py scripts/test_workspace.py -q` passes 100%, covering:
   - Structural/type errors (wrong section types, list-valued CQ id, duplicate action/metric/axiom/attribute ids, non-boolean `approval.required`, invalid guard operands, separator characters in ids).
   - Duplicate YAML mapping keys exit `2` (and emit structured JSON under `--json`).
   - Missing-value guard rules (`not_in` without `min_count >= 1` exits `1`; `max_count: 0` alone exits `0`).

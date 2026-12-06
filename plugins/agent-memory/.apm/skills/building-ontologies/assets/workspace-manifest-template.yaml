@@ -1,0 +1,13 @@
+# Knowledge-area workspace manifest (keep paths relative to this file so the area moves cleanly).
+schema_version: 1
+id: document-validation
+title: Document validation
+repo_relative_root: temp/knowledge-area-document-validation
+git_ignored: true
+paths:
+  ontology: ontology.yaml
+  sources: sources.yaml
+  assertions: assertions.json
+  review_log: review-log.md
+  graph: outputs/ontology.graph.json
+  report: outputs/ontology.html

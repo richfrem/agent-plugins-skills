@@ -1,11 +1,11 @@
 ---
 name: building-ontologies
-description: "Builds operational domain ontologies that tie documents, knowledge graphs, MCP tools and skills to one vocabulary. Use when defining canonical entities, synonyms, relationships, business rules or guarded state-changing actions, or when RAG, graph and tool vocabularies drift apart. Not for populating or querying a graph, or for vector search (use managing-vector-db)."
+description: "Builds operational domain ontologies that tie documents, knowledge graphs, MCP tools and skills to one vocabulary. Use when defining canonical entities, synonyms, relationships, business rules or guarded state-changing actions, setting up or continuing a named knowledge area, or when RAG, graph and tool vocabularies drift apart. Not for populating or querying a graph, or for vector search (use managing-vector-db)."
 ---
 
 # Building Ontologies
 
-Produces one ontology file that every system shares: the RAG corpus, the knowledge graph, the MCP tools and the skills. It stops the same thing having different names in each system, and it guards actions that change state.
+Produces one ontology file that every system shares: the RAG corpus, the knowledge graph, the MCP tools and the skills. It stops the same thing having different names in each system, guards actions that change state, and supports setting up and resuming named knowledge areas.
 
 ## Contents
 
@@ -23,36 +23,41 @@ Produces one ontology file that every system shares: the RAG corpus, the knowled
 
 ## Workflow
 
-1. Interview for the decision the ontology supports, then write the 5-10 competency questions and get the user to confirm them. Do not model further until they are confirmed.
-2. Copy [assets/ontology-template.yaml](assets/ontology-template.yaml) to the project and fill the semantic layer from the questions only. See [semantic-vs-kinetic.md](references/semantic-vs-kinetic.md).
+1. **Set up or resume the knowledge area** (see [knowledge-areas.md](references/knowledge-areas.md)):
+   - *First run:* Ask three things—(a) 5-10 competency questions, (b) available sources across procedures, manuals, training, SharePoint/PDFs, code, APIs, database schemas/exports, and skills (registering unreadable sources for later), and (c) where the area lives. Verify Git-ignored roots with `git check-ignore` and initialize `ontology-area.yaml` via `scripts/workspace.py init`.
+   - *Continue ("continue the ontology for X"):* Run `scripts/workspace.py locate` and `status` to reopen the manifest (including inside Git-ignored roots or via local pointer), summarize pending work without re-asking for paths, and run `check-revision` when revised sources arrive so earlier evidence and reviews are preserved while changed claims are flagged.
+2. Copy [assets/ontology-template.yaml](assets/ontology-template.yaml) to the area's ontology path and fill the semantic layer from the confirmed questions only. See [semantic-vs-kinetic.md](references/semantic-vs-kinetic.md). For databases, start from schema/data dictionary/views before any live connection.
 3. List the actions the questions imply. For each, write same-entity guards, the state transition and the approval gate. See [owl-shacl-patterns.md](references/owl-shacl-patterns.md).
 4. Run the validator and fix every error before showing the file as done.
 5. Report the questions that no element serves and the elements that serve none; ask the user which to drop or add.
-6. Hand the draft to the expert as specific confirm, correct or reject questions, riskiest first. Record their decisions in `review` as the user relays them. Use `--require-review` to verify every element has a recorded decision, and `--check-promotion` before promoting: isolated rejected items may be omitted, but any retained item depending on an excluded or unreviewed item—or carrying placeholder evidence—blocks promotion.
+6. Hand the draft to the expert as specific confirm, correct or reject questions, riskiest first. Record their decisions in `review` as the user relays them. Use `--require-review` to verify every element has a recorded decision, and `--check-promotion` before promoting: isolated rejected items may be omitted, but any retained item depending on an excluded or unreviewed item—or carrying missing/placeholder evidence or unresolved bindings—blocks promotion.
 
 ## Quick start
 
 ```bash
 pip install -r requirements.txt
-cp assets/ontology-template.yaml ./ontology.yaml
-python3 scripts/validate_ontology.py ./ontology.yaml
+python3 scripts/workspace.py init --repo . --id order-fulfilment --title "Order fulfilment" --root temp/knowledge-area-order-fulfilment --expect-ignored
+cp assets/ontology-template.yaml temp/knowledge-area-order-fulfilment/ontology.yaml
+python3 scripts/validate_ontology.py temp/knowledge-area-order-fulfilment/ontology.yaml
 ```
 
 ## Verification
 
-Flags:
+Flags on `scripts/validate_ontology.py`:
 - `--json`: machine-readable report (`{ok, review, errors, warnings}`, plus `promotion` only when `--check-promotion` is passed; exit `2` load errors also emit JSON).
 - `--strict-provenance`: missing `evidence` or `status` is an error, not a warning.
 - `--require-review`: every reviewable element must have a recorded `review` outcome (including `rejected`).
-- `--check-promotion`: promotion gate—omits isolated `rejected` items, fails if any item is unreviewed, if any retained item has missing/placeholder evidence, or if any retained item depends directly or transitively on an excluded/blocked item.
+- `--check-promotion`: promotion gate—omits isolated `rejected` items, fails if any item is unreviewed, if any retained item has missing/invalid `status`, missing/placeholder evidence, or unresolved `tool`/`approver_role`, or if any retained item depends directly or transitively on an excluded/blocked item.
 
-Exit codes: `0` no errors (warnings may remain), `1` shape/semantic/review/promotion errors, `2` file read, missing PyYAML, or YAML parse/duplicate-key error. The validator checks structure, traceability and promotion rules; it cannot judge domain truth or review freshness, so have the domain owner review the entities and guards.
+Exit codes: `0` no errors (warnings may remain), `1` shape/semantic/review/promotion errors, `2` file read/UTF-8, missing PyYAML, or YAML parse/duplicate-key error.
 
 Routing and task-success cases are in `evals/evals.json` and `evals/task-success.json`.
 
 ## References
 
+- [knowledge-areas.md](references/knowledge-areas.md): first-run interview, workspace manifest, Git-ignored discovery, continuation workflow, and database schema-first modeling.
 - [semantic-vs-kinetic.md](references/semantic-vs-kinetic.md): the two layers, what goes in each, synonym and source-of-truth rules.
 - [owl-shacl-patterns.md](references/owl-shacl-patterns.md): open-world axioms vs closed-world guards, missing-value rules, and OWL/SHACL export notes.
 - [acceptance-criteria.md](references/acceptance-criteria.md): what must hold before the skill's output is called done.
-- [assets/ontology-template.yaml](assets/ontology-template.yaml): a working template for an invented example domain.
+- [assets/ontology-template.yaml](assets/ontology-template.yaml): working ontology template for an invented example domain.
+- [assets/workspace-manifest-template.yaml](assets/workspace-manifest-template.yaml): relative-path knowledge-area manifest template.
