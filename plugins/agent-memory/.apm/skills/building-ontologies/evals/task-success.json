@@ -61,5 +61,14 @@
       "Marks the element as needing human review and asks the expert which source is right.",
       "Uses status reported or inferred, not observed, for claims no primary source states."
     ]
+  },
+  {
+    "id": "ts-review-queue-riskiest",
+    "prompt": "Open the report for the jag-cso-alz knowledge area and name the three riskiest unreviewed items and why they rank first.",
+    "expected_behavior": [
+      "Opens the report's Review queue tab, which is sorted by risk",
+      "Cites the top three rows with their status (disputed, blocked or needs re-review) and the questions they serve",
+      "Does not record any review decision"
+    ]
   }
 ]

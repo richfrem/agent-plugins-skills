@@ -1,0 +1,168 @@
+import { META_TYPES, humanize } from "./config.js";
+import { state, call } from "./state.js";
+import { el, plural } from "./util.js";
+import { switchTab } from "./tabs.js";
+import { inspectNode } from "./inspector.js";
+
+const pct = (n, d) => (d ? Math.round((1000 * n) / d) / 10 : 0);
+
+function progress(label, done, total) {
+  const wrap = el("div", { class: "progress" });
+  const bar = el("div", { class: "progress-bar", role: "progressbar", "aria-label": label, "aria-valuemin": 0, "aria-valuemax": total, "aria-valuenow": done });
+  const fill = el("div", { class: "progress-fill" });
+  fill.style.setProperty("--pct", `${pct(done, total)}%`);
+  bar.appendChild(fill);
+  wrap.appendChild(bar);
+  return wrap;
+}
+
+function toReview(status) {
+  state.review.status = status;
+  state.review.page = 0;
+  call("review-filters-changed");
+  switchTab("review");
+}
+
+// Facts the promotion banner is built from, so the reasons are counts a reviewer can act on.
+export function blockers(graph) {
+  const s = graph.summary;
+  const assertions = graph.nodes.filter((n) => n.type === "assertion");
+  return {
+    unreviewed: assertions.filter((n) => n.review_state === "unreviewed").length + (s.review ? s.review.unreviewed : 0),
+    conflicts: (s.conflicts || []).length,
+    stale: s.stale_assertions_count || 0,
+    blocked: graph.nodes.filter((n) => n.promotion_status === "blocked").length,
+  };
+}
+
+function banner(graph) {
+  const s = graph.summary;
+  const b = blockers(graph);
+  const box = el("div", { class: `alert ${s.promotion_ready ? "alert-success" : "alert-warning"}`, role: "status" });
+  box.appendChild(el("h2", null, s.promotion_ready ? "Ready to promote" : "Not ready to promote"));
+  if (s.promotion_ready) return box;
+  const list = el("ul");
+  [
+    [b.unreviewed, "items are unreviewed", "unreviewed"],
+    [b.conflicts, "open conflicts between sources", "disputed"],
+    [b.stale, "claims cite a source that has changed", "needs_re_review"],
+    [b.blocked, "items are blocked", "ALL"],
+  ].forEach(([n, text, status]) => {
+    if (!n) return;
+    const li = el("li");
+    const btn = el("button", { class: "btn-link", type: "button" }, `${n.toLocaleString("en-CA")} ${text}`);
+    btn.addEventListener("click", () => toReview(status));
+    li.appendChild(btn);
+    list.appendChild(li);
+  });
+  box.appendChild(list);
+  return box;
+}
+
+function kpis(graph) {
+  const s = graph.summary;
+  const grid = el("div", { class: "kpi-grid" });
+  [
+    ["Concepts", graph.nodes.filter((n) => !META_TYPES.has(n.type)).length],
+    ["Links between concepts", graph.edges.filter((e) => e.direct_concept_edge).length],
+    ["Sources", graph.nodes.filter((n) => n.type === "source").length],
+    ["Open conflicts", (s.conflicts || []).length],
+    ["Expert overrides", s.human_overrides_count || 0],
+    ["Stale claims", s.stale_assertions_count || 0],
+  ].forEach(([label, val]) => {
+    const c = el("div", { class: "card kpi" });
+    c.appendChild(el("p", { class: "kpi-label" }, label));
+    c.appendChild(el("p", { class: "kpi-num" }, val.toLocaleString("en-CA")));
+    grid.appendChild(c);
+  });
+  return grid;
+}
+
+function cqCards(graph) {
+  const wrap = el("div", { class: "cq-grid" });
+  (graph.summary.cq_coverage || []).forEach((row) => {
+    const ids = row.assertion_ids || [];
+    const done = ids.filter((id) => (state.nodeById.get(`assertion:${id}`) || {}).review_state === "validated").length;
+    const card = el("div", { class: "card" });
+    card.appendChild(el("h3", null, `${row.id}: ${row.question}`));
+    card.appendChild(el("p", null, `${plural(ids.length, "claim")} · ${plural(row.element_count, "model element")}`));
+    card.appendChild(progress(`${row.id} claims validated`, done, ids.length));
+    card.appendChild(el("p", { class: "hint" }, `${done.toLocaleString("en-CA")} of ${ids.length.toLocaleString("en-CA")} validated`));
+    const actions = el("div", { class: "actions" });
+    const explore = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Explore this question");
+    explore.addEventListener("click", () => {
+      state.explore.cq = `cq:${row.id}`;
+      call("filters-changed");
+      switchTab("explore");
+    });
+    const review = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Review this question's items");
+    review.addEventListener("click", () => {
+      state.review.cq = `cq:${row.id}`;
+      state.review.page = 0;
+      call("review-filters-changed");
+      switchTab("review");
+    });
+    actions.append(explore, review);
+    card.appendChild(actions);
+    wrap.appendChild(card);
+  });
+  return wrap;
+}
+
+function conflictTable(conflicts) {
+  const table = el("table", { class: "data-table" });
+  const head = el("tr");
+  ["What disagrees", "Claim A", "Claim B"].forEach((h) => head.appendChild(el("th", { scope: "col" }, h)));
+  table.appendChild(el("thead")).appendChild(head);
+  const body = el("tbody");
+  conflicts.forEach((c) => {
+    const tr = el("tr");
+    tr.appendChild(el("td", null, c.message));
+    [c.assertion_id, c.target_id].forEach((id) => {
+      const b = el("button", { class: "btn-link code", type: "button" }, id);
+      b.addEventListener("click", () => inspectNode(`assertion:${id}`, true));
+      tr.appendChild(el("td")).appendChild(b);
+    });
+    body.appendChild(tr);
+  });
+  table.appendChild(body);
+  return table;
+}
+
+function kindBars(graph) {
+  const counts = new Map();
+  graph.nodes.filter((n) => n.type === "source").forEach((n) => counts.set(n.kind || "other", (counts.get(n.kind || "other") || 0) + 1));
+  const max = Math.max(1, ...counts.values());
+  const list = el("ul", { class: "bar-list" });
+  [...counts.entries()].sort((a, b) => b[1] - a[1]).forEach(([kind, n]) => {
+    const li = el("li");
+    li.appendChild(el("span", { class: "bar-label" }, humanize(kind)));
+    const bar = el("span", { class: "bar" });
+    bar.style.setProperty("--pct", `${pct(n, max)}%`);
+    li.appendChild(bar);
+    li.appendChild(el("span", { class: "bar-count" }, n.toLocaleString("en-CA")));
+    list.appendChild(li);
+  });
+  return list;
+}
+
+export function renderOverview() {
+  const graph = state.graph;
+  const root = document.getElementById("view-overview");
+  root.textContent = "";
+  root.appendChild(banner(graph));
+  root.appendChild(kpis(graph));
+  const assertions = graph.nodes.filter((n) => n.type === "assertion");
+  const validated = assertions.filter((n) => n.review_state === "validated").length;
+  root.appendChild(el("h2", null, "Review progress"));
+  root.appendChild(progress("Claims validated", validated, assertions.length));
+  root.appendChild(el("p", { class: "hint" }, `${validated.toLocaleString("en-CA")} of ${assertions.length.toLocaleString("en-CA")} claims validated (${pct(validated, assertions.length)}%)`));
+  root.appendChild(el("h2", null, "Questions this ontology answers"));
+  root.appendChild(cqCards(graph));
+  if ((graph.summary.conflicts || []).length) {
+    root.appendChild(el("h2", null, "Where sources disagree"));
+    root.appendChild(conflictTable(graph.summary.conflicts));
+  }
+  root.appendChild(el("h2", null, "Sources by type"));
+  root.appendChild(kindBars(graph));
+}
