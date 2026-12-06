@@ -40,7 +40,11 @@ const html = `<!DOCTYPE html>
   <nav class="tabs" role="tablist" aria-label="Report views">
     <button type="button" role="tab" data-tab="explorer" aria-selected="true">D3 Explorer</button>
     <button type="button" role="tab" data-tab="summary" aria-selected="false">Summary</button>
-    <button type="button" role="tab" data-tab="inspector" aria-selected="false">Evidence Inspector</button>
+    <button type="button" role="tab" data-tab="inspector" aria-selected="false">Concept Page / Evidence</button>
+    <label>Search:
+      <input id="concept-search" type="search" placeholder="e.g. What do we know about Azure Application Gateway?" size="38" />
+    </label>
+    <button type="button" id="search-go">Find</button>
     <label>Perspective:
       <select id="lens-select">
         <option value="concepts">All Concepts (Default)</option>

@@ -69,6 +69,41 @@ function badgeClass(state) {
   return "warn";
 }
 
+function classifySourceBucket(srcNode) {
+  if (!srcNode) return "other";
+  const loc = String(srcNode.locator || "").toLowerCase();
+  const title = String(srcNode.label || "").toLowerCase();
+  if (srcNode.kind === "microsoft_learn" || loc.includes("learn.microsoft.com")) return "ms_learn";
+  if (srcNode.kind === "skill") return "skills";
+  if (
+    loc.includes("public-cloud-techdocs") ||
+    loc.includes("azure-lz-terraform-modules") ||
+    loc.includes("action-deployer-vm-bastion-alz") ||
+    loc.includes("guardrails") ||
+    title.includes("bc gov")
+  ) return "bcgov";
+  return "other";
+}
+
+function searchConcepts(graph, query) {
+  const stop = new Set(["what", "do", "we", "know", "about", "the", "a", "an", "for", "of", "in", "on", "to", "is", "are", "how", "where"]);
+  const tokens = String(query || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter((t) => t && !stop.has(t));
+  if (!tokens.length) return [];
+  const scored = [];
+  graph.nodes.filter((n) => !META_TYPES.has(n.type)).forEach((n) => {
+    const hay = `${n.id} ${n.label || ""} ${n.definition || ""}`.toLowerCase();
+    const compact = hay.replace(/[^a-z0-9]/g, "");
+    let score = 0;
+    tokens.forEach((t) => {
+      if (hay.includes(t)) score += 2;
+      else if (compact.includes(t)) score += 1;
+    });
+    if (score > 0) scored.push({ node: n, score });
+  });
+  scored.sort((a, b) => b.score - a.score || (b.node.concept_degree || 0) - (a.node.concept_degree || 0));
+  return scored.map((s) => s.node);
+}
+
 function loadGraphData() {
   const raw = document.getElementById("ontology-graph-data");
   if (!raw) throw new Error("Missing #ontology-graph-data element");
@@ -270,27 +305,74 @@ function initApp() {
         box.appendChild(revRow);
       }
 
-      // Show connected assertions & evidence when inspecting a concept node.
+      // Pivot bar keeping this concept selected across perspectives.
+      if (!META_TYPES.has(node.type)) {
+        const pivotBar = el("div", { class: "kv" });
+        pivotBar.appendChild(el("strong", null, "Pivot view: "));
+        [
+          ["concepts", "All"],
+          ["technologies", "Technologies"],
+          ["capabilities", "Capabilities"],
+          ["policies", "Policies"],
+          ["initiatives", "Workloads/Initiatives"],
+          ["provenance", "Sources"],
+        ].forEach(([lensKey, label]) => {
+          const pb = el("button", { class: "badge", type: "button" }, label);
+          pb.style.cursor = "pointer";
+          pb.addEventListener("click", () => {
+            lensSelect.value = lensKey;
+            selectedId = node.id;
+            renderExplorer();
+            switchTab("explorer");
+            applyHighlight(node.id);
+          });
+          pivotBar.appendChild(pb);
+        });
+        box.appendChild(pivotBar);
+      }
+
+      // Show connected assertions & evidence grouped into 4 explicit source buckets (with gaps).
       const relatedDirectEdges = graph.edges.filter(
         (e) => e.direct_concept_edge && (e.source === node.id || e.target === node.id)
       );
-      if (relatedDirectEdges.length) {
-        box.appendChild(el("h4", null, "Connected Relationships & Evidence"));
+      if (relatedDirectEdges.length || !META_TYPES.has(node.type)) {
+        const buckets = { ms_learn: [], bcgov: [], skills: [], other: [] };
         relatedDirectEdges.forEach((re) => {
-          const card = el("div", { class: "card" });
-          const other = re.source === node.id ? re.target : re.source;
-          const dir = re.source === node.id ? `—${re.type}→ ${other}` : `←${re.type}— ${other}`;
-          const btn = el("button", { class: "link-btn", type: "button" }, `${re.assertion_id}: ${dir}`);
-          btn.addEventListener("click", () => inspectEdge(re, false));
-          card.appendChild(btn);
-          if (re.label) card.appendChild(el("div", { class: "kv" }, re.label));
           (re.evidence_refs || []).forEach((ref) => {
             const srcNode = nodeById.get(`source:${ref.source_id}`);
-            const line = el("div", { class: "kv code" },
-              `${ref.source_id}@${ref.revision}${srcNode && srcNode.locator ? ` (${srcNode.locator})` : ""}`);
-            card.appendChild(line);
+            buckets[classifySourceBucket(srcNode)].push({ edge: re, ref, srcNode });
           });
-          box.appendChild(card);
+        });
+        box.appendChild(el("h4", null, "Evidence by Source Category"));
+        [
+          ["ms_learn", "Microsoft Learn"],
+          ["bcgov", "BC Gov Guidance"],
+          ["skills", "Our Skills"],
+          ["other", "Other Repos"],
+        ].forEach(([key, title]) => {
+          const det = el("details", buckets[key].length ? { open: "open" } : null);
+          det.style.marginBottom = "8px";
+          const sum = el("summary", null, `${title} (${buckets[key].length})`);
+          sum.style.cursor = "pointer";
+          sum.style.fontWeight = "600";
+          det.appendChild(sum);
+          if (!buckets[key].length) {
+            det.appendChild(el("div", { class: "kv" }, `Gap: No ${title} evidence recorded yet for ${node.label || node.id}.`));
+          } else {
+            buckets[key].forEach(({ edge, ref, srcNode }) => {
+              const card = el("div", { class: "card" });
+              const other = edge.source === node.id ? edge.target : edge.source;
+              const dir = edge.source === node.id ? `—${edge.type}→ ${other}` : `←${edge.type}— ${other}`;
+              const btn = el("button", { class: "link-btn", type: "button" }, `${edge.assertion_id}: ${dir}`);
+              btn.addEventListener("click", () => inspectEdge(edge, false));
+              card.appendChild(btn);
+              card.appendChild(el("div", { class: "kv code" },
+                `${ref.source_id}@${ref.revision}${srcNode && srcNode.locator ? ` (${srcNode.locator})` : ""}`));
+              if (ref.excerpt) card.appendChild(el("div", { class: "kv" }, `"${ref.excerpt}"`));
+              det.appendChild(card);
+            });
+          }
+          box.appendChild(det);
         });
       }
 
@@ -541,10 +623,20 @@ function initApp() {
       if (btn.dataset.tab === "explorer") renderExplorer();
     });
   });
-  lensSelect.addEventListener("change", () => { selectedId = null; renderExplorer(); });
-  cqSelect.addEventListener("change", () => { selectedId = null; renderExplorer(); });
-  typeSelect.addEventListener("change", () => { selectedId = null; renderExplorer(); });
-  document.getElementById("review-filter").addEventListener("change", () => { selectedId = null; renderExplorer(); });
+  const searchInput = document.getElementById("concept-search");
+  const runSearch = () => {
+    const hits = searchConcepts(graph, searchInput.value);
+    if (hits.length) {
+      inspectNode(hits[0].id, true);
+    }
+  };
+  document.getElementById("search-go").addEventListener("click", runSearch);
+  searchInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") runSearch(); });
+
+  lensSelect.addEventListener("change", () => { renderExplorer(); });
+  cqSelect.addEventListener("change", () => { renderExplorer(); });
+  typeSelect.addEventListener("change", () => { renderExplorer(); });
+  document.getElementById("review-filter").addEventListener("change", () => { renderExplorer(); });
 
   renderSummary();
   switchTab("explorer");
