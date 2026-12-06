@@ -11,7 +11,7 @@
 - High-risk actions require boolean `approval.required: true` with a named `approver_role`. Tool names, systems of record and approver roles come from the user or are recorded as `unknown`, never invented.
 - Every reviewable element (including axioms) has `evidence` and `status`. `review` is empty until a person decides; the agent never sets it. Review freshness is not verified by the CLI.
 - `--require-review` verifies that every reviewable element has a recorded decision (including `rejected`).
-- `--check-promotion` enforces promotion eligibility: isolated `rejected` items are omitted (`excluded_ids`), while any unreviewed item, missing/placeholder evidence on a retained item, or direct/transitive dependency of a retained item on an excluded/blocked item fails with exit `1`.
+- `--check-promotion` enforces promotion eligibility: isolated `rejected` items are omitted (`excluded_ids`), while any unreviewed item, missing/invalid `status`, invalid `review.on` date (`YYYY-MM-DD`), missing/placeholder evidence, unresolved `tool`/`approver_role` (`unknown`/placeholder) on a retained item, or direct/transitive dependency of a retained item on an excluded/blocked item fails with exit `1`.
 - The validator runs and reports before the file is called done. A pass means structure, traceability and promotion rules hold, not that domain definitions are right.
 
 ## Evidence

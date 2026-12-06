@@ -67,14 +67,29 @@ PLACEHOLDER_EVIDENCE_PATTERNS = (
     r"^(?:tbd|todo|unknown|n/?a|placeholder)$",
 )
 
+# Supported attribute types for guard operand compatibility checks.
+STRING_TYPES = frozenset({"string", "str"})
+INT_TYPES = frozenset({"int", "integer"})
+FLOAT_TYPES = frozenset({"float", "number", "decimal"})
+NUMERIC_TYPES = INT_TYPES | FLOAT_TYPES
+BOOL_TYPES = frozenset({"bool", "boolean"})
+
+# Unresolved binding markers (allowed in drafts, blocked at promotion).
+UNRESOLVED_BINDING_VALUES = frozenset({"unknown", "tbd", "todo"})
+
+# Date format for human review timestamps.
+ISO_DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}$"
+
 # Structured diagnostic error codes.
 CODE_DEPENDENCY_MISSING = "DEPENDENCY_MISSING"
 CODE_FILE_READ_ERROR = "FILE_READ_ERROR"
 CODE_YAML_SYNTAX_ERROR = "YAML_SYNTAX_ERROR"
 CODE_DUPLICATE_YAML_KEY = "DUPLICATE_YAML_KEY"
 CODE_PROMOTION_UNREVIEWED = "PROMOTION_UNREVIEWED"
+CODE_PROMOTION_MISSING_STATUS = "PROMOTION_MISSING_STATUS"
 CODE_PROMOTION_MISSING_EVIDENCE = "PROMOTION_MISSING_EVIDENCE"
 CODE_PLACEHOLDER_EVIDENCE = "PLACEHOLDER_EVIDENCE"
+CODE_PROMOTION_UNRESOLVED_BINDING = "PROMOTION_UNRESOLVED_BINDING"
 CODE_PROMOTION_BLOCKED_DEPENDENCY = "PROMOTION_BLOCKED_DEPENDENCY"
 
 # Process exit codes.

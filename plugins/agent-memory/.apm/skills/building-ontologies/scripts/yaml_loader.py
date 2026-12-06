@@ -55,8 +55,14 @@ if yaml is not None:
                 key = self.construct_object(key_node, deep=deep)
                 try:
                     exists = key in mapping
-                except TypeError:
-                    exists = False
+                except TypeError as exc:
+                    mark = key_node.start_mark
+                    raise yaml.constructor.ConstructorError(
+                        "while constructing a mapping",
+                        node.start_mark,
+                        f"found unhashable key ({exc})",
+                        mark,
+                    ) from exc
                 if exists:
                     mark = key_node.start_mark
                     raise DuplicateKeyError(key, mark.line + 1, mark.column + 1)

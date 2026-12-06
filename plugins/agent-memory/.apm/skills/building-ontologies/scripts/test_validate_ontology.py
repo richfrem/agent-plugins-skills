@@ -37,6 +37,13 @@ Index:
     test_rejected_axiom_endpoint       rejected Customer blocks retained AX-1
     test_placeholder_evidence_blocks_promotion placeholder evidence fails promotion
     test_unreviewed_item_blocks_promotion unreviewed element fails promotion
+    test_malformed_scalar_fields_no_traceback list axiom kind, dict initial, list transition from
+    test_sequence_yaml_key_exit_2_json unhashable YAML sequence key returns exit 2 JSON
+    test_invalid_utf8_exit_2_json      invalid UTF-8 bytes return exit 2 JSON
+    test_missing_status_blocks_promotion missing status on retained action fails promotion
+    test_list_review_date_rejected     list-valued review.on fails review and promotion
+    test_unresolved_tool_and_approver_block_promotion unknown tool/approver blocks promotion
+    test_guard_operand_type_compatibility int in string `in` list fails validation
 """
 
 import copy
@@ -421,3 +428,104 @@ def test_unreviewed_item_blocks_promotion(tmp_path: Path) -> None:
     data = json.loads(out)
     assert rc == 1
     assert any(e.get("code") == "PROMOTION_UNREVIEWED" for e in data["errors"])
+
+
+# Malformed non-scalar fields must return exit 1 JSON, never a Python traceback.
+def test_malformed_scalar_fields_no_traceback(tmp_path: Path) -> None:
+    """Reject list axiom kind, dict lifecycle initial, and list transition from."""
+    doc = _load_template()
+    doc["semantic"]["axioms"][0]["kind"] = ["disjoint_with"]
+    doc["semantic"]["entities"][0]["lifecycle"]["initial"] = {"state": "placed"}
+    doc["semantic"]["entities"][0]["lifecycle"]["transitions"][0]["from"] = ["placed"]
+    path = tmp_path / "malformed_scalars.yaml"
+    path.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    rc, out, err = _run_cli(path, "--json")
+    assert rc == 1
+    assert "Traceback" not in err
+    data = json.loads(out)
+    assert data["ok"] is False
+    assert len(data["errors"]) >= 3
+
+
+# YAML mapping with an unhashable sequence key must return exit 2 and valid JSON.
+def test_sequence_yaml_key_exit_2_json(tmp_path: Path) -> None:
+    """Reject YAML sequence mapping keys with exit 2 and structured JSON."""
+    raw = "? [a, b]\n: value\n"
+    path = tmp_path / "seq_key.yaml"
+    path.write_text(raw, encoding="utf-8")
+    rc, out, err = _run_cli(path, "--json")
+    assert rc == 2
+    assert "Traceback" not in err
+    data = json.loads(out)
+    assert data["ok"] is False
+    assert data["errors"][0]["code"] == "YAML_SYNTAX_ERROR"
+
+
+# File containing invalid UTF-8 bytes must return exit 2 and valid JSON.
+def test_invalid_utf8_exit_2_json(tmp_path: Path) -> None:
+    """Reject invalid UTF-8 bytes with exit 2 and structured JSON."""
+    path = tmp_path / "bad_utf8.yaml"
+    path.write_bytes(b"\xff\xfe\x00invalid-utf8")
+    rc, out, err = _run_cli(path, "--json")
+    assert rc == 2
+    assert "Traceback" not in err
+    data = json.loads(out)
+    assert data["ok"] is False
+    assert data["errors"][0]["code"] == "FILE_READ_ERROR"
+
+
+# Missing status on a retained action must fail --check-promotion.
+def test_missing_status_blocks_promotion(tmp_path: Path) -> None:
+    """Verify removing status from a retained action blocks promotion."""
+    doc = _make_reviewed_doc()
+    del doc["kinetic"]["actions"][0]["status"]
+    path = tmp_path / "missing_status.yaml"
+    path.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    rc, out, _ = _run_cli(path, "--check-promotion", "--json")
+    data = json.loads(out)
+    assert rc == 1
+    assert data["promotion"]["ready"] is False
+    assert any(e.get("code") == "PROMOTION_MISSING_STATUS" for e in data["errors"])
+
+
+# List-valued review.on must fail both review and promotion checks.
+def test_list_review_date_rejected(tmp_path: Path) -> None:
+    """Reject list-valued review.on instead of coercing it to a string."""
+    doc = _make_reviewed_doc()
+    doc["kinetic"]["actions"][0]["review"]["on"] = ["2026-12-06"]
+    path = tmp_path / "list_review_on.yaml"
+    path.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    rc, out, _ = _run_cli(path, "--check-promotion", "--json")
+    data = json.loads(out)
+    assert rc == 1
+    assert data["promotion"]["ready"] is False
+    assert any("YYYY-MM-DD" in e["message"] for e in data["errors"])
+
+
+# Unresolved tool or approver_role bindings block promotion of the action.
+def test_unresolved_tool_and_approver_block_promotion(tmp_path: Path) -> None:
+    """Verify tool: unknown and approver_role: unknown block promotion."""
+    doc = _make_reviewed_doc()
+    doc["kinetic"]["actions"][0]["tool"] = "unknown"
+    doc["kinetic"]["actions"][1]["approval"]["approver_role"] = "unknown"
+    path = tmp_path / "unknown_bindings.yaml"
+    path.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    rc, out, _ = _run_cli(path, "--check-promotion", "--json")
+    data = json.loads(out)
+    assert rc == 1
+    assert data["promotion"]["ready"] is False
+    codes = [e.get("code") for e in data["errors"]]
+    assert codes.count("PROMOTION_UNRESOLVED_BINDING") == 2
+
+
+# Guard operand types must match the target attribute's declared type.
+def test_guard_operand_type_compatibility(tmp_path: Path) -> None:
+    """Reject integer values in `in` list on a string-typed attribute."""
+    doc = _load_template()
+    doc["kinetic"]["guards"][0]["check"] = {"min_count": 1, "in": [123]}
+    path = tmp_path / "bad_operand_type.yaml"
+    path.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    rc, out, _ = _run_cli(path, "--json")
+    data = json.loads(out)
+    assert rc == 1
+    assert any("incompatible with attribute type 'string'" in e["message"] for e in data["errors"])

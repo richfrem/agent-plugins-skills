@@ -3,7 +3,8 @@ Purpose:
     Evaluate promotion eligibility across validated ontology elements using
     transitive dependency closure. Isolated rejected items are omitted; any
     retained item depending on an excluded, blocked, or unreviewed item blocks
-    promotion.
+    promotion. Retained items also require valid status, non-placeholder
+    evidence, and resolved tool/approver bindings.
 
 Key Input Dependencies:
     - constants.py in this folder (outcomes, promotion statuses, placeholder rules).
@@ -13,11 +14,12 @@ Usage:
     summary = evaluate_promotion(elements, report)
 
 Index:
-    ElementRecord                      dependency and provenance metadata for one item
+    ElementRecord                      dependency, provenance and binding metadata
     is_placeholder_evidence            detect placeholder citation strings
     has_placeholder_evidence           check whether an evidence list has placeholders
+    is_unresolved_binding              detect unknown/placeholder tool or approver
     _classify_initial                  assign base status before transitive closure
-    _check_retained_evidence           verify non-placeholder evidence on retained items
+    _check_retained_readiness          verify status, evidence and bindings on retained items
     _propagate_blocks                  propagate dependency blocks to a fixed point
     evaluate_promotion                 compute promotion summary and record errors
 """
@@ -30,6 +32,8 @@ from constants import (
     CODE_PLACEHOLDER_EVIDENCE,
     CODE_PROMOTION_BLOCKED_DEPENDENCY,
     CODE_PROMOTION_MISSING_EVIDENCE,
+    CODE_PROMOTION_MISSING_STATUS,
+    CODE_PROMOTION_UNRESOLVED_BINDING,
     CODE_PROMOTION_UNREVIEWED,
     OUTCOME_REJECTED,
     PLACEHOLDER_EVIDENCE_PATTERNS,
@@ -38,6 +42,8 @@ from constants import (
     PROMOTION_EXCLUDED,
     PROMOTION_UNREVIEWED,
     RETAINED_OUTCOMES,
+    STATUSES,
+    UNRESOLVED_BINDING_VALUES,
 )
 
 _PLACEHOLDER_REGEXES = tuple(
@@ -48,13 +54,15 @@ _PLACEHOLDER_REGEXES = tuple(
 # Metadata tracked for each reviewable ontology element during promotion checks.
 @dataclass
 class ElementRecord:
-    """Represents one reviewable ontology element and its dependencies."""
+    """Represents one reviewable ontology element, provenance, bindings and deps."""
 
     scoped_id: str
     where: str
     review_outcome: str | None
+    status: str | None = None
     evidence: list[Any] = field(default_factory=list)
     deps: list[str] = field(default_factory=list)
+    unresolved_bindings: list[str] = field(default_factory=list)
 
 
 # Check whether a single evidence entry is a placeholder citation.
@@ -70,6 +78,52 @@ def is_placeholder_evidence(entry: Any) -> bool:
 def has_placeholder_evidence(evidence: list[Any]) -> bool:
     """Return True if `evidence` is non-empty and contains a placeholder entry."""
     return any(is_placeholder_evidence(item) for item in evidence)
+
+
+# Check whether a tool or approver_role value is unresolved (unknown/placeholder).
+def is_unresolved_binding(value: Any) -> bool:
+    """Return True if a tool or approver binding is unknown or placeholder text."""
+    if not isinstance(value, str) or not value.strip():
+        return True
+    text = value.strip()
+    if text.lower() in UNRESOLVED_BINDING_VALUES:
+        return True
+    return any(regex.search(text) for regex in _PLACEHOLDER_REGEXES)
+
+
+# Check status, evidence and binding readiness on a retained element.
+def _check_retained_readiness(rec: ElementRecord, report: Any) -> list[str]:
+    """Validate status, non-placeholder evidence and resolved bindings."""
+    item_reasons: list[str] = []
+    if rec.status not in STATUSES:
+        report.error(
+            rec.where,
+            f"cannot promote '{rec.scoped_id}': missing or invalid `status`",
+            code=CODE_PROMOTION_MISSING_STATUS,
+        )
+        item_reasons.append("missing or invalid status")
+    if not rec.evidence:
+        report.error(
+            rec.where,
+            f"cannot promote '{rec.scoped_id}': missing `evidence`",
+            code=CODE_PROMOTION_MISSING_EVIDENCE,
+        )
+        item_reasons.append("missing evidence")
+    elif has_placeholder_evidence(rec.evidence):
+        report.error(
+            rec.where,
+            f"cannot promote '{rec.scoped_id}': `evidence` contains placeholder citation",
+            code=CODE_PLACEHOLDER_EVIDENCE,
+        )
+        item_reasons.append("placeholder evidence")
+    for binding in rec.unresolved_bindings:
+        report.error(
+            rec.where,
+            f"cannot promote '{rec.scoped_id}': unresolved {binding} binding",
+            code=CODE_PROMOTION_UNRESOLVED_BINDING,
+        )
+        item_reasons.append(f"unresolved {binding} binding")
+    return item_reasons
 
 
 # Assign each element's initial promotion status before dependency propagation.
@@ -92,33 +146,13 @@ def _classify_initial(
                 code=CODE_PROMOTION_UNREVIEWED,
             )
             continue
-        item_reasons = _check_retained_evidence(rec, report)
+        item_reasons = _check_retained_readiness(rec, report)
         if item_reasons:
             status[sid] = PROMOTION_BLOCKED
             reasons[sid] = item_reasons
         else:
             status[sid] = PROMOTION_ELIGIBLE
     return status, reasons
-
-
-# Check evidence readiness for a retained (validated or corrected) element.
-def _check_retained_evidence(rec: ElementRecord, report: Any) -> list[str]:
-    """Validate non-empty, non-placeholder evidence on a retained element."""
-    if not rec.evidence:
-        report.error(
-            rec.where,
-            f"cannot promote '{rec.scoped_id}': missing `evidence`",
-            code=CODE_PROMOTION_MISSING_EVIDENCE,
-        )
-        return ["missing evidence"]
-    if has_placeholder_evidence(rec.evidence):
-        report.error(
-            rec.where,
-            f"cannot promote '{rec.scoped_id}': `evidence` contains placeholder citation",
-            code=CODE_PLACEHOLDER_EVIDENCE,
-        )
-        return ["placeholder evidence"]
-    return []
 
 
 # Propagate ineligible dependency blocks transitively until convergence.

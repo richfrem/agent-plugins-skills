@@ -21,7 +21,8 @@ Index:
     Report, Report.error, Report.warn  finding and review-count container
     Context                            shared state for one validation run
     is_non_empty_str, is_valid_id,
-    is_non_neg_int, is_number          scalar and identifier validators
+    is_valid_date, is_non_neg_int,
+    is_number                          scalar, date and identifier validators
     expect_list, expect_dict           strict container type checks
     record_element                     register an element for promotion closure
     check_serves                       trace an element to competency questions
@@ -35,6 +36,8 @@ Index:
     check_guard_counts,
     check_guard_list_and_pattern,
     check_guard_range,
+    _value_matches_attr_type,
+    check_guard_type_compatibility,
     check_guard_operands,
     check_guard, check_guards          closed-world rules and operand checks
     check_action_preconditions,
@@ -49,6 +52,7 @@ Index:
 """
 
 import argparse
+import datetime
 import json
 import re
 import sys
@@ -58,6 +62,7 @@ from typing import Any
 
 from constants import (
     AXIOM_KINDS,
+    BOOL_TYPES,
     CHECK_KEYS,
     CODE_DEPENDENCY_MISSING,
     CODE_DUPLICATE_YAML_KEY,
@@ -66,12 +71,16 @@ from constants import (
     EXIT_ERRORS,
     EXIT_OK,
     EXIT_UNREADABLE,
+    FLOAT_TYPES,
     GUARD_KINDS,
     IDENTIFIER_PATTERN,
     INSTANCE_KEYS,
+    INT_TYPES,
+    ISO_DATE_PATTERN,
     KIND_GUARD,
     MAX_COMPETENCY_QUESTIONS,
     MIN_COMPETENCY_QUESTIONS,
+    NUMERIC_TYPES,
     OPTIONAL_SECTION_TYPES,
     OUTCOMES,
     OUTCOMES_NEEDING_NOTE,
@@ -79,12 +88,19 @@ from constants import (
     RISK_HIGH,
     RISKS,
     STATUSES,
+    STRING_TYPES,
     VALUE_CHECK_KEYS,
 )
-from promotion import ElementRecord, evaluate_promotion, has_placeholder_evidence
+from promotion import (
+    ElementRecord,
+    evaluate_promotion,
+    has_placeholder_evidence,
+    is_unresolved_binding,
+)
 from yaml_loader import DuplicateKeyError, load_yaml_file, yaml
 
 _ID_REGEX = re.compile(IDENTIFIER_PATTERN)
+_ISO_DATE_REGEX = re.compile(ISO_DATE_PATTERN)
 
 
 # Holds errors, warnings, review counts and optional promotion summary.
@@ -125,6 +141,7 @@ class Context:
     served: set[str] = field(default_factory=set)
     entities: dict[str, dict[str, Any]] = field(default_factory=dict)
     entity_attrs: dict[str, set[str]] = field(default_factory=dict)
+    entity_attr_types: dict[str, dict[str, str]] = field(default_factory=dict)
     guards: dict[str, dict[str, Any]] = field(default_factory=dict)
     elements: dict[str, ElementRecord] = field(default_factory=dict)
 
@@ -139,6 +156,22 @@ def is_non_empty_str(value: Any) -> bool:
 def is_valid_id(value: Any) -> bool:
     """Check that `value` is a string matching IDENTIFIER_PATTERN."""
     return isinstance(value, str) and bool(_ID_REGEX.match(value))
+
+
+# Return True if value is a valid YYYY-MM-DD date (str or datetime.date).
+def is_valid_date(value: Any) -> bool:
+    """Check that `value` is a valid calendar date, rejecting lists/dicts/bools."""
+    if isinstance(value, datetime.datetime) or isinstance(value, bool):
+        return False
+    if isinstance(value, datetime.date):
+        return True
+    if not isinstance(value, str) or not _ISO_DATE_REGEX.match(value.strip()):
+        return False
+    try:
+        datetime.date.fromisoformat(value.strip())
+    except ValueError:
+        return False
+    return True
 
 
 # Return True if value is a non-negative integer (excluding booleans).
@@ -181,19 +214,23 @@ def record_element(
     where: str,
     item: dict[str, Any],
     deps: list[str],
+    unresolved_bindings: list[str] | None = None,
 ) -> None:
     """Store an ElementRecord if `scoped_id` has not already been registered."""
     if scoped_id in ctx.elements:
         return
     review = item.get("review")
     outcome = review.get("outcome") if isinstance(review, dict) else None
+    status = item.get("status")
     evidence = item.get("evidence") if isinstance(item.get("evidence"), list) else []
     ctx.elements[scoped_id] = ElementRecord(
         scoped_id=scoped_id,
         where=where,
         review_outcome=outcome if isinstance(outcome, str) else None,
+        status=status if isinstance(status, str) else None,
         evidence=evidence,
         deps=deps,
+        unresolved_bindings=unresolved_bindings or [],
     )
 
 
@@ -232,8 +269,8 @@ def check_review(ctx: Context, where: str, item: dict[str, Any]) -> None:
         ctx.report.error(where, f"`review.outcome` must be one of {sorted(OUTCOMES)}")
         return
     counts[outcome] += 1
-    if not is_non_empty_str(raw_review.get("by")) or not is_non_empty_str(str(raw_review.get("on") or "")):
-        ctx.report.error(where, "`review` needs `by` and `on` (who decided and when)")
+    if not is_non_empty_str(raw_review.get("by")) or not is_valid_date(raw_review.get("on")):
+        ctx.report.error(where, "`review` needs string `by` and YYYY-MM-DD date `on`")
     if outcome in OUTCOMES_NEEDING_NOTE and not is_non_empty_str(raw_review.get("note")):
         ctx.report.error(where, f"`review.note` is required for a {outcome} item")
 
@@ -341,6 +378,8 @@ def check_attributes(ctx: Context, where: str, eid: str, ent: dict[str, Any]) ->
         else:
             seen.add(aname)
             ctx.entity_attrs.setdefault(eid, set()).add(aname)
+            if is_non_empty_str(attr.get("type")):
+                ctx.entity_attr_types.setdefault(eid, {})[aname] = attr["type"].strip().lower()
             record_element(ctx, f"attr:{eid}.{aname}", label, attr, [f"entity:{eid}"])
         for field_name in ("type", "source_of_truth"):
             if not is_non_empty_str(attr.get(field_name)):
@@ -361,14 +400,16 @@ def check_lifecycle(ctx: Context, where: str, ent: dict[str, Any]) -> None:
     states = {s for s in raw_states if is_non_empty_str(s)}
     if len(states) != len(raw_states):
         ctx.report.error(f"{where}.lifecycle", "lifecycle `states` must be unique non-empty strings")
-    if lifecycle.get("initial") not in states:
+    initial = lifecycle.get("initial")
+    if not isinstance(initial, str) or initial not in states:
         ctx.report.error(where, "lifecycle `initial` is not one of `states`")
     for idx, raw in enumerate(expect_list(ctx, f"{where}.lifecycle", lifecycle, "transitions")):
         step = expect_dict(ctx, f"{where}.lifecycle.transitions[{idx}]", raw)
         if step is None:
             continue
-        if step.get("from") not in states or step.get("to") not in states:
-            ctx.report.error(where, f"transition {step.get('from')}->{step.get('to')} uses an unknown state")
+        src, dst = step.get("from"), step.get("to")
+        if not isinstance(src, str) or not isinstance(dst, str) or src not in states or dst not in states:
+            ctx.report.error(where, f"transition {src}->{dst} uses an unknown state")
 
 
 # Check every entity and register it for later cross-references.
@@ -473,7 +514,8 @@ def check_axioms(ctx: Context, sem: dict[str, Any]) -> None:
             ctx.report.error(where, "duplicate axiom id")
         else:
             seen.add(axid)
-        if axiom.get("kind") not in AXIOM_KINDS:
+        kind = axiom.get("kind")
+        if not isinstance(kind, str) or kind not in AXIOM_KINDS:
             ctx.report.error(where, f"kind must be one of {sorted(AXIOM_KINDS)}")
         deps: list[str] = []
         for end in ("subject", "object"):
@@ -533,8 +575,44 @@ def check_guard_range(ctx: Context, where: str, check: dict[str, Any]) -> None:
         ctx.report.error(where, "`check.min` must be <= `check.max`")
 
 
+# Check whether one scalar value is compatible with a declared attribute type.
+def _value_matches_attr_type(val: Any, attr_type: str) -> bool:
+    """Return True if `val` matches the declared attribute type family."""
+    if attr_type in STRING_TYPES:
+        return isinstance(val, str)
+    if attr_type in INT_TYPES:
+        return isinstance(val, int) and not isinstance(val, bool)
+    if attr_type in FLOAT_TYPES:
+        return is_number(val)
+    if attr_type in BOOL_TYPES:
+        return isinstance(val, bool)
+    return True
+
+
+# Check guard value operands against the target attribute's declared type.
+def check_guard_type_compatibility(
+    ctx: Context,
+    where: str,
+    check: dict[str, Any],
+    attr_type: str | None,
+) -> None:
+    """Reject guard operators or list values incompatible with `attr_type`."""
+    if not attr_type:
+        return
+    if attr_type in STRING_TYPES and ({"min", "max"} & set(check)):
+        ctx.report.error(where, f"`min`/`max` cannot be used on string attribute type '{attr_type}'")
+    if attr_type in NUMERIC_TYPES and "pattern" in check:
+        ctx.report.error(where, f"`pattern` cannot be used on numeric attribute type '{attr_type}'")
+    if attr_type in BOOL_TYPES and ({"pattern", "min", "max"} & set(check)):
+        ctx.report.error(where, f"`pattern`/`min`/`max` cannot be used on boolean attribute type '{attr_type}'")
+    for key in ("in", "not_in"):
+        vals = check.get(key)
+        if isinstance(vals, list) and any(not _value_matches_attr_type(v, attr_type) for v in vals):
+            ctx.report.error(where, f"`check.{key}` contains value(s) incompatible with attribute type '{attr_type}'")
+
+
 # Validate guard `check` keys, operand types and fail-closed missing-value rule.
-def check_guard_operands(ctx: Context, where: str, raw_check: Any) -> None:
+def check_guard_operands(ctx: Context, where: str, raw_check: Any, attr_type: str | None = None) -> None:
     """Validate guard `check` mapping and enforce fail-closed presence rules."""
     if not isinstance(raw_check, dict) or not raw_check or not set(raw_check) <= CHECK_KEYS:
         ctx.report.error(where, f"`check` needs a non-empty mapping with keys in {sorted(CHECK_KEYS)}")
@@ -542,6 +620,7 @@ def check_guard_operands(ctx: Context, where: str, raw_check: Any) -> None:
     min_c, max_c = check_guard_counts(ctx, where, raw_check)
     check_guard_list_and_pattern(ctx, where, raw_check)
     check_guard_range(ctx, where, raw_check)
+    check_guard_type_compatibility(ctx, where, raw_check, attr_type)
     has_value_ops = bool(set(raw_check) & VALUE_CHECK_KEYS)
     if has_value_ops and (min_c is None or min_c < 1):
         ctx.report.error(
@@ -556,11 +635,13 @@ def check_guard_operands(ctx: Context, where: str, raw_check: Any) -> None:
 # Check one closed-world guard or invariant.
 def check_guard(ctx: Context, where: str, gid: str, guard: dict[str, Any]) -> None:
     """Check kind, entity, path, operands, message, provenance and deps."""
-    if guard.get("kind") not in GUARD_KINDS:
+    kind = guard.get("kind")
+    if not isinstance(kind, str) or kind not in GUARD_KINDS:
         ctx.report.error(where, "kind must be `guard` or `invariant`")
     entity_id = guard.get("entity")
     path = guard.get("path")
     deps: list[str] = []
+    attr_type: str | None = None
     if not isinstance(entity_id, str) or entity_id not in ctx.entities:
         ctx.report.error(where, f"entity '{entity_id}' is not known")
     else:
@@ -569,7 +650,8 @@ def check_guard(ctx: Context, where: str, gid: str, guard: dict[str, Any]) -> No
             ctx.report.error(where, f"path '{path}' is not an attribute of {entity_id}")
         else:
             deps.append(f"attr:{entity_id}.{path}")
-    check_guard_operands(ctx, where, guard.get("check"))
+            attr_type = ctx.entity_attr_types.get(entity_id, {}).get(path)
+    check_guard_operands(ctx, where, guard.get("check"), attr_type)
     if not is_non_empty_str(guard.get("message")):
         ctx.report.error(where, "missing `message` shown when the check fails")
     check_provenance(ctx, where, guard)
@@ -629,17 +711,19 @@ def check_action_transition(ctx: Context, where: str, act: dict[str, Any], ent: 
     allowed = {
         (t.get("from"), t.get("to"))
         for t in raw_transitions
-        if isinstance(t, dict)
+        if isinstance(t, dict) and isinstance(t.get("from"), str) and isinstance(t.get("to"), str)
     }
     step = act.get("transition")
     if not isinstance(step, dict) or not step:
         ctx.report.error(where, "missing post-condition `transition` {from, to}")
-    elif (step.get("from"), step.get("to")) not in allowed:
-        states = sorted({s for s in (lifecycle.get("states") or []) if isinstance(s, str)})
-        ctx.report.error(
-            where,
-            f"transition {step.get('from')}->{step.get('to')} is not in the entity lifecycle (states: {states})",
-        )
+    else:
+        src, dst = step.get("from"), step.get("to")
+        if not isinstance(src, str) or not isinstance(dst, str) or (src, dst) not in allowed:
+            states = sorted({s for s in (lifecycle.get("states") or []) if isinstance(s, str)})
+            ctx.report.error(
+                where,
+                f"transition {src}->{dst} is not in the entity lifecycle (states: {states})",
+            )
 
 
 # Risk and the human-in-the-loop approval gate.
@@ -680,7 +764,14 @@ def check_action(ctx: Context, where: str, aid: str, act: dict[str, Any]) -> Non
     if ent is not None:
         check_action_transition(ctx, where, act, ent)
     check_action_approval(ctx, where, act)
-    record_element(ctx, f"action:{aid}", where, act, deps)
+    unresolved: list[str] = []
+    if is_unresolved_binding(act.get("tool")):
+        unresolved.append("tool")
+    approval = act.get("approval")
+    if isinstance(approval, dict) and approval.get("required") is True:
+        if is_unresolved_binding(approval.get("approver_role")):
+            unresolved.append("approver_role")
+    record_element(ctx, f"action:{aid}", where, act, deps, unresolved)
 
 
 # Check every action in the kinetic layer and enforce id uniqueness.
@@ -831,7 +922,7 @@ def main(argv: list[str] | None = None) -> int:
         return _load_error_report(args.json, CODE_DUPLICATE_YAML_KEY, f"cannot load {args.path}: {exc}")
     except yaml.YAMLError as exc:
         return _load_error_report(args.json, CODE_YAML_SYNTAX_ERROR, f"cannot parse {args.path}: {exc}")
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         return _load_error_report(args.json, CODE_FILE_READ_ERROR, f"cannot read {args.path}: {exc}")
     report = validate(
         doc,
