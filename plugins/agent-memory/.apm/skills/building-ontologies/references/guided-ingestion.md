@@ -30,6 +30,7 @@ Work in short stages and stop at each gate. Interaction rules (from `authoring-s
 - **Recap before you act.** Before anything that writes files, creates branches, or spends tokens (creating the area, starting a pilot, fanning out workers), list what you understood and what you will do (paths, scope, worker count and model tier, classification) and ask "does this look right? (yes / adjust)".
 - **Show progress between phases:** one line per phase done, what is next, and how many questions remain.
 - Never move on after silence, and never invent an answer; record `unknown` and ask.
+- **Ask in plain chat, one question per message.** Do not use a multi-question dialog or pop-up: typed answers can be lost and the user then has to repeat a long answer (this happened). If a dialog returns no answer, say so plainly and ask again in chat. Read the user's whole answer, including any typed text, before replying. While the user is mid-explanation or frustrated, reply in one line or not at all; never re-ask what they have already told you.
 
 **This is an interactive interview, and the request can pre-answer it.** Read the user's request and any handoff file they name first. Treat every answer they already gave (area path, classification, reviewer, scope decisions, "go ahead after scoping", batching choice) as settled: restate the ones you will rely on in one line so they can correct you, and ask only the questions still open. A user who supplies every answer gets no interview, but you still stop at the scoping report unless they have explicitly approved a named scope. If an answer in the request conflicts with what you find on disk, ask instead of choosing.
 
@@ -108,6 +109,18 @@ Terraform, Bicep, workflows and scripts carry little prose, so a file-per-worker
 - **Variables:** a value taken from a variable default or `tfvars` names the file it came from; if the effective value depends on an environment, say so in `unsure`.
 - **Skip:** generated output, lock files, vendored dependencies, assets, test fixtures, UI code unless asked.
 - Run the pilot on three units of different kinds (a network module, a stack, a workflow) before fanning out.
+
+## Between batches (self-review, then improve the skill first)
+
+After every wave of workers, and before launching the next, answer these yourself and act on the answers:
+
+1. Did every output pass `verify`, and did I read the claims rather than trust the worker's report?
+2. Which facts the user said matter (for example Terraform approach, OIDC, identity, CI/CD) were dropped or are thin? Query the area for them. A thin result means a missing source, not a finished one.
+3. Which failures repeated across files (twin nodes, generic names, wrong authority role, symptoms turned into dependencies)? Fix the prompt or add a script, add a test and an `evolution-log.md` row, then re-run one failing file with the new prompt to prove the fix.
+4. Did anything need a hand edit in the JSON? If it will happen again, automate it.
+5. What did I learn that the next agent needs? Update the handoff file's state, decisions and next sources.
+
+Only then start the next batch.
 
 ## Finish
 
