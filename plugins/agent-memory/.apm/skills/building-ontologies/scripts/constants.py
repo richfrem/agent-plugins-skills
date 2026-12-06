@@ -108,8 +108,9 @@ ASSERTION_RELATIONSHIPS = frozenset({
 })
 ESTABLISHED_BY_VALUES = frozenset({"parser", "agent_proposed", "human_authored"})
 AUTHORITY_ROLES = frozenset({
-    "policy", "runtime_behavior", "configuration", "advisory", "verification",
+    "human_override", "policy", "runtime_behavior", "configuration", "advisory", "verification",
 })
+OVERRIDE_STATUSES = frozenset({"active", "superseded", "withdrawn"})
 
 # Process exit codes.
 EXIT_OK = 0

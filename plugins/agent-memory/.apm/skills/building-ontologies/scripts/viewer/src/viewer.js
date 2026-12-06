@@ -24,7 +24,7 @@ const TYPE_COLORS = {
 };
 
 const LENS_PRIMARY_TYPES = {
-  technologies: new Set(["resource", "attribute"]),
+  technologies: new Set(["resource"]),
   capabilities: new Set(["capability", "action"]),
   policies: new Set(["policy", "guard"]),
   initiatives: new Set(["initiative", "domain"]),
@@ -266,7 +266,25 @@ function initApp() {
       if (node.promotion_status) badges.appendChild(el("span", { class: `badge ${badgeClass(node.promotion_status)}` }, `[${node.promotion_status.toUpperCase()}]`));
       if (node.needs_re_review) badges.appendChild(el("span", { class: "badge warn" }, "[NEEDS RE-REVIEW]"));
       if (node.disputed) badges.appendChild(el("span", { class: "badge err" }, "[DISPUTED]"));
+      if (node.has_human_override) badges.appendChild(el("span", { class: "badge ok" }, "[BAE OVERRIDE — AUTHORITATIVE]"));
       box.appendChild(badges);
+
+      // Human / BAE overrides ALWAYS appear first as authoritative truth.
+      if (Array.isArray(node.human_overrides) && node.human_overrides.length) {
+        const ovrBox = el("div", { class: "card" });
+        ovrBox.style.borderColor = "#1b6e3c";
+        ovrBox.style.background = "#eaf7ee";
+        ovrBox.appendChild(el("h3", null, "Authoritative Human / BAE Override (Precedence #1)"));
+        node.human_overrides.forEach((ovr) => {
+          ovrBox.appendChild(el("div", { class: "kv" }, `${ovr.id}: ${ovr.statement}`));
+          ovrBox.appendChild(el("div", { class: "kv" }, `Rationale: ${ovr.rationale}`));
+          ovrBox.appendChild(el("div", { class: "kv code" },
+            `Decided by ${ovr.decided_by} on ${ovr.decided_on}` +
+            (ovr.supersedes_assertion_ids && ovr.supersedes_assertion_ids.length
+              ? ` | Supersedes: ${ovr.supersedes_assertion_ids.join(", ")}` : "")));
+        });
+        box.appendChild(ovrBox);
+      }
 
       if (edgeContext) {
         const sId = edgeContext.source.id || edgeContext.source;
@@ -409,9 +427,9 @@ function initApp() {
     [
       ["Concepts", conceptCount],
       ["Direct Links", graph.edges.filter((e) => e.direct_concept_edge).length],
+      ["BAE Overrides", s.human_overrides_count || 0],
       ["Sources", graph.nodes.filter((n) => n.type === "source").length],
-      ["Disputed Claims", (s.conflicts || []).length],
-      ["Needs Re-Review", s.stale_assertions_count || 0],
+      ["Open Conflicts", (s.conflicts || []).length],
       ["Promotion Ready", s.promotion_ready ? "YES" : "NO"],
     ].forEach(([label, val]) => {
       const c = el("div", { class: "card" });
@@ -559,8 +577,8 @@ function initApp() {
     nodeG.append("circle")
       .attr("r", (d) => d.r)
       .attr("fill", (d) => TYPE_COLORS[d.type] || "#475569")
-      .attr("stroke", (d) => (d.disputed || d.promotion_status === "blocked" ? "#b42318" : "#ffffff"))
-      .attr("stroke-width", (d) => (d.disputed || d.promotion_status === "blocked" ? 3 : 2));
+      .attr("stroke", (d) => (d.has_human_override ? "#1b6e3c" : (d.disputed || d.promotion_status === "blocked" ? "#b42318" : "#ffffff")))
+      .attr("stroke-width", (d) => (d.has_human_override || d.disputed || d.promotion_status === "blocked" ? 3.5 : 2));
 
     nodeG.append("text")
       .attr("y", (d) => d.r + 14)

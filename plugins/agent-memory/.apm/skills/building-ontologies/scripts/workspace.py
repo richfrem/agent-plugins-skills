@@ -51,6 +51,7 @@ DEFAULT_PATHS = {
     "ontology": "ontology.yaml",
     "sources": "sources.yaml",
     "assertions": "assertions.json",
+    "overrides": "overrides.json",
     "review_log": "review-log.md",
     "graph": "outputs/ontology.graph.json",
     "report": "outputs/ontology.html",

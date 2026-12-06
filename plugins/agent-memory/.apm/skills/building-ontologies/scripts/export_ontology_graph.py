@@ -46,6 +46,7 @@ from constants import (
     EXPORT_CLASSIFICATIONS,
     GRAPH_SCHEMA_VERSION,
 )
+from overrides import validate_overrides_doc
 from validate_ontology import validate
 from yaml_loader import DuplicateKeyError, load_yaml_file, yaml
 
@@ -352,6 +353,42 @@ def _build_summary(
     }
 
 
+# Apply active Human / BAE overrides as top-precedence sources of truth.
+def _apply_human_overrides(
+    overrides: list[dict[str, Any]],
+    nodes: dict[str, dict[str, Any]],
+    edges: list[dict[str, Any]],
+    conflicts: list[dict[str, str]],
+) -> tuple[list[dict[str, str]], list[dict[str, str]], int]:
+    """Attach BAE overrides to target concepts and resolve superseded conflicts."""
+    active = [o for o in overrides if isinstance(o, dict) and o.get("status") == "active"]
+    superseded_by: dict[str, str] = {}
+    for ovr in active:
+        target = ovr.get("target_id")
+        if isinstance(target, str) and target in nodes:
+            nodes[target].setdefault("human_overrides", []).append(ovr)
+            nodes[target]["has_human_override"] = True
+        for aid in ovr.get("supersedes_assertion_ids") or []:
+            superseded_by[str(aid)] = str(ovr["id"])
+    for aid, oid in superseded_by.items():
+        if f"assertion:{aid}" in nodes:
+            nodes[f"assertion:{aid}"]["superseded_by_override"] = oid
+            nodes[f"assertion:{aid}"]["disputed"] = False
+    for edge in edges:
+        if edge.get("assertion_id") in superseded_by:
+            edge["superseded_by_override"] = superseded_by[edge["assertion_id"]]
+            edge["disputed"] = False
+    open_conflicts: list[dict[str, str]] = []
+    resolved_conflicts: list[dict[str, str]] = []
+    for c in conflicts:
+        if c["assertion_id"] in superseded_by or c["target_id"] in superseded_by:
+            oid = superseded_by.get(c["assertion_id"]) or superseded_by.get(c["target_id"])
+            resolved_conflicts.append({**c, "resolved_by_override": str(oid)})
+        else:
+            open_conflicts.append(c)
+    return open_conflicts, resolved_conflicts, len(active)
+
+
 # Assemble the canonical, byte-deterministic graph JSON payload.
 def build_graph(
     doc: dict[str, Any],
@@ -359,8 +396,9 @@ def build_graph(
     assertions: list[dict[str, Any]],
     max_classification: str = "internal",
     omit_restricted: bool = False,
+    overrides: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Validate ontology, filter assertions, and return the canonical graph dict."""
+    """Validate ontology, filter assertions, apply BAE overrides, and build graph."""
     report = validate(doc, check_promotion=True)
     kept_sources, kept_assertions, omitted = filter_by_classification(
         sources_by_id, assertions, max_classification=max_classification, omit_restricted=omit_restricted
@@ -370,12 +408,18 @@ def build_graph(
     edges: list[dict[str, str]] = []
     _add_ontology_nodes_and_edges(doc, nodes, edges, promo_status, blocked_reasons)
     conflicts = _add_assertion_nodes_and_edges(kept_sources, kept_assertions, nodes, edges)
+    open_conflicts, resolved_conflicts, active_override_count = _apply_human_overrides(
+        overrides or [], nodes, edges, conflicts
+    )
     unique_edges = {e["id"]: e for e in edges}
     sorted_edges = sorted(unique_edges.values(), key=lambda e: (e["source"], e["type"], e["target"], e["id"]))
     _attach_concept_degrees(nodes, sorted_edges)
     sorted_nodes = sorted(nodes.values(), key=lambda n: (NODE_TYPE_ORDER.get(n["type"], 99), n["id"]))
     filtered_info = {"max_classification": max_classification, **omitted}
     ont = doc.get("ontology") or {}
+    summary = _build_summary(doc, report, kept_assertions, sorted_edges, open_conflicts, filtered_info)
+    summary["human_overrides_count"] = active_override_count
+    summary["resolved_conflicts"] = resolved_conflicts
     return {
         "schema_version": GRAPH_SCHEMA_VERSION,
         "mode": "draft",
@@ -386,7 +430,7 @@ def build_graph(
             "status": ont.get("status", "draft"),
             "abox_source": (doc.get("abox") or {}).get("source", "unknown"),
         },
-        "summary": _build_summary(doc, report, kept_assertions, sorted_edges, conflicts, filtered_info),
+        "summary": summary,
         "nodes": sorted_nodes,
         "edges": sorted_edges,
         "diagnostics": {
@@ -414,7 +458,8 @@ def render_html(graph: dict[str, Any], template_path: Path = TEMPLATE_HTML) -> s
 def resolve_io_paths(args: argparse.Namespace) -> dict[str, Path | None]:
     """Return resolved paths dict `{ontology, sources, assertions, out_json, out_html}`."""
     paths: dict[str, Path | None] = {
-        "ontology": None, "sources": None, "assertions": None, "out_json": None, "out_html": None,
+        "ontology": None, "sources": None, "assertions": None, "overrides": None,
+        "out_json": None, "out_html": None,
     }
     if args.manifest:
         mpath = Path(args.manifest).resolve()
@@ -423,11 +468,13 @@ def resolve_io_paths(args: argparse.Namespace) -> dict[str, Path | None]:
         base = mpath.parent
         for key, mkey in [
             ("ontology", "ontology"), ("sources", "sources"), ("assertions", "assertions"),
-            ("out_json", "graph"), ("out_html", "report"),
+            ("overrides", "overrides"), ("out_json", "graph"), ("out_html", "report"),
         ]:
             if isinstance(mp.get(mkey), str):
                 paths[key] = (base / mp[mkey]).resolve()
-    for key in ("ontology", "sources", "assertions", "out_json", "out_html"):
+        if paths["overrides"] is None and (base / "overrides.json").exists():
+            paths["overrides"] = (base / "overrides.json").resolve()
+    for key in ("ontology", "sources", "assertions", "overrides", "out_json", "out_html"):
         val = getattr(args, key, None)
         if val:
             paths[key] = Path(val).resolve()
@@ -442,6 +489,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--ontology", help="override path to ontology.yaml")
     parser.add_argument("--sources", help="override path to sources.yaml")
     parser.add_argument("--assertions", help="override path to assertions.json")
+    parser.add_argument("--overrides", help="override path to overrides.json (BAE/SME overrides)")
     parser.add_argument("--out-json", help="override output path for ontology.graph.json")
     parser.add_argument("--out-html", help="override output path for standalone HTML report")
     parser.add_argument("--max-classification", default="internal", choices=sorted(EXPORT_CLASSIFICATIONS))
@@ -468,9 +516,19 @@ def main(argv: list[str] | None = None) -> int:
         if asn_errors:
             print(json.dumps({"ok": False, "assertion_errors": asn_errors}, indent=2), file=sys.stderr)
             return EXIT_ERRORS
+        overrides_list: list[dict[str, Any]] = []
+        if io_paths["overrides"] and io_paths["overrides"].exists():
+            ovr_doc = json.loads(io_paths["overrides"].read_text(encoding="utf-8"))
+            ovr_errors = validate_overrides_doc(ovr_doc)
+            if ovr_errors:
+                print(json.dumps({"ok": False, "override_errors": ovr_errors}, indent=2), file=sys.stderr)
+                return EXIT_ERRORS
+            overrides_list = ovr_doc.get("overrides", [])
         graph = build_graph(
             doc, sources_by_id, assertions,
-            max_classification=args.max_classification, omit_restricted=args.omit_restricted,
+            max_classification=args.max_classification,
+            omit_restricted=args.omit_restricted,
+            overrides=overrides_list,
         )
     except RestrictedExportError as exc:
         print(json.dumps({"ok": False, "error": str(exc), "blocked_sources": exc.source_ids}, indent=2), file=sys.stderr)

@@ -63,4 +63,5 @@ Routing and task-success cases are in `evals/evals.json` and `evals/task-success
 - [acceptance-criteria.md](references/acceptance-criteria.md): what must hold before the skill's output is called done.
 - [assets/ontology-template.yaml](assets/ontology-template.yaml): working ontology template for an invented example domain.
 - [assets/workspace-manifest-template.yaml](assets/workspace-manifest-template.yaml): relative-path knowledge-area manifest template.
+- [assets/override-template.docx](assets/override-template.docx) & [assets/override-template.json](assets/override-template.json): BAE/SME Word & JSON override templates (`scripts/overrides.py create-docx | extract-docx | validate`); active human overrides take #1 precedence in exported JSON and HTML.
 - [assets/viewer-template.html](assets/viewer-template.html): prebuilt offline 3-view D3 viewer (rebuilt from `scripts/viewer/` using skill-root `package.json` + `package-lock.json`; zero Node/CDN at runtime).
