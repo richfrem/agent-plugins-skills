@@ -17,6 +17,7 @@ Usage:
     python3 workspace.py locate --repo . --name "document validation" [--json]
     python3 workspace.py status --manifest <path/to/ontology-area.yaml> [--json]
     python3 workspace.py check-revision --manifest <path/to/ontology-area.yaml> --source-id SRC-1 --new-revision v2 [--json]
+    python3 workspace.py check-freshness --manifest <path/to/ontology-area.yaml> --repo-root <path/to/repo> [--update-state] [--json]
 
 Index:
     DEFAULT_SEARCH_ROOTS               repo-relative folders scanned for manifests
@@ -31,11 +32,17 @@ Index:
     _find_source_revision              read recorded revision for one source id
     _find_affected_assertions          list assertions referencing one source id
     check_source_revision              detect affected assertions on source update
+    _md5_file                          compute MD5 hex digest for a file
+    _mtime_may_hide_a_rewrite          detect whether mtime/size matches previous snapshot
+    classify_source_files              partition repo files into added/modified/unchanged/removed
+    check_repo_freshness               compare repo files against source_hashes.json
     build_parser, main                 command line interface
 """
 
 import argparse
+import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -55,6 +62,8 @@ DEFAULT_PATHS = {
     "review_log": "review-log.md",
     "graph": "outputs/ontology.graph.json",
     "report": "outputs/ontology.html",
+    "aliases": "aliases.json",
+    "file_state": "source_hashes.json",
 }
 
 
@@ -324,9 +333,125 @@ def check_source_revision(
     }
 
 
+# Compute the MD5 hex digest for a file without loading it all at once.
+def _md5_file(path: Path) -> str:
+    """Return the lowercase MD5 hex digest of `path`."""
+    digest = hashlib.md5()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+# Return True when cached stat metadata cannot prove the file bytes are unchanged.
+def _mtime_may_hide_a_rewrite(prev: dict[str, Any] | None, stat_res: os.stat_result) -> bool:
+    """Return True if size, nanosecond mtime, or prior MD5 is missing or changed."""
+    if not isinstance(prev, dict) or not prev.get("md5"):
+        return True
+    if prev.get("size") != stat_res.st_size:
+        return True
+    return prev.get("mtime_ns") != stat_res.st_mtime_ns
+
+
+# Partition repo files into added, modified, unchanged, and removed buckets.
+def classify_source_files(
+    repo_root: Path,
+    files: list[Path],
+    state_path: Path | None = None,
+    *,
+    update_state: bool = False,
+    force_hash: bool = False,
+) -> dict[str, Any]:
+    """Compare `files` under `repo_root` against `state_path` MD5 snapshots."""
+    prev_state: dict[str, Any] = {}
+    if state_path and state_path.exists():
+        loaded = json.loads(state_path.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            prev_state = loaded
+
+    added: list[str] = []
+    modified: list[str] = []
+    unchanged: list[str] = []
+    new_state: dict[str, Any] = {}
+    root_resolved = repo_root.resolve()
+
+    for path in sorted(files):
+        resolved = path.resolve()
+        try:
+            rel = str(resolved.relative_to(root_resolved))
+        except ValueError:
+            rel = str(resolved)
+        stat_res = resolved.stat()
+        prev = prev_state.get(rel)
+        if not force_hash and not _mtime_may_hide_a_rewrite(prev, stat_res):
+            md5 = str(prev["md5"])
+            unchanged.append(rel)
+        else:
+            md5 = _md5_file(resolved)
+            if prev is None:
+                added.append(rel)
+            elif prev.get("md5") != md5:
+                modified.append(rel)
+            else:
+                unchanged.append(rel)
+        new_state[rel] = {
+            "size": stat_res.st_size,
+            "mtime_ns": stat_res.st_mtime_ns,
+            "md5": md5,
+        }
+
+    removed = sorted(k for k in prev_state if k not in new_state)
+    if update_state and state_path is not None:
+        state_path.parent.mkdir(parents=True, exist_ok=True)
+        state_path.write_text(json.dumps(new_state, indent=2) + "\n", encoding="utf-8")
+
+    return {
+        "added": added,
+        "modified": modified,
+        "unchanged": unchanged,
+        "removed": removed,
+        "state_path": str(state_path) if state_path else None,
+        "state_updated": bool(update_state and state_path is not None),
+    }
+
+
+# Compare files in a repository against the knowledge area's source_hashes.json.
+def check_repo_freshness(
+    manifest_path: Path,
+    repo_root: Path,
+    *,
+    update_state: bool = False,
+    source_id: str | None = None,
+) -> dict[str, Any]:
+    """Scan `repo_root` and classify changed files relative to `source_hashes.json`."""
+    from discover_repo import SKIP_DIRS
+
+    status = workspace_status(manifest_path)
+    state_path = Path(status["paths"]["file_state"])
+    root = repo_root.resolve()
+    files: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        for fname in filenames:
+            files.append(Path(dirpath) / fname)
+
+    diff = classify_source_files(root, files, state_path, update_state=update_state)
+    changed = bool(diff["added"] or diff["modified"] or diff["removed"])
+    result: dict[str, Any] = {
+        "area_id": status["id"],
+        "repo_root": str(root),
+        "changed": changed,
+        **diff,
+    }
+    if source_id:
+        result["source_id"] = source_id
+        result["affected_assertions"] = _find_affected_assertions(status, source_id, changed)
+    return result
+
+
 # Build the command line parser for workspace management subcommands.
 def build_parser() -> argparse.ArgumentParser:
-    """Return the argument parser with init, locate, status and check-revision."""
+    """Return the argument parser with init, locate, status, check-revision and check-freshness."""
     parser = argparse.ArgumentParser(description="Manage named ontology knowledge areas.")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
@@ -348,6 +473,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_rev.add_argument("--manifest", required=True, help="path to ontology-area.yaml")
     p_rev.add_argument("--source-id", required=True, help="source id")
     p_rev.add_argument("--new-revision", required=True, help="incoming revision string")
+
+    p_fresh = sub.add_parser("check-freshness", help="classify repo files against recorded MD5 hashes")
+    p_fresh.add_argument("--manifest", required=True, help="path to ontology-area.yaml")
+    p_fresh.add_argument("--repo-root", required=True, help="path to source repository root")
+    p_fresh.add_argument("--source-id", default=None, help="optional source id to list affected assertions")
+    p_fresh.add_argument("--update-state", action="store_true", help="persist updated source_hashes.json")
     return parser
 
 
@@ -368,8 +499,15 @@ def main(argv: list[str] | None = None) -> int:
                 return EXIT_ERRORS
         elif args.cmd == "status":
             result = workspace_status(Path(args.manifest))
-        else:
+        elif args.cmd == "check-revision":
             result = check_source_revision(Path(args.manifest), args.source_id, args.new_revision)
+        else:
+            result = check_repo_freshness(
+                Path(args.manifest),
+                Path(args.repo_root),
+                update_state=args.update_state,
+                source_id=args.source_id,
+            )
     except (OSError, ValueError, DuplicateKeyError, yaml.YAMLError, json.JSONDecodeError) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}, indent=2))
         return EXIT_ERRORS

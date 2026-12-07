@@ -7,7 +7,7 @@ import { META_TYPES, LENSES, DEFAULT_TOP_N, LARGE_GRAPH, HUB_LABELS, LABEL_ZOOM,
 import { state, call, on, writeHash } from "./state.js";
 import { el, shortLabel, hashPos, plural } from "./util.js";
 import { token, familyOf, styleOf, shapePath, shapeIcon } from "./palette.js";
-import { computeSubgraph, limitToTop, keepFamilies, edgesAmong, searchConcepts } from "./graphdata.js";
+import { computeSubgraph, limitToTop, keepFamilies, edgesAmong, searchConcepts, focusNeighborhood, FOCUS_NEIGHBOR_LIMIT } from "./graphdata.js";
 import { renderChipGroup } from "./chips.js";
 import { inspectNode, inspectEdge, clearInspector } from "./inspector.js";
 
@@ -63,25 +63,46 @@ function currentSubgraph() {
   const sub = computeSubgraph(state.graph, f);
   const listNodes = keepFamilies(sub.nodes, f.families);
   const total = listNodes.length;
-  const unfiltered = !sub.queryActive && f.cq === "ALL" && f.type === "ALL" && f.review === "ALL";
-  const limited = unfiltered && !f.showAll && listNodes.length > DEFAULT_TOP_N;
-  const graphNodes = limited ? limitToTop(state.graph, listNodes, DEFAULT_TOP_N, state.selectedId) : listNodes;
-  return { ...sub, nodes: graphNodes, listNodes, edges: edgesAmong(state.graph, graphNodes, sub.includeMeta), total, limited };
+  const listIds = new Set(listNodes.map((n) => n.id));
+  const relatedCount = sub.queryActive ? listNodes.filter((n) => !sub.matchIds.has(n.id)).length : 0;
+  const focusId = sub.queryActive
+    ? ((state.selectedId && listIds.has(state.selectedId) && state.selectedId) || (sub.isUniqueExact && listIds.has(sub.topMatchId) ? sub.topMatchId : null))
+    : null;
+  let graphNodes = listNodes;
+  let limited = false;
+  if (sub.queryActive && !f.showAll) {
+    if (focusId) {
+      const focused = focusNeighborhood(state.graph, focusId, FOCUS_NEIGHBOR_LIMIT, sub.includeMeta, listIds);
+      graphNodes = focused.nodes;
+      limited = focused.totalNeighbors > FOCUS_NEIGHBOR_LIMIT;
+    } else if (sub.matchIds.size > FOCUS_NEIGHBOR_LIMIT || listNodes.length > FOCUS_NEIGHBOR_LIMIT) {
+      const candidateMatches = listNodes.filter((n) => sub.matchIds.has(n.id)).sort((a, b) => (sub.matchRank.get(a.id) ?? 1e9) - (sub.matchRank.get(b.id) ?? 1e9));
+      graphNodes = candidateMatches.slice(0, FOCUS_NEIGHBOR_LIMIT);
+      limited = listNodes.length > graphNodes.length;
+    }
+  } else {
+    const unfiltered = !sub.queryActive && f.cq === "ALL" && f.type === "ALL" && f.review === "ALL";
+    limited = unfiltered && !f.showAll && listNodes.length > DEFAULT_TOP_N;
+    graphNodes = limited ? limitToTop(state.graph, listNodes, DEFAULT_TOP_N, state.selectedId) : listNodes;
+  }
+  return { ...sub, nodes: graphNodes, listNodes, edges: edgesAmong(state.graph, graphNodes, sub.includeMeta), total, limited, relatedCount, focusId };
 }
 
 function renderChips() {
   const f = state.explore;
+  const drawerCount = (f.cq !== "ALL" ? 1 : 0) + (f.type !== "ALL" ? 1 : 0) + (f.review !== "ALL" ? 1 : 0);
+  const toggleBtn = $("filters-toggle");
+  if (toggleBtn) toggleBtn.textContent = drawerCount ? `Filters (${drawerCount})` : "Filters";
+  const clearBtn = $("filters-clear");
+  if (clearBtn) clearBtn.hidden = !(drawerCount > 0 || f.lenses.size > 0 || Boolean(f.search.trim()));
   const chips = $("filter-chips");
   chips.textContent = "";
-  [["lens", f.lenses.size > 0, `Perspective: ${[...f.lenses].map((k) => (LENSES.find((l) => l.key === k) || {}).label).join(", ")}`],
-    ["families", f.families.size > 0, `Show: ${[...f.families].map((k) => FAMILY_STYLE[k] && FAMILY_STYLE[k].label).join(", ")}`],
-    ["cq", f.cq !== "ALL", `Question: ${(state.nodeById.get(f.cq) || {}).label || f.cq}`],
-    ["type", f.type !== "ALL", `Type: ${humanize(f.type)}`],
-    ["review", f.review !== "ALL", `Status: ${humanize(f.review)}`],
-    ["search", Boolean(f.search.trim()), `Search: ${f.search.trim()}`]].forEach(([key, active, text]) => {
+  [["cq", f.cq !== "ALL", `Question: ${(state.nodeById.get(f.cq) || {}).label || f.cq}`],
+    ["type", f.type !== "ALL", `Concept type: ${humanize(f.type)}`],
+    ["review", f.review !== "ALL", `Review status: ${humanize(f.review)}`]].forEach(([key, active, text]) => {
     if (!active) return;
     const b = el("button", { class: "chip", type: "button", "aria-label": `Remove filter ${text}` }, `${text} ×`);
-    b.addEventListener("click", () => { if (key === "lens") f.lenses.clear(); else if (key === "families") f.families.clear(); else f[key] = key === "search" ? "" : "ALL"; filtersChanged(); });
+    b.addEventListener("click", () => { f[key] = "ALL"; filtersChanged(); });
     chips.appendChild(b);
   });
 }
@@ -91,28 +112,35 @@ function renderLensChips() {
     state.explore.lenses, () => renderExplorer(), { allLabel: "All concepts", label: "Perspective" });
 }
 
-// Type legend: multi-select. Pick one or more types to show; "All types" clears the choice.
-function renderLegend(sub) {
-  const present = new Set(state.graph.nodes.filter((n) => !META_TYPES.has(n.type) || sub.includeMeta).map((n) => familyOf(n.type)));
-  const items = Object.keys(FAMILY_STYLE).filter((f) => present.has(f)).map((fam) => ({ key: fam, label: FAMILY_STYLE[fam].label, icon: shapeIcon(fam) }));
-  renderChipGroup($("legend"), items, state.explore.families, () => renderExplorer(true), { allLabel: "All types", label: "Show concept types" });
-}
-
 function renderStatus(sub) {
   const f = state.explore;
   const out = $("search-status");
-  const parts = [];
+  const detail = $("search-detail");
+  let statusText = "";
+  let detailText = "";
   if (sub.queryActive) {
-    parts.push(sub.matchIds.size ? `${plural(sub.matchIds.size, "match", "matches")} (+${Math.max(0, sub.nodes.length - sub.matchIds.size)} linked concepts)` : `No matches for "${f.search.trim()}"`);
+    if (sub.isUniqueExact && sub.topMatchId) {
+      const topNode = state.nodeById.get(sub.topMatchId) || { id: sub.topMatchId };
+      const topName = shortLabel(topNode, 48).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
+      statusText = `Exact match: ${topName} · Showing ${sub.nodes.length.toLocaleString("en-CA")} concepts`;
+      detailText = `${plural(sub.matchIds.size, "match", "matches")} · ${plural(sub.relatedCount || 0, "related concept", "related concepts")} (${sub.total.toLocaleString("en-CA")} total)`;
+    } else if (sub.matchIds.size) {
+      statusText = `Matches: ${plural(sub.matchIds.size, "concept")} · Showing ${sub.nodes.length.toLocaleString("en-CA")} concepts`;
+      detailText = `${plural(sub.relatedCount || 0, "related concept", "related concepts")} (${sub.total.toLocaleString("en-CA")} total)`;
+    } else {
+      statusText = `No matches for "${f.search.trim()}"`;
+    }
   } else if (sub.limited) {
-    parts.push(`Graph: ${sub.nodes.length.toLocaleString("en-CA")} most connected of ${sub.total.toLocaleString("en-CA")} concepts · List: all ${sub.total.toLocaleString("en-CA")}`);
+    statusText = `Showing ${sub.nodes.length.toLocaleString("en-CA")} most connected concepts`;
+    detailText = `${sub.total.toLocaleString("en-CA")} total`;
   } else {
-    parts.push(`Showing ${sub.nodes.length.toLocaleString("en-CA")} of ${sub.total.toLocaleString("en-CA")} concepts`);
+    statusText = `Showing ${sub.nodes.length.toLocaleString("en-CA")} of ${sub.total.toLocaleString("en-CA")} concepts`;
   }
-  out.textContent = parts.join(" ");
+  out.textContent = statusText;
+  if (detail) detail.textContent = detailText;
   const toggle = $("show-all");
   toggle.hidden = !(sub.limited || f.showAll);
-  toggle.textContent = f.showAll ? `Show the ${DEFAULT_TOP_N} most connected` : `Show all ${sub.total.toLocaleString("en-CA")} concepts`;
+  toggle.textContent = f.showAll ? (sub.queryActive ? "Focus graph" : `Show top ${DEFAULT_TOP_N}`) : "Expand graph";
   $("large-graph").hidden = sub.nodes.length <= LARGE_GRAPH;
 }
 
@@ -149,12 +177,11 @@ function renderList(sub) {
       btn.appendChild(shapeIcon(fam, 14));
       const label = shortLabel(n, 48).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
       btn.appendChild(el("span", { class: "node-name" }, label));
-      if (sub.queryActive && sub.matchIds.has(n.id)) btn.appendChild(el("span", { class: "tag tag-blue" }, "Match"));
+      if (sub.queryActive && sub.matchIds.has(n.id)) btn.appendChild(el("span", { class: "tag tag-blue" }, sub.exactIds?.has(n.id) ? "Exact match" : "Match"));
       btn.appendChild(el("span", { class: "node-deg" }, String(n.concept_degree || 0)));
       btn.addEventListener("click", () => {
-        const inGraph = (lastSub && lastSub.nodes || []).some((g) => g.id === n.id);
         inspectNode(n.id, false);
-        if (!inGraph) renderExplorer();
+        if (lastSub && lastSub.queryActive && !state.explore.showAll) renderExplorer();
       });
       det.appendChild(btn);
     });
@@ -252,7 +279,7 @@ function drawGraph(sub, force) {
     .attr("class", "node")
     .on("mouseenter", (_, d) => applyHighlight(d.id))
     .on("mouseleave", () => applyHighlight(state.selectedId))
-    .on("click", (ev, d) => { ev.stopPropagation(); inspectNode(d.id, false); })
+    .on("click", (ev, d) => { ev.stopPropagation(); inspectNode(d.id, false); if (lastSub && lastSub.queryActive && !state.explore.showAll) renderExplorer(); })
     .call(drag().on("drag", (ev, d) => { d.x = ev.x; d.y = ev.y; positions.set(d.id, { x: d.x, y: d.y }); place(); }));
   nodeG.append("title").text((d) => `${d.label || d.id} (${humanize(d.type)}, ${d.concept_degree || 0} linked concepts)`);
   nodeG.each(function drawNode(d) {
@@ -260,14 +287,17 @@ function drawGraph(sub, force) {
     const st = styleOf(d.type);
     const rg = ring(d, sub.matchIds);
     if (rg) {
-      sel.append("path").attr("d", shapePath(st.shape, Math.PI * (d.r + 6) ** 2)).attr("fill", "none")
+      sel.append("path").attr("class", d.disputed ? "node-ring node-ring-danger" : "node-ring")
+        .attr("d", shapePath(st.shape, Math.PI * (d.r + 6) ** 2)).attr("fill", "none")
         .attr("stroke", token(rg.color)).attr("stroke-width", rg.width).attr("stroke-dasharray", rg.dash);
       if (d.has_human_override && !d.disputed) {
-        sel.append("path").attr("d", shapePath(st.shape, Math.PI * (d.r + 11) ** 2)).attr("fill", "none")
+        sel.append("path").attr("class", "node-ring node-ring-override")
+          .attr("d", shapePath(st.shape, Math.PI * (d.r + 11) ** 2)).attr("fill", "none")
           .attr("stroke", token("--color-success")).attr("stroke-width", 2);
       }
     }
-    sel.append("path").attr("d", shapePath(st.shape, Math.PI * d.r * d.r)).attr("fill", token(st.fill))
+    sel.append("path").attr("class", "node-shape")
+      .attr("d", shapePath(st.shape, Math.PI * d.r * d.r)).attr("fill", token(st.fill))
       .attr("stroke", token(st.stroke)).attr("stroke-width", familyOf(d.type) === "schema" ? 2 : 1.5);
     sel.append("text").attr("class", "node-label").attr("y", d.r + 14).attr("text-anchor", "middle").text(shortLabel(d));
   });
@@ -283,12 +313,15 @@ function drawGraph(sub, force) {
     $("zoom-focus").hidden = !active;
     if (!focusId || !neighbours.has(focusId)) {
       focusSet = null;
-      nodeG.attr("opacity", 1);
-      link.attr("stroke-opacity", 0.8);
+      nodeG.classed("dimmed", false).classed("highlighted", false).classed("selected", false);
+      link.classed("dimmed", false).classed("highlighted", false);
     } else {
       focusSet = neighbours.get(focusId);
-      nodeG.attr("opacity", (d) => (focusSet.has(d.id) ? 1 : 0.16));
-      link.attr("stroke-opacity", (d) => (d.source.id === focusId || d.target.id === focusId ? 0.95 : 0.1));
+      nodeG.classed("dimmed", (d) => !focusSet.has(d.id))
+        .classed("highlighted", (d) => focusSet.has(d.id) && d.id !== focusId)
+        .classed("selected", (d) => d.id === focusId);
+      link.classed("dimmed", (d) => d.source.id !== focusId && d.target.id !== focusId)
+        .classed("highlighted", (d) => d.source.id === focusId || d.target.id === focusId);
       edgeLabelLayer.selectAll("text").data(simEdges.filter((d) => d.source.id === focusId || d.target.id === focusId)).join("text")
         .attr("class", "edge-label").attr("text-anchor", "middle")
         .attr("x", (d) => (d.source.x + d.target.x) / 2).attr("y", (d) => (d.source.y + d.target.y) / 2 - 4).text((d) => humanize(d.type));
@@ -326,7 +359,6 @@ export function renderExplorer(force = false) {
   const sub = currentSubgraph();
   renderLensChips();
   renderChips();
-  renderLegend(sub);
   renderStatus(sub);
   renderList(sub);
   drawGraph(sub, force);
@@ -349,14 +381,31 @@ export function initExplore() {
   ["cq-select", "type-filter", "review-filter"].forEach((id) => $(id).addEventListener("change", () => renderExplorer()));
   const input = $("concept-search");
   let timer = null;
-  input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => renderExplorer(), 250); });
+  const applySearchSelection = () => {
+    state.explore.showAll = false;
+    renderExplorer();
+    if (lastSub && lastSub.queryActive) {
+      if (lastSub.isUniqueExact && lastSub.topMatchId) inspectNode(lastSub.topMatchId, false);
+      else if (state.selectedId && !lastSub.matchIds.has(state.selectedId)) { state.selectedId = null; clearInspector(); writeHash(); }
+    }
+  };
+  input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(applySearchSelection, 250); });
   input.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter") {
       ev.preventDefault();
-      const hits = searchConcepts(graph, input.value, null);
-      if (hits.length) inspectNode(hits[0].id, false);
+      clearTimeout(timer);
+      state.explore.showAll = false;
+      renderExplorer();
+      const targetId = (lastSub && lastSub.topMatchId) || (searchConcepts(graph, input.value, null)[0] || {}).id;
+      if (targetId) { inspectNode(targetId, false); renderExplorer(); }
     }
-    if (ev.key === "Escape") { input.value = ""; renderExplorer(); }
+    if (ev.key === "Escape") { input.value = ""; state.explore.showAll = false; renderExplorer(); }
+  });
+  $("filters-toggle")?.addEventListener("click", () => {
+    const drawer = $("filters-drawer");
+    if (!drawer) return;
+    drawer.hidden = !drawer.hidden;
+    $("filters-toggle").setAttribute("aria-expanded", String(!drawer.hidden));
   });
   $("filters-clear").addEventListener("click", () => {
     Object.assign(state.explore, { cq: "ALL", type: "ALL", review: "ALL", search: "" });

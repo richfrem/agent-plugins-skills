@@ -293,3 +293,51 @@ def test_short_id_clash_uses_full_path_id(tmp_path: Path) -> None:
     assert not ic.merge_extraction(manifest, repo, other, "T", "public", False)["ok"]
     summary = ic.set_summary(manifest, repo, {"path": "appgw.md", "summary": SUMMARY}, "T")
     assert "SRC-T-APPGW-MD" in summary["problems"][0]  # resolved to the full-path source, which already has a summary
+
+
+def test_pre_extract_terraform_and_verify(tmp_path: Path) -> None:
+    """Deterministic IaC pre-extraction emits verbatim excerpts that pass verify_extraction."""
+    import extract_iac
+
+    repo = tmp_path / "repo"
+    (repo / "infra").mkdir(parents=True)
+    tf = repo / "infra" / "main.tf"
+    tf.write_text(
+        'resource "azurerm_application_gateway" "appgw" {\n'
+        '  name = "jag-appgw"\n'
+        '}\n',
+        encoding="utf-8",
+    )
+    payload = extract_iac.pre_extract_structured(repo, "infra/main.tf", cq_ids=["CQ1"])
+    assert payload["claims"]
+    assert payload["claims"][0]["established_by"] == "parser"
+    assert payload["claims"][0]["confidence"] == "EXTRACTED"
+    assert ic.verify_extraction(payload, repo, {"CQ1"}) == []
+
+
+def test_alias_replacement_and_twin_gate_on_merge(tmp_path: Path) -> None:
+    """aliases.json rewrites exact aliases on merge, and exact-key twins block unless --allow-twins."""
+    repo, manifest = _make_fixture(tmp_path)
+    (manifest.parent / "aliases.json").write_text(
+        json.dumps({"resource:AzureApplicationGateway": [{"predicate": "exact", "literal_form": "resource:AppGw"}]}),
+        encoding="utf-8",
+    )
+    first = _extraction(subject="resource:AppGw", object="policy:AppGwWafPrevention", excerpt="Application Gateway must use")
+    first["claims"][0]["established_by"] = "parser"
+    first["claims"][0]["confidence"] = "EXTRACTED"
+    res1 = ic.merge_extraction(manifest, repo, first, "T", "public", dry_run=False)
+    assert res1["ok"]
+    assertions = json.loads((manifest.parent / "assertions.json").read_text(encoding="utf-8"))["assertions"]
+    assert assertions[0]["subject"] == "resource:AzureApplicationGateway"
+    assert assertions[0]["established_by"] == "parser"
+    assert assertions[0]["confidence"] == "EXTRACTED"
+    assert assertions[0]["evidence_refs"][0]["line_start"] == 3
+
+    # Add a second file whose node key collides with existing resource:AzureApplicationGateway.
+    (repo / "docs" / "appgw2.md").write_text((repo / "docs" / "appgw.md").read_text(encoding="utf-8"), encoding="utf-8")
+    twin_ext = {**_extraction(subject="resource:Azure_Application_Gateway", object="policy:AppGwWafPrevention"), "path": "docs/appgw2.md"}
+    blocked = ic.merge_extraction(manifest, repo, twin_ext, "T", "public", dry_run=False)
+    assert not blocked["ok"]
+    assert any("twin" in p.lower() for p in blocked["problems"])
+    allowed = ic.merge_extraction(manifest, repo, twin_ext, "T", "public", dry_run=False, allow_twins=True)
+    assert allowed["ok"]

@@ -21,6 +21,7 @@ Usage:
     python3 ingest_claims.py render-prompt --repo-root <repo> --path <repo-relative file> --scratch-dir <dir> [--slug <slug>]
     python3 ingest_claims.py twins --manifest <ontology-area.yaml> --extraction-dir <dir> [--json]
     python3 ingest_claims.py rename [--extraction-dir <dir>] [--assertions <area>/assertions.json] --map <rename-map.json>
+    python3 ingest_claims.py pre-extract --repo-root <repo> --path <repo-relative file> [--cq CQ1] [--out <file.json>]
     python3 ingest_claims.py merge --manifest <ontology-area.yaml> --repo-root <reference-repos/repo> --extraction <file.json> --id-prefix PCTD [--classification public] [--dry-run] [--json]
 
 Index:
@@ -42,6 +43,7 @@ Index:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -52,8 +54,11 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from constants import (  # noqa: E402
+    ALLOWED_CLAIM_NODE_TYPES,
     ASSERTION_RELATIONSHIPS,
     AUTHORITY_ROLES,
+    CONFIDENCE_VALUES,
+    ESTABLISHED_BY_VALUES,
     EXPORT_CLASSIFICATIONS,
     IDENTIFIER_PATTERN,
     MAX_SOURCE_SUMMARY_CHARS,
@@ -104,14 +109,23 @@ def _check_claim(idx: int, claim: Any, body: str, known_cqs: set[str]) -> list[s
         return [f"{where}: must be an object"]
     problems: list[str] = []
     for key in ("subject", "object"):
-        if not NODE_ID_PATTERN.match(str(claim.get(key, ""))):
+        val = str(claim.get(key, ""))
+        if not NODE_ID_PATTERN.match(val):
             problems.append(f"{where}: `{key}` must look like `type:Name` (got {claim.get(key)!r})")
+        else:
+            prefix = val.split(":", 1)[0]
+            if prefix not in ALLOWED_CLAIM_NODE_TYPES and prefix != "assertion":
+                problems.append(f"{where}: NOT_IN_SCHEMA `{key}` type {prefix!r} is not in {sorted(ALLOWED_CLAIM_NODE_TYPES)}")
     if claim.get("subject") == claim.get("object"):
         problems.append(f"{where}: subject and object are the same node ({claim.get('subject')})")
     if claim.get("relationship") not in ASSERTION_RELATIONSHIPS:
         problems.append(f"{where}: invalid relationship {claim.get('relationship')!r}")
     if claim.get("authority_role") not in AUTHORITY_ROLES:
         problems.append(f"{where}: invalid authority_role {claim.get('authority_role')!r}")
+    if "established_by" in claim and claim["established_by"] not in ESTABLISHED_BY_VALUES:
+        problems.append(f"{where}: invalid established_by {claim.get('established_by')!r}")
+    if "confidence" in claim and claim["confidence"] not in CONFIDENCE_VALUES:
+        problems.append(f"{where}: invalid confidence {claim.get('confidence')!r}")
     cqs = claim.get("cq_ids")
     if not isinstance(cqs, list) or not cqs or any(c not in known_cqs for c in cqs):
         problems.append(f"{where}: cq_ids must be a non-empty subset of {sorted(known_cqs)}")
@@ -174,15 +188,55 @@ def _locator(extraction: dict[str, Any], repo_root: Path) -> str:
     return f"{repo_root.name}/{extraction['path']}"
 
 
+# Find 1-based line number of `excerpt` in `raw_text`, or None if wrapped/unmatched.
+def _find_line_start(raw_text: str, excerpt: str) -> int | None:
+    """Return 1-based starting line number of `excerpt` inside `raw_text`."""
+    idx = raw_text.find(excerpt)
+    if idx != -1:
+        return raw_text.count("\n", 0, idx) + 1
+    norm_excerpt = normalize_text(excerpt)
+    for lineno, line in enumerate(raw_text.splitlines(), start=1):
+        if norm_excerpt in normalize_text(line):
+            return lineno
+    return None
+
+
+# Short SHA-256 digest of normalized file text for content-drift detection.
+def _content_sha256(raw_text: str) -> str:
+    """Return 12-char hex SHA-256 of normalized `raw_text`."""
+    return hashlib.sha256(normalize_text(raw_text).encode("utf-8")).hexdigest()[:12]
+
+
+# Load area-level aliases.json replacement map (old_id -> canonical_id) if present.
+def _load_replacement_map(manifest: Path) -> dict[str, str]:
+    """Return {retired_or_alias_id: canonical_id} from `aliases.json` next to `manifest`."""
+    aliases_path = manifest.resolve().parent / "aliases.json"
+    if not aliases_path.exists():
+        return {}
+    raw = json.loads(aliases_path.read_text(encoding="utf-8"))
+    repl: dict[str, str] = {}
+    for canonical, entries in (raw if isinstance(raw, dict) else {}).items():
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if isinstance(entry, dict) and isinstance(entry.get("replaced_by"), str) and isinstance(entry.get("literal_form"), str):
+                repl[entry["literal_form"]] = entry["replaced_by"]
+            elif isinstance(entry, dict) and entry.get("predicate") == "exact" and isinstance(entry.get("literal_form"), str) and ":" in entry["literal_form"]:
+                repl[entry["literal_form"]] = canonical
+    return repl
+
+
 # Turn a verified extraction into one source plus its assertions.
 def build_records(
     extraction: dict[str, Any], repo_root: Path, id_prefix: str, classification: str, revision: str,
-    kind: str = "doc", full_slug: bool = False,
+    kind: str = "doc", full_slug: bool = False, replacement_map: dict[str, str] | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Build the `sources.yaml` entry and `assertions.json` entries for one file."""
     slug = slugify(extraction["path"], full=full_slug)
     source_id = f"SRC-{id_prefix}-{slug}"
-    source = {
+    target = (repo_root / extraction["path"]).resolve()
+    raw_text = target.read_text(encoding="utf-8", errors="replace") if target.is_file() else ""
+    source: dict[str, Any] = {
         "id": source_id,
         "title": extraction.get("title") or extraction["path"],
         "kind": kind,
@@ -190,23 +244,38 @@ def build_records(
         "revision": revision,
         "export_classification": classification,
     }
+    if raw_text:
+        source["content_sha256"] = _content_sha256(raw_text)
     if isinstance(extraction.get("summary"), str) and extraction["summary"].strip():
         source["summary"] = " ".join(extraction["summary"].split())
+    repl = replacement_map or {}
     assertions: list[dict[str, Any]] = []
-    for num, claim in enumerate(extraction["claims"], start=1):
-        ref: dict[str, str] = {"source_id": source_id, "revision": revision, "excerpt": claim["excerpt"]}
+    num = 0
+    for claim in extraction["claims"]:
+        subj = repl.get(claim["subject"], claim["subject"])
+        obj = repl.get(claim["object"], claim["object"])
+        if subj == obj:
+            continue
+        num += 1
+        ref: dict[str, Any] = {"source_id": source_id, "revision": revision, "excerpt": claim["excerpt"]}
         if claim.get("heading"):
             ref["heading"] = claim["heading"]
-        assertions.append({
+        line_start = _find_line_start(raw_text, claim["excerpt"]) if raw_text else None
+        if line_start is not None:
+            ref["line_start"] = line_start
+        rec: dict[str, Any] = {
             "id": f"ASN-{id_prefix}-{slug}-{num:02d}",
-            "subject": claim["subject"],
+            "subject": subj,
             "relationship": claim["relationship"],
-            "object": claim["object"],
-            "established_by": "agent_proposed",
+            "object": obj,
+            "established_by": claim.get("established_by", "agent_proposed"),
             "authority_role": claim["authority_role"],
             "cq_ids": claim["cq_ids"],
             "evidence_refs": [ref],
-        })
+        }
+        if claim.get("confidence"):
+            rec["confidence"] = claim["confidence"]
+        assertions.append(rec)
     return source, assertions
 
 
@@ -242,6 +311,7 @@ def _source_locators(sources_file: Path) -> dict[str, str]:
 def merge_extraction(
     manifest: Path, repo_root: Path, extraction: dict[str, Any], id_prefix: str,
     classification: str, dry_run: bool, revision: str | None = None, kind: str = "doc",
+    allow_twins: bool = False,
 ) -> dict[str, Any]:
     """Verify then append one extraction; return a result summary (never partial writes).
 
@@ -258,17 +328,43 @@ def merge_extraction(
         revision = revision or _repo_revision(repo_root)
     except (subprocess.CalledProcessError, OSError):
         return {"ok": False, "problems": ["not a Git repo; pass --revision (a date, version or SHA-256 prefix)"]}
-    source, assertions = build_records(extraction, repo_root, id_prefix, classification, revision, kind)
+    repl = _load_replacement_map(manifest)
+    source, assertions = build_records(
+        extraction, repo_root, id_prefix, classification, revision, kind, replacement_map=repl
+    )
     locators = _source_locators(paths["sources"])
     if source["id"] in source_ids:
         if locators.get(source["id"]) == source["locator"]:
             return {"ok": False, "problems": [f"source {source['id']} already exists; remove it first to re-ingest"]}
         # Same short ID, different file (for example docs/README.md vs README.md): use the full-path ID.
         source, assertions = build_records(
-            extraction, repo_root, id_prefix, classification, revision, kind, full_slug=True)
+            extraction, repo_root, id_prefix, classification, revision, kind, full_slug=True, replacement_map=repl
+        )
         if source["id"] in source_ids:
             return {"ok": False, "problems": [f"source {source['id']} already exists; remove it first to re-ingest"]}
     used = {n for a in assertions for n in (a["subject"], a["object"])}
+    known_nodes = set(nodes)
+    if paths["assertions"].exists():
+        raw_asns = json.loads(paths["assertions"].read_text(encoding="utf-8"))
+        for asn in raw_asns.get("assertions", []) if isinstance(raw_asns, dict) else []:
+            if isinstance(asn, dict):
+                for key in ("subject", "object"):
+                    if isinstance(asn.get(key), str):
+                        known_nodes.add(asn[key])
+    existing_by_key = {(n.split(":", 1)[0], _node_key(n)): n for n in known_nodes if ":" in n}
+    suggested_renames = {
+        n: existing_by_key[(n.split(":", 1)[0], _node_key(n))]
+        for n in sorted(used - known_nodes)
+        if ":" in n and (n.split(":", 1)[0], _node_key(n)) in existing_by_key
+    }
+    if suggested_renames and not allow_twins:
+        return {
+            "ok": False,
+            "problems": [
+                f"exact-key twin node(s) detected: {suggested_renames}; rename or pass --allow-twins"
+            ],
+            "suggested_renames": suggested_renames,
+        }
     result = {
         "ok": True, "source_id": source["id"], "assertions": len(assertions),
         "new_nodes": sorted(used - nodes), "dry_run": dry_run,
@@ -334,7 +430,8 @@ def write_context(manifest: Path, out_dir: Path) -> dict[str, int]:
     paths, _cqs, nodes, _sources = _area_context(manifest)
     ontology = yaml.safe_load(paths["ontology"].read_text(encoding="utf-8"))
     cq_lines = [f"{q['id']}: {q.get('question') or q.get('text')}" for q in ontology["competency_questions"]]
-    node_ids = sorted(n for n in nodes if n.split(":")[0] in CONTEXT_NODE_TYPES)
+    canonical_aliases = set(_load_replacement_map(manifest).values())
+    node_ids = sorted(n for n in (nodes | canonical_aliases) if n.split(":")[0] in CONTEXT_NODE_TYPES)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "node_ids.txt").write_text("\n".join(node_ids) + "\n", encoding="utf-8")
     (out_dir / "cqs.txt").write_text("\n".join(cq_lines) + "\n", encoding="utf-8")
@@ -438,8 +535,9 @@ def rename_in_assertions(assertions_file: Path, rename_map: dict[str, str]) -> d
     writer's `ensure_ascii=True` format so the diff shows only the renames.
     """
     doc = json.loads(assertions_file.read_text(encoding="utf-8"))
-    renamed = dropped = 0
-    kept = []
+    renamed = dropped = merged_dups = 0
+    kept: list[dict[str, Any]] = []
+    seen_keys: dict[tuple[str, str, str, str], dict[str, Any]] = {}
     for record in doc.get("assertions", []):
         for field in ("subject", "object"):
             if record.get(field) in rename_map:
@@ -448,10 +546,27 @@ def rename_in_assertions(assertions_file: Path, rename_map: dict[str, str]) -> d
         if record.get("subject") == record.get("object"):
             dropped += 1
             continue
+        key = (
+            str(record.get("subject", "")),
+            str(record.get("relationship", "")),
+            str(record.get("object", "")),
+            str(record.get("authority_role", "")),
+        )
+        if "object" in record and key in seen_keys:
+            existing = seen_keys[key]
+            existing["cq_ids"] = sorted(set(existing.get("cq_ids", [])) | set(record.get("cq_ids", [])))
+            existing.setdefault("evidence_refs", []).extend(record.get("evidence_refs", []))
+            merged_dups += 1
+            continue
+        if "object" in record:
+            seen_keys[key] = record
         kept.append(record)
     doc["assertions"] = kept
     assertions_file.write_text(json.dumps(doc, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
-    return {"ids_renamed": renamed, "assertions_dropped": dropped}
+    out = {"ids_renamed": renamed, "assertions_dropped": dropped}
+    if merged_dups:
+        out["duplicates_collapsed"] = merged_dups
+    return out
 
 
 # Build the CLI parser.
@@ -485,12 +600,18 @@ def _parser() -> argparse.ArgumentParser:
     rn.add_argument("--extraction-dir", type=Path, help="folder of extraction JSON files to rewrite")
     rn.add_argument("--assertions", type=Path, help="an area's assertions.json to rewrite (after a merge)")
     rn.add_argument("--map", required=True, type=Path, help="JSON object of old node ID -> canonical node ID")
+    pe = sub.add_parser("pre-extract", help="deterministically pre-extract IaC/config claims")
+    pe.add_argument("--repo-root", required=True, type=Path)
+    pe.add_argument("--path", required=True, help="repo-relative path to structured file")
+    pe.add_argument("--cq", action="append", default=None, help="competency question ID (repeatable)")
+    pe.add_argument("--out", type=Path, default=None, help="optional output JSON path")
     merge = sub.choices["merge"]
     merge.add_argument("--id-prefix", required=True)
     merge.add_argument("--classification", default="public", choices=sorted(EXPORT_CLASSIFICATIONS))
     merge.add_argument("--dry-run", action="store_true")
     merge.add_argument("--revision", default=None, help="revision for non-Git sources (date, version, hash)")
     merge.add_argument("--kind", default="doc", choices=sorted(SOURCE_KINDS))
+    merge.add_argument("--allow-twins", action="store_true", help="skip exact-key twin node pre-merge check")
     return parser
 
 
@@ -524,6 +645,17 @@ def main(argv: list[str] | None = None) -> int:
             result["assertions"] = rename_in_assertions(args.assertions, mapping)
         print(json.dumps(result))
         return 0
+    if args.command == "pre-extract":
+        from extract_iac import pre_extract_structured
+
+        payload = pre_extract_structured(args.repo_root, args.path, cq_ids=args.cq)
+        rendered = json.dumps(payload, indent=2) + "\n"
+        if args.out:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(rendered, encoding="utf-8")
+        else:
+            print(rendered, end="")
+        return 0
     try:
         extraction = json.loads(args.extraction.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -536,8 +668,10 @@ def main(argv: list[str] | None = None) -> int:
         if not re.match(IDENTIFIER_PATTERN, args.id_prefix):
             print("invalid --id-prefix", file=sys.stderr)
             return 2
-        result = merge_extraction(args.manifest, args.repo_root, extraction, args.id_prefix,
-                                  args.classification, args.dry_run, args.revision, args.kind)
+        result = merge_extraction(
+            args.manifest, args.repo_root, extraction, args.id_prefix,
+            args.classification, args.dry_run, args.revision, args.kind, args.allow_twins,
+        )
     print(json.dumps(result, indent=2) if args.json else result)
     return 0 if result["ok"] else 1
 

@@ -19,6 +19,7 @@ Usage:
 
 Index:
     _promo_status_map                  extract per-element promotion status map
+    _load_aliases_maps                 load exact & weak aliases from aliases.json and ontology.yaml
     _add_ontology_nodes_and_edges      convert TBox YAML into scoped nodes & edges
     _add_assertion_nodes_and_edges     convert filtered sources & assertions to graph
     _build_summary                     compute CQ coverage, conflicts & stale counts
@@ -394,6 +395,39 @@ def _apply_human_overrides(
     return open_conflicts, resolved_conflicts, len(active)
 
 
+# Load exact and weak aliases from `aliases.json` and `ontology.yaml` for viewer search.
+def _load_aliases_maps(area_dir: Path, doc: dict[str, Any]) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
+    """Return `(exact_by_id, weak_by_id)` from `aliases.json` and `ontology.yaml`."""
+    exact: dict[str, set[str]] = {}
+    weak: dict[str, set[str]] = {}
+    raw_ont_aliases = doc.get("aliases")
+    if isinstance(raw_ont_aliases, dict):
+        for nid, vals in raw_ont_aliases.items():
+            if isinstance(vals, list):
+                exact.setdefault(str(nid), set()).update(str(v).strip() for v in vals if str(v).strip())
+    aliases_file = area_dir / "aliases.json"
+    if aliases_file.is_file():
+        raw = json.loads(aliases_file.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            for canonical, entries in raw.items():
+                if not isinstance(entries, list):
+                    continue
+                for entry in entries:
+                    if not isinstance(entry, dict) or not isinstance(entry.get("literal_form"), str):
+                        continue
+                    lit = entry["literal_form"].strip()
+                    if not lit:
+                        continue
+                    if entry.get("predicate") == "exact":
+                        exact.setdefault(str(canonical), set()).add(lit)
+                    else:
+                        weak.setdefault(str(canonical), set()).add(lit)
+    return (
+        {k: sorted(v) for k, v in exact.items() if v},
+        {k: sorted(v) for k, v in weak.items() if v},
+    )
+
+
 # Assemble the canonical, byte-deterministic graph JSON payload.
 def build_graph(
     doc: dict[str, Any],
@@ -405,6 +439,9 @@ def build_graph(
     viewer: dict[str, Any] | None = None,
     descriptions: dict[str, str] | None = None,
     qa_catalogue: list[dict[str, Any]] | None = None,
+    aliases: dict[str, list[str]] | None = None,
+    weak_aliases: dict[str, list[str]] | None = None,
+    overview: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Validate ontology, filter assertions, apply BAE overrides, and build graph.
 
@@ -429,12 +466,28 @@ def build_graph(
         for nid, desc in descriptions.items():
             if nid in nodes and desc and not nodes[nid].get("description") and not nodes[nid].get("definition"):
                 nodes[nid]["description"] = str(desc).strip()
+    if aliases:
+        for nid, forms in aliases.items():
+            if nid in nodes and forms:
+                nodes[nid]["aliases"] = sorted(set(forms))
+    if weak_aliases:
+        for nid, forms in weak_aliases.items():
+            if nid in nodes and forms:
+                nodes[nid]["weak_aliases"] = sorted(set(forms))
     sorted_nodes = sorted(nodes.values(), key=lambda n: (NODE_TYPE_ORDER.get(n["type"], 99), n["id"]))
     filtered_info = {"max_classification": max_classification, **omitted}
     ont = doc.get("ontology") or {}
     summary = _build_summary(doc, report, kept_assertions, sorted_edges, open_conflicts, filtered_info)
     summary["human_overrides_count"] = active_override_count
     summary["resolved_conflicts"] = resolved_conflicts
+    summary["provenance"] = {
+        "parser_extracted": sum(1 for a in kept_assertions if a.get("established_by") == "parser"),
+        "agent_proposed": sum(1 for a in kept_assertions if a.get("established_by") == "agent_proposed"),
+        "policy": sum(1 for a in kept_assertions if a.get("authority_role") == "policy"),
+        "configuration": sum(1 for a in kept_assertions if a.get("authority_role") == "configuration"),
+        "observation": sum(1 for a in kept_assertions if a.get("authority_role") == "observation"),
+        "verification": sum(1 for a in kept_assertions if a.get("authority_role") == "verification"),
+    }
     fp_hash = hashlib.sha256(
         json.dumps(
             {
@@ -459,6 +512,7 @@ def build_graph(
             "abox_source": (doc.get("abox") or {}).get("source", "unknown"),
         },
         "summary": summary,
+        "overview": overview or {},
         "viewer": viewer or {},
         "qa_catalogue": qa_catalogue or [],
         "nodes": sorted_nodes,
@@ -494,6 +548,21 @@ def _manifest_viewer(manifest: str | None) -> dict[str, Any]:
     doc = load_yaml_file(Path(manifest).resolve())
     block = doc.get("viewer") if isinstance(doc, dict) else None
     return block if isinstance(block, dict) else {}
+
+
+# Read optional title and `overview:` brief metadata from the area manifest.
+def _manifest_overview(manifest: str | None) -> dict[str, Any]:
+    """Return the manifest's `overview` metadata plus top-level `title`, or an empty dict."""
+    if not manifest:
+        return {}
+    doc = load_yaml_file(Path(manifest).resolve())
+    if not isinstance(doc, dict):
+        return {}
+    block = doc.get("overview")
+    out: dict[str, Any] = dict(block) if isinstance(block, dict) else {}
+    if isinstance(doc.get("title"), str) and doc["title"].strip() and not out.get("title"):
+        out["title"] = doc["title"].strip()
+    return out
 
 
 # Inject safely escaped JSON into the prebuilt offline viewer HTML template.
@@ -598,6 +667,7 @@ def main(argv: list[str] | None = None) -> int:
             raw_qa = json.loads(qa_path.read_text(encoding="utf-8"))
             if isinstance(raw_qa, list):
                 qa_list = [q for q in raw_qa if isinstance(q, dict)]
+        exact_aliases, weak_aliases = _load_aliases_maps(desc_path.parent, doc)
         graph = build_graph(
             doc, sources_by_id, assertions,
             max_classification=args.max_classification,
@@ -606,6 +676,9 @@ def main(argv: list[str] | None = None) -> int:
             viewer=_manifest_viewer(args.manifest),
             descriptions=descriptions_map,
             qa_catalogue=qa_list,
+            aliases=exact_aliases,
+            weak_aliases=weak_aliases,
+            overview=_manifest_overview(args.manifest),
         )
     except RestrictedExportError as exc:
         print(json.dumps({"ok": False, "error": str(exc), "blocked_sources": exc.source_ids}, indent=2), file=sys.stderr)

@@ -377,3 +377,38 @@ def test_end_to_end_resume_two_sessions(tmp_path: Path) -> None:
     assert n_v1["evidence_refs"][0]["revision"] == "v3"
     assert n_v1["stale_evidence_refs"][0]["current_revision"] == "v4"
     assert '"needs_re_review": true' in html2 or '"needs_re_review":true' in html2
+
+
+def test_exporter_embeds_aliases_into_graph_and_html(tmp_path: Path) -> None:
+    """Exporting a workspace with aliases.json attaches aliases to matching nodes in JSON and HTML."""
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / ".gitignore").write_text("temp/\n.agent/\n", encoding="utf-8")
+    rc_init, out_init, err_init = _run(
+        WORKSPACE, "init", "--repo", str(tmp_path),
+        "--id", "alias-export", "--title", "Alias Export",
+        "--root", "temp/knowledge-area-alias-export", "--expect-ignored",
+    )
+    assert rc_init == 0, err_init
+    manifest = Path(json.loads(out_init)["manifest"])
+    area_dir = manifest.parent
+    for fname in ("ontology.yaml", "sources.yaml", "assertions.json"):
+        shutil.copy2(FORMS_DIR / fname, area_dir / fname)
+    (area_dir / "aliases.json").write_text(
+        json.dumps({
+            "guard:G-SIGNATURE-REQUIRED": [
+                {"predicate": "exact", "literal_form": "Signature Guard"},
+                {"predicate": "synonym", "literal_form": "SigCheck"},
+            ]
+        }),
+        encoding="utf-8",
+    )
+    rc_e, _, err_e = _run(EXPORTER, "--manifest", str(manifest))
+    assert rc_e == 0, err_e
+    graph = json.loads((area_dir / "outputs" / "ontology.graph.json").read_text(encoding="utf-8"))
+    node = next(n for n in graph["nodes"] if n["id"] == "guard:G-SIGNATURE-REQUIRED")
+    assert node["aliases"] == ["Signature Guard"]
+    assert node["weak_aliases"] == ["SigCheck"]
+    html = (area_dir / "outputs" / "ontology.html").read_text(encoding="utf-8")
+    assert '"Signature Guard"' in html
+    assert "provenance" in graph["summary"]
+    assert graph["overview"]["title"] == "Alias Export"

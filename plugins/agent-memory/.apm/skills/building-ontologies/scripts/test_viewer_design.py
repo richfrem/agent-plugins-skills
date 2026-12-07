@@ -134,3 +134,60 @@ def test_bc_static_checker_passes(tmp_path: Path) -> None:
     errors = [ln for ln in (run.stdout + run.stderr).splitlines() if ": error:" in ln]
     real = [ln for ln in errors if not ("design token variables" in ln and "--color-surface-white" in _readable_shell().splitlines()[int(ln.split(":")[1]) - 1])]
     assert not real, "\n".join(real)
+
+
+def test_css_highlight_classes_and_danger_ring() -> None:
+    """D3 highlight state uses CSS classes and preserves --color-danger dashed rings."""
+    explore = (SRC / "explore.js").read_text("utf-8")
+    css = (SRC / "viewer.css").read_text("utf-8")
+    assert '.classed("dimmed"' in explore
+    assert '.classed("highlighted"' in explore
+    assert '.classed("selected"' in explore
+    assert "node-ring-danger" in explore
+    assert ".node.dimmed" in css
+    assert ".edge.dimmed" in css
+    assert ".node-ring-danger" in css
+
+
+def test_viewer_exact_alias_ranking_and_focus_neighborhood() -> None:
+    """Offline viewer search ranks exact aliases above partial matches and caps focused neighbors."""
+    import json
+
+    if not shutil.which("node"):
+        pytest.skip("node not installed")
+    script = f"""
+import {{ rankSearchConcepts, focusNeighborhood }} from {json.dumps(str((SRC / "graphdata.js").resolve()))};
+const graph = {{
+  nodes: [
+    {{ id: "capability:AppGatewayKeyVaultCertUpload", type: "capability", label: "AppGatewayKeyVaultCertUpload", concept_degree: 10 }},
+    {{ id: "resource:AzureApplicationGateway", type: "resource", label: "AzureApplicationGateway", aliases: ["App Gateway"], concept_degree: 25 }},
+    {{ id: "policy:PrivateOnly", type: "policy", label: "PrivateOnly", concept_degree: 5 }},
+  ],
+  edges: [
+    {{ id: "e1", source: "policy:PrivateOnly", target: "resource:AzureApplicationGateway", type: "constrains", direct_concept_edge: true, authority_role: "policy", disputed: true }},
+    {{ id: "e2", source: "capability:AppGatewayKeyVaultCertUpload", target: "resource:AzureApplicationGateway", type: "attaches_to", direct_concept_edge: true, authority_role: "implementation" }},
+  ],
+}};
+const exactAlias = rankSearchConcepts(graph, "App Gateway");
+const exactCanon = rankSearchConcepts(graph, "Azure Application Gateway");
+const partial = rankSearchConcepts(graph, "gateway");
+const focused = focusNeighborhood(graph, "resource:AzureApplicationGateway", 1);
+console.log(JSON.stringify({{
+  aliasTop: exactAlias.hits[0].id,
+  aliasUnique: exactAlias.isUniqueExact,
+  canonTop: exactCanon.hits[0].id,
+  partialUnique: partial.isUniqueExact,
+  partialCount: partial.hits.length,
+  focusedIds: focused.nodes.map((n) => n.id),
+  totalNeighbors: focused.totalNeighbors,
+}}));
+"""
+    res = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True)
+    data = json.loads(res.stdout)
+    assert data["aliasTop"] == "resource:AzureApplicationGateway"
+    assert data["aliasUnique"] is True
+    assert data["canonTop"] == "resource:AzureApplicationGateway"
+    assert data["partialUnique"] is False
+    assert data["partialCount"] == 2
+    assert data["focusedIds"] == ["resource:AzureApplicationGateway", "policy:PrivateOnly"]
+    assert data["totalNeighbors"] == 2
