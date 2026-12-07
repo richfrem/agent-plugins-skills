@@ -33,6 +33,7 @@ function matches(row, f) {
   if (f.type !== "ALL" && n.type !== f.type) return false;
   if (f.cq !== "ALL" && !row.cqs.includes(f.cq.replace(/^cq:/, ""))) return false;
   if (f.status === "ALL") return true;
+  if (f.status === "actionable") return Boolean(n.disputed || n.needs_re_review || n.promotion_status === "blocked");
   if (f.status === "needs_re_review") return Boolean(n.needs_re_review);
   if (f.status === "disputed") return Boolean(n.disputed);
   return n.review_state === f.status;
@@ -93,11 +94,11 @@ export function renderReview() {
   const rerender = () => renderReview();
   root.textContent = "";
   root.appendChild(el("h2", null, "Review queue"));
-  root.appendChild(el("p", { class: "hint" }, "Sorted by risk by default: disputed, blocked and stale items first, then unreviewed items that serve the most questions."));
+  root.appendChild(el("p", { class: "hint" }, "Focused on items needing a decision (open conflicts, stale sources, or blocked items). Switch Status to All statuses or Unreviewed to browse all repo-cited claims."));
   const cqs = (state.graph.summary.cq_coverage || []).map((c) => [`cq:${c.id}`, c.id]);
   const types = [...new Set(buildRows().map((r) => r.node.type))].sort().map((t) => [t, humanize(t)]);
   const bar = el("div", { class: "filter-bar inline" });
-  bar.appendChild(select("rq-status", "Status", [["ALL", "All statuses"], ["unreviewed", "Unreviewed"], ["needs_re_review", "Needs re-review"], ["disputed", "Disputed"], ["validated", "Validated"], ["corrected", "Corrected"], ["rejected", "Rejected"]], f.status, (v) => { f.status = v; f.page = 0; rerender(); }));
+  bar.appendChild(select("rq-status", "Status", [["actionable", "Needs attention (conflicts, stale, blocked)"], ["disputed", "Disputed / conflicts"], ["needs_re_review", "Needs re-review"], ["ALL", "All statuses"], ["unreviewed", "Unreviewed"], ["validated", "Validated"], ["corrected", "Corrected"], ["rejected", "Rejected"]], f.status, (v) => { f.status = v; f.page = 0; rerender(); }));
   bar.appendChild(select("rq-cq", "Question", [["ALL", "All questions"], ...cqs], f.cq, (v) => { f.cq = v; f.page = 0; rerender(); }));
   bar.appendChild(select("rq-type", "Type", [["ALL", "All types"], ...types], f.type, (v) => { f.type = v; f.page = 0; rerender(); }));
   const rows = filteredRows();

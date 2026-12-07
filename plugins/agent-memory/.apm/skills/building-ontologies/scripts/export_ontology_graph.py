@@ -404,6 +404,7 @@ def build_graph(
     overrides: list[dict[str, Any]] | None = None,
     viewer: dict[str, Any] | None = None,
     descriptions: dict[str, str] | None = None,
+    qa_catalogue: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Validate ontology, filter assertions, apply BAE overrides, and build graph.
 
@@ -459,6 +460,7 @@ def build_graph(
         },
         "summary": summary,
         "viewer": viewer or {},
+        "qa_catalogue": qa_catalogue or [],
         "nodes": sorted_nodes,
         "edges": sorted_edges,
         "diagnostics": {
@@ -590,6 +592,12 @@ def main(argv: list[str] | None = None) -> int:
             raw_desc = json.loads(desc_path.read_text(encoding="utf-8"))
             if isinstance(raw_desc, dict):
                 descriptions_map = {str(k): str(v) for k, v in raw_desc.items() if isinstance(v, str) and v.strip()}
+        qa_path = desc_path.parent / "qa_catalogue.json"
+        qa_list: list[dict[str, Any]] = []
+        if qa_path.exists():
+            raw_qa = json.loads(qa_path.read_text(encoding="utf-8"))
+            if isinstance(raw_qa, list):
+                qa_list = [q for q in raw_qa if isinstance(q, dict)]
         graph = build_graph(
             doc, sources_by_id, assertions,
             max_classification=args.max_classification,
@@ -597,6 +605,7 @@ def main(argv: list[str] | None = None) -> int:
             overrides=overrides_list,
             viewer=_manifest_viewer(args.manifest),
             descriptions=descriptions_map,
+            qa_catalogue=qa_list,
         )
     except RestrictedExportError as exc:
         print(json.dumps({"ok": False, "error": str(exc), "blocked_sources": exc.source_ids}, indent=2), file=sys.stderr)
