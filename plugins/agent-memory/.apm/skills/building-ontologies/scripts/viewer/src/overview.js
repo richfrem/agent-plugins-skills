@@ -109,6 +109,12 @@ function cqCards(graph) {
   return wrap;
 }
 
+function conflictTargetId(id) {
+  if (state.nodeById.has(id)) return id;
+  if (state.nodeById.has(`assertion:${id}`)) return `assertion:${id}`;
+  return id;
+}
+
 function conflictTable(conflicts) {
   const table = el("table", { class: "data-table" });
   const head = el("tr");
@@ -120,7 +126,7 @@ function conflictTable(conflicts) {
     tr.appendChild(el("td", null, c.message));
     [c.assertion_id, c.target_id].forEach((id) => {
       const b = el("button", { class: "btn-link code", type: "button" }, id);
-      b.addEventListener("click", () => inspectNode(`assertion:${id}`, true));
+      b.addEventListener("click", () => inspectNode(conflictTargetId(id), true));
       tr.appendChild(el("td")).appendChild(b);
     });
     body.appendChild(tr);
