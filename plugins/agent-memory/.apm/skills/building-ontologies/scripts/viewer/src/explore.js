@@ -373,6 +373,7 @@ function filtersChanged() {
 
 export function initExplore() {
   const graph = state.graph;
+  document.querySelector(".explore-toolbar")?.addEventListener("submit", (ev) => ev.preventDefault());
   fillSelects(graph);
   syncSelects();
   on("filters-changed", () => { state.explore.showAll = state.explore.showAll || false; filtersChanged(); });

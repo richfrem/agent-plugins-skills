@@ -1,7 +1,8 @@
 import { META_TYPES, humanize } from "./config.js";
 import { state, call, writeHash } from "./state.js";
-import { el, safeHref, tag, announce, edgeRefs, copyAnalysisRequest } from "./util.js";
+import { el, safeHref, tag, announce, edgeRefs, copyAnalysisRequest, displayLabel } from "./util.js";
 import { switchTab } from "./tabs.js";
+import { rankSearchConcepts } from "./graphdata.js";
 
 const EVIDENCE_PAGE = 25;
 
@@ -226,12 +227,53 @@ function ownEvidence(node, box) {
   }
 }
 
+function renderEmptyFullInspector(box) {
+  box.appendChild(el("h2", null, "Concept details"));
+  box.appendChild(el("p", { class: "hint" }, "Pick a concept below, or select one in Explore graph or Review queue to see its definition, links, and evidence."));
+
+  const row = el("div", { class: "actions" });
+  const input = el("input", { type: "search", placeholder: "Search concepts by name or alias…", "aria-label": "Search concepts to inspect", class: "details-search" });
+  const expBtn = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Open Explore graph");
+  expBtn.addEventListener("click", () => switchTab("explore"));
+  row.append(input, expBtn);
+  box.appendChild(row);
+
+  const list = el("div", { class: "cq-grid details-picker" });
+  const concepts = (state.graph.nodes || []).filter((n) => !META_TYPES.has(n.type));
+  const featuredId = state.graph.overview && state.graph.overview.featured_concept;
+  const topDefaults = [...concepts].sort((a, b) => (a.id === featuredId ? -1 : b.id === featuredId ? 1 : 0) || (b.concept_degree || 0) - (a.concept_degree || 0)).slice(0, 12);
+
+  const drawCards = (items) => {
+    list.textContent = "";
+    if (!items.length) {
+      list.appendChild(el("p", { class: "hint" }, "No matching concepts found."));
+      return;
+    }
+    items.slice(0, 18).forEach((n) => {
+      const card = el("div", { class: "card brief-card" });
+      const btn = el("button", { class: "btn-link", type: "button" }, displayLabel(n, 48));
+      btn.addEventListener("click", () => inspectNode(n.id, true));
+      card.appendChild(btn);
+      card.appendChild(el("p", { class: "hint" }, `${humanize(n.type)} · ${n.concept_degree || 0} linked concepts`));
+      list.appendChild(card);
+    });
+  };
+  drawCards(topDefaults);
+  input.addEventListener("input", () => {
+    const q = input.value.trim();
+    drawCards(q ? rankSearchConcepts(state.graph, q, null).hits : topDefaults);
+  });
+  box.appendChild(list);
+}
+
 function render(node, edgeContext) {
   ["explorer-inspector", "full-inspector"].forEach((id) => {
     const box = document.getElementById(id);
+    if (!box) return;
     box.textContent = "";
     if (!node) {
-      box.appendChild(el("p", { class: "hint" }, "Select a concept in the list or graph to see its definition, links and evidence."));
+      if (id === "full-inspector") renderEmptyFullInspector(box);
+      else box.appendChild(el("p", { class: "hint" }, "Select a concept in the list or graph to see its definition, links and evidence."));
       return;
     }
     box.appendChild(el("h3", null, node.label || node.id));

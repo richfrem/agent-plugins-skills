@@ -81,3 +81,9 @@ export function copyAnalysisRequest(req, btn) {
     done();
   }
 }
+
+// The name shown to people. IDs appear only in the "ID" fact row and the CSV ID column.
+export function displayLabel(node, max) {
+  const raw = String((node && (node.display_label || node.label)) || (node && node.id) || "").replace(/^\[[^\]]+\]\s*/, "");
+  return max && raw.length > max ? `${raw.slice(0, max - 1)}…` : raw;
+}

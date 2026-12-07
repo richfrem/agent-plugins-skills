@@ -37,6 +37,9 @@
 - Graph uses colour plus shape; state rings are dashed or doubled, never colour alone.
 - Visible focus ring on every interactive element; tabs follow the WAI-ARIA tabs pattern; every graph action is reachable from the list.
 - Lands on Overview, which states promotion status with counts.
+- First page opens with a plain-language introduction with two diagrams and at least three learn-more links.
+- Exactly one `h1`.
+- Example claims show readable quotes, never code.
 - Explore draws at most 40 concepts by default, with "Show all"; layout stays stable across filter changes.
 - Review queue lists every reviewable item sorted by risk and exports CSV.
 - No domain-specific strings in the viewer source (`test_viewer_design.py`).
