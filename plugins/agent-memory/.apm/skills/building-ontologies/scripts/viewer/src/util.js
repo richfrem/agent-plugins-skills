@@ -66,3 +66,18 @@ export function edgeRefs(graphNodes, edge) {
   const holder = edge.assertion_id && graphNodes.get(`assertion:${edge.assertion_id}`);
   return (holder && holder.evidence_refs) || [];
 }
+
+export function copyAnalysisRequest(req, btn) {
+  const payload = JSON.stringify(req);
+  const done = () => {
+    const orig = btn.textContent;
+    btn.textContent = "Copied";
+    announce(`Copied analysis request for ${req.concept_id || req.op}`);
+    setTimeout(() => { btn.textContent = orig; }, 1400);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(payload).then(done).catch(() => done());
+  } else {
+    done();
+  }
+}

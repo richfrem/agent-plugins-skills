@@ -29,6 +29,7 @@ Index:
 """
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -433,6 +434,19 @@ def build_graph(
     summary = _build_summary(doc, report, kept_assertions, sorted_edges, open_conflicts, filtered_info)
     summary["human_overrides_count"] = active_override_count
     summary["resolved_conflicts"] = resolved_conflicts
+    fp_hash = hashlib.sha256(
+        json.dumps(
+            {
+                "name": ont.get("name", "unknown"),
+                "version": str(ont.get("version", "0.0.0")),
+                "max_classification": max_classification,
+                "nodes": [n["id"] for n in sorted_nodes],
+                "edges": [e["id"] for e in sorted_edges],
+            },
+            sort_keys=True,
+        ).encode("utf-8")
+    ).hexdigest()[:12]
+    summary["export_fingerprint"] = fp_hash
     return {
         "schema_version": GRAPH_SCHEMA_VERSION,
         "mode": "draft",

@@ -28,6 +28,18 @@ python3 scripts/query_ontology.py \
   --json
 ```
 
+### Typed analysis operations (`--op` and `--request`)
+
+For decision-oriented questions, use a typed operation so Phase 1 returns the exact comparison, path, or gap set deterministically:
+
+- **`--op compare-control --query "<concept>"`:** Groups claims into `policy`, `configuration`, `verification` (observed), `runtime_behavior`, and `conflicts` (both sides included), and flags `missing_observation`.
+- **`--op trace-impact --query "<concept>" --direction upstream|downstream|both --max-hops 2`:** Returns bounded directed dependency/impact paths across the full classification-filtered export.
+- **`--op readiness [--cq CQ6]`:** Summarizes policy/config/observation/conflict counts across governed concepts.
+- **`--op evidence-gaps [--cq CQ6]`:** Computes coverage and gaps across the 5 source categories and `expected_categories`.
+- **`--request '<json-or-file>'`:** Replays an analysis request copied from the HTML viewer (`Copy analysis request`), checking `export_fingerprint` and flagging `fingerprint_mismatch` if the graph changed.
+
+See [assets/ontology-command.md](../assets/ontology-command.md) for a thin `/ontology` slash-command template you can drop into `.claude/commands/ontology.md` or `.agents/workflows/ontology.md`.
+
 ### How to handle retrieval statuses
 
 - **`matched`:** Use `matched_concept`, `relationships`, `assertions`, `related_nodes`, `source_categories`, and `flags`. Note `export_metadata` (`ontology_name`, `ontology_version`, `graph_mtime_utc`, `max_classification`, and whether `stale_graph` is `true`).

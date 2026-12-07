@@ -1,6 +1,6 @@
 import { META_TYPES, humanize } from "./config.js";
 import { state, call, writeHash } from "./state.js";
-import { el, safeHref, tag, announce, edgeRefs } from "./util.js";
+import { el, safeHref, tag, announce, edgeRefs, copyAnalysisRequest } from "./util.js";
 import { switchTab } from "./tabs.js";
 
 const EVIDENCE_PAGE = 25;
@@ -111,6 +111,39 @@ function conceptSummary(node, box) {
   box.appendChild(callout);
 }
 
+function impactPaths(node, box) {
+  const outAdj = new Map();
+  const inAdj = new Map();
+  state.graph.edges.forEach((e) => {
+    if (!e.direct_concept_edge) return;
+    if (!outAdj.has(e.source)) outAdj.set(e.source, []);
+    outAdj.get(e.source).push(e);
+    if (!inAdj.has(e.target)) inAdj.set(e.target, []);
+    inAdj.get(e.target).push(e);
+  });
+  const upstream = (inAdj.get(node.id) || []).slice(0, 12);
+  const downstream = (outAdj.get(node.id) || []).slice(0, 12);
+  if (!upstream.length && !downstream.length) return;
+  const det = el("details");
+  det.appendChild(el("summary", null, `Impact & dependency paths (${upstream.length} upstream, ${downstream.length} downstream)`));
+  [["Upstream prerequisites", upstream, true], ["Downstream consumers", downstream, false]].forEach(([title, list, isIn]) => {
+    if (!list.length) return;
+    const hdr = el("div", { class: "kv" });
+    hdr.appendChild(el("strong", null, title));
+    det.appendChild(hdr);
+    list.forEach((e) => {
+      const otherId = isIn ? e.source : e.target;
+      const other = state.nodeById.get(otherId);
+      const row = el("div", { class: "kv" });
+      const b = el("button", { class: "btn-link", type: "button" }, `${isIn ? "←" : "→"} ${humanize(e.type)} ${(other && other.label) || otherId}`);
+      b.addEventListener("click", () => inspectEdge(e, false));
+      row.appendChild(b);
+      det.appendChild(row);
+    });
+  });
+  box.appendChild(det);
+}
+
 function relationshipGroups(node, edges, box) {
   if (!edges.length) return;
   box.appendChild(el("h4", null, `Relationships (${edges.length})`));
@@ -204,6 +237,15 @@ function render(node, edgeContext) {
     box.appendChild(el("h3", null, node.label || node.id));
     box.appendChild(tagRow(node));
     if (!META_TYPES.has(node.type)) conceptSummary(node, box);
+    if (!META_TYPES.has(node.type)) {
+      const copyBtn = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Copy analysis request");
+      copyBtn.addEventListener("click", () => copyAnalysisRequest({
+        op: "compare-control",
+        concept_id: node.id,
+        export_fingerprint: (state.graph.summary && state.graph.summary.export_fingerprint) || null,
+      }, copyBtn));
+      box.appendChild(el("div", { class: "kv" })).appendChild(copyBtn);
+    }
     if (Array.isArray(node.human_overrides) && node.human_overrides.length) box.appendChild(overrideCallout(node));
     if (edgeContext) {
       box.appendChild(el("div", { class: "kv code" }, `${edgeContext.source.id || edgeContext.source} ${edgeContext.type} ${edgeContext.target.id || edgeContext.target}`));
@@ -211,6 +253,7 @@ function render(node, edgeContext) {
     factRows(node, box);
     const direct = state.graph.edges.filter((e) => e.direct_concept_edge && (e.source === node.id || e.target === node.id));
     if (!META_TYPES.has(node.type)) {
+      impactPaths(node, box);
       relationshipGroups(node, direct, box);
       evidenceByCategory(node, direct, box);
     }
