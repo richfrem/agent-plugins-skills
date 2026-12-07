@@ -735,6 +735,7 @@ def _build_export_metadata(
         "graph_mtime_utc": graph_mtime_utc,
         "stale_graph": stale_graph,
         "newer_inputs": newer_inputs,
+        "export_fingerprint": graph.get("summary", {}).get("export_fingerprint"),
         "evidence_handling": EVIDENCE_HANDLING_NOTICE,
     }
 
@@ -844,6 +845,189 @@ def _format_text_report(packet: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+# Compare policy, configuration, runtime_behavior, and verification claims for one concept.
+def _op_compare_control(
+    concept_id: str,
+    graph: dict[str, Any],
+    allowed_sources: dict[str, dict[str, Any]],
+    allowed_assertions: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """Group all claims for `concept_id` by authority layer and attach conflict details."""
+    details = _collect_concept_details(concept_id, graph, allowed_sources, allowed_assertions, (500, 1000, 100))
+    layers: dict[str, list[dict[str, Any]]] = {
+        "policy": [], "configuration": [], "verification": [], "runtime_behavior": [], "advisory": [], "other": []
+    }
+    for asn in details["assertions"]:
+        role = str(asn.get("authority_role", "other"))
+        layers.get(role, layers["other"]).append(asn)
+    conflicts = [a for a in details["assertions"] if a.get("disputed") or a.get("conflicts")]
+    return {
+        "concept_id": concept_id,
+        "layers": layers,
+        "conflicts": conflicts,
+        "source_categories": details["source_categories"],
+        "missing_observation": len(layers["verification"]) == 0,
+    }
+
+
+# Trace bounded upstream or downstream dependency/impact paths from one concept.
+def _op_trace_impact(
+    concept_id: str,
+    graph: dict[str, Any],
+    direction: str = "both",
+    max_hops: int = 2,
+    max_paths: int = 40,
+) -> dict[str, Any]:
+    """Return bounded BFS paths over `direct_concept_edge` edges without crossing metadata nodes."""
+    node_by_id = {str(n["id"]): n for n in graph.get("nodes", [])}
+    out_adj: dict[str, list[tuple[str, str, str]]] = {}
+    in_adj: dict[str, list[tuple[str, str, str]]] = {}
+    for e in graph.get("edges", []):
+        if not e.get("direct_concept_edge"):
+            continue
+        s, t, r, aid = str(e.get("source", "")), str(e.get("target", "")), str(e.get("type", "")), str(e.get("assertion_id", ""))
+        if s in node_by_id and t in node_by_id:
+            out_adj.setdefault(s, []).append((t, r, aid))
+            in_adj.setdefault(t, []).append((s, r, aid))
+
+    def _bfs(adj: dict[str, list[tuple[str, str, str]]], dir_label: str) -> list[list[dict[str, str]]]:
+        paths: list[list[dict[str, str]]] = []
+        queue: list[tuple[str, list[dict[str, str]], set[str]]] = [(concept_id, [], {concept_id})]
+        while queue and len(paths) < max_paths:
+            cur, trail, seen = queue.pop(0)
+            if len(trail) >= max_hops:
+                continue
+            for nxt, rel, aid in sorted(adj.get(cur, [])):
+                if nxt in seen:
+                    continue
+                hop = {"direction": dir_label, "from": cur, "relationship": rel, "to": nxt, "assertion_id": aid}
+                new_trail = [*trail, hop]
+                paths.append(new_trail)
+                if len(paths) >= max_paths:
+                    break
+                queue.append((nxt, new_trail, seen | {nxt}))
+        return paths
+
+    upstream = _bfs(in_adj, "upstream") if direction in ("upstream", "both") else []
+    downstream = _bfs(out_adj, "downstream") if direction in ("downstream", "both") else []
+    return {"concept_id": concept_id, "max_hops": max_hops, "upstream": upstream, "downstream": downstream}
+
+
+# Compute area-wide or CQ-scoped evidence category counts and gaps.
+def _op_evidence_gaps(
+    graph: dict[str, Any],
+    allowed_sources: dict[str, dict[str, Any]],
+    allowed_assertions: dict[str, dict[str, Any]],
+    cq: str | None = None,
+    expected_categories: list[str] | None = None,
+) -> dict[str, Any]:
+    """Summarize distinct source/revision coverage across the 5 domain evidence buckets."""
+    counts = {k: 0 for k in SOURCE_CATEGORY_KEYS}
+    seen_revs: dict[str, set[tuple[str, str]]] = {k: set() for k in SOURCE_CATEGORY_KEYS}
+    for key, asn in allowed_assertions.items():
+        if key.startswith("assertion:"):
+            continue
+        if cq and cq not in (asn.get("cq_ids") or []):
+            continue
+        for ref in asn.get("evidence_refs", []):
+            sid = str(ref.get("source_id", ""))
+            rev = str(ref.get("revision", ""))
+            cat = _classify_source_category(allowed_sources.get(sid))
+            counts[cat] = counts.get(cat, 0) + 1
+            seen_revs[cat].add((sid, rev))
+    expected = expected_categories or list(SOURCE_CATEGORY_KEYS)
+    gaps = [k for k in expected if counts.get(k, 0) == 0]
+    return {
+        "cq": cq or "ALL",
+        "expected_categories": expected,
+        "citation_counts": counts,
+        "distinct_sources": {k: len(v) for k, v in seen_revs.items()},
+        "gaps": gaps,
+    }
+
+
+# Summarize policy/config/verification/conflict readiness across top governed concepts.
+def _op_readiness(
+    graph: dict[str, Any],
+    allowed_sources: dict[str, dict[str, Any]],
+    allowed_assertions: dict[str, dict[str, Any]],
+    cq: str | None = None,
+    limit: int = 25,
+) -> dict[str, Any]:
+    """Return readiness rows for concepts that have policy or verification claims."""
+    rows: dict[str, dict[str, int]] = {}
+    for key, asn in allowed_assertions.items():
+        if key.startswith("assertion:"):
+            continue
+        if cq and cq not in (asn.get("cq_ids") or []):
+            continue
+        role = str(asn.get("authority_role", ""))
+        is_conflict = asn.get("relationship") == "contradicts"
+        for nid in (str(asn.get("subject", "")), str(asn.get("object", ""))):
+            if not nid or nid.startswith("assertion:") or nid.startswith("source:"):
+                continue
+            r = rows.setdefault(nid, {"policy": 0, "configuration": 0, "verification": 0, "conflicts": 0})
+            if role in ("policy", "configuration", "verification"):
+                r[role] += 1
+            if is_conflict:
+                r["conflicts"] += 1
+    governed = [
+        {"concept_id": nid, **counts, "ready": counts["policy"] > 0 and counts["verification"] > 0 and counts["conflicts"] == 0}
+        for nid, counts in rows.items()
+        if counts["policy"] > 0 or counts["conflicts"] > 0
+    ]
+    governed.sort(key=lambda r: (-r["conflicts"], -r["policy"], r["concept_id"]))
+    return {"cq": cq or "ALL", "total_governed": len(governed), "rows": governed[:limit]}
+
+
+# Dispatch typed analysis operations (`compare-control`, `trace-impact`, `evidence-gaps`, `readiness`).
+def run_analysis(
+    op: str,
+    query: str = "",
+    manifest: Path | None = None,
+    repo: Path | None = None,
+    area: str | None = None,
+    cq: str | None = None,
+    direction: str = "both",
+    max_hops: int = 2,
+    expected_fingerprint: str | None = None,
+) -> dict[str, Any]:
+    """Execute a typed deterministic analysis operation against a knowledge area."""
+    if op == "query":
+        return query_knowledge_area(query=query, manifest=manifest, repo=repo, area=area)
+    mpath, err = resolve_manifest(manifest, repo, area)
+    if err is not None or mpath is None:
+        return err or {"ok": False, "status": QUERY_STATUS_MISSING_INPUTS, "message": "Unable to resolve manifest."}
+    mdoc, paths = _load_area_paths(mpath)
+    graph, gerr = _load_graph_payload(mpath, paths["graph"])
+    if gerr is not None or graph is None:
+        return gerr or {"ok": False, "status": QUERY_STATUS_MISSING_INPUTS, "message": "Unable to load graph."}
+    staleness = _check_graph_staleness(paths["graph"], paths)
+    max_cls, allowed_sources, allowed_assertions = _load_allowed_companions(graph, paths)
+    export_meta = _build_export_metadata(mdoc, mpath, paths["graph"], graph, max_cls, staleness)
+    fp_mismatch = bool(expected_fingerprint and export_meta.get("export_fingerprint") and expected_fingerprint != export_meta["export_fingerprint"])
+    expected_cats = (mdoc.get("viewer") or {}).get("expected_categories") if isinstance(mdoc.get("viewer"), dict) else None
+
+    if op == "evidence-gaps":
+        data = _op_evidence_gaps(graph, allowed_sources, allowed_assertions, cq=cq, expected_categories=expected_cats)
+        return {"ok": True, "op": op, "fingerprint_mismatch": fp_mismatch, "export_metadata": export_meta, "result": data}
+    if op == "readiness":
+        data = _op_readiness(graph, allowed_sources, allowed_assertions, cq=cq)
+        return {"ok": True, "op": op, "fingerprint_mismatch": fp_mismatch, "export_metadata": export_meta, "result": data}
+
+    hits = rank_concepts(graph, query, _collect_ontology_aliases(paths.get("ontology")), allowed_assertions)
+    if not hits:
+        return {"ok": True, "op": op, "status": QUERY_STATUS_NO_MATCH, "query": query, "fingerprint_mismatch": fp_mismatch, "export_metadata": export_meta}
+    cid = hits[0]["id"]
+    if op == "compare-control":
+        data = _op_compare_control(cid, graph, allowed_sources, allowed_assertions)
+    elif op == "trace-impact":
+        data = _op_trace_impact(cid, graph, direction=direction, max_hops=max_hops)
+    else:
+        return {"ok": False, "status": "invalid_op", "message": f"Unknown op: {op}"}
+    return {"ok": True, "op": op, "matched_concept": hits[0], "fingerprint_mismatch": fp_mismatch, "export_metadata": export_meta, "result": data}
+
+
 # Build the CLI argument parser.
 def build_parser() -> argparse.ArgumentParser:
     """Return configured argument parser for `query_ontology.py`."""
@@ -851,7 +1035,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--manifest", help="Path to ontology-area.yaml")
     parser.add_argument("--repo", help="Repository root for automatic knowledge-area discovery")
     parser.add_argument("--area", help="Knowledge area id or title (used with --repo)")
-    parser.add_argument("--query", required=True, help="Short concept/keyword query extracted from the user question")
+    parser.add_argument("--query", default="", help="Short concept/keyword query extracted from the user question")
+    parser.add_argument("--op", default="query", choices=["query", "compare-control", "trace-impact", "evidence-gaps", "readiness"], help="Analysis operation")
+    parser.add_argument("--cq", help="Optional competency question ID filter (e.g. CQ6)")
+    parser.add_argument("--direction", default="both", choices=["upstream", "downstream", "both"], help="Traversal direction for trace-impact")
+    parser.add_argument("--max-hops", type=int, default=2, help="Max hops for trace-impact")
+    parser.add_argument("--request", help="JSON string or path to JSON request copied from the HTML viewer")
     parser.add_argument("--max-candidates", type=int, default=DEFAULT_MAX_CANDIDATES)
     parser.add_argument("--max-relationships", type=int, default=DEFAULT_MAX_RELATIONSHIPS)
     parser.add_argument("--max-assertions", type=int, default=DEFAULT_MAX_ASSERTIONS)
@@ -864,16 +1053,39 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     """Run deterministic retrieval and print JSON or text report."""
     args = build_parser().parse_args(argv)
-    packet = query_knowledge_area(
-        query=args.query,
-        manifest=Path(args.manifest) if args.manifest else None,
-        repo=Path(args.repo) if args.repo else None,
-        area=args.area,
-        max_candidates=args.max_candidates,
-        max_relationships=args.max_relationships,
-        max_assertions=args.max_assertions,
-        max_related=args.max_related,
-    )
+    req: dict[str, Any] = {}
+    if args.request:
+        rpath = Path(args.request)
+        raw_req = rpath.read_text(encoding="utf-8") if rpath.is_file() else args.request
+        req = json.loads(raw_req)
+    op = str(req.get("op") or args.op)
+    query = str(req.get("query") or req.get("concept_id") or args.query)
+    if op in ("query", "compare-control", "trace-impact") and not query.strip():
+        print(json.dumps({"ok": False, "status": "missing_query", "message": f"--query or --request concept_id is required for op={op}"}), file=sys.stderr)
+        return 1
+    if op == "query":
+        packet = query_knowledge_area(
+            query=query,
+            manifest=Path(args.manifest) if args.manifest else None,
+            repo=Path(args.repo) if args.repo else None,
+            area=args.area,
+            max_candidates=args.max_candidates,
+            max_relationships=args.max_relationships,
+            max_assertions=args.max_assertions,
+            max_related=args.max_related,
+        )
+    else:
+        packet = run_analysis(
+            op=op,
+            query=query,
+            manifest=Path(args.manifest) if args.manifest else None,
+            repo=Path(args.repo) if args.repo else None,
+            area=args.area or req.get("area_id"),
+            cq=req.get("cq") or args.cq,
+            direction=str(req.get("direction") or args.direction),
+            max_hops=int(req.get("max_hops") or args.max_hops),
+            expected_fingerprint=req.get("export_fingerprint"),
+        )
     print(json.dumps(packet, indent=2, sort_keys=True) if args.json else _format_text_report(packet))
     if not packet.get("ok"):
         return EXIT_UNREADABLE if packet.get("status") == QUERY_STATUS_MISSING_INPUTS else EXIT_ERRORS

@@ -1,6 +1,6 @@
 import { META_TYPES, humanize } from "./config.js";
 import { state, call } from "./state.js";
-import { el, plural } from "./util.js";
+import { el, plural, copyAnalysisRequest } from "./util.js";
 import { switchTab } from "./tabs.js";
 import { inspectNode } from "./inspector.js";
 
@@ -115,10 +115,10 @@ function conflictTargetId(id) {
   return id;
 }
 
-function conflictTable(conflicts) {
+function conflictTable(conflicts, graph) {
   const table = el("table", { class: "data-table" });
   const head = el("tr");
-  ["What disagrees", "Claim A", "Claim B"].forEach((h) => head.appendChild(el("th", { scope: "col" }, h)));
+  ["What disagrees", "Claim A", "Claim B", "Agent"].forEach((h) => head.appendChild(el("th", { scope: "col" }, h)));
   table.appendChild(el("thead")).appendChild(head);
   const body = el("tbody");
   conflicts.forEach((c) => {
@@ -129,6 +129,57 @@ function conflictTable(conflicts) {
       b.addEventListener("click", () => inspectNode(conflictTargetId(id), true));
       tr.appendChild(el("td")).appendChild(b);
     });
+    const copyBtn = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Copy request");
+    const asnNode = state.nodeById.get(`assertion:${c.assertion_id}`);
+    copyBtn.addEventListener("click", () => copyAnalysisRequest({
+      op: "compare-control",
+      concept_id: (asnNode && asnNode.subject) || c.target_id,
+      assertion_id: c.assertion_id,
+      export_fingerprint: graph.summary.export_fingerprint || null,
+    }, copyBtn));
+    tr.appendChild(el("td")).appendChild(copyBtn);
+    body.appendChild(tr);
+  });
+  table.appendChild(body);
+  return table;
+}
+
+function readinessMatrix(graph) {
+  const counts = new Map();
+  graph.edges.forEach((e) => {
+    if (!e.direct_concept_edge) return;
+    const role = e.authority_role || "";
+    [e.source, e.target].forEach((nid) => {
+      if (!counts.has(nid)) counts.set(nid, { policy: 0, configuration: 0, verification: 0, conflicts: 0 });
+      const row = counts.get(nid);
+      if (role === "policy" || role === "configuration" || role === "verification") row[role] += 1;
+      if (e.disputed) row.conflicts += 1;
+    });
+  });
+  const rows = [...counts.entries()]
+    .filter(([, r]) => r.policy > 0 || r.conflicts > 0)
+    .sort((a, b) => (b[1].conflicts - a[1].conflicts) || (b[1].policy - a[1].policy) || a[0].localeCompare(b[0]))
+    .slice(0, 15);
+  if (!rows.length) return null;
+  const table = el("table", { class: "data-table" });
+  const head = el("tr");
+  ["Governed concept", "Policy", "Configured", "Observed", "Conflicts", "Agent"].forEach((h) => head.appendChild(el("th", { scope: "col" }, h)));
+  table.appendChild(el("thead")).appendChild(head);
+  const body = el("tbody");
+  rows.forEach(([nid, r]) => {
+    const tr = el("tr");
+    const node = state.nodeById.get(nid);
+    const link = el("button", { class: "btn-link", type: "button" }, (node && node.label) || nid);
+    link.addEventListener("click", () => inspectNode(nid, true));
+    tr.appendChild(el("td")).appendChild(link);
+    [r.policy, r.configuration, r.verification, r.conflicts].forEach((v) => tr.appendChild(el("td", null, String(v))));
+    const copyBtn = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Copy request");
+    copyBtn.addEventListener("click", () => copyAnalysisRequest({
+      op: "compare-control",
+      concept_id: nid,
+      export_fingerprint: graph.summary.export_fingerprint || null,
+    }, copyBtn));
+    tr.appendChild(el("td")).appendChild(copyBtn);
     body.appendChild(tr);
   });
   table.appendChild(body);
@@ -165,9 +216,14 @@ export function renderOverview() {
   root.appendChild(el("p", { class: "hint" }, `${validated.toLocaleString("en-CA")} of ${assertions.length.toLocaleString("en-CA")} claims validated (${pct(validated, assertions.length)}%)`));
   root.appendChild(el("h2", null, "Questions this ontology answers"));
   root.appendChild(cqCards(graph));
+  const ready = readinessMatrix(graph);
+  if (ready) {
+    root.appendChild(el("h2", null, "Guardrail readiness (policy vs configuration vs observation)"));
+    root.appendChild(ready);
+  }
   if ((graph.summary.conflicts || []).length) {
     root.appendChild(el("h2", null, "Where sources disagree"));
-    root.appendChild(conflictTable(graph.summary.conflicts));
+    root.appendChild(conflictTable(graph.summary.conflicts, graph));
   }
   root.appendChild(el("h2", null, "Sources by type"));
   root.appendChild(kindBars(graph));

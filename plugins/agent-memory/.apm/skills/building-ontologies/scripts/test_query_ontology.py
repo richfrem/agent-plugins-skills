@@ -327,3 +327,24 @@ def test_workspace_auto_discovery(tmp_path: Path) -> None:
     assert amb["ok"] is False
     assert amb["status"] == "ambiguous_workspace"
     assert len(amb["candidates"]) == 2
+
+
+def test_typed_analysis_operations_and_fingerprint(tmp_path: Path) -> None:
+    """Typed analysis ops (`compare-control`, `trace-impact`, `evidence-gaps`, `readiness`) work deterministically."""
+    manifest = _write_sample_area(tmp_path)
+    cmp_res = qo.run_analysis("compare-control", query="resource:AzureApplicationGateway", manifest=manifest)
+    assert cmp_res["ok"] is True
+    assert cmp_res["result"]["layers"]["policy"]
+    assert cmp_res["result"]["conflicts"]
+
+    trace_res = qo.run_analysis("trace-impact", query="resource:AzureApplicationGateway", manifest=manifest, max_hops=2)
+    assert trace_res["ok"] is True
+    assert trace_res["result"]["upstream"] or trace_res["result"]["downstream"]
+
+    gaps_res = qo.run_analysis("evidence-gaps", manifest=manifest)
+    assert gaps_res["ok"] is True
+    assert "citation_counts" in gaps_res["result"]
+
+    ready_res = qo.run_analysis("readiness", manifest=manifest, expected_fingerprint="deadbeef0000")
+    assert ready_res["ok"] is True
+    assert ready_res["result"]["total_governed"] >= 1

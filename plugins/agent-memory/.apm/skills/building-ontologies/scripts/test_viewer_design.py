@@ -110,6 +110,14 @@ def test_conflict_table_resolves_non_assertion_targets() -> None:
     assert "inspectNode(conflictTargetId(id), true)" in overview
 
 
+def test_analytical_viewer_features_present() -> None:
+    overview = (SRC / "overview.js").read_text("utf-8")
+    inspector = (SRC / "inspector.js").read_text("utf-8")
+    assert "function readinessMatrix(" in overview
+    assert "function impactPaths(" in inspector
+    assert "copyAnalysisRequest(" in overview and "copyAnalysisRequest(" in inspector
+
+
 def test_bc_static_checker_passes(tmp_path: Path) -> None:
     verify_bc = Path.home() / ".agents/skills/bc-gov-design-system/scripts/verify_bc.py"
     if not verify_bc.is_file():
