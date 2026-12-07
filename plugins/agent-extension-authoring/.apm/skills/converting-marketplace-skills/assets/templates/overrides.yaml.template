@@ -1,0 +1,24 @@
+# Copy to <repo>/temp/converted-skills/<skill-name>.overrides.yaml (or pass --overrides).
+# Records the judgement calls so conversion is repeatable. Delete what you do not need.
+owner: your-github-handle
+tags: [topic]
+maintainers: ["@your-github-handle"]
+prerequisites: []
+environment_variables: []   # only variables the skill really reads
+exclude: []                 # e.g. scripts/wrapper.ps1; add an equivalent first
+sections:                   # fills missing sections, or appends to existing ones
+  use_when: |-
+    - When ...
+  dont_use_when: |-
+    - Not for ...
+  examples: |-
+    - "user phrasing" -> expected action
+  edge_cases: |-
+    - If ... then ...
+replace_files: {}           # {references/x.md: my-skill.files/x.md}; generic rewrite of a whole file
+capabilities: {}            # what the skill really does, e.g.
+#  commands: [az]           # added to the script names
+#  network: [management.azure.com]
+#  data-classes: [INTERNAL]
+#  filesystem: {read: [input files], write: [generated reports]}
+replacements: []            # [{old: internal-name, new: placeholder}]; unmatched rules fail

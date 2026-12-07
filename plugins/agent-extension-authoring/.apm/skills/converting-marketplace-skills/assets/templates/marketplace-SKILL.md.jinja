@@ -1,0 +1,36 @@
+---
+name: {{ name }}
+description: {{ description | tojson }}
+{% if owner %}owner: {{ owner }}
+{% endif %}{% if tags %}tags: [{{ tags | join(', ') }}]
+{% endif %}{% if license %}license: {{ license }}
+{% endif %}{% if allowed_tools %}allowed-tools: {{ allowed_tools }}
+{% endif %}{% if compatibility %}compatibility: {{ compatibility }}
+{% endif %}{% if metadata %}metadata:
+{% for k, v in metadata.items() %}  {{ k }}: {{ v | tojson }}
+{% endfor %}{% endif %}---
+
+# {{ title }}
+
+{{ summary }}
+
+## Use When
+{{ use_when }}
+
+## Don't Use When
+{{ dont_use_when }}
+
+## Workflow
+{{ workflow }}
+
+## Rules
+{{ rules }}
+
+## Examples
+{{ examples }}
+
+## Edge Cases
+{{ edge_cases }}
+
+## References
+{{ references }}

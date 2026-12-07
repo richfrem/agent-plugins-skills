@@ -296,6 +296,7 @@ Install a plugin straight from the working tree to test changes before they are 
 
 ```bash
 apm install <path-to-clone>/plugins/<plugin-name> --target claude,copilot,agy,codex
+apm install "$PWD\plugins\agent-agentic-os" "$PWD\plugins\agent-exploration-cycle" "$PWD\plugins\agent-extension-authoring" "$PWD\plugins\agent-memory" "$PWD\plugins\agent-orchestration" "$PWD\plugins\dev-utils" --target claude,copilot,agy,codex
 ```
 
 To check that a plugin packages cleanly for APM (links valid, test install and uninstall in a throwaway fixture), run the build pipeline; add `--pack` to build the bundle. It writes only to `build/` and never changes the source tree:
