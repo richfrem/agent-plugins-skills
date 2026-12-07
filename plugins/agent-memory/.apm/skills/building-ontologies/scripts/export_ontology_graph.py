@@ -402,6 +402,7 @@ def build_graph(
     omit_restricted: bool = False,
     overrides: list[dict[str, Any]] | None = None,
     viewer: dict[str, Any] | None = None,
+    descriptions: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Validate ontology, filter assertions, apply BAE overrides, and build graph.
 
@@ -422,6 +423,10 @@ def build_graph(
     unique_edges = {e["id"]: e for e in edges}
     sorted_edges = sorted(unique_edges.values(), key=lambda e: (e["source"], e["type"], e["target"], e["id"]))
     _attach_concept_degrees(nodes, sorted_edges)
+    if descriptions:
+        for nid, desc in descriptions.items():
+            if nid in nodes and desc and not nodes[nid].get("description") and not nodes[nid].get("definition"):
+                nodes[nid]["description"] = str(desc).strip()
     sorted_nodes = sorted(nodes.values(), key=lambda n: (NODE_TYPE_ORDER.get(n["type"], 99), n["id"]))
     filtered_info = {"max_classification": max_classification, **omitted}
     ont = doc.get("ontology") or {}
@@ -524,6 +529,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--sources", help="override path to sources.yaml")
     parser.add_argument("--assertions", help="override path to assertions.json")
     parser.add_argument("--overrides", help="override path to overrides.json (BAE/SME overrides)")
+    parser.add_argument("--descriptions", help="optional JSON map of concept_id -> short description")
     parser.add_argument("--out-json", help="override output path for ontology.graph.json")
     parser.add_argument("--out-html", help="override output path for standalone HTML report")
     parser.add_argument("--max-classification", default="internal", choices=sorted(EXPORT_CLASSIFICATIONS))
@@ -560,12 +566,23 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps({"ok": False, "override_errors": ovr_errors}, indent=2), file=sys.stderr)
                 return EXIT_ERRORS
             overrides_list = ovr_doc.get("overrides", [])
+        desc_path = Path(args.descriptions) if args.descriptions else (
+            Path(args.manifest).resolve().parent / "concept_descriptions.json"
+            if args.manifest
+            else io_paths["ontology"].parent / "concept_descriptions.json"
+        )
+        descriptions_map: dict[str, str] = {}
+        if desc_path.exists():
+            raw_desc = json.loads(desc_path.read_text(encoding="utf-8"))
+            if isinstance(raw_desc, dict):
+                descriptions_map = {str(k): str(v) for k, v in raw_desc.items() if isinstance(v, str) and v.strip()}
         graph = build_graph(
             doc, sources_by_id, assertions,
             max_classification=args.max_classification,
             omit_restricted=args.omit_restricted,
             overrides=overrides_list,
             viewer=_manifest_viewer(args.manifest),
+            descriptions=descriptions_map,
         )
     except RestrictedExportError as exc:
         print(json.dumps({"ok": False, "error": str(exc), "blocked_sources": exc.source_ids}, indent=2), file=sys.stderr)

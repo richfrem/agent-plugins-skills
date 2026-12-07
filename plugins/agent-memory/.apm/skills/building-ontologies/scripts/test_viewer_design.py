@@ -92,6 +92,24 @@ def test_lands_on_overview_and_has_review_queue() -> None:
     assert (SRC / "review.js").is_file() and "Download CSV" in (SRC / "review.js").read_text("utf-8")
 
 
+def test_sidebar_list_uses_full_concept_list() -> None:
+    explore = (SRC / "explore.js").read_text("utf-8")
+    assert "listNodes" in explore
+    assert "const sourceNodes = sub.listNodes || sub.nodes;" in explore
+
+
+def test_inspector_renders_concept_summary_before_relationships() -> None:
+    inspector = (SRC / "inspector.js").read_text("utf-8")
+    assert "function conceptSummary(" in inspector
+    assert inspector.index("conceptSummary(") < inspector.index("relationshipGroups(node, direct, box)")
+
+
+def test_conflict_table_resolves_non_assertion_targets() -> None:
+    overview = (SRC / "overview.js").read_text("utf-8")
+    assert "function conflictTargetId(" in overview
+    assert "inspectNode(conflictTargetId(id), true)" in overview
+
+
 def test_bc_static_checker_passes(tmp_path: Path) -> None:
     verify_bc = Path.home() / ".agents/skills/bc-gov-design-system/scripts/verify_bc.py"
     if not verify_bc.is_file():

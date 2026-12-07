@@ -102,13 +102,22 @@ function factRows(node, box) {
   }
 }
 
+function conceptSummary(node, box) {
+  const text = node.definition || node.description || node.summary;
+  if (!text) return;
+  const callout = el("div", { class: "callout", role: "region", "aria-label": "Summary" });
+  callout.appendChild(el("h4", null, "Summary"));
+  callout.appendChild(el("p", { class: "kv" }, text));
+  box.appendChild(callout);
+}
+
 function relationshipGroups(node, edges, box) {
   if (!edges.length) return;
   box.appendChild(el("h4", null, `Relationships (${edges.length})`));
   const byType = new Map();
   edges.forEach((e) => byType.set(e.type, [...(byType.get(e.type) || []), e]));
   [...byType.entries()].sort((a, b) => b[1].length - a[1].length).forEach(([type, list]) => {
-    const det = el("details", list.length <= 5 ? { open: true } : null);
+    const det = el("details", edges.length <= 20 && list.length <= 5 ? { open: true } : null);
     det.appendChild(el("summary", null, `${humanize(type)} (${list.length})`));
     list.slice(0, EVIDENCE_PAGE).forEach((e) => {
       const out = e.source === node.id;
@@ -194,6 +203,7 @@ function render(node, edgeContext) {
     }
     box.appendChild(el("h3", null, node.label || node.id));
     box.appendChild(tagRow(node));
+    if (!META_TYPES.has(node.type)) conceptSummary(node, box);
     if (Array.isArray(node.human_overrides) && node.human_overrides.length) box.appendChild(overrideCallout(node));
     if (edgeContext) {
       box.appendChild(el("div", { class: "kv code" }, `${edgeContext.source.id || edgeContext.source} ${edgeContext.type} ${edgeContext.target.id || edgeContext.target}`));

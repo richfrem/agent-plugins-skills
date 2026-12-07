@@ -30,6 +30,9 @@ Output JSON exactly like this:
   "title": "<the page title>",
   "locator": "<optional: original document name or URL when the file you read is a converted copy>",
   "summary": "<dense digest of the whole file, 60 to 1200 characters>",
+  "concept_summaries": {
+    "<newly minted type:Name>": "<one succinct plain-English sentence saying what it IS, max 160 chars>"
+  },
   "claims": [
     {
       "heading": "<nearest heading above the quote>",

@@ -294,6 +294,7 @@ def test_stale_evidence_and_conflicts(tmp_path: Path) -> None:
     assert stale_asns and stale_asns[0]["stale_evidence"][0]["cited_revision"] == "rev-1"
     assert stale_asns[0]["stale_evidence"][0]["current_revision"] == "rev-2"
     assert any(a["conflicts"] for a in res["assertions"])
+    assert any(a["id"] == "ASN-APPGW-CONFLICT" for a in res["assertions"])
 
 
 def test_classification_boundary_preserved(tmp_path: Path) -> None:

@@ -646,12 +646,14 @@ def _collect_concept_details(
             continue
         other_id = tgt_id if src_id == concept_id else src_id
         other = node_by_id.get(other_id)
-        if not other or other.get("type") in META_NODE_TYPES:
-            continue
         aid = str(edge.get("assertion_id", ""))
         if aid and aid not in allowed_assertions:
             continue
-        neighbor_ids.add(other_id)
+        is_conflict_edge = edge.get("type") == "contradicts" and other_id.startswith("assertion:")
+        if not other or (other.get("type") in META_NODE_TYPES and not is_conflict_edge):
+            continue
+        if not is_conflict_edge:
+            neighbor_ids.add(other_id)
         relationships.append({
             "direction": "outgoing" if src_id == concept_id else "incoming",
             "relationship": edge.get("type"),
@@ -660,14 +662,26 @@ def _collect_concept_details(
             "other_type": other.get("type"),
             "assertion_id": aid or None,
             "authority_role": edge.get("authority_role"),
-            "disputed": bool(edge.get("disputed")),
+            "disputed": bool(edge.get("disputed")) or is_conflict_edge,
         })
         if aid and aid not in seen_aids:
             seen_aids.add(aid)
             assertions.append(_build_assertion_record(edge, allowed_assertions[aid], allowed_sources, conflicts_by_aid))
 
+    conflict_aids = {c["assertion_id"] for aid in seen_aids for c in conflicts_by_aid.get(aid, [])}
+    for key, asn in allowed_assertions.items():
+        if key.startswith("assertion:"):
+            continue
+        aid = str(asn.get("id", "")).removeprefix("assertion:")
+        if not aid or aid in seen_aids:
+            continue
+        if concept_id in (str(asn.get("subject", "")), str(asn.get("object", ""))) or aid in conflict_aids:
+            seen_aids.add(aid)
+            synthetic_edge = {"assertion_id": aid, "type": asn.get("relationship", ""), "disputed": asn.get("relationship") == "contradicts"}
+            assertions.append(_build_assertion_record(synthetic_edge, asn, allowed_sources, conflicts_by_aid))
+
     relationships.sort(key=lambda r: (r["direction"], str(r["relationship"]), r["other_id"], str(r["assertion_id"] or "")))
-    assertions.sort(key=lambda a: (AUTHORITY_ROLE_PRIORITY.get(str(a.get("authority_role", "")), 9), a["id"]))
+    assertions.sort(key=lambda a: (0 if (a["disputed"] or a["conflicts"]) else 1, AUTHORITY_ROLE_PRIORITY.get(str(a.get("authority_role", "")), 9), a["id"]))
     related = sorted(
         [
             {"id": nid, "type": node_by_id[nid].get("type"), "label": node_by_id[nid].get("label", nid), "concept_degree": int(node_by_id[nid].get("concept_degree", 0))}

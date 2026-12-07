@@ -282,6 +282,17 @@ def merge_extraction(
     doc = json.loads(paths["assertions"].read_text(encoding="utf-8"))
     doc["assertions"].extend(assertions)
     paths["assertions"].write_text(json.dumps(doc, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
+    csums = extraction.get("concept_summaries")
+    if isinstance(csums, dict) and csums:
+        desc_path = manifest.resolve().parent / "concept_descriptions.json"
+        existing = json.loads(desc_path.read_text(encoding="utf-8")) if desc_path.exists() else {}
+        changed = False
+        for cid, desc in csums.items():
+            if isinstance(cid, str) and isinstance(desc, str) and desc.strip() and not existing.get(cid):
+                existing[cid] = desc.strip()
+                changed = True
+        if changed:
+            desc_path.write_text(json.dumps(existing, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     return result
 
 

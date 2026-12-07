@@ -61,12 +61,12 @@ function readSelects() {
 function currentSubgraph() {
   const f = state.explore;
   const sub = computeSubgraph(state.graph, f);
-  const total = sub.nodes.length;
-  let nodes = keepFamilies(sub.nodes, f.families);
+  const listNodes = keepFamilies(sub.nodes, f.families);
+  const total = listNodes.length;
   const unfiltered = !sub.queryActive && f.cq === "ALL" && f.type === "ALL" && f.review === "ALL";
-  const limited = unfiltered && !f.showAll && nodes.length > DEFAULT_TOP_N;
-  if (limited) nodes = limitToTop(state.graph, nodes, DEFAULT_TOP_N, state.selectedId);
-  return { ...sub, nodes, edges: edgesAmong(state.graph, nodes, sub.includeMeta), total, limited };
+  const limited = unfiltered && !f.showAll && listNodes.length > DEFAULT_TOP_N;
+  const graphNodes = limited ? limitToTop(state.graph, listNodes, DEFAULT_TOP_N, state.selectedId) : listNodes;
+  return { ...sub, nodes: graphNodes, listNodes, edges: edgesAmong(state.graph, graphNodes, sub.includeMeta), total, limited };
 }
 
 function renderChips() {
@@ -104,6 +104,8 @@ function renderStatus(sub) {
   const parts = [];
   if (sub.queryActive) {
     parts.push(sub.matchIds.size ? `${plural(sub.matchIds.size, "match", "matches")} (+${Math.max(0, sub.nodes.length - sub.matchIds.size)} linked concepts)` : `No matches for "${f.search.trim()}"`);
+  } else if (sub.limited) {
+    parts.push(`Graph: ${sub.nodes.length.toLocaleString("en-CA")} most connected of ${sub.total.toLocaleString("en-CA")} concepts · List: all ${sub.total.toLocaleString("en-CA")}`);
   } else {
     parts.push(`Showing ${sub.nodes.length.toLocaleString("en-CA")} of ${sub.total.toLocaleString("en-CA")} concepts`);
   }
@@ -119,9 +121,10 @@ function renderList(sub) {
   const box = $("node-list");
   box.textContent = "";
   const listQ = ($("list-filter")?.value || "").trim().toLowerCase();
+  const sourceNodes = sub.listNodes || sub.nodes;
   const visible = listQ
-    ? sub.nodes.filter((n) => `${n.id} ${n.label || ""} ${shortLabel(n, 120)}`.toLowerCase().includes(listQ))
-    : sub.nodes;
+    ? sourceNodes.filter((n) => `${n.id} ${n.label || ""} ${shortLabel(n, 120)}`.toLowerCase().includes(listQ))
+    : sourceNodes;
   if ((sub.queryActive || listQ) && !visible.length) box.appendChild(el("p", { class: "hint" }, listQ ? `No concepts in view match "${listQ}".` : "No concepts matched. Use Clear all filters to start again."));
   const sorted = [...visible].sort((a, b) => {
     if (sub.queryActive) {
@@ -148,7 +151,11 @@ function renderList(sub) {
       btn.appendChild(el("span", { class: "node-name" }, label));
       if (sub.queryActive && sub.matchIds.has(n.id)) btn.appendChild(el("span", { class: "tag tag-blue" }, "Match"));
       btn.appendChild(el("span", { class: "node-deg" }, String(n.concept_degree || 0)));
-      btn.addEventListener("click", () => inspectNode(n.id, false));
+      btn.addEventListener("click", () => {
+        const inGraph = (lastSub && lastSub.nodes || []).some((g) => g.id === n.id);
+        inspectNode(n.id, false);
+        if (!inGraph) renderExplorer();
+      });
       det.appendChild(btn);
     });
     if (nodes.length > shown) {
