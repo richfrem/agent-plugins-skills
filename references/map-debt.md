@@ -9,6 +9,32 @@ Persistent tracking of architectural friction, structural anomalies, and unclose
 - Evidence/repro: GitHub failed-run log shows "Changes must be made through a pull request". Regenerated README with the installed authoring-plugins indexer; a second generation is byte-identical. YAML parse and shell syntax checked locally; verify the workflow on the repair PR and merged main before closure.
 - Status: RESOLVED
 
+## DEBT-20261027-VALIDATE-AGENT-BLOCK-SCALAR-DESCRIPTION (OPEN)
+
+- Logged date: 2026-10-27
+- Cycle/Session ID: thinking-about-architecture-skill
+- Artifact affected: `plugins/agent-extension-authoring/.apm/skills/authoring-subagents/scripts/validate_agent.py` (`_check_description_field`)
+- Friction observed: `validate_agent.py` reads `description` with a single-line regex (`^description:\s*(.+)`), so the `description: |` block scalar that `scaffold_subagent.py` itself emits is measured as 1 character and falsely warned as too short, missing `<example>` blocks, and not starting with "Use this agent when". `audit_sub_agent.py --strict` passes the same file.
+- Why not fixed now: Out of scope for a temp-folder skill build; verifier scripts are not edited by implementation agents.
+- Recommended fix / fix applied: Parse frontmatter with a YAML-aware reader (or the same parser `audit_sub_agent.py` uses) so block and folded scalars are read in full; add a test that validates fresh scaffold output with zero warnings.
+- Evidence/repro: Scaffold any agent with `scaffold_subagent.py`, then run `validate_agent.py` on it; it reports `description: 1 characters` plus three warnings.
+- Severity: L
+- Repeat: NO
+- Status: OPEN
+
+## DEBT-20261027-SCAFFOLD-EMPTY-REFERENCES-DIRECTORY (RESOLVED)
+
+- Logged date: 2026-10-27
+- Cycle/Session ID: applying-meta-architecture-skill
+- Artifact affected: `temp/<contributor>/applying-meta-architecture/references/`
+- Friction observed: The skill scaffold created the skill and evals but no `references/` directory; preserving the provided source into that path failed until the directory was created.
+- Why not fixed now: Resolved inline for this skill.
+- Recommended fix / fix applied: Created the skill-local `references/` directory and preserved the source document there.
+- Evidence/repro: The generated skill subsequently passed source and installed-mode audits with no findings.
+- Severity: L
+- Repeat: NO
+- Status: RESOLVED
+
 ## DEBT-20261110-CLI-AGENT-OPENROUTER-MICRO-TIER (RESOLVED)
 
 - Logged date: 2026-11-10

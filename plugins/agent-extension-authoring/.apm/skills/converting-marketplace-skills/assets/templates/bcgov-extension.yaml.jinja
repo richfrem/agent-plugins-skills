@@ -1,0 +1,25 @@
+schema-version: bcgov-extension/v1alpha1
+id: bcgov-public/{{ name }}
+display-name: {{ display_name | tojson }}
+summary: {{ summary | tojson }}
+publisher: Province of British Columbia
+maintainers:
+{% for m in maintainers %}  - {{ m | tojson }}
+{% endfor %}support: https://github.com/bcgov/agent-marketplace/issues
+license: Apache-2.0
+lifecycle: active
+{% if prerequisites %}prerequisites:
+{% for p in prerequisites %}  - {{ p | tojson }}
+{% endfor %}{% else %}prerequisites: []
+{% endif %}capabilities:
+  filesystem:
+    read:
+      - "workspace files"
+    write:
+      - "generated output files after confirmation"
+  network: []
+  commands: []
+  environment-variables: {{ environment_variables | tojson }}
+  secret-names: []
+  data-classes:
+    - PUBLIC

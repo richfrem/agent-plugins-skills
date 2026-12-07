@@ -1,0 +1,17 @@
+[
+  {
+    "id": 1,
+    "prompt": "Convert my syncing-repos skill to the bcgov/agent-marketplace format and put it in temp/converted-skills/",
+    "should_trigger": true
+  },
+  {
+    "id": 2,
+    "prompt": "Audit temp/converted-skills/syncing-repos against bcgov/agent-marketplace SKILL_SPEC.md",
+    "should_trigger": true
+  },
+  {
+    "id": 3,
+    "prompt": "Create a brand new local APM skill in plugins/dev-utils/.apm/skills/",
+    "should_trigger": false
+  }
+]
