@@ -15,6 +15,8 @@ Every skill in this plugin is completely self-contained inside `.apm/skills/` wi
 | `authoring-subagents` | Scaffolds and audits sub-agents | Sub-agent markdown specs, sandboxing, permission gates, adversarial personas |
 | `authoring-instructions` | Scaffolds and audits governance instructions | AGENTS.md, CLAUDE.md, rules, lifecycle hooks (PreToolUse, PostToolUse) |
 | `authoring-github-workflows` | Scaffolds GitHub workflows and Copilot agents | GitHub Agentic Workflows (gh-aw), CI/CD actions, Copilot custom agents |
+| `authoring-skills-cowork` | Creates, audits and packages Microsoft 365 Copilot Cowork skills | Template scaffolding, Cowork limit audit, upload `.zip` build |
+| `converting-marketplace-skills` | Converts local skills into `bcgov/agent-marketplace` packages | Overrides file, upstream validation before copy, output parity comparison, publish to a local clone |
 | `packaging-with-apm` | Packages, builds, and distributes via APM | APM manifest compilation, package distribution, migration, rollback |
 | `packaging-copilot-cowork-plugins` | Packages skills as Microsoft 365 Copilot Cowork app packages | WIQD lifecycle, Claude-plugin conversion, local app-package ZIP builder, safe tenant sharing |
 
@@ -30,7 +32,9 @@ agent-extension-authoring/
 │       ├── authoring-instructions/
 │       ├── authoring-plugins/
 │       ├── authoring-skills/
+│       ├── authoring-skills-cowork/
 │       ├── authoring-subagents/
+│       ├── converting-marketplace-skills/
 │       ├── packaging-copilot-cowork-plugins/
 │       └── packaging-with-apm/
 ├── .claude-plugin/

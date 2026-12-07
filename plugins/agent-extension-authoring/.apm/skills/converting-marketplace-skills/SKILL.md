@@ -40,7 +40,7 @@ Converts local skills into `bcgov/agent-marketplace` format (`spec/SKILL_SPEC.md
 
 ## Quick start
 
-Needs Python 3.10+, PyYAML, Jinja2, `git`, `uv` and a local `bcgov/agent-marketplace` clone (`AGENT_MARKETPLACE_REPO` or `--marketplace-repo`).
+Needs Python 3.10+, the packages in [requirements.txt](requirements.txt) (`pip install -r requirements.txt`), `git`, `uv` and a local `bcgov/agent-marketplace` clone (`AGENT_MARKETPLACE_REPO` or `--marketplace-repo`).
 
 ```bash
 python scripts/convert_skill.py --source plugins/dev-utils/.apm/skills/syncing-repos --recommend-names

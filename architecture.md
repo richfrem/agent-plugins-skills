@@ -23,7 +23,7 @@ Current scale (read from `plugins/` — verify with `find plugins -name SKILL.md
 `find plugins/*/agents -maxdepth 1 -name '*.md' | wc -l` before quoting a number elsewhere;
 `plugins/spec-kitty-plugin` was removed 2026-09-05, never part of this count):
 - **6 plugins**
-- **30 skills** (active SKILL.md definitions across plugins)
+- **37 skills** (active SKILL.md definitions across plugins)
 - **19 agent definitions** (`agents/*.md` across plugins)
 
 ## 2. Project Structure
@@ -34,7 +34,7 @@ Current scale (read from `plugins/` — verify with `find plugins -name SKILL.md
 │   ├── agent-agentic-os/           # Control plane, setup + skill improvement lab (3 skills)
 │   ├── agent-orchestration/        # Execution topologies, multi-LLM CLI routing, outcome evaluation (5 skills, 13 agents)
 │   ├── agent-memory/               # Memory, RLM, vector retrieval, Obsidian wiki and domain ontologies (5 skills)
-│   ├── agent-extension-authoring/  # Plugin/skill/subagent/instruction authoring & APM and Cowork packaging (7 skills)
+│   ├── agent-extension-authoring/  # Plugin/skill/subagent/instruction authoring & APM and Cowork packaging, marketplace conversion (9 skills)
 │   ├── dev-utils/                  # GitHub issues + worktrees, context bundling, links, conventions, ADRs, symlinks, HuggingFace (8 skills)
 │   ├── agent-exploration-cycle/   # Business discovery workflow + SQLite state engine (5 skills)
 │   └── <plugin>/
@@ -144,9 +144,10 @@ dedicated memory agents and command wrappers are retired. Skill-specific documen
 and diagrams live under references/, with executable templates in assets/. No copy
 manifest is needed by this plugin.
 
-### 4.5. Plugin: agent-extension-authoring (7 skills)
+### 4.5. Plugin: agent-extension-authoring (9 skills)
 Tooling for creating and auditing ecosystem components: `authoring-skills`, `authoring-plugins`,
-`authoring-subagents`, `authoring-instructions`, `authoring-github-workflows`, `packaging-with-apm`,
+`authoring-subagents`, `authoring-instructions`, `authoring-github-workflows`, `authoring-skills-cowork`,
+`converting-marketplace-skills` (converts local skills into `bcgov/agent-marketplace` packages), `packaging-with-apm`,
 and `packaging-copilot-cowork-plugins` (Microsoft 365 Copilot Cowork app-package creation,
 conversion, validation, local ZIP build, and approved sharing; distinct from APM packaging).
 plus APM package conversion and marketplace management. Retired analyzer,
