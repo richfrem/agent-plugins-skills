@@ -15,6 +15,8 @@
   <nav class="subheader" aria-label="Report views">
     <div class="subheader-inner" role="tablist">
       <button type="button" role="tab" id="tab-overview" aria-controls="view-overview" aria-selected="true" tabindex="0" class="subnav-link">Overview</button>
+      <button type="button" role="tab" id="tab-learn" aria-controls="view-learn" aria-selected="false" tabindex="-1" class="subnav-link">Learn ontologies</button>
+      <button type="button" role="tab" id="tab-questions" aria-controls="view-questions" aria-selected="false" tabindex="-1" class="subnav-link">Questions &amp; coverage</button>
       <button type="button" role="tab" id="tab-explore" aria-controls="view-explore" aria-selected="false" tabindex="-1" class="subnav-link">Explore graph</button>
       <button type="button" role="tab" id="tab-review" aria-controls="view-review" aria-selected="false" tabindex="-1" class="subnav-link">Review queue</button>
       <button type="button" role="tab" id="tab-details" aria-controls="view-details" aria-selected="false" tabindex="-1" class="subnav-link">Concept details</button>
@@ -24,8 +26,10 @@
 <main id="main">
   <p id="announce" class="visually-hidden" aria-live="polite"></p>
   <section id="view-overview" role="tabpanel" aria-labelledby="tab-overview" class="view page-width"></section>
+  <section id="view-learn" role="tabpanel" aria-labelledby="tab-learn" class="view page-width" hidden></section>
+  <section id="view-questions" role="tabpanel" aria-labelledby="tab-questions" class="view page-width" hidden></section>
   <section id="view-explore" role="tabpanel" aria-labelledby="tab-explore" class="view" hidden>
-    <form class="explore-toolbar" role="search" onsubmit="return false">
+    <form class="explore-toolbar" role="search">
       <div class="field toolbar-search"><label for="concept-search">Search concepts</label>
         <input id="concept-search" type="search" aria-describedby="search-hint"></div>
       <div class="toolbar-perspective"><span class="toolbar-label" id="lens-label">Perspective</span><div id="lens-chips" class="multi-chips" aria-labelledby="lens-label"></div></div>

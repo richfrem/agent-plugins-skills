@@ -12,7 +12,7 @@
 
 | Tab | What it is for |
 |---|---|
-| Overview | Whether the area is ready to promote and why not (each reason is a count that opens the Review queue), review progress, one card per competency question, source conflicts, sources by type |
+| Overview | Introduction (what an ontology is, why it matters, how this report was built, a real example, learn more), where it stands, key findings, questions; more detail collapsed |
 | Explore graph | Search, perspective, question, type and status filters; a list grouped by type, the graph, and an inspector. Shows the 40 most connected concepts first; "Show all" draws the rest |
 | Review queue | Every reviewable item sorted by risk (disputed, blocked, stale, then unreviewed items that serve the most questions). Filters, sortable columns, CSV download |
 | Concept details | The full-width inspector: tags, expert override, facts, relationships by type, evidence by source type |
@@ -33,6 +33,7 @@ The address bar keeps the state (`#view=explore&concept=...&lens=...`), so a lin
 - Sentence case, plain language, no raw enum values (`humanize()` in `config.js`).
 - Never remove the focus ring. Tabs follow the WAI-ARIA tabs pattern. Every graph action is reachable from the list.
 - The viewer source is domain neutral. Source categories come from data (below), never from repo names in code.
+- **First-page overrides & example selection (`first_page.py`):** Areas can override any `intro_text.js` string or `learn_more` list via `viewer.intro` in `ontology-area.yaml`, and pin the worked example via `overview.featured_concept`. Without a pin, `first_page.worked_example` picks the most connected concept with at least two readable quotes (40–220 chars, >= 6 words, starting with a capital, no code characters), preferring validated, then disputed, then concept-naming quotes.
 
 ## Rebuild and verify
 

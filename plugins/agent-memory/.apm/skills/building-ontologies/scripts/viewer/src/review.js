@@ -3,9 +3,14 @@ import { state } from "./state.js";
 import { el, tag, csvCell, plural } from "./util.js";
 import { inspectNode } from "./inspector.js";
 
+// Claims named in summary.conflicts, so the first page's conflict count matches the queue.
+const conflictIds = () => new Set((state.graph.summary.conflicts || []).flatMap((c) => [c.assertion_id, c.target_id])
+  .map((id) => (String(id).startsWith("assertion:") ? id : `assertion:${id}`)));
+
 // Risk order for the "riskiest first" hand-off: disputed, blocked, needs re-review, then unreviewed by reach.
 export function riskScore(node, cqCount) {
   let score = 0;
+  if (node.type !== "assertion" && node.promotion_status && node.promotion_status !== "eligible") score += 200;
   if (node.disputed) score += 100;
   if (node.promotion_status === "blocked") score += 80;
   if (node.needs_re_review) score += 60;
@@ -36,6 +41,9 @@ function matches(row, f) {
   if (f.status === "actionable") return Boolean(n.disputed || n.needs_re_review || n.promotion_status === "blocked");
   if (f.status === "needs_re_review") return Boolean(n.needs_re_review);
   if (f.status === "disputed") return Boolean(n.disputed);
+  if (f.status === "gating") return n.type !== "assertion" && n.type !== "competency_question" && Boolean(n.promotion_status) && n.promotion_status !== "eligible";
+  if (f.status === "blocked") return n.promotion_status === "blocked";
+  if (f.status === "conflict") return conflictIds().has(n.id);
   return n.review_state === f.status;
 }
 
@@ -98,7 +106,7 @@ export function renderReview() {
   const cqs = (state.graph.summary.cq_coverage || []).map((c) => [`cq:${c.id}`, c.id]);
   const types = [...new Set(buildRows().map((r) => r.node.type))].sort().map((t) => [t, humanize(t)]);
   const bar = el("div", { class: "filter-bar inline" });
-  bar.appendChild(select("rq-status", "Status", [["actionable", "Needs attention (conflicts, stale, blocked)"], ["disputed", "Disputed / conflicts"], ["needs_re_review", "Needs re-review"], ["ALL", "All statuses"], ["unreviewed", "Unreviewed"], ["validated", "Validated"], ["corrected", "Corrected"], ["rejected", "Rejected"]], f.status, (v) => { f.status = v; f.page = 0; rerender(); }));
+  bar.appendChild(select("rq-status", "Status", [["actionable", "Needs attention (conflicts, stale, blocked)"], ["gating", "Blocks promotion"], ["conflict", "Conflicts between sources"], ["blocked", "Blocked"], ["disputed", "Disputed / conflicts"], ["needs_re_review", "Needs re-review"], ["ALL", "All statuses"], ["unreviewed", "Unreviewed"], ["validated", "Validated"], ["corrected", "Corrected"], ["rejected", "Rejected"]], f.status, (v) => { f.status = v; f.page = 0; rerender(); }));
   bar.appendChild(select("rq-cq", "Question", [["ALL", "All questions"], ...cqs], f.cq, (v) => { f.cq = v; f.page = 0; rerender(); }));
   bar.appendChild(select("rq-type", "Type", [["ALL", "All types"], ...types], f.type, (v) => { f.type = v; f.page = 0; rerender(); }));
   const rows = filteredRows();

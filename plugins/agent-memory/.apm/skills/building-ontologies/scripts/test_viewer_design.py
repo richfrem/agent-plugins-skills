@@ -36,7 +36,7 @@ def _readable_shell() -> str:
 def test_bc_sans_embedded_offline() -> None:
     t = TEMPLATE.read_text("utf-8")
     assert re.search(r"@font-face\s*{[^}]*'BC Sans'[^}]*data:font/woff2;base64,", t)
-    assert not re.search(r"url\(\s*['\"]?(?!data:)", t)
+    assert not re.search(r"url\(\s*['\"]?(?!data:|#)", t)
     assert "url(http" not in t and 'src="http' not in t
 
 
@@ -76,7 +76,7 @@ def test_tabs_aria_valid() -> None:
     t = (VIEWER / "shell.html").read_text("utf-8")
     tablist = re.search(r'role="tablist"[^>]*>(.*?)</div>', t, re.S).group(1)
     assert "<select" not in tablist and "<input" not in tablist
-    assert t.count('role="tabpanel"') == 4 and t.count('role="tab"') == 4
+    assert t.count('role="tabpanel"') == 6 and t.count('role="tab"') == 6
 
 
 def test_sentence_case_labels() -> None:

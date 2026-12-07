@@ -3,7 +3,7 @@ import { initTabs, switchTab } from "./tabs.js";
 import { renderOverview } from "./overview.js";
 import { renderReview } from "./review.js";
 import { initExplore } from "./explore.js";
-import { inspectNode } from "./inspector.js";
+import { inspectNode, clearInspector } from "./inspector.js";
 import { humanize } from "./config.js";
 
 function loadGraphData() {
@@ -35,7 +35,8 @@ function initApp() {
   renderOverview();
   renderReview();
   if (state.selectedId) inspectNode(state.selectedId, false);
-  switchTab(["overview", "explore", "review", "details"].includes(view) ? view : "overview");
+  else clearInspector();
+  switchTab(["overview", "learn", "questions", "explore", "review", "details"].includes(view) ? view : "overview");
 }
 
 window.addEventListener("DOMContentLoaded", initApp);

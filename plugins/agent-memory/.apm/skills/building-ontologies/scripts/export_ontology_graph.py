@@ -48,6 +48,7 @@ from constants import (
     EXPORT_CLASSIFICATIONS,
     GRAPH_SCHEMA_VERSION,
 )
+from first_page import first_page_counts, humanize_id, worked_example
 from overrides import validate_overrides_doc
 from validate_ontology import validate
 from yaml_loader import DuplicateKeyError, load_yaml_file, yaml
@@ -474,6 +475,9 @@ def build_graph(
         for nid, forms in weak_aliases.items():
             if nid in nodes and forms:
                 nodes[nid]["weak_aliases"] = sorted(set(forms))
+    for node in nodes.values():
+        if node["type"] not in META_NODE_TYPES:
+            node.setdefault("display_label", humanize_id(node["id"]))
     sorted_nodes = sorted(nodes.values(), key=lambda n: (NODE_TYPE_ORDER.get(n["type"], 99), n["id"]))
     filtered_info = {"max_classification": max_classification, **omitted}
     ont = doc.get("ontology") or {}
@@ -501,6 +505,9 @@ def build_graph(
         ).encode("utf-8")
     ).hexdigest()[:12]
     summary["export_fingerprint"] = fp_hash
+    summary["counts"] = first_page_counts(sorted_nodes, sorted_edges, summary)
+    overview = dict(overview or {})
+    overview["example"] = worked_example(sorted_nodes, sorted_edges, overview.get("featured_concept"))
     return {
         "schema_version": GRAPH_SCHEMA_VERSION,
         "mode": "draft",
