@@ -17,6 +17,8 @@ Index:
     _check_source_summary              validate the optional per-source summary digest
     validate_sources                   validate sources.yaml entries and return id map
     _check_evidence_refs               validate source_id + revision and flag stale refs
+    _check_assertion_review            validate optional assertion review record
+    _check_relation_graph              enforce self-loop, endpoint prefix, and acyclic rules
     validate_assertions                validate assertions.json against sources & revisions
     filter_by_classification           fail-closed or explicit transitive omission of restricted items
     _references_dropped                check evidence_refs/subject/object for omitted IDs
@@ -29,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from constants import (
+    ASSERTION_RELATION_RULES,
     ASSERTION_RELATIONSHIPS,
     AUTHORITY_ROLES,
     CLASSIFICATION_RANK,
@@ -129,6 +132,10 @@ def _check_evidence_refs(
         if not is_non_empty_str(str(rev or "")):
             errors.append({"where": rwhere, "message": "missing `revision` on evidence_ref"})
             continue
+        if "line_start" in ref:
+            ls = ref["line_start"]
+            if isinstance(ls, bool) or not isinstance(ls, int) or ls < 1:
+                errors.append({"where": rwhere, "message": "`line_start` must be a positive integer"})
         current_rev = str(sources_by_id[sid].get("revision", ""))
         if str(rev) != current_rev:
             stale.append({"source_id": sid, "reviewed_revision": str(rev), "current_revision": current_rev})
@@ -149,6 +156,54 @@ def _check_assertion_review(where: str, raw_review: Any, errors: list[dict[str, 
     if outcome in OUTCOMES_NEEDING_NOTE and not is_non_empty_str(raw_review.get("note")):
         errors.append({"where": where, "message": f"`review.note` is required for {outcome} assertion"})
     return outcome
+
+
+# Enforce relation-level self-loop, endpoint prefix, and acyclic DFS constraints.
+def _check_relation_graph(
+    assertions: list[dict[str, Any]],
+    errors: list[dict[str, str]],
+) -> None:
+    """Validate self-loops, ASSERTION_RELATION_RULES prefixes, and acyclic relations."""
+    adj_by_rel: dict[str, dict[str, list[str]]] = {}
+    for idx, rec in enumerate(assertions):
+        subj, rel, obj = rec.get("subject"), rec.get("relationship"), rec.get("object")
+        if not isinstance(subj, str) or not isinstance(obj, str) or not isinstance(rel, str):
+            continue
+        label = f"assertions[{idx}] ({rec.get('id', '?')})"
+        if subj == obj:
+            errors.append({"where": label, "message": f"self-loop on `{rel}` ({subj})"})
+        rule = ASSERTION_RELATION_RULES.get(rel)
+        if not rule:
+            continue
+        from_p = rule.get("from_prefixes")
+        if from_p and subj.split(":", 1)[0] not in from_p:
+            errors.append({"where": label, "message": f"`{rel}` subject `{subj}` must start with {sorted(from_p)}"})
+        to_p = rule.get("to_prefixes")
+        if to_p and obj.split(":", 1)[0] not in to_p:
+            errors.append({"where": label, "message": f"`{rel}` object `{obj}` must start with {sorted(to_p)}"})
+        if rule.get("acyclic"):
+            adj_by_rel.setdefault(rel, {}).setdefault(subj, []).append(obj)
+    for rel, adj in adj_by_rel.items():
+        state: dict[str, int] = {}
+        for start in adj:
+            if state.get(start, 0) != 0:
+                continue
+            stack: list[tuple[str, int]] = [(start, 0)]
+            state[start] = 1
+            while stack:
+                node, pos = stack[-1]
+                neighbors = adj.get(node, [])
+                if pos < len(neighbors):
+                    stack[-1] = (node, pos + 1)
+                    nxt = neighbors[pos]
+                    if state.get(nxt) == 1:
+                        errors.append({"where": f"assertions ({rel})", "message": f"cycle detected on `{rel}` involving {node} -> {nxt}"})
+                    elif state.get(nxt, 0) == 0:
+                        state[nxt] = 1
+                        stack.append((nxt, 0))
+                else:
+                    state[node] = 2
+                    stack.pop()
 
 
 # Validate `assertions.json` records against declared sources and enrich stale state.
@@ -194,6 +249,7 @@ def validate_assertions(
         rec["stale_evidence_refs"] = stale
         rec["needs_re_review"] = bool(stale)
         enriched.append(rec)
+    _check_relation_graph(enriched, errors)
     return enriched, errors
 
 

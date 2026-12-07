@@ -229,3 +229,42 @@ def test_status_and_check_revision(tmp_path: Path) -> None:
     assert hit["id"] == "ASN-001"
     assert hit["needs_re_review"] is True
     assert hit["prior_review"]["outcome"] == "validated"
+
+
+def test_check_repo_freshness(tmp_path: Path) -> None:
+    """check-freshness classifies added, unchanged, modified, and removed repo files."""
+    _init_git_repo(tmp_path)
+    rc, init_data = _run_ws(
+        "init", "--repo", str(tmp_path),
+        "--id", "freshness-test", "--title", "Freshness Test",
+        "--root", "temp/knowledge-area-freshness-test", "--expect-ignored",
+    )
+    assert rc == 0
+    manifest = Path(init_data["manifest"])
+    src_repo = tmp_path / "src_repo"
+    src_repo.mkdir()
+    f_keep = src_repo / "keep.tf"
+    f_del = src_repo / "old.tf"
+    f_keep.write_text('resource "azurerm_virtual_network" "v" {}\n', encoding="utf-8")
+    f_del.write_text('resource "azurerm_subnet" "s" {}\n', encoding="utf-8")
+
+    rc1, first = _run_ws("check-freshness", "--manifest", str(manifest), "--repo-root", str(src_repo), "--update-state")
+    assert rc1 == 0
+    assert sorted(first["added"]) == ["keep.tf", "old.tf"]
+    assert first["changed"] is True
+
+    rc2, second = _run_ws("check-freshness", "--manifest", str(manifest), "--repo-root", str(src_repo))
+    assert rc2 == 0
+    assert second["changed"] is False
+    assert sorted(second["unchanged"]) == ["keep.tf", "old.tf"]
+
+    f_keep.write_text('resource "azurerm_virtual_network" "v2" {}\n', encoding="utf-8")
+    f_del.unlink()
+    (src_repo / "new.tf").write_text('resource "azurerm_storage_account" "sa" {}\n', encoding="utf-8")
+
+    rc3, third = _run_ws("check-freshness", "--manifest", str(manifest), "--repo-root", str(src_repo))
+    assert rc3 == 0
+    assert third["changed"] is True
+    assert third["added"] == ["new.tf"]
+    assert third["modified"] == ["keep.tf"]
+    assert third["removed"] == ["old.tf"]

@@ -107,9 +107,16 @@ ASSERTION_RELATIONSHIPS = frozenset({
     "constrains", "requires", "enables", "adopts", "deploys", "governs", "depends_on",
 })
 ESTABLISHED_BY_VALUES = frozenset({"parser", "agent_proposed", "human_authored"})
+CONFIDENCE_VALUES = frozenset({"EXTRACTED", "INFERRED", "AMBIGUOUS"})
 AUTHORITY_ROLES = frozenset({
     "human_override", "policy", "runtime_behavior", "configuration", "advisory", "verification",
 })
+ALLOWED_CLAIM_NODE_TYPES = frozenset({"resource", "policy", "capability", "initiative", "entity"})
+ASSERTION_RELATION_RULES = {
+    "supersedes": {"acyclic": True},
+    "governs": {"acyclic": True},
+}
+ALIAS_PREDICATES = frozenset({"exact", "related", "broad", "narrow"})
 MAX_SOURCE_SUMMARY_CHARS = 1200
 OVERRIDE_STATUSES = frozenset({"active", "superseded", "withdrawn"})
 

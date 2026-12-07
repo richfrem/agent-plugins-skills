@@ -348,3 +348,23 @@ def test_typed_analysis_operations_and_fingerprint(tmp_path: Path) -> None:
     ready_res = qo.run_analysis("readiness", manifest=manifest, expected_fingerprint="deadbeef0000")
     assert ready_res["ok"] is True
     assert ready_res["result"]["total_governed"] >= 1
+
+
+def test_alias_resolution_exact_id_and_bfs_impact(tmp_path: Path) -> None:
+    """aliases.json resolves informal queries, exact_id skips ranking, and BFS returns relations."""
+    manifest = _write_sample_area(tmp_path)
+    (manifest.parent / "aliases.json").write_text(
+        json.dumps({"resource:AzureApplicationGateway": [{"predicate": "exact", "literal_form": "App Gateway"}]}),
+        encoding="utf-8",
+    )
+    alias_res = qo.query_knowledge_area("App Gateway", manifest=manifest)
+    assert alias_res["ok"] is True
+    assert alias_res["matched_concept"]["id"] == "resource:AzureApplicationGateway"
+
+    exact_res = qo.query_knowledge_area("ignored", manifest=manifest, concept_id="resource:AzureApplicationGateway")
+    assert exact_res["ok"] is True
+    assert exact_res["matched_concept"]["id"] == "resource:AzureApplicationGateway"
+
+    trace_res = qo.run_analysis("trace-impact", query="resource:AzureApplicationGateway", manifest=manifest, max_hops=2)
+    paths = trace_res["result"]["upstream"] + trace_res["result"]["downstream"]
+    assert paths and "relationship" in paths[0][0]

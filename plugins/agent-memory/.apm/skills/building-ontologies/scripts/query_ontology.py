@@ -50,8 +50,10 @@ Index:
 
 import argparse
 import json
+import math
 import re
 import sys
+from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -368,6 +370,45 @@ def _collect_ontology_aliases(ontology_path: Path | None) -> dict[str, list[str]
     return aliases
 
 
+# Load area-level aliases.json separating exact aliases from related/broad/narrow aliases.
+def _load_area_aliases(aliases_path: Path | None) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
+    """Return `(exact_aliases, weak_aliases)` from optional `aliases.json`."""
+    if not aliases_path or not aliases_path.exists():
+        return {}, {}
+    try:
+        raw = json.loads(aliases_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}, {}
+    if not isinstance(raw, dict):
+        return {}, {}
+    exact: dict[str, list[str]] = {}
+    weak: dict[str, list[str]] = {}
+    for cid, entries in raw.items():
+        if not isinstance(cid, str) or not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if isinstance(entry, str) and entry.strip():
+                exact.setdefault(cid, []).append(entry.strip())
+            elif isinstance(entry, dict):
+                term = entry.get("literal_form") or entry.get("term")
+                if not isinstance(term, str) or not term.strip():
+                    continue
+                pred = str(entry.get("predicate", "exact")).lower()
+                (exact if pred == "exact" else weak).setdefault(cid, []).append(term.strip())
+    return exact, weak
+
+
+# Merge ontology.yaml synonyms and area-level aliases.json into exact and weak maps.
+def _collect_all_aliases(paths: dict[str, Path]) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
+    """Return `(exact_aliases, weak_aliases)` across `ontology.yaml` and `aliases.json`."""
+    exact = _collect_ontology_aliases(paths.get("ontology"))
+    area_exact, area_weak = _load_area_aliases(paths.get("aliases"))
+    for cid, terms in area_exact.items():
+        merged = list(dict.fromkeys([*exact.get(cid, []), *terms]))
+        exact[cid] = merged
+    return exact, area_weak
+
+
 # Return True if `raw` is an http(s) URL hosted on learn.microsoft.com.
 def _is_microsoft_learn_url(raw: str) -> bool:
     """Parse URL and check exact hostname to avoid substring spoofing."""
@@ -432,6 +473,34 @@ def _count_token_hits(tokens: list[str], hay: str) -> int:
     return sum(1 for t in tokens if t in hay or t in compact)
 
 
+# Compute inverse document frequency for query tokens across non-meta concepts.
+def _compute_concept_idf(
+    nodes: list[dict[str, Any]],
+    tokens: list[str],
+    exact_aliases_by_id: dict[str, list[str]],
+    weak_aliases_by_id: dict[str, list[str]] | None = None,
+) -> dict[str, float]:
+    """Return `{token: idf_weight}` using `log(1 + N / (1 + df))`."""
+    concept_nodes = [n for n in nodes if n.get("type") not in META_NODE_TYPES]
+    n_total = max(1, len(concept_nodes))
+    weak_map = weak_aliases_by_id or {}
+    df: dict[str, int] = {t: 0 for t in tokens}
+    for node in concept_nodes:
+        nid = str(node["id"])
+        short_id = nid.split(":", 1)[-1]
+        hay = _normalize_text(" ".join([
+            str(node.get("label", "")),
+            short_id,
+            *exact_aliases_by_id.get(nid, []),
+            *weak_map.get(nid, []),
+        ]))
+        compact = hay.replace(" ", "")
+        for t in tokens:
+            if t in hay or t in compact:
+                df[t] += 1
+    return {t: math.log(1.0 + n_total / (1.0 + df[t])) for t in tokens}
+
+
 # Score one concept node deterministically against a normalized query.
 def _score_concept_node(
     node: dict[str, Any],
@@ -440,34 +509,44 @@ def _score_concept_node(
     tokens: list[str],
     aliases: list[str],
     evidence_text: str,
-) -> tuple[int, float, int, str] | None:
-    """Return `(tier, specificity, token_hits, reason)` or None if no match."""
+    weak_aliases: list[str] | None = None,
+    idf_map: dict[str, float] | None = None,
+) -> tuple[int, float, float, int, str] | None:
+    """Return `(tier, idf_score, specificity, token_hits, reason)` or None if no match."""
     short_id = str(node["id"]).split(":", 1)[-1]
     canonical_forms = [_normalize_text(str(node.get("label", ""))), _normalize_text(short_id)]
+    weights = idf_map or {t: 1.0 for t in tokens}
+
+    def _idf_sum(hay: str) -> float:
+        compact = hay.replace(" ", "")
+        return round(sum(weights.get(t, 1.0) for t in tokens if t in hay or t in compact), 4)
+
     if norm_query in canonical_forms or compact_query in [f.replace(" ", "") for f in canonical_forms]:
-        return (MATCH_TIER_EXACT_CANONICAL, 1.0, len(tokens), "exact canonical name match")
+        return (MATCH_TIER_EXACT_CANONICAL, sum(weights.values()), 1.0, len(tokens), "exact canonical name match")
 
     alias_forms = [_normalize_text(a) for a in aliases]
     if norm_query in alias_forms or compact_query in [f.replace(" ", "") for f in alias_forms]:
-        return (MATCH_TIER_EXACT_ALIAS, 1.0, len(tokens), "exact recorded alias match")
+        return (MATCH_TIER_EXACT_ALIAS, sum(weights.values()), 1.0, len(tokens), "exact recorded alias match")
 
-    name_hay = " ".join(canonical_forms + alias_forms).strip()
+    weak_forms = [_normalize_text(a) for a in (weak_aliases or [])]
+    name_hay = " ".join(canonical_forms + alias_forms + weak_forms).strip()
     name_hits = _count_token_hits(tokens, name_hay)
     if name_hits == len(tokens):
-        best_len = min((len(f.split()) for f in canonical_forms + alias_forms if f), default=len(tokens))
-        return (MATCH_TIER_PARTIAL_NAME, round(min(1.0, len(tokens) / max(1, best_len)), 4), name_hits, "partial canonical/alias name match")
+        best_len = min((len(f.split()) for f in canonical_forms + alias_forms + weak_forms if f), default=len(tokens))
+        return (MATCH_TIER_PARTIAL_NAME, _idf_sum(name_hay), round(min(1.0, len(tokens) / max(1, best_len)), 4), name_hits, "partial canonical/alias name match")
 
     def_hay = _normalize_text(f"{name_hay} {node.get('definition', '')} {node.get('tool', '')}")
     if _count_token_hits(tokens, def_hay) == len(tokens):
-        return (MATCH_TIER_DEFINITION, 0.5, len(tokens), "definition/metadata match")
+        return (MATCH_TIER_DEFINITION, _idf_sum(def_hay), 0.5, len(tokens), "definition/metadata match")
 
-    ev_hits = _count_token_hits(tokens, _normalize_text(evidence_text))
+    ev_norm = _normalize_text(evidence_text)
+    ev_hits = _count_token_hits(tokens, ev_norm)
     if ev_hits == len(tokens):
-        return (MATCH_TIER_EVIDENCE_ONLY, 0.25, ev_hits, "evidence text match only")
+        return (MATCH_TIER_EVIDENCE_ONLY, _idf_sum(ev_norm), 0.25, ev_hits, "evidence text match only")
     if name_hits > 0:
-        return (MATCH_TIER_EVIDENCE_ONLY + 1, round(name_hits / len(tokens), 4), name_hits, "partial-token name match")
+        return (MATCH_TIER_EVIDENCE_ONLY + 1, _idf_sum(name_hay), round(name_hits / len(tokens), 4), name_hits, "partial-token name match")
     if ev_hits > 0:
-        return (MATCH_TIER_EVIDENCE_ONLY + 2, round(ev_hits / len(tokens), 4), ev_hits, "partial-token evidence match")
+        return (MATCH_TIER_EVIDENCE_ONLY + 2, _idf_sum(ev_norm), round(ev_hits / len(tokens), 4), ev_hits, "partial-token evidence match")
     return None
 
 
@@ -485,6 +564,7 @@ def rank_concepts(
     query: str,
     aliases_by_id: dict[str, list[str]],
     allowed_assertions: dict[str, dict[str, Any]],
+    weak_aliases_by_id: dict[str, list[str]] | None = None,
 ) -> list[dict[str, Any]]:
     """Return deterministically sorted search hit dicts for `query`."""
     tokens = _query_tokens(query)
@@ -492,6 +572,8 @@ def rank_concepts(
         return []
     norm_query, compact_query = " ".join(tokens), "".join(tokens)
     ev_by_node = _index_node_evidence_text(graph, allowed_assertions)
+    weak_map = weak_aliases_by_id or {}
+    idf_map = _compute_concept_idf(graph.get("nodes", []), tokens, aliases_by_id, weak_map)
 
     scored: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
     for node in graph.get("nodes", []):
@@ -499,12 +581,16 @@ def rank_concepts(
             continue
         nid = str(node["id"])
         aliases = _node_aliases(node, aliases_by_id)
-        res = _score_concept_node(node, norm_query, compact_query, tokens, aliases, ev_by_node.get(nid, ""))
+        weak_aliases = sorted(set(weak_map.get(nid, [])))
+        res = _score_concept_node(
+            node, norm_query, compact_query, tokens, aliases, ev_by_node.get(nid, ""),
+            weak_aliases=weak_aliases, idf_map=idf_map,
+        )
         if res is None:
             continue
-        tier, specificity, token_hits, reason = res
+        tier, idf_score, specificity, token_hits, reason = res
         degree = int(node.get("concept_degree", 0))
-        sort_key = (tier, -specificity, -token_hits, -degree, nid)
+        sort_key = (tier, -idf_score, -specificity, -token_hits, -degree, nid)
         scored.append((sort_key, {
             "id": nid,
             "type": node.get("type"),
@@ -515,10 +601,11 @@ def rank_concepts(
             "promotion_status": node.get("promotion_status"),
             "has_human_override": bool(node.get("has_human_override")),
             "human_overrides": node.get("human_overrides", []),
-            "aliases": aliases,
+            "aliases": sorted(set(aliases + weak_aliases)),
             "match_tier": MATCH_TIER_LABELS.get(min(tier, MATCH_TIER_EVIDENCE_ONLY), "evidence_only"),
             "match_tier_rank": tier,
             "match_reason": reason,
+            "idf_score": idf_score,
         }))
     scored.sort(key=lambda item: item[0])
     named_hits = [item[1] for item in scored if item[1]["match_tier_rank"] <= MATCH_TIER_DEFINITION]
@@ -756,6 +843,35 @@ def _load_graph_payload(mpath: Path, graph_path: Path) -> tuple[dict[str, Any] |
         return None, {"ok": False, "status": QUERY_STATUS_MISSING_INPUTS, "missing_files": [str(graph_path)], "message": str(exc)}
 
 
+# Resolve an exact concept_id directly from graph nodes without fuzzy ranking.
+def _lookup_exact_concept(
+    graph: dict[str, Any],
+    concept_id: str,
+    exact_aliases: dict[str, list[str]],
+    weak_aliases: dict[str, list[str]],
+) -> list[dict[str, Any]]:
+    """Return a single-element hit list when `concept_id` exists in `graph`."""
+    for node in graph.get("nodes", []):
+        if str(node.get("id")) == concept_id and node.get("type") not in META_NODE_TYPES:
+            aliases = sorted(set(_node_aliases(node, exact_aliases) + weak_aliases.get(concept_id, [])))
+            return [{
+                "id": concept_id,
+                "type": node.get("type"),
+                "label": node.get("label", concept_id),
+                "definition": node.get("definition"),
+                "concept_degree": int(node.get("concept_degree", 0)),
+                "review_state": node.get("review_state", "unreviewed"),
+                "promotion_status": node.get("promotion_status"),
+                "has_human_override": bool(node.get("has_human_override")),
+                "human_overrides": node.get("human_overrides", []),
+                "aliases": aliases,
+                "match_tier": MATCH_TIER_LABELS[MATCH_TIER_EXACT_CANONICAL],
+                "match_tier_rank": MATCH_TIER_EXACT_CANONICAL,
+                "match_reason": "exact concept_id lookup",
+            }]
+    return []
+
+
 # End-to-end deterministic retrieval for an ad hoc question against a knowledge area.
 def query_knowledge_area(
     query: str,
@@ -766,6 +882,7 @@ def query_knowledge_area(
     max_relationships: int = DEFAULT_MAX_RELATIONSHIPS,
     max_assertions: int = DEFAULT_MAX_ASSERTIONS,
     max_related: int = DEFAULT_MAX_RELATED,
+    concept_id: str | None = None,
 ) -> dict[str, Any]:
     """Resolve workspace, load graph within classification bounds, and return structured retrieval packet."""
     mpath, err = resolve_manifest(manifest, repo, area)
@@ -783,7 +900,11 @@ def query_knowledge_area(
     staleness = _check_graph_staleness(paths["graph"], paths)
     max_cls, allowed_sources, allowed_assertions = _load_allowed_companions(graph, paths)
     export_meta = _build_export_metadata(mdoc, mpath, paths["graph"], graph, max_cls, staleness)
-    hits = rank_concepts(graph, query, _collect_ontology_aliases(paths.get("ontology")), allowed_assertions)
+    exact_aliases, weak_aliases = _collect_all_aliases(paths)
+    if concept_id:
+        hits = _lookup_exact_concept(graph, concept_id, exact_aliases, weak_aliases)
+    else:
+        hits = rank_concepts(graph, query, exact_aliases, allowed_assertions, weak_aliases_by_id=weak_aliases)
 
     if not hits:
         return {
@@ -877,35 +998,62 @@ def _op_trace_impact(
     direction: str = "both",
     max_hops: int = 2,
     max_paths: int = 40,
+    relations: set[str] | None = None,
+    allowed_assertions: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Return bounded BFS paths over `direct_concept_edge` edges without crossing metadata nodes."""
+    """Return bounded BFS paths over `direct_concept_edge` edges sorted by weakest confidence."""
     node_by_id = {str(n["id"]): n for n in graph.get("nodes", [])}
+    asns = allowed_assertions or {}
     out_adj: dict[str, list[tuple[str, str, str]]] = {}
     in_adj: dict[str, list[tuple[str, str, str]]] = {}
     for e in graph.get("edges", []):
         if not e.get("direct_concept_edge"):
             continue
-        s, t, r, aid = str(e.get("source", "")), str(e.get("target", "")), str(e.get("type", "")), str(e.get("assertion_id", ""))
+        r = str(e.get("type", ""))
+        if relations is not None and r not in relations:
+            continue
+        s, t, aid = str(e.get("source", "")), str(e.get("target", "")), str(e.get("assertion_id", ""))
         if s in node_by_id and t in node_by_id:
             out_adj.setdefault(s, []).append((t, r, aid))
             in_adj.setdefault(t, []).append((s, r, aid))
 
-    def _bfs(adj: dict[str, list[tuple[str, str, str]]], dir_label: str) -> list[list[dict[str, str]]]:
-        paths: list[list[dict[str, str]]] = []
-        queue: list[tuple[str, list[dict[str, str]], set[str]]] = [(concept_id, [], {concept_id})]
+    est_rank = {"human_authored": 2, "parser": 2, "agent_proposed": 1}
+
+    def _hop_record(dir_label: str, cur: str, rel: str, nxt: str, aid: str) -> dict[str, Any]:
+        asn = asns.get(aid, {})
+        return {
+            "direction": dir_label,
+            "from": cur,
+            "relationship": rel,
+            "to": nxt,
+            "assertion_id": aid,
+            "established_by": asn.get("established_by", "agent_proposed"),
+            "authority_role": asn.get("authority_role", "advisory"),
+            "disputed": bool(asn.get("disputed", False)),
+        }
+
+    def _path_sort_key(trail: list[dict[str, Any]]) -> tuple[int, int, int, int]:
+        any_disputed = any(h.get("disputed") for h in trail)
+        min_est = min((est_rank.get(str(h.get("established_by", "")), 0) for h in trail), default=0)
+        worst_auth = max((AUTHORITY_ROLE_PRIORITY.get(str(h.get("authority_role", "advisory")), 99) for h in trail), default=99)
+        return (len(trail), 1 if any_disputed else 0, -min_est, worst_auth)
+
+    def _bfs(adj: dict[str, list[tuple[str, str, str]]], dir_label: str) -> list[list[dict[str, Any]]]:
+        paths: list[list[dict[str, Any]]] = []
+        queue: deque[tuple[str, list[dict[str, Any]], set[str]]] = deque([(concept_id, [], {concept_id})])
         while queue and len(paths) < max_paths:
-            cur, trail, seen = queue.pop(0)
+            cur, trail, seen = queue.popleft()
             if len(trail) >= max_hops:
                 continue
             for nxt, rel, aid in sorted(adj.get(cur, [])):
                 if nxt in seen:
                     continue
-                hop = {"direction": dir_label, "from": cur, "relationship": rel, "to": nxt, "assertion_id": aid}
-                new_trail = [*trail, hop]
+                new_trail = [*trail, _hop_record(dir_label, cur, rel, nxt, aid)]
                 paths.append(new_trail)
                 if len(paths) >= max_paths:
                     break
                 queue.append((nxt, new_trail, seen | {nxt}))
+        paths.sort(key=_path_sort_key)
         return paths
 
     upstream = _bfs(in_adj, "upstream") if direction in ("upstream", "both") else []
@@ -991,10 +1139,12 @@ def run_analysis(
     direction: str = "both",
     max_hops: int = 2,
     expected_fingerprint: str | None = None,
+    concept_id: str | None = None,
+    relations: set[str] | None = None,
 ) -> dict[str, Any]:
     """Execute a typed deterministic analysis operation against a knowledge area."""
     if op == "query":
-        return query_knowledge_area(query=query, manifest=manifest, repo=repo, area=area)
+        return query_knowledge_area(query=query, manifest=manifest, repo=repo, area=area, concept_id=concept_id)
     mpath, err = resolve_manifest(manifest, repo, area)
     if err is not None or mpath is None:
         return err or {"ok": False, "status": QUERY_STATUS_MISSING_INPUTS, "message": "Unable to resolve manifest."}
@@ -1015,14 +1165,18 @@ def run_analysis(
         data = _op_readiness(graph, allowed_sources, allowed_assertions, cq=cq)
         return {"ok": True, "op": op, "fingerprint_mismatch": fp_mismatch, "export_metadata": export_meta, "result": data}
 
-    hits = rank_concepts(graph, query, _collect_ontology_aliases(paths.get("ontology")), allowed_assertions)
+    exact_aliases, weak_aliases = _collect_all_aliases(paths)
+    if concept_id:
+        hits = _lookup_exact_concept(graph, concept_id, exact_aliases, weak_aliases)
+    else:
+        hits = rank_concepts(graph, query, exact_aliases, allowed_assertions, weak_aliases_by_id=weak_aliases)
     if not hits:
-        return {"ok": True, "op": op, "status": QUERY_STATUS_NO_MATCH, "query": query, "fingerprint_mismatch": fp_mismatch, "export_metadata": export_meta}
+        return {"ok": True, "op": op, "status": QUERY_STATUS_NO_MATCH, "query": query or (concept_id or ""), "fingerprint_mismatch": fp_mismatch, "export_metadata": export_meta}
     cid = hits[0]["id"]
     if op == "compare-control":
         data = _op_compare_control(cid, graph, allowed_sources, allowed_assertions)
     elif op == "trace-impact":
-        data = _op_trace_impact(cid, graph, direction=direction, max_hops=max_hops)
+        data = _op_trace_impact(cid, graph, direction=direction, max_hops=max_hops, relations=relations, allowed_assertions=allowed_assertions)
     else:
         return {"ok": False, "status": "invalid_op", "message": f"Unknown op: {op}"}
     return {"ok": True, "op": op, "matched_concept": hits[0], "fingerprint_mismatch": fp_mismatch, "export_metadata": export_meta, "result": data}
@@ -1036,6 +1190,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--repo", help="Repository root for automatic knowledge-area discovery")
     parser.add_argument("--area", help="Knowledge area id or title (used with --repo)")
     parser.add_argument("--query", default="", help="Short concept/keyword query extracted from the user question")
+    parser.add_argument("--id", dest="concept_id", default=None, help="Exact concept node ID (e.g. resource:AzureApplicationGateway)")
     parser.add_argument("--op", default="query", choices=["query", "compare-control", "trace-impact", "evidence-gaps", "readiness"], help="Analysis operation")
     parser.add_argument("--cq", help="Optional competency question ID filter (e.g. CQ6)")
     parser.add_argument("--direction", default="both", choices=["upstream", "downstream", "both"], help="Traversal direction for trace-impact")
@@ -1059,9 +1214,10 @@ def main(argv: list[str] | None = None) -> int:
         raw_req = rpath.read_text(encoding="utf-8") if rpath.is_file() else args.request
         req = json.loads(raw_req)
     op = str(req.get("op") or args.op)
-    query = str(req.get("query") or req.get("concept_id") or args.query)
+    cid = req.get("concept_id") or args.concept_id
+    query = str(req.get("query") or cid or args.query)
     if op in ("query", "compare-control", "trace-impact") and not query.strip():
-        print(json.dumps({"ok": False, "status": "missing_query", "message": f"--query or --request concept_id is required for op={op}"}), file=sys.stderr)
+        print(json.dumps({"ok": False, "status": "missing_query", "message": f"--query, --id, or --request concept_id is required for op={op}"}), file=sys.stderr)
         return 1
     if op == "query":
         packet = query_knowledge_area(
@@ -1073,6 +1229,7 @@ def main(argv: list[str] | None = None) -> int:
             max_relationships=args.max_relationships,
             max_assertions=args.max_assertions,
             max_related=args.max_related,
+            concept_id=str(cid) if cid else None,
         )
     else:
         packet = run_analysis(
@@ -1085,6 +1242,7 @@ def main(argv: list[str] | None = None) -> int:
             direction=str(req.get("direction") or args.direction),
             max_hops=int(req.get("max_hops") or args.max_hops),
             expected_fingerprint=req.get("export_fingerprint"),
+            concept_id=str(cid) if cid else None,
         )
     print(json.dumps(packet, indent=2, sort_keys=True) if args.json else _format_text_report(packet))
     if not packet.get("ok"):

@@ -14,9 +14,11 @@ export function normalizeSearchText(raw) {
 const STOP = new Set(["what", "do", "we", "know", "about", "the", "a", "an", "for", "of", "in", "on", "to", "is", "are", "how", "where"]);
 export const queryTokens = (query) => normalizeSearchText(query).split(/\s+/).filter((t) => t && !STOP.has(t));
 
-export function searchConcepts(graph, query, allowedIds) {
+export const FOCUS_NEIGHBOR_LIMIT = 24;
+
+export function rankSearchConcepts(graph, query, allowedIds) {
   const tokens = queryTokens(query);
-  if (!tokens.length) return [];
+  if (!tokens.length) return { hits: [], exactIds: new Set(), isUniqueExact: false };
   const phrase = tokens.join(" ");
   const compactPhrase = tokens.join("");
   const edgeText = new Map();
@@ -34,24 +36,40 @@ export function searchConcepts(graph, query, allowedIds) {
   const all = [];
   const partial = [];
   graph.nodes.filter((n) => !META_TYPES.has(n.type) && (!allowedIds || allowedIds.has(n.id))).forEach((n) => {
-    const primary = normalizeSearchText(`${n.id} ${n.label || ""} ${n.definition || ""} ${n.tool || ""} ${n.locator || ""}`);
+    const shortId = String(n.id).includes(":") ? String(n.id).split(":").slice(1).join(":") : String(n.id);
+    const exactForms = [shortId, n.label, ...(n.aliases || [])].map(normalizeSearchText).filter(Boolean);
+    const compactExact = exactForms.map((s) => s.replace(/\s+/g, ""));
+    const weakForms = (n.weak_aliases || []).map(normalizeSearchText).filter(Boolean);
+    const exact = exactForms.includes(phrase) || compactExact.includes(compactPhrase) ? 1 : 0;
+    const weakExact = !exact && weakForms.includes(phrase) ? 1 : 0;
+    const aliasText = [...(n.aliases || []), ...(n.weak_aliases || [])].join(" ");
+    const primary = normalizeSearchText(`${n.id} ${n.label || ""} ${aliasText} ${n.definition || ""} ${n.tool || ""} ${n.locator || ""}`);
     const primaryCompact = primary.replace(/\s+/g, "");
     const full = `${primary} ${normalizeSearchText(edgeText.get(n.id) || "")}`;
     const fullCompact = full.replace(/\s+/g, "");
+    const labelNorm = normalizeSearchText(n.label || shortId) || phrase;
+    const specificity = phrase.length / Math.max(phrase.length, labelNorm.length);
     let matched = 0;
-    let score = 0;
-    if (primary.includes(phrase) || primaryCompact.includes(compactPhrase)) score += 10;
+    let score = exact ? 1000 : (weakExact ? 400 : 0);
+    if (primary.includes(phrase) || primaryCompact.includes(compactPhrase)) score += 100;
     else if (full.includes(phrase) || fullCompact.includes(compactPhrase)) score += 5;
     tokens.forEach((t) => {
-      if (primary.includes(t) || primaryCompact.includes(t)) { matched += 1; score += 4; }
+      if (primary.includes(t) || primaryCompact.includes(t)) { matched += 1; score += 10; }
       else if (full.includes(t) || fullCompact.includes(t)) { matched += 1; score += 1; }
     });
-    if (matched === tokens.length) all.push({ node: n, score });
-    else if (matched > 0) partial.push({ node: n, score });
+    score += specificity * 5;
+    const row = { node: n, exact, score };
+    if (matched === tokens.length) all.push(row);
+    else if (matched > 0) partial.push(row);
   });
   const pool = all.length ? all : partial;
-  pool.sort((a, b) => b.score - a.score || (b.node.concept_degree || 0) - (a.node.concept_degree || 0));
-  return pool.map((s) => s.node);
+  pool.sort((a, b) => b.exact - a.exact || b.score - a.score || (b.node.concept_degree || 0) - (a.node.concept_degree || 0) || a.node.id.localeCompare(b.node.id));
+  const exactIds = new Set(pool.filter((s) => s.exact).map((s) => s.node.id));
+  return { hits: pool.map((s) => s.node), exactIds, isUniqueExact: exactIds.size === 1 };
+}
+
+export function searchConcepts(graph, query, allowedIds) {
+  return rankSearchConcepts(graph, query, allowedIds).hits;
 }
 
 // Concepts that answer one competency question, without placing the question node on the canvas.
@@ -106,11 +124,18 @@ export function computeSubgraph(graph, f) {
   });
   const hasQuery = queryTokens(f.search).length > 0;
   let matchIds = new Set();
+  let exactIds = new Set();
+  let isUniqueExact = false;
+  let topMatchId = null;
   let matchRank = new Map();
   if (hasQuery) {
     const allowed = new Set(nodes.map((n) => n.id));
-    let hits = searchConcepts(graph, f.search, allowed);
-    if (!hits.length) hits = searchConcepts(graph, f.search, null);
+    let ranked = rankSearchConcepts(graph, f.search, allowed);
+    if (!ranked.hits.length) ranked = rankSearchConcepts(graph, f.search, null);
+    const hits = ranked.hits;
+    exactIds = ranked.exactIds;
+    isUniqueExact = ranked.isUniqueExact;
+    topMatchId = hits.length ? hits[0].id : null;
     matchIds = new Set(hits.map((n) => n.id));
     matchRank = new Map(hits.map((n, i) => [n.id, i]));
     const withNeighbours = new Set(matchIds);
@@ -123,7 +148,37 @@ export function computeSubgraph(graph, f) {
     });
     nodes = graph.nodes.filter((n) => withNeighbours.has(n.id));
   }
-  return { nodes, matchIds, matchRank, queryActive: hasQuery, includeMeta };
+  return { nodes, matchIds, exactIds, isUniqueExact, topMatchId, matchRank, queryActive: hasQuery, includeMeta };
+}
+
+const ROLE_WEIGHT = { policy: 0, verification: 1, observation: 2, guidance: 3, implementation: 4 };
+
+// Return `focusId` plus its top `limit` meaningful neighbors, keeping disputed/policy edges first.
+export function focusNeighborhood(graph, focusId, limit = FOCUS_NEIGHBOR_LIMIT, includeMeta = false, allowedIds = null) {
+  const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+  const focusNode = byId.get(focusId);
+  if (!focusNode) return { nodes: [], totalNeighbors: 0 };
+  const rankedNeighbors = new Map();
+  graph.edges.forEach((e) => {
+    const s = byId.get(e.source);
+    const t = byId.get(e.target);
+    if (!s || !t || (!includeMeta && (META_TYPES.has(s.type) || META_TYPES.has(t.type)))) return;
+    const other = e.source === focusId ? t : (e.target === focusId ? s : null);
+    if (!other || other.id === focusId || (allowedIds && !allowedIds.has(other.id))) return;
+    const disputed = e.disputed ? 1 : 0;
+    const rolePri = ROLE_WEIGHT[e.authority_role] ?? 9;
+    const prev = rankedNeighbors.get(other.id);
+    if (!prev || disputed > prev.disputed || (disputed === prev.disputed && rolePri < prev.rolePri)) {
+      rankedNeighbors.set(other.id, { node: other, disputed, rolePri });
+    }
+  });
+  const sorted = [...rankedNeighbors.values()].sort(
+    (a, b) => b.disputed - a.disputed || a.rolePri - b.rolePri || (b.node.concept_degree || 0) - (a.node.concept_degree || 0) || a.node.id.localeCompare(b.node.id)
+  );
+  return {
+    nodes: [focusNode, ...sorted.slice(0, limit).map((r) => r.node)],
+    totalNeighbors: sorted.length,
+  };
 }
 
 // Keep the most connected concepts (plus the selection and its neighbours) so the default view is readable.
