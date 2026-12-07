@@ -38,12 +38,13 @@ export function blockers(graph) {
 function banner(graph) {
   const s = graph.summary;
   const b = blockers(graph);
-  const box = el("div", { class: `alert ${s.promotion_ready ? "alert-success" : "alert-warning"}`, role: "status" });
-  box.appendChild(el("h2", null, s.promotion_ready ? "Ready to promote" : "Not ready to promote"));
-  if (s.promotion_ready) return box;
+  const needsAttention = b.conflicts > 0 || b.stale > 0 || b.blocked > 0;
+  const box = el("div", { class: `alert ${s.promotion_ready || !needsAttention ? "alert-success" : "alert-warning"}`, role: "status" });
+  const title = s.promotion_ready ? "Ready to promote" : needsAttention ? "Needs attention before promotion" : "Source-cited draft (no open conflicts or stale claims)";
+  box.appendChild(el("h2", null, title));
+  if (s.promotion_ready || !needsAttention) return box;
   const list = el("ul");
   [
-    [b.unreviewed, "items are unreviewed", "unreviewed"],
     [b.conflicts, "open conflicts between sources", "disputed"],
     [b.stale, "claims cite a source that has changed", "needs_re_review"],
     [b.blocked, "items are blocked", "ALL"],
@@ -83,11 +84,14 @@ function cqCards(graph) {
   (graph.summary.cq_coverage || []).forEach((row) => {
     const ids = row.assertion_ids || [];
     const done = ids.filter((id) => (state.nodeById.get(`assertion:${id}`) || {}).review_state === "validated").length;
+    const disputed = ids.filter((id) => (state.nodeById.get(`assertion:${id}`) || {}).disputed).length;
     const card = el("div", { class: "card" });
     card.appendChild(el("h3", null, `${row.id}: ${row.question}`));
-    card.appendChild(el("p", null, `${plural(ids.length, "claim")} · ${plural(row.element_count, "model element")}`));
-    card.appendChild(progress(`${row.id} claims validated`, done, ids.length));
-    card.appendChild(el("p", { class: "hint" }, `${done.toLocaleString("en-CA")} of ${ids.length.toLocaleString("en-CA")} validated`));
+    card.appendChild(el("p", null, `${plural(ids.length, "source-cited claim")} · ${plural(row.element_count, "model element")}`));
+    const metaParts = [];
+    if (disputed) metaParts.push(plural(disputed, "open conflict"));
+    if (done) metaParts.push(`${done.toLocaleString("en-CA")} human-validated`);
+    if (metaParts.length) card.appendChild(el("p", { class: "hint" }, metaParts.join(" · ")));
     const actions = el("div", { class: "actions" });
     const explore = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Explore this question");
     explore.addEventListener("click", () => {
@@ -203,6 +207,42 @@ function kindBars(graph) {
   return list;
 }
 
+function userQaSection(graph) {
+  const items = graph.qa_catalogue || [];
+  if (!items.length) return null;
+  const wrap = el("div", { class: "cq-grid" });
+  items.forEach((q) => {
+    const card = el("div", { class: "card" });
+    card.appendChild(el("h3", null, `${q.id}: ${q.question}`));
+    if (q.answer) card.appendChild(el("p", null, q.answer));
+    if (Array.isArray(q.open_gaps) && q.open_gaps.length) {
+      card.appendChild(el("p", { class: "hint" }, `Open gaps: ${q.open_gaps.join(" · ")}`));
+    }
+    if (Array.isArray(q.citations) && q.citations.length) {
+      const citRow = el("div", { class: "kv" });
+      citRow.appendChild(el("strong", null, "Citations: "));
+      q.citations.forEach((cid, i) => {
+        if (i) citRow.appendChild(document.createTextNode(", "));
+        const b = el("button", { class: "btn-link code", type: "button" }, cid);
+        b.addEventListener("click", () => inspectNode(`assertion:${cid}`, true));
+        citRow.appendChild(b);
+      });
+      card.appendChild(citRow);
+    }
+    const copyBtn = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Copy request");
+    copyBtn.addEventListener("click", () => copyAnalysisRequest({
+      op: q.op || "query",
+      concept_id: q.query || "",
+      export_fingerprint: graph.summary.export_fingerprint || null,
+    }, copyBtn));
+    const acts = el("div", { class: "actions" });
+    acts.appendChild(copyBtn);
+    card.appendChild(acts);
+    wrap.appendChild(card);
+  });
+  return wrap;
+}
+
 export function renderOverview() {
   const graph = state.graph;
   const root = document.getElementById("view-overview");
@@ -211,10 +251,15 @@ export function renderOverview() {
   root.appendChild(kpis(graph));
   const assertions = graph.nodes.filter((n) => n.type === "assertion");
   const validated = assertions.filter((n) => n.review_state === "validated").length;
-  root.appendChild(el("h2", null, "Review progress"));
-  root.appendChild(progress("Claims validated", validated, assertions.length));
-  root.appendChild(el("p", { class: "hint" }, `${validated.toLocaleString("en-CA")} of ${assertions.length.toLocaleString("en-CA")} claims validated (${pct(validated, assertions.length)}%)`));
-  root.appendChild(el("h2", null, "Questions this ontology answers"));
+  const conflictsCount = (graph.summary.conflicts || []).length;
+  root.appendChild(el("h2", null, "Coverage and review status"));
+  root.appendChild(el("p", { class: "hint" }, `${assertions.length.toLocaleString("en-CA")} source-cited claims · ${conflictsCount.toLocaleString("en-CA")} open conflicts to resolve · ${validated.toLocaleString("en-CA")} human-validated`));
+  const qa = userQaSection(graph);
+  if (qa) {
+    root.appendChild(el("h2", null, "User questions"));
+    root.appendChild(qa);
+  }
+  root.appendChild(el("h2", null, "Ontology competency questions"));
   root.appendChild(cqCards(graph));
   const ready = readinessMatrix(graph);
   if (ready) {

@@ -5,7 +5,7 @@ export const state = {
   selectedId: null,
   tab: "overview",
   explore: { lenses: new Set(), cq: "ALL", type: "ALL", review: "ALL", search: "", showAll: false, families: new Set() },
-  review: { status: "ALL", cq: "ALL", type: "ALL", sort: "risk", dir: "desc", page: 0 },
+  review: { status: "actionable", cq: "ALL", type: "ALL", sort: "risk", dir: "desc", page: 0 },
   listeners: {},
 };
 
