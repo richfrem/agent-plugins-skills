@@ -7,7 +7,10 @@ Reference for packaging, manifesting, verifying, and submitting skills (and othe
 - [Hosted Package Layout](#hosted-package-layout)
 - [`bcgov-extension.yaml` Contract](#bcgov-extensionyaml-contract)
 - [Pre-Authoring & Public-Content Rules](#pre-authoring--public-content-rules)
-- [Verify and Submit (`make generate` / `make verify`)](#verify-and-submit-make-generate--make-verify)
+- [Verify and Submit](#verify-and-submit)
+- [Judgement and Output Parity](#judgement-and-output-parity)
+- [Running the Checks by Hand](#running-the-checks-by-hand)
+- [Windows Notes](#windows-notes)
 - [Specialty Owners & Federated Candidates](#specialty-owners--federated-candidates)
 
 ---
@@ -65,14 +68,70 @@ All package manifests must follow `schemas/bcgov-extension-v1alpha1.schema.json`
 
 ---
 
-## Verify and Submit (`make generate` / `make verify`)
+## Verify and Submit
 
-Run in the `bcgov/agent-marketplace` clone before opening a PR:
+The publish script runs the checks of marketplace CI (`.github/workflows/pr.yml`) and reports each one.
+If that workflow changes, update `CI_STEPS` in `scripts/audit_marketplace_skill.py`.
 
-```bash
-make generate
-make verify
-```
+| Check | Command, run in the marketplace clone |
+|---|---|
+| Catalog generation | `uv run python scripts/marketplace.py generate` |
+| Documentation build | `bash docs/build.sh` |
+| Format | `uv run ruff format --check .` |
+| Lint | `uv run ruff check .` |
+| Tests | `uv run pytest -q tests/` |
+| Skill spec | `uv run python scripts/validate_skill.py --all` |
+| Security policy | `uv run python scripts/marketplace.py check` |
+| Marketplace records | `uv run python scripts/marketplace.py validate` |
+
+- CI also rejects uncommitted differences in `catalog`, `docs` and `.github/CODEOWNERS`; commit them.
+- `make verify` is not the same: it stops at the first failure and omits the security policy and drift checks.
+- Format and lint cover the whole repository, so one contributed script with findings fails the pull request.
+  The marketplace uses 2-space indentation and an 88-character line limit.
+- Tests that already fail before the package is copied are reported and do not fail the local run.
+- Earlier runs of validators alone are not evidence for these checks.
+
+### PR checklist evidence
+
+Draft the pull request from [pull-request.md.template](../assets/templates/pull-request.md.template), a copy of the
+marketplace's PR template; if the clone's `.github` template differs, the clone wins. Fill every section, keep
+all checklist boxes, and tick only those with the evidence below. Give the user the draft; do not open the PR
+unless asked.
+
+| Checklist box | Evidence needed before ticking |
+|---|---|
+| Followed `SKILL_SPEC.md` | Skill spec check passed |
+| Declared every material capability | Commands, network hosts, filesystem and data class match what the scripts do |
+| Updated `SKILL.md` | Content matches current behaviour |
+| `make verify` passed | The author ran it and it exited 0 |
+| No secrets committed | Scanner passed and the author reviewed the diff |
+| Reviewed head revision and digest | Only after CI has run on the pull request |
+
+## Judgement and Output Parity
+
+Conversion is not fully deterministic. The scripts move files and detect problems; an agent must resolve them
+and show that behaviour is unchanged.
+
+| Finding | Agent's task |
+|---|---|
+| Lines still too long, or other lint findings | Rewrite them without changing behaviour; ruff cannot fix these |
+| Undeclared tool or host | Read the scripts and write the true `capabilities` in the overrides file |
+| Missing sections, internal identifiers | Author replacements through the overrides file |
+
+- Make fixes in the overrides file (`replace_files`, `capabilities`) or, with the user's agreement, in the source
+  skill. Conversion regenerates the output folder, so direct edits there are lost.
+- Every change to a converted script, including automatic formatting, requires a new parity run: run the packaged
+  tests, then `scripts/compare_outputs.py` for each script that writes output, with the same input for source and
+  converted copies. Fix or explain every `DIFF`.
+- Run every script, including each flag the conversion added; an added flag has no source output to compare with.
+- A replacement that inserts code needs a `file` key naming the one script it belongs to.
+- Prefer fixing a script in the source skill over injecting code through a replacement.
+- When wrapping long lines, confirm code and string values are unchanged (compare the parsed syntax trees).
+- A whole script saved under `replace_files` hides later source changes. After editing the source, remove the
+  entry, convert, redo the wrapping and save the copy again.
+- After changing the overrides, search the converted package for the source's own internal names. The
+  identifier warnings do not know them.
+- Report what was not exercised, such as live commands that need credentials. Passing checks do not prove parity.
 
 The gate validates package shape, metadata, deterministic security policy, generated catalog parity, command contracts, and docs without executing contributed package scripts.
 
@@ -123,3 +182,70 @@ Add that public key on GitHub as a **Signing Key** (separate from an authenticat
 - **Single-member teams**: Permitted; if its sole member authors a change to owned paths, an admin may use the PR-only review bypass after recording the author, sole ownership, and merging admin on the PR.
 - **Security policy ownership**: Security alone owns `config/security-policy.yaml` and `tests/security-policy/` (blocking-rule additions require blocking and benign tests).
 - **Federated candidates**: Third-party candidates use the issue intake path (`federated-candidate.yml`), not a branch, and must specify an approved discovery source, canonical HTTPS GitHub repo, full commit SHA, package path, and capability evidence.
+
+## Running the Checks by Hand
+
+Use `scripts/verify_skill.py` for all of the below in one step; the commands are here to diagnose a failure.
+
+After a full pass it prints the signed-commit commands, the PR title and a filled PR description, also saved as
+`<name>.pr.md` beside the overrides file. Give these to the user to paste. Fill the `TODO` sections from your own
+evidence first; leave boxes unticked unless confirmed. Never run the signing commands.
+
+### Skill-specific checks
+
+When a skill needs a check the script does not cover (live-output comparison, unusual inputs, a long manual
+sequence), write a scratch script for that skill from the commands in this file. Keep it under `temp/` beside the
+overrides, never inside the converter or the published package, and give the user one command to run. Move it
+into the converter only if it applies to any skill.
+
+Add to the overrides file so the script can run the examples and look for leaked names:
+
+```yaml
+internal_names: [<names that must never be published>]
+smoke_tests:   # script path in the package, then its arguments; {skill} and {out} are filled in
+  - scripts/<script>.py --input {skill}/assets/<fictional-example>.json --out-dir {out}
+```
+
+All commands run in the marketplace clone. Run them one at a time so one failure does not hide the next.
+
+The skill only (quick feedback; not enough to tick the `make verify` box):
+
+```powershell
+$S = "skills/community/<name>"
+uv run python scripts/validate_skill.py "$S/SKILL.md"
+uv run ruff format --check $S
+uv run ruff check $S
+uv run python -B -m pytest -q -p no:cacheprovider "$S/scripts"
+```
+
+Then run each packaged script on the fictional example in `assets/`, writing outside the repository.
+Marketplace CI does not run a package's own tests or scripts, so this is the only check that they work.
+
+The whole repository (what a pull request must pass):
+
+```powershell
+uv run ruff format --check .
+uv run ruff check .
+uv run yamllint .github/workflows
+uv run pytest -q tests/
+uv run python scripts/validate_skill.py --all
+uv run python scripts/marketplace.py validate
+uv run python scripts/marketplace.py check
+uv run python scripts/marketplace.py generate
+bash docs/build.sh
+git status --short
+```
+
+`yamllint` and `validate` print nothing on success. `check` may list advisory findings for other packages;
+only blocking findings fail.
+
+## Windows Notes
+
+- PowerShell resolves `bash` to WSL. For manual runs, first run
+  `$env:Path = "C:\Program Files\Git\bin;$env:Path"`; the publish script finds Git's bash itself.
+- Set `$env:PYTHONUTF8 = "1"`.
+- Some marketplace tests fail on Windows without any change (seen: a path-separator assertion and the
+  executable-bit fixture). Confirm they also fail without the package. `make verify` stops at them, so leave
+  that box unticked and name the failing tests under "Notes for reviewers".
+- The publish script runs the test suite twice and prints a `RUN` line before each step.
+

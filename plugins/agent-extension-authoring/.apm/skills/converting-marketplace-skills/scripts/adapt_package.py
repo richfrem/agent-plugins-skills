@@ -33,7 +33,8 @@ import yaml
 
 OVERRIDE_KEYS = frozenset(
     {"owner", "tags", "maintainers", "prerequisites", "environment_variables",
-     "sections", "exclude", "replacements", "replace_files", "capabilities"}
+     "sections", "exclude", "replacements", "replace_files", "capabilities",
+     "smoke_tests", "internal_names"}
 )
 
 
@@ -106,7 +107,12 @@ def adapt_files(
         if path.suffix == ".md":
             text = lower_local_shell_vars(text)
         for idx, item in enumerate(replacements):
+            if item.get("file") not in (None, path.relative_to(dest_dir).as_posix()):
+                continue
             if item["old"] in text:
+                if path.suffix == ".py" and chr(10) in item["old"].strip() + item["new"].strip():
+                    if not item.get("file"):
+                        raise ValueError(f"multi-line code replacement needs a 'file' key: {item['old']!r}")
                 used.add(idx)
                 text = text.replace(item["old"], item["new"])
         if text != original:

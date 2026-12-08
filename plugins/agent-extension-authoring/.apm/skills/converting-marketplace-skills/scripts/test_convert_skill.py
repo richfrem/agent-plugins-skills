@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from adapt_package import find_identifiers, lower_local_shell_vars  # noqa: E402
 from convert_skill import convert_skill  # noqa: E402
@@ -91,3 +93,63 @@ def test_capabilities_are_hinted_then_declared(tmp_path):
     assert not any("'az'" in n for n in find_undeclared_capabilities(out))
     assert "live.py" in (out / "bcgov-extension.yaml").read_text(encoding="utf-8")
 
+
+
+def test_failed_tests_reads_pytest_summary() -> None:
+    """Only FAILED summary lines count, so baseline failures can be compared."""
+    from audit_marketplace_skill import failed_tests
+
+    output = "FAILED tests/a.py::test_x - boom\n1 failed, 2 passed\nFAILED tests/b.py::test_y"
+    assert failed_tests(output) == {"tests/a.py::test_x", "tests/b.py::test_y"}
+
+
+def test_gate_runs_every_ci_step() -> None:
+    """The local gate must include the checks that were once skipped."""
+    from audit_marketplace_skill import CI_STEPS
+
+    labels = [label for label, _ in CI_STEPS]
+    for required in ("format check", "lint", "tests", "build documentation", "security policy"):
+        assert required in labels
+
+
+def test_multiline_code_replacement_needs_a_file(tmp_path: Path) -> None:
+    """An unscoped code block once landed in two scripts and broke one."""
+    from adapt_package import adapt_files
+
+    (tmp_path / "a.py").write_text("x = 1" + chr(10), encoding="utf-8")
+    block = {"old": "x = 1", "new": "x = 1" + chr(10) + "y = 2"}
+    with pytest.raises(ValueError):
+        adapt_files(tmp_path, {}, "", [block])
+    adapt_files(tmp_path, {}, "", [{**block, "file": "a.py"}])
+    assert "y = 2" in (tmp_path / "a.py").read_text(encoding="utf-8")
+
+
+def test_windows_uses_git_bash_not_wsl() -> None:
+    """PowerShell resolves 'bash' to WSL, which broke the documentation build."""
+    import os
+
+    from audit_marketplace_skill import find_executable
+
+    found = find_executable("bash").lower()
+    if os.name == "nt":
+        assert "system32" not in found and "windowsapps" not in found
+    else:
+        assert found.endswith("bash")
+
+
+def test_verify_finds_leaked_internal_names(tmp_path: Path) -> None:
+    """A leaked source name must be reported with its file."""
+    from verify_skill import find_internal_names
+
+    (tmp_path / "a.md").write_text("uses Secret-App here", encoding="utf-8")
+    assert find_internal_names(tmp_path, ["secret-app", "other"]) == ["a.md: secret-app"]
+
+
+def test_pr_description_ticks_only_what_was_proven() -> None:
+    """The PR text keeps every checklist box and ticks only the spec box."""
+    from verify_skill import PR_TEMPLATE, build_pr_description
+
+    manifest = {"capabilities": {"commands": ["az"]}}
+    text = build_pr_description(PR_TEMPLATE.read_text(encoding="utf-8"), "skills/community/x", manifest, "Does x.", ["t::y"])
+    assert text.count("- [x]") == 1 and text.count("- [ ]") == 5
+    assert "Does x." in text and "az" in text and "t::y" in text and "<!--" not in text

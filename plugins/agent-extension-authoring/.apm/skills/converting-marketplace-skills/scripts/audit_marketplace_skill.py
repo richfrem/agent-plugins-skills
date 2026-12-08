@@ -353,54 +353,114 @@ def audit_skill_dir(skill_dir: Path, require_manifest: bool = False) -> dict[str
     }
 
 
-def run_marketplace_gate(marketplace_repo: Path, full_verify: bool = False) -> tuple[bool, list[str]]:
-    """Run upstream bcgov/agent-marketplace validators inside a local clone.
+# The checks bcgov/agent-marketplace CI runs on a pull request (.github/workflows/pr.yml).
+CI_STEPS = (
+    ("generate catalog", ["uv", "run", "python", "scripts/marketplace.py", "generate"]),
+    ("build documentation", ["bash", "docs/build.sh"]),
+    ("format check", ["uv", "run", "ruff", "format", "--check", "."]),
+    ("lint", ["uv", "run", "ruff", "check", "."]),
+    ("tests", ["uv", "run", "pytest", "-q", "tests/"]),
+    ("security policy tests", ["uv", "run", "pytest", "-q", "tests/security-policy/"]),
+    ("workflow yaml", ["uv", "run", "yamllint", ".github/workflows"]),
+    ("skill spec", ["uv", "run", "python", "scripts/validate_skill.py", "--all"]),
+    ("security policy", ["uv", "run", "python", "scripts/marketplace.py", "check"]),
+    ("marketplace records", ["uv", "run", "python", "scripts/marketplace.py", "validate"]),
+)
 
-    Runs ``validate_skill.py --all``, ``marketplace.py generate``, and
-    ``marketplace.py validate`` via ``uv`` with ``PYTHONUTF8=1`` (cross-platform
-    safe on Windows). Pass ``full_verify=True`` to run ``make generate`` and
-    ``make verify`` instead.
+
+def find_executable(name: str) -> str:
+    """Resolve a command, preferring Git's bash over the WSL launcher on Windows."""
+    if name == "bash" and os.name == "nt":
+        git = shutil.which("git")
+        if git:
+            git_bash = Path(git).resolve().parent.parent / "bin" / "bash.exe"
+            if git_bash.is_file():
+                return str(git_bash)
+    return shutil.which(name) or name
+
+
+def _run_in_repo(command: list[str], repo: Path) -> subprocess.CompletedProcess[str]:
+    """Run one command inside the marketplace clone with UTF-8 output."""
+    return subprocess.run(
+        [find_executable(command[0]), *command[1:]],
+        cwd=str(repo),
+        env={**os.environ, "PYTHONUTF8": "1"},
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+
+def failed_tests(output: str) -> set[str]:
+    """Return the test ids pytest reported as failed."""
+    return {line.split()[1] for line in output.splitlines() if line.startswith("FAILED ")}
+
+
+def baseline_test_failures(marketplace_repo: Path) -> set[str]:
+    """Tests that already fail before the package is copied (e.g. Windows-only failures)."""
+    print("RUN   baseline tests, before copying ...", file=sys.stderr, flush=True)
+    return failed_tests(_run_in_repo(dict(CI_STEPS)["tests"], marketplace_repo).stdout)
+
+
+def check_script_style(skill_dir: Path, marketplace_repo: Path, fix: bool = False) -> tuple[bool, str]:
+    """Format-check and lint a package's Python scripts with the marketplace's ruff settings.
+
+    Args:
+        skill_dir: Converted package directory.
+        marketplace_repo: Clone whose ``pyproject.toml`` holds the rules.
+        fix: Rewrite what ruff can fix (only for a generated copy, never a source skill).
+
+    Returns:
+        Tuple of (passed, findings). Passes when the package has no Python scripts.
+    """
+    scripts = skill_dir.resolve() / "scripts"
+    if not any(scripts.glob("*.py")):
+        return True, ""
+    base = ["uv", "run", "--project", str(marketplace_repo), "ruff"]
+    config = ["--config", str(marketplace_repo / "pyproject.toml"), "--no-cache", str(scripts)]
+    steps = (
+        [["format"], ["check", "--fix", "--output-format", "concise"]]
+        if fix
+        else [["format", "--check"], ["check", "--output-format", "concise"]]
+    )
+    findings = []
+    for args in steps:
+        proc = _run_in_repo([*base, *args, *config], marketplace_repo)
+        if proc.returncode != 0:
+            findings.append((proc.stdout + proc.stderr).strip())
+    return not findings, chr(10).join(findings)
+
+
+def run_marketplace_gate(
+    marketplace_repo: Path, known_failures: set[str] | None = None
+) -> tuple[bool, list[str]]:
+    """Run every check the marketplace CI runs and report all results.
 
     Args:
         marketplace_repo: Path to local bcgov/agent-marketplace repository.
-        full_verify: Run full ``make generate`` + ``make verify`` (Linux/WSL2).
+        known_failures: Test ids that failed before the change; they do not fail the gate.
 
     Returns:
-        Tuple of (passed, output_lines).
+        Tuple of (passed, output_lines). Generated files still have to be committed:
+        CI fails when ``catalog``, ``docs`` or ``.github/CODEOWNERS`` differ.
     """
-    env = {**os.environ, "PYTHONUTF8": "1"}
-    if full_verify:
-        make_bin = shutil.which("make")
-        if not make_bin:
-            return False, ["'make' executable not found on PATH"]
-        commands = [[make_bin, "generate"], [make_bin, "verify"]]
-    else:
-        uv_bin = shutil.which("uv")
-        if not uv_bin:
-            return False, ["'uv' executable not found on PATH"]
-        commands = [
-            [uv_bin, "run", "python", "scripts/validate_skill.py", "--all"],
-            [uv_bin, "run", "python", "scripts/marketplace.py", "generate"],
-            [uv_bin, "run", "python", "scripts/marketplace.py", "validate"],
-        ]
-
+    passed = True
     logs: list[str] = []
-    for cmd in commands:
-        proc = subprocess.run(
-            cmd,
-            cwd=str(marketplace_repo),
-            env=env,
-            capture_output=True,
-            text=True,
-        )
-        logs.append(f"$ {' '.join(cmd)} (exit {proc.returncode})")
-        if proc.returncode != 0:
-            if proc.stdout:
-                logs.append(proc.stdout.strip())
-            if proc.stderr:
-                logs.append(proc.stderr.strip())
-            return False, logs
-    return True, logs
+    for label, command in CI_STEPS:
+        print(f"RUN   {label} ...", file=sys.stderr, flush=True)
+        proc = _run_in_repo(command, marketplace_repo)
+        ok = proc.returncode == 0
+        note = ""
+        if not ok and label == "tests":
+            failures = failed_tests(proc.stdout)
+            if failures and failures <= (known_failures or set()):
+                ok, note = True, f" ({len(failures)} also fail without this change)"
+        logs.append(f"{'PASS' if ok else 'FAIL'}  {label}{note}: {' '.join(command)}")
+        if not ok:
+            passed = False
+            logs.append(chr(10).join((proc.stdout + proc.stderr).strip().splitlines()[-15:]))
+    return passed, logs
 
 
 def find_duplicates(records: list[dict[str, Any]]) -> list[str]:
@@ -449,11 +509,6 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="Optional bcgov/agent-marketplace clone to run upstream skill/marketplace validators.",
     )
-    parser.add_argument(
-        "--full-verify",
-        action="store_true",
-        help="With --marketplace-repo, run full 'make generate' and 'make verify' (Linux/WSL2).",
-    )
     return parser
 
 
@@ -475,12 +530,16 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     results = [audit_skill_dir(d, require_manifest=args.require_manifest) for d in skill_dirs]
+    if args.marketplace_repo:
+        for result, skill_dir in zip(results, skill_dirs):
+            style_ok, findings = check_script_style(skill_dir, args.marketplace_repo.resolve())
+            if not style_ok:
+                result["valid"] = False
+                result["errors"].append(f"scripts fail marketplace format or lint:{chr(10)}{findings}")
     dup_errors = find_duplicates(results) if len(results) > 1 else []
     gate_ok, gate_logs = (True, [])
     if args.marketplace_repo:
-        gate_ok, gate_logs = run_marketplace_gate(
-            args.marketplace_repo.resolve(), full_verify=args.full_verify
-        )
+        gate_ok, gate_logs = run_marketplace_gate(args.marketplace_repo.resolve())
     all_valid = all(r["valid"] for r in results) and not dup_errors and gate_ok
 
     if args.json:
