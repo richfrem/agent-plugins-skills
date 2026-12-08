@@ -13,6 +13,12 @@ Validates:
 8. Run-id isolation and receipts stored outside working tree (never dirtying workdir).
 9. Instruction suppression preserves files in place without renaming.
 10. Mock engine dispatch via executable stub on PATH.
+
+Purpose:
+    Tests for swarm run.
+
+Key Input Dependencies:
+    json, os, pathlib, pytest, scripts.swarm_run, stat, subprocess, sys, types
 """
 
 import os
@@ -24,7 +30,7 @@ import subprocess
 from pathlib import Path
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".apm/skills/orchestrating-agent-work"))
 
 from scripts.swarm_run import (
     resolve_files,
@@ -35,6 +41,7 @@ from scripts.swarm_run import (
 
 
 def test_parse_yaml_frontmatter_stdlib():
+    """Check that parse yaml frontmatter stdlib."""
     yaml_text = """
 model: sonnet
 workers: 4
@@ -56,6 +63,7 @@ require_clean: true
 
 
 def test_resolve_files_path_traversal_fails_closed(tmp_path):
+    """Check that resolve files path traversal fails closed."""
     workdir = tmp_path / "workdir"
     workdir.mkdir()
     outside = tmp_path / "outside.md"
@@ -89,6 +97,7 @@ def test_resolve_files_path_traversal_fails_closed(tmp_path):
 
 
 def test_resolve_files_valid_sources(tmp_path):
+    """Check that resolve files valid sources."""
     workdir = tmp_path / "workdir"
     workdir.mkdir()
     f1 = workdir / "f1.md"
@@ -128,9 +137,13 @@ def _create_mock_engine(bin_dir: Path, engine_name: str = "claude"):
     )
     exe_path.write_text(script_content, encoding="utf-8")
     exe_path.chmod(exe_path.stat().st_mode | stat.S_IEXEC)
+    if os.name == "nt":
+        shim = bin_dir / f"{engine_name}.cmd"
+        shim.write_text(f'@"{sys.executable}" "{exe_path}" %*' + chr(10), encoding="utf-8")
 
 
 def test_dry_run_leaves_zero_state_and_resume_processes_all(tmp_path):
+    """Check that dry run leaves zero state and resume processes all."""
     workdir = tmp_path / "workdir"
     workdir.mkdir()
     f1 = workdir / "doc1.md"
@@ -144,7 +157,7 @@ def test_dry_run_leaves_zero_state_and_resume_processes_all(tmp_path):
         encoding="utf-8",
     )
 
-    script = Path(__file__).resolve().parents[1] / "scripts" / "swarm_run.py"
+    script = Path(__file__).resolve().parents[1] / ".apm/skills/orchestrating-agent-work" / "scripts" / "swarm_run.py"
 
     # Step 1: Run --dry-run
     cmd_dry = [
@@ -165,7 +178,7 @@ def test_dry_run_leaves_zero_state_and_resume_processes_all(tmp_path):
     bin_dir = tmp_path / "bin"
     _create_mock_engine(bin_dir, "claude")
     env = os.environ.copy()
-    env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}"
+    env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
 
     cmd_live = [
         sys.executable, str(script),
@@ -189,6 +202,7 @@ def test_dry_run_leaves_zero_state_and_resume_processes_all(tmp_path):
 
 
 def test_post_cmd_failure_marks_failed(tmp_path):
+    """Check that post cmd failure marks failed."""
     workdir = tmp_path / "workdir"
     workdir.mkdir()
     f1 = workdir / "doc1.md"
@@ -203,9 +217,9 @@ def test_post_cmd_failure_marks_failed(tmp_path):
     bin_dir = tmp_path / "bin"
     _create_mock_engine(bin_dir, "claude")
     env = os.environ.copy()
-    env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}"
+    env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
 
-    script = Path(__file__).resolve().parents[1] / "scripts" / "swarm_run.py"
+    script = Path(__file__).resolve().parents[1] / ".apm/skills/orchestrating-agent-work" / "scripts" / "swarm_run.py"
     cmd = [
         sys.executable, str(script),
         "--job", str(job_file),
@@ -218,6 +232,7 @@ def test_post_cmd_failure_marks_failed(tmp_path):
 
 
 def test_check_cmd_skip(tmp_path):
+    """Check that check cmd skip."""
     workdir = tmp_path / "workdir"
     workdir.mkdir()
     f1 = workdir / "cached.md"
@@ -230,16 +245,18 @@ def test_check_cmd_skip(tmp_path):
 
     job_file = workdir / "check.job.md"
     job_file.write_text(
-        "---\nmodel: haiku\ncheck_cmd: test -f {file}.done\n---\nPrompt\n",
+        "---\nmodel: haiku\ncheck_cmd: "
+        f"'{Path(sys.executable).as_posix()}' -c 'import os,sys; sys.exit(not os.path.exists(sys.argv[1]))' "
+        "{file}.done\n---\nPrompt\n",
         encoding="utf-8",
     )
 
     bin_dir = tmp_path / "bin"
     _create_mock_engine(bin_dir, "claude")
     env = os.environ.copy()
-    env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}"
+    env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
 
-    script = Path(__file__).resolve().parents[1] / "scripts" / "swarm_run.py"
+    script = Path(__file__).resolve().parents[1] / ".apm/skills/orchestrating-agent-work" / "scripts" / "swarm_run.py"
     cmd = [
         sys.executable, str(script),
         "--job", str(job_file),
@@ -252,6 +269,7 @@ def test_check_cmd_skip(tmp_path):
 
 
 def test_require_clean_refuses_dirty_workdir(tmp_path):
+    """Check that require clean refuses dirty workdir."""
     workdir = tmp_path / "gitrepo"
     workdir.mkdir()
     subprocess.run(["git", "init"], cwd=str(workdir), capture_output=True)
@@ -265,7 +283,7 @@ def test_require_clean_refuses_dirty_workdir(tmp_path):
     job_file = workdir / "clean.job.md"
     job_file.write_text("---\nmodel: haiku\n---\nPrompt\n", encoding="utf-8")
 
-    script = Path(__file__).resolve().parents[1] / "scripts" / "swarm_run.py"
+    script = Path(__file__).resolve().parents[1] / ".apm/skills/orchestrating-agent-work" / "scripts" / "swarm_run.py"
     cmd = [
         sys.executable, str(script),
         "--job", str(job_file),
@@ -279,6 +297,7 @@ def test_require_clean_refuses_dirty_workdir(tmp_path):
 
 
 def test_hide_instructions_does_not_rename_files(tmp_path):
+    """Check that hide instructions does not rename files."""
     workdir = tmp_path / "workdir"
     workdir.mkdir()
     claude_md = workdir / "CLAUDE.md"

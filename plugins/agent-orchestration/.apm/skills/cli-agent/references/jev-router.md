@@ -1,5 +1,12 @@
 # Zero-Token Latent Decision-Tree Task Router (JEV Router)
 
+## Contents
+
+- [Purpose & Theoretical Grounding](#purpose--theoretical-grounding)
+- [Hierarchical Decision Tree](#hierarchical-decision-tree)
+- [Command-Line Interface](#command-line-interface)
+- [Empirical Benchmark Validation (50-Task Matrix)](#empirical-benchmark-validation-50-task-matrix)
+
 ## Purpose & Theoretical Grounding
 
 High-level task routing in multi-agent systems should **never** be performed by an autoregressive LLM router. Prompting an LLM to choose a model or category burns hundreds of expensive prompt tokens, adds 300–1000ms of latency, introduces prompt-injection vulnerabilities, and wastes frontier rate quotas.

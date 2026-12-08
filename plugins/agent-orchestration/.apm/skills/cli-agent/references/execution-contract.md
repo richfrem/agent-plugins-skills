@@ -5,6 +5,16 @@ Reuse established approval; validation guidance does not authorize an unrequeste
 
 ---
 
+## Contents
+
+- [Rule 1 — One Backend Per Task](#rule-1--one-backend-per-task)
+- [Rule 2 — Mandatory Validation Orchestration](#rule-2--mandatory-validation-orchestration)
+- [Rule 3 — Security Contract (Isolation)](#rule-3--security-contract-isolation)
+- [Rule 4 — No Workarounds](#rule-4--no-workarounds)
+- [Backend Selection (non-negotiable)](#backend-selection-non-negotiable)
+- [Rule 5 — User Profile Is a Preference, Not an Authority Bypass](#rule-5--user-profile-is-a-preference-not-an-authority-bypass)
+- [Enforced vs instructed (launch controls)](#enforced-vs-instructed-launch-controls)
+
 ## Rule 1 — One Backend Per Task
 
 Every task executes against **exactly one backend**. The choice is made before dispatch.

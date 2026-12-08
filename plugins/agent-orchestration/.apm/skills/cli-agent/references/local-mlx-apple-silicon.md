@@ -4,6 +4,14 @@ Native Apple Silicon Metal execution guide for local sovereign model inference u
 
 ---
 
+## Contents
+
+- [1. Architectural Overview & Hardware Boundary](#1-architectural-overview--hardware-boundary)
+- [2. Canonical Model Selection](#2-canonical-model-selection)
+- [3. Server Mode: OpenAI-Compatible Endpoint](#3-server-mode-openai-compatible-endpoint)
+- [4. On-Demand CLI & Interactive Modes](#4-on-demand-cli--interactive-modes)
+- [5. Sub-Agent Task Delegation Integration](#5-sub-agent-task-delegation-integration)
+
 ## 1. Architectural Overview & Hardware Boundary
 
 On Apple Silicon (M1/M2/M3/M4) systems with unified memory (e.g. 16GB RAM):

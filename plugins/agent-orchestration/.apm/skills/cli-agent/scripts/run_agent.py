@@ -679,7 +679,7 @@ def run_agent(*args, cwd: str | None = None, allowed_root: str | None = None, cl
     if _threading.current_thread() is _threading.main_thread():
         def _term(signum, frame):
             raise SystemExit(128 + signum)
-        for _s in (_signal.SIGTERM, _signal.SIGHUP):
+        for _s in filter(None, (_signal.SIGTERM, getattr(_signal, "SIGHUP", None))):  # no SIGHUP on Windows
             _prev[_s] = _signal.signal(_s, _term)
     try:
         if cwd is not None and allowed_root is not None:

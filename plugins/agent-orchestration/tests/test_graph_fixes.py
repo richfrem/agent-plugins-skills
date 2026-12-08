@@ -28,7 +28,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-PLUGIN_SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
+PLUGIN_SCRIPTS = Path(__file__).resolve().parents[1] / ".apm/skills/orchestrating-agent-work" / "scripts"
 if str(PLUGIN_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(PLUGIN_SCRIPTS))
 
@@ -84,7 +84,7 @@ class GraphFixTestBase(unittest.TestCase):
         run_cmd(["git", "config", "user.email", "test@runner.local"], cwd=self.workdir)
         run_cmd(["git", "config", "commit.gpgsign", "false"], cwd=self.workdir)
         (self.workdir / "README.md").write_text("# Initial Repo\n")
-        (self.workdir / "verify.sh").write_text("exit 0\n")
+        (self.workdir / "verify.sh").write_text("exit 0\n", newline="\n")
         run_cmd(["git", "add", "."], cwd=self.workdir)
         run_cmd(["git", "commit", "-m", "initial commit"], cwd=self.workdir)
         self.manifest_dir = Path(tempfile.mkdtemp(prefix="test_graph_fixes_manifest_"))
@@ -121,7 +121,7 @@ class TestVerifierHash(GraphFixTestBase):
         _, rc = self._run(data)
         self.assertEqual(rc, 0, "Untampered script behind an interpreter must pass")
 
-        (self.workdir / "verify.sh").write_text("exit 0 # tampered\n")
+        (self.workdir / "verify.sh").write_text("exit 0 # tampered\n", newline="\n")
         run_cmd(["git", "commit", "-qam", "tamper"], cwd=self.workdir)
         _, rc = self._run(data)
         self.assertEqual(rc, 1, "Tampered script behind an interpreter must fail the verifier hash")

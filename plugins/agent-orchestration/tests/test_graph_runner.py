@@ -13,6 +13,12 @@ Validates:
 - Run isolation in anchored run directory outside worktree
 - Append-only receipts.jsonl structure with commit SHA and stdout/stderr hashes
 - Handling of rejected git commit
+
+Purpose:
+    Tests for graph runner.
+
+Key Input Dependencies:
+    graph_runner, json, os, pathlib, shutil, subprocess, sys, tempfile, unittest
 """
 
 import sys
@@ -24,7 +30,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-PLUGIN_SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
+PLUGIN_SCRIPTS = Path(__file__).resolve().parents[1] / ".apm/skills/orchestrating-agent-work" / "scripts"
 if str(PLUGIN_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(PLUGIN_SCRIPTS))
 
@@ -32,6 +38,7 @@ from graph_runner import GraphRunner, compute_sha256, compute_file_sha256
 
 
 def run_cmd(cmd, cwd):
+    """Test helper: run cmd."""
     res = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     return res.returncode, res.stdout, res.stderr
 
@@ -39,6 +46,7 @@ def run_cmd(cmd, cwd):
 class TestGraphRunner(unittest.TestCase):
 
     def setUp(self):
+        """Create the temporary fixtures each test needs."""
         self.temp_dir = tempfile.mkdtemp(prefix="test_graph_runner_")
         self.workdir = Path(self.temp_dir)
         # Initialize test git repo
@@ -58,15 +66,18 @@ class TestGraphRunner(unittest.TestCase):
         self.start_sha = out.strip()
 
     def tearDown(self):
+        """Remove the temporary fixtures."""
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def _write_manifest(self, data) -> Path:
+        """Test helper: write manifest."""
         tf = tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False)
         tf.write(json.dumps(data, indent=2))
         tf.close()
         return Path(tf.name)
 
     def test_refuses_start_with_uncommitted_changes(self):
+        """Check that refuses start with uncommitted changes."""
         (self.workdir / "dirty.txt").write_text("uncommitted")
         manifest_data = {
             "schema_version": "1.0.0",
@@ -92,6 +103,7 @@ class TestGraphRunner(unittest.TestCase):
         self.assertEqual(exit_code, 1, "Runner must refuse to start if worktree has uncommitted changes")
 
     def test_no_workspace_rejected_with_mutations(self):
+        """Check that no workspace rejected with mutations."""
         manifest_data = {
             "schema_version": "1.0.0",
             "graph_id": "mut-test",
@@ -117,6 +129,7 @@ class TestGraphRunner(unittest.TestCase):
         self.assertIn("prohibited for graphs containing sequential_mutation", err)
 
     def test_no_workspace_allowed_for_readonly(self):
+        """Check that no workspace allowed for readonly."""
         manifest_data = {
             "schema_version": "1.0.0",
             "graph_id": "readonly-test",
@@ -141,6 +154,7 @@ class TestGraphRunner(unittest.TestCase):
         self.assertEqual(exit_code, 0, "Read-only graph must succeed")
 
     def test_approval_none_requires_expect_manifest_sha(self):
+        """Check that approval none requires expect manifest sha."""
         manifest_data = {
             "schema_version": "1.0.0",
             "graph_id": "none-requires-sha",
@@ -186,6 +200,7 @@ class TestGraphRunner(unittest.TestCase):
     def test_mutation_boundaries_editing_existing_files_and_spaces(self):
         # 1. Edit existing tracked file in subdirectory: src/main.py
         # 2. Create file with spaces: "docs with space/notes.md"
+        """Check that mutation boundaries editing existing files and spaces."""
         (self.workdir / "docs with space").mkdir(parents=True, exist_ok=True)
         manifest_data = {
             "schema_version": "1.0.0",
@@ -224,6 +239,7 @@ class TestGraphRunner(unittest.TestCase):
         self.assertEqual(exit_code, 0, "Editing existing file (src/main.py) and path with spaces must succeed")
 
     def test_mutation_forbidden_path_rejected(self):
+        """Check that mutation forbidden path rejected."""
         manifest_data = {
             "schema_version": "1.0.0",
             "graph_id": "forbidden-test",
@@ -263,6 +279,7 @@ class TestGraphRunner(unittest.TestCase):
 
     def test_non_mutation_node_committing_is_caught(self):
         # A parallel_read node attempts to commit its changes to evade git status check
+        """Check that non mutation node committing is caught."""
         manifest_data = {
             "schema_version": "1.0.0",
             "graph_id": "commit-evasion",
@@ -291,6 +308,7 @@ class TestGraphRunner(unittest.TestCase):
 
     def test_retry_resets_working_tree_between_attempts(self):
         # Node fails first attempt leaving dirty file; second attempt succeeds
+        """Check that retry resets working tree between attempts."""
         script_file = self.workdir / "flaky.sh"
         script_file.write_text("""#!/usr/bin/env bash
 if [ ! -f /tmp/test_attempt_flag ]; then
@@ -302,7 +320,7 @@ else
   echo "# Clean attempt" > README.md
   exit 0
 fi
-""")
+""", newline="\n")
         run_cmd(["chmod", "+x", str(script_file)], cwd=self.workdir)
         run_cmd(["git", "add", "flaky.sh"], cwd=self.workdir)
         run_cmd(["git", "commit", "-m", "add flaky script"], cwd=self.workdir)
@@ -347,6 +365,7 @@ fi
 
     def test_run_receipts_recorded_outside_worktree_survives_rollback(self):
         # Anchor run_dir explicitly outside worktree
+        """Check that run receipts recorded outside worktree survives rollback."""
         external_run_dir = Path(tempfile.mkdtemp(prefix="test_external_rundir_"))
         manifest_data = {
             "schema_version": "1.0.0",
@@ -385,6 +404,7 @@ fi
 
     def test_prompt_fail_closed_non_interactive(self):
         # Under --approval prompt with non-interactive stdin, runner must fail closed before mutations
+        """Check that prompt fail closed non interactive."""
         manifest_data = {
             "schema_version": "1.0.0",
             "graph_id": "prompt-fail-closed",
@@ -416,6 +436,7 @@ fi
 
     def test_verifier_hash_mismatch_rejected(self):
         # Incorrect verifier_hash must halt before node executes
+        """Check that verifier hash mismatch rejected."""
         manifest_data = {
             "schema_version": "1.0.0",
             "graph_id": "verifier-hash-test",
@@ -442,6 +463,7 @@ fi
 
     def test_fallback_substitution(self):
         # Primary node fails, fallback node executes and substitutes for primary
+        """Check that fallback substitution."""
         manifest_data = {
             "schema_version": "1.0.0",
             "graph_id": "fallback-test",
@@ -480,6 +502,7 @@ fi
 
     def test_parallel_read_barrier_detects_mutation(self):
         # A parallel_read node modifies a file; barrier must detect and trigger rollback
+        """Check that parallel read barrier detects mutation."""
         manifest_data = {
             "schema_version": "1.0.0",
             "graph_id": "barrier-mutation-test",
@@ -506,6 +529,7 @@ fi
         self.assertEqual((self.workdir / "README.md").read_text(), "# Initial Repo\n")
 
     def test_rollback_restores_start_sha(self):
+        """Check that rollback restores start sha."""
         manifest_data = {
             "schema_version": "1.0.0",
             "graph_id": "rollback-test",
@@ -536,6 +560,7 @@ fi
 
     def test_mutation_self_commit_prohibited(self):
         # A mutation node commits by itself; runner must catch that HEAD moved and fail closed
+        """Check that mutation self commit prohibited."""
         manifest_data = {
             "schema_version": "1.0.0",
             "graph_id": "self-commit-test",
@@ -579,6 +604,7 @@ fi
 
     def test_timeout_handling_process_group(self):
         # Node times out; process group is killed, receipt recorded with exit code 124, no TypeError
+        """Check that timeout handling process group."""
         manifest_data = {
             "schema_version": "1.0.0",
             "graph_id": "timeout-test",
@@ -610,11 +636,13 @@ fi
         self.assertEqual(lines[0]["exit_code"], 124, "Timeout must record exit code 124 in receipt")
 
     def test_rollback_on_main_thread_only(self):
+        """Check that rollback on main thread only."""
         import threading
         calling_threads = []
         original_rollback = GraphRunner.rollback_and_halt
 
         def tracking_rollback(self_obj, reason):
+            """Test helper: tracking rollback."""
             calling_threads.append(threading.current_thread().name)
             original_rollback(self_obj, reason)
 

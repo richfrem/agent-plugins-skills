@@ -7,6 +7,12 @@ Validates:
 - evals.json schema compliance (should_trigger boolean, prompt string)
 - Elimination of dead CLI subcommand references in orchestrator
 - Pattern-owned plan artifact assertions
+
+Purpose:
+    Tests for loop strategies.
+
+Key Input Dependencies:
+    json, os, pathlib, re, sys, unittest
 """
 
 import json
@@ -43,22 +49,17 @@ def evaluate_loop_strategy(task_description: str, has_dependencies: bool = False
 class TestLoopStrategiesDecisionTree(unittest.TestCase):
 
     def setUp(self):
-        """Point at the real agent-orchestration skills/ directory to audit."""
-        self.skills_dir = PLUGIN_ROOT / "skills"
+        """Point at the plugin's real .apm/skills directory to audit."""
+        self.skills_dir = PLUGIN_ROOT / ".apm" / "skills"
 
     def test_all_expected_skills_exist(self):
         """Assert all core loop, graph planning, and execution skills exist in the plugin."""
         expected_skills = [
-            "orchestrator",
-            "select-loop-strategy",
-            "dual-loop",
-            "learning-loop",
-            "co-pilot-loop",
-            "agent-swarm",
-            "red-team-review",
-            "triple-loop-learning",
-            "graph-planner",
-            "graph-execution",
+            "agt-security",
+            "cli-agent",
+            "evaluating-agent-outcomes",
+            "maf-adapter",
+            "orchestrating-agent-work",
         ]
         for skill_name in expected_skills:
             skill_path = self.skills_dir / skill_name / "SKILL.md"
@@ -141,7 +142,7 @@ class TestLoopStrategiesDecisionTree(unittest.TestCase):
 
     def test_learning_loop_does_not_contain_triple_loop_typo(self):
         """Verify the copy-paste typo in learning-loop Option B is fixed."""
-        learning_loop_md = self.skills_dir / "learning-loop" / "SKILL.md"
+        learning_loop_md = self.skills_dir / "orchestrating-agent-work" / "references" / "learning-loop.md"
         content = learning_loop_md.read_text(encoding="utf-8")
         self.assertNotIn(
             "Open the `triple-loop-learning` SKILL",
@@ -151,7 +152,7 @@ class TestLoopStrategiesDecisionTree(unittest.TestCase):
 
     def test_orchestrator_removes_dead_cli_warnings(self):
         """Verify orchestrator does not advertise unimplemented scan/bundle subcommands."""
-        orch_md = self.skills_dir / "orchestrator" / "SKILL.md"
+        orch_md = self.skills_dir / "orchestrating-agent-work" / "SKILL.md"
         content = orch_md.read_text(encoding="utf-8")
         self.assertNotIn("A `scan` CLI subcommand is not currently implemented", content)
         self.assertNotIn("A `bundle` CLI subcommand is not currently implemented", content)

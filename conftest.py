@@ -3,6 +3,12 @@
 The plugin smoke tests are standalone executable programs.  Their shared
 filename is intentional for direct invocation, but pytest would import both
 as the same top-level ``smoke_test`` module during recursive collection.
+
+Purpose:
+    Shared pytest configuration for the repository.
+
+Key Input Dependencies:
+    none
 """
 
 collect_ignore = [

@@ -11,6 +11,12 @@ Validates:
 6. Ambiguous or missing inputs return 'needs_clarification'.
 7. Non-interactive execution fails closed (exit code 2) when inputs are incomplete.
 8. Clean tree guarantee: no files written unless --out is provided.
+
+Purpose:
+    Tests for select strategy.
+
+Key Input Dependencies:
+    itertools, json, pathlib, pytest, scripts.select_strategy, subprocess, sys
 """
 
 import json
@@ -20,7 +26,7 @@ import sys
 from pathlib import Path
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".apm/skills/orchestrating-agent-work"))
 
 from scripts.select_strategy import (
     decide_strategy,
@@ -31,6 +37,7 @@ from scripts.select_strategy import (
 
 
 def test_rule_mapping_swarm_vs_graph():
+    """Check that rule mapping swarm vs graph."""
     swarm_answers = {
         "unit_structure": "many_identical",
         "ordering_convergence": "none",
@@ -40,21 +47,26 @@ def test_rule_mapping_swarm_vs_graph():
     swarm_dec = decide_strategy(swarm_answers)
     assert swarm_dec["status"] == "success"
     assert swarm_dec["pattern"] == "agent-swarm"
-    assert swarm_dec["next_skill"] == "agent-swarm"
+    assert swarm_dec["next_skill"] == "orchestrating-agent-work"
 
     graph_answers = {
         "unit_structure": "distinct_steps",
-        "ordering_convergence": "none",
+        "ordering_convergence": "barrier",
         "assurance_need": "normal",
-        "task_nature": "build_fix",
     }
     graph_dec = decide_strategy(graph_answers)
     assert graph_dec["status"] == "success"
     assert graph_dec["pattern"] == "graph"
-    assert graph_dec["next_skill"] == "graph-planner"
+    assert graph_dec["next_skill"] == "orchestrating-agent-work"
+    assert graph_dec["next_step"] == "graph-planning"
+
+    # A serial chain without a join barrier is deliberately not a graph.
+    serial = decide_strategy({**graph_answers, "ordering_convergence": "none"})
+    assert serial["pattern"] == "dual-loop"
 
 
 def test_rule_mapping_direct_minimal_change():
+    """Check that rule mapping direct minimal change."""
     direct_answers = {
         "unit_structure": "minimal_direct",
         "ordering_convergence": "none",
@@ -68,6 +80,7 @@ def test_rule_mapping_direct_minimal_change():
 
 
 def test_rule_mapping_adversarial_is_wrapper():
+    """Check that rule mapping adversarial is wrapper."""
     adv_answers = {
         "unit_structure": "distinct_steps",
         "ordering_convergence": "barrier",
@@ -81,21 +94,20 @@ def test_rule_mapping_adversarial_is_wrapper():
     assert "red-team-review" in dec.get("advisory_wrappers", [])
 
 
-def test_table_driven_all_72_combinations():
+def test_table_driven_all_24_combinations():
+    """Every combination of the three dimensions yields a known pattern."""
     units = DIMENSION_OPTIONS["unit_structure"]
     orderings = DIMENSION_OPTIONS["ordering_convergence"]
     assurances = DIMENSION_OPTIONS["assurance_need"]
-    natures = DIMENSION_OPTIONS["task_nature"]
 
-    combinations = list(itertools.product(units, orderings, assurances, natures))
-    assert len(combinations) == 72
+    combinations = list(itertools.product(units, orderings, assurances))
+    assert len(combinations) == 24
 
-    for u, o, a, n in combinations:
+    for u, o, a in combinations:
         ans = {
             "unit_structure": u,
             "ordering_convergence": o,
             "assurance_need": a,
-            "task_nature": n,
         }
         dec = decide_strategy(ans)
         assert dec["status"] == "success", f"Failed for {ans}"
@@ -104,6 +116,7 @@ def test_table_driven_all_72_combinations():
 
 
 def test_answer_validation_rejects_invalid_values():
+    """Check that answer validation rejects invalid values."""
     errs = validate_answers({"unit_structure": "banana"})
     assert len(errs) == 1
     assert "Invalid value 'banana'" in errs[0]
@@ -114,7 +127,8 @@ def test_answer_validation_rejects_invalid_values():
 
 
 def test_cli_invalid_answers_exits_nonzero(tmp_path):
-    script = Path(__file__).resolve().parents[1] / "scripts" / "select_strategy.py"
+    """Check that cli invalid answers exits nonzero."""
+    script = Path(__file__).resolve().parents[1] / ".apm/skills/orchestrating-agent-work" / "scripts" / "select_strategy.py"
     cmd = [
         sys.executable,
         str(script),
@@ -127,7 +141,8 @@ def test_cli_invalid_answers_exits_nonzero(tmp_path):
 
 
 def test_cli_invalid_override_rejected(tmp_path):
-    script = Path(__file__).resolve().parents[1] / "scripts" / "select_strategy.py"
+    """Check that cli invalid override rejected."""
+    script = Path(__file__).resolve().parents[1] / ".apm/skills/orchestrating-agent-work" / "scripts" / "select_strategy.py"
     answers = json.dumps({
         "unit_structure": "one_bounded",
         "ordering_convergence": "none",
@@ -146,7 +161,8 @@ def test_cli_invalid_override_rejected(tmp_path):
 
 
 def test_cli_override_records_requested_override_without_human_claim(tmp_path):
-    script = Path(__file__).resolve().parents[1] / "scripts" / "select_strategy.py"
+    """Check that cli override records requested override without human claim."""
+    script = Path(__file__).resolve().parents[1] / ".apm/skills/orchestrating-agent-work" / "scripts" / "select_strategy.py"
     answers = json.dumps({
         "unit_structure": "one_bounded",
         "ordering_convergence": "none",
@@ -175,7 +191,8 @@ def test_cli_override_records_requested_override_without_human_claim(tmp_path):
 
 
 def test_cli_no_out_flag_does_not_dirty_tree():
-    script = Path(__file__).resolve().parents[1] / "scripts" / "select_strategy.py"
+    """Check that cli no out flag does not dirty tree."""
+    script = Path(__file__).resolve().parents[1] / ".apm/skills/orchestrating-agent-work" / "scripts" / "select_strategy.py"
     answers = json.dumps({
         "unit_structure": "one_bounded",
         "ordering_convergence": "none",
@@ -196,38 +213,7 @@ def test_cli_no_out_flag_does_not_dirty_tree():
 
 
 def test_pattern_catalog_parity():
-    """
-    Asserts exact parity across:
-    1. Canonical references/patterns.json (agent-orchestration)
-    2. Symlinked select-loop-strategy/references/patterns.json
-    3. Fallback VALID_PATTERNS in select_strategy.py
-    """
-    repo_root = Path(__file__).resolve().parents[3]
-    patterns_canonical = repo_root / "plugins" / "agent-orchestration" / "references" / "patterns.json"
-    patterns_symlink = (
-        repo_root
-        / "plugins"
-        / "agent-orchestration"
-        / "skills"
-        / "select-loop-strategy"
-        / "references"
-        / "patterns.json"
-    )
-
-    assert patterns_canonical.is_file(), f"Missing {patterns_canonical}"
-    assert patterns_symlink.is_file(), f"Missing {patterns_symlink}"
-
-    with open(patterns_canonical, "r", encoding="utf-8") as f:
-        canon_data = json.load(f)
-
-    with open(patterns_symlink, "r", encoding="utf-8") as f:
-        symlink_data = json.load(f)
-
-    canon_keys = set(canon_data.keys())
-    symlink_keys = set(symlink_data.keys())
-    valid_keys = set(VALID_PATTERNS)
-
-    assert canon_keys == symlink_keys, "Symlink patterns.json does not match canonical"
-    assert canon_keys == valid_keys, "select_strategy.py VALID_PATTERNS does not match patterns.json"
-
-
+    """The skill's patterns.json and the selector's VALID_PATTERNS list the same patterns."""
+    skill = Path(__file__).resolve().parents[1] / ".apm/skills/orchestrating-agent-work"
+    catalog = json.loads((skill / "references" / "patterns.json").read_text(encoding="utf-8"))
+    assert set(catalog) == set(VALID_PATTERNS)
