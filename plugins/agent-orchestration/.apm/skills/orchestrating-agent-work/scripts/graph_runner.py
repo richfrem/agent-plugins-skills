@@ -26,6 +26,7 @@ import shutil
 import argparse
 import subprocess
 import signal
+import time
 import hashlib
 import fnmatch
 import datetime
@@ -90,14 +91,28 @@ def run_cmd(cmd: List[str], cwd: Optional[Path] = None, env: Optional[Dict[str, 
         return 1, "", str(e)
 
 
+def replace_with_retry(source: Path, target: Path, attempts: int = 20, delay: float = 0.05) -> None:
+    """os.replace that waits out a brief Windows sharing violation (scanner or reader on the target)."""
+    for attempt in range(1, attempts + 1):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if attempt == attempts:
+                raise
+            time.sleep(delay)
+
+
 def find_bash() -> str:
     """Return the bash to run node commands with; on Windows prefer Git's over the WSL launcher."""
     if os.name == "nt":
         git = shutil.which("git")
         if git:
-            git_bash = Path(git).resolve().parent.parent / "bin" / "bash.exe"
-            if git_bash.is_file():
-                return str(git_bash)
+            # git may resolve to <root>/cmd, <root>/bin or <root>/mingw64/bin.
+            for folder in list(Path(git).resolve().parents)[1:3]:
+                git_bash = folder / "bin" / "bash.exe"
+                if git_bash.is_file():
+                    return str(git_bash)
     return "bash"
 
 
@@ -335,7 +350,7 @@ class GraphRunner:
             }
             tmp = self.state_file.with_name(f".state.{os.getpid()}.tmp")
             tmp.write_text(json.dumps(state, indent=2), encoding="utf-8")
-            os.replace(tmp, self.state_file)
+            replace_with_retry(tmp, self.state_file)
 
     def _verify_control_plane_gate(self) -> Optional[str]:
         """Opt-in S7 hook: if a control-plane task is named (flag or manifest block with

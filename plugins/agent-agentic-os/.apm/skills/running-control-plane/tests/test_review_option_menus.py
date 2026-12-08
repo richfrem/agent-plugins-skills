@@ -29,7 +29,6 @@ Key Functions (test cases):
 
 import io
 import json
-import stat
 import sys
 from functools import partial
 from pathlib import Path
@@ -40,6 +39,8 @@ _scripts_dir = str(Path(__file__).resolve().parent.parent / "scripts")
 if _scripts_dir not in sys.path:
     sys.path.insert(0, _scripts_dir)
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from helpers.shell import write_fake_cli  # noqa: E402
 from control_plane.coordinator import TransitionCoordinator, TransitionCoordinatorError
 from control_plane.registry import TransitionRegistry
 from control_plane.review_options import ChoiceSet, choices_for
@@ -47,17 +48,20 @@ from control_plane.review_selection import conditional_questions
 from test_review_selection import INTERNAL, TASK, TEST_EDGE, YES, _plan_review_task, _registry_with_conditional_review
 
 
-def _fake(bindir: Path, name: str, body: str) -> None:
-    exe = bindir / name
-    exe.write_text("#!/bin/sh\n" + body + "\n")
-    exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
+def _fake(bindir: Path, name: str, source: str) -> None:
+    write_fake_cli(bindir, name, source)
 
 
-AGY_MODELS = 'if [ "$1" = "models" ]; then printf "Fetching...\\ngemini-3.8-flash-medium\\tGemini 3.8 Flash (Medium)\\ngemini-3.1-pro-high\\tGemini 3.1 Pro (High)\\n"; fi'
+AGY_MODELS = (
+    "import sys\n"
+    "if sys.argv[1:2] == ['models']:\n"
+    "    sys.stdout.write('Fetching available models...\\ngemini-3.8-flash-medium\\tGemini 3.8 Flash (Medium)\\n"
+    "gemini-3.1-pro-high\\tGemini 3.1 Pro (High)\\n')\n"
+)
 
 
 def test_runtime_choices_mark_installed_and_missing(tmp_path):
-    _fake(tmp_path, "agy", "true")
+    _fake(tmp_path, "agy", "")
     items = {i["id"]: i["installed"] for i in choices_for("runtime", path=str(tmp_path)).items}
     assert set(items) == {"host-subagents", "codex", "claude", "agy", "copilot"} and items["agy"] and items["host-subagents"] and not items["codex"]
 

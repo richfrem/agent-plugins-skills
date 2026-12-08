@@ -53,7 +53,7 @@ Project Sanctuary (`richfrem/Project_Sanctuary`) consumes `orchestrating-agent-w
 
 ## Quick Start & Verification Tooling
 
-Run standard deterministic verification scripts to validate compliance:
+Before running or fixing skill tests, follow [skill testing guidance](references/skill-testing.md). Run standard deterministic verification scripts to validate compliance:
 
 ```bash
 # Audit individual or repository skills

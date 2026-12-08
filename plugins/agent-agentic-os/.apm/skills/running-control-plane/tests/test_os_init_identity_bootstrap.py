@@ -123,6 +123,7 @@ def test_machine_key_note_reports_the_public_fingerprint(tmp_path, monkeypatch):
     subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(home / ".ssh" / "agentic-os_signing")],
                    check=True, capture_output=True)
     monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))  # Windows home
     note = init.machine_key_note()
     assert note and note.startswith("SHA256:") and "agentic-os_signing.pub" in note
     assert "PRIVATE" not in note and not note.endswith("agentic-os_signing)")  # only ever the .pub
@@ -130,6 +131,7 @@ def test_machine_key_note_reports_the_public_fingerprint(tmp_path, monkeypatch):
 
 def test_machine_key_note_is_none_without_a_key(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path / "empty-home"))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "empty-home"))
     assert init.machine_key_note() is None
 
 

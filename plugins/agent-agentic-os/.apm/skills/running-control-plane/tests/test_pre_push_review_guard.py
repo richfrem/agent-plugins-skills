@@ -31,6 +31,10 @@ SCRIPTS_DIR = SKILL_DIR / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 from agent_control import ControlPlane
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from helpers.shell import bash  # noqa: E402
 
 
 @pytest.fixture
@@ -50,7 +54,7 @@ def git_repo_on_branch(tmp_path):
 
 def _run_guard(repo: Path):
     """Invokes pre-push-review-guard as a subprocess with cwd set to the given repo."""
-    return subprocess.run(["bash", str(GUARD_SCRIPT)], cwd=repo, capture_output=True, text=True)
+    return subprocess.run([bash(), (GUARD_SCRIPT).as_posix()], cwd=repo, capture_output=True, text=True)
 
 
 def test_warns_when_no_control_plane_db_present(git_repo_on_branch):

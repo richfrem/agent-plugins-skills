@@ -6,6 +6,7 @@ Purpose:
     mode. These tests pin its exact behaviour so the installer and the toggle cannot drift.
 """
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -79,7 +80,8 @@ def test_wire_creates_a_minimal_dispatcher_when_none_exists(tmp_path):
     text = (d / "pre-push").read_text()
     assert text.startswith("#!/usr/bin/env bash") and 'HOOKS_DIR="$(dirname "$0")"' in text
     assert '"$HOOKS_DIR/pre-push-review-guard" || exit 1' in text and text.rstrip().endswith("exit 0")
-    assert (d / "pre-push").stat().st_mode & 0o111
+    if os.name != "nt":
+        assert (d / "pre-push").stat().st_mode & 0o111
 
 
 def test_wire_inserts_before_the_final_exit_and_keeps_custom_content(tmp_path):

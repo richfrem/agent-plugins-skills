@@ -49,6 +49,8 @@ _scripts_dir = str(Path(__file__).resolve().parent.parent / "scripts")
 if _scripts_dir not in sys.path:
     sys.path.insert(0, _scripts_dir)
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from helpers.shell import write_fake_cli  # noqa: E402
 from agent_control import ControlPlane
 from control_plane.isolation_check import IsolationError
 from control_plane.snapshot import SnapshotEntry, build_snapshot, gate1_artifact_paths, snapshot_to_json
@@ -336,7 +338,8 @@ def test_write_challenge_creates_private_file_once(work):
     # which is where read_signature() looks.
     assert path == work / "7-abcdef"
     assert path.read_bytes() == b"bytes\n"
-    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    if os.name != "nt":  # NTFS does not express POSIX mode bits
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
     with pytest.raises(FileExistsError):
         write_challenge(work, "7-abcdef", b"other\n")
 
@@ -355,7 +358,7 @@ def test_sign_command_is_exact(work):
     argv = sign_command(Path("/home/human/.ssh/id_ed25519"), work / "7-abc.challenge")
     assert argv[:2] == ["ssh-keygen", "-Y"] and argv[2] == "sign"
     assert argv[argv.index("-n") + 1] == SIGN_NAMESPACE
-    assert argv[argv.index("-f") + 1] == "/home/human/.ssh/id_ed25519"
+    assert argv[argv.index("-f") + 1] == str(Path("/home/human/.ssh/id_ed25519"))
     assert argv[-1] == str(work / "7-abc.challenge")
     assert shlex.split(shlex.join(argv)) == argv
 
@@ -477,9 +480,11 @@ def test_verify_garbage_signature_is_signature_invalid(enrolled):
 
 def test_verify_scrubs_ssh_auth_sock(enrolled, work, tmp_path, monkeypatch):
     dump = tmp_path / "env.dump"
-    wrapper = tmp_path / "ssh-keygen-wrapper"
-    wrapper.write_text(f'#!/bin/sh\nenv > "{dump}"\nexec "{SSH_KEYGEN}" "$@"\n')
-    os.chmod(wrapper, 0o755)
+    wrapper = write_fake_cli(tmp_path, "ssh-keygen-wrapper", (
+        "import os, subprocess, sys\n"
+        f"open({str(dump)!r}, 'w').write('\\n'.join(os.environ))\n"
+        f"raise SystemExit(subprocess.run([{SSH_KEYGEN!r}, *sys.argv[1:]]).returncode)\n"
+    ))
     monkeypatch.setenv("SSH_AUTH_SOCK", "/tmp/should-not-leak.sock")
     challenge = build_challenge(**_fields())
     sig = _sign(enrolled["key"], challenge, work)

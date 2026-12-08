@@ -593,7 +593,7 @@ def cmd_remove(args: argparse.Namespace) -> None:
     print(f"  {'✓' if ok else '✗'}  {dst}  {msg}")
 
     if ok:
-        removed = manifest.remove(str(dst))
+        removed = manifest.remove(dst.as_posix())  # manifest paths always use "/"
         if removed:
             manifest.save(manifest_path)
             print(f"  Removed from manifest: {manifest_path}")

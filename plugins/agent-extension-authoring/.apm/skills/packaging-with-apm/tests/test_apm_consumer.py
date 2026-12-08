@@ -21,6 +21,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import yaml
 
@@ -31,23 +32,26 @@ SRC = "richfrem/agent-plugins-skills"
 
 
 class TestApmConsumer(unittest.TestCase):
-    """Consumer commands against a temporary HOME."""
+    """Consumer commands against a temporary home directory."""
 
     def setUp(self) -> None:
-        """Redirect HOME and record APM calls instead of running them."""
+        """Redirect the home directory and record APM calls instead of running them."""
         self.tmp = tempfile.TemporaryDirectory()
-        self.old_home = os.environ.get("HOME")
-        os.environ["HOME"] = self.tmp.name
+        self.addCleanup(self.tmp.cleanup)
+        # POSIX reads HOME, Windows reads USERPROFILE.
+        env = mock.patch.dict(os.environ, {"HOME": self.tmp.name, "USERPROFILE": self.tmp.name})
+        env.start()
+        self.addCleanup(env.stop)
+        # Never run against the real global APM state.
+        self.assertEqual(consumer.apm_home(), Path(self.tmp.name) / ".apm")
         self.calls: list[list[str]] = []
         self.real_run = consumer.run_apm
         consumer.run_apm = lambda apm, args, cwd=None: self.calls.append(args) or 0
         (Path(self.tmp.name) / ".apm").mkdir()
 
     def tearDown(self) -> None:
-        """Restore HOME and run_apm."""
+        """Restore run_apm."""
         consumer.run_apm = self.real_run
-        os.environ["HOME"] = self.old_home or ""
-        self.tmp.cleanup()
 
     def _write_manifest(self, deps: list) -> None:
         manifest = {"name": "global", "dependencies": {"apm": deps}}

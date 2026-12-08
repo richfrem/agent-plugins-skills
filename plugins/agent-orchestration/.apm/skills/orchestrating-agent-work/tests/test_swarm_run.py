@@ -18,7 +18,6 @@ Validates:
 import os
 import sys
 import json
-import stat
 import types
 import subprocess
 from pathlib import Path
@@ -120,14 +119,10 @@ def test_resolve_files_valid_sources(tmp_path):
 def _create_mock_engine(bin_dir: Path, engine_name: str = "claude"):
     """Create a mock executable script that writes dummy response."""
     bin_dir.mkdir(parents=True, exist_ok=True)
-    exe_path = bin_dir / engine_name
-    script_content = (
-        "#!/usr/bin/env python3\n"
-        "import sys\n"
-        "print('mocked output for ' + sys.argv[-1])\n"
-    )
-    exe_path.write_text(script_content, encoding="utf-8")
-    exe_path.chmod(exe_path.stat().st_mode | stat.S_IEXEC)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "cli-agent" / "scripts"))
+    from fake_backend_testutil import write_executable
+
+    write_executable(bin_dir, engine_name, "import sys\nprint('mocked output for ' + sys.argv[-1])\n")
 
 
 def test_dry_run_leaves_zero_state_and_resume_processes_all(tmp_path):
@@ -165,7 +160,7 @@ def test_dry_run_leaves_zero_state_and_resume_processes_all(tmp_path):
     bin_dir = tmp_path / "bin"
     _create_mock_engine(bin_dir, "claude")
     env = os.environ.copy()
-    env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}"
+    env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
 
     cmd_live = [
         sys.executable, str(script),
@@ -203,7 +198,7 @@ def test_post_cmd_failure_marks_failed(tmp_path):
     bin_dir = tmp_path / "bin"
     _create_mock_engine(bin_dir, "claude")
     env = os.environ.copy()
-    env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}"
+    env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
 
     script = Path(__file__).resolve().parents[1] / "scripts" / "swarm_run.py"
     cmd = [
@@ -237,7 +232,7 @@ def test_check_cmd_skip(tmp_path):
     bin_dir = tmp_path / "bin"
     _create_mock_engine(bin_dir, "claude")
     env = os.environ.copy()
-    env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}"
+    env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
 
     script = Path(__file__).resolve().parents[1] / "scripts" / "swarm_run.py"
     cmd = [

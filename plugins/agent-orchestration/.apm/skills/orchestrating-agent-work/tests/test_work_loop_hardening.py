@@ -144,7 +144,7 @@ class Timeouts(unittest.TestCase):
             os.environ.pop("CHILD_PID_FILE", None)
         self.assertEqual(r["status"], "timeout")
         pid = int(pidf.read_text())
-        with self.assertRaises(ProcessLookupError): os.kill(pid, 0)                                      # child is gone
+        self.assertFalse(is_alive(pid))                                                                  # child is gone
         res = json.loads((attempts_dir(repo, "w8") / "u1-a001/result.json").read_text())
         self.assertTrue(res["cleanup_confirmed"]); self.assertIn("partial-output-marker", (attempts_dir(repo, "w8") / "u1-a001/output.md").read_text())
         self.assertFalse(list((repo / ".agent-work/w8/claims").glob("*.owner")))
@@ -180,12 +180,12 @@ class Readiness(unittest.TestCase):
         self.assertTrue(wl.dispatch("w10", "u3", "o", **kw)["ok"])                                           # ...and further trials need no new model call
         r = wl.dispatch("w10", "u4", "o", **{**kw, "model": "m2"})                                           # config change => readiness void
         self.assertEqual(r["status"], "refused")
-        w.write_text(w.read_text().replace("fixture 1", "fixture 2"))                                        # executable version change => void too
+        write_executable(tools, "claude", WORKER.replace("fixture 1", "fixture 2"))                                        # executable version change => void too
         self.assertEqual(wl.dispatch("w10", "u5", "o", **kw)["status"], "refused")
 
     def test_contaminated_probe_is_not_ready(self):
         repo, tools, w = make_repo()
-        w.write_text(w.read_text().replace('"skills": []', '"skills": ["leak"]'))
+        write_executable(tools, "claude", WORKER.replace('"skills": []', '"skills": ["leak"]'))
         rec = guard.probe_claude_context({"cli": "claude", "model": "m", "executable": str(w), "flags": guard.CLEAN_FLAGS}, repo / "rd")
         self.assertFalse(rec["ok"]); self.assertTrue(rec["unobserved"])
         self.assertFalse(guard.readiness_status({"cli": "claude", "model": "m", "executable": str(w), "flags": guard.CLEAN_FLAGS}, repo / "rd")["ready"])
@@ -227,7 +227,7 @@ class ReviewFindings(unittest.TestCase):
         rec = guard.probe_claude_context({"cli": "claude", "model": "m1", "executable": "claude", "search_path": str(tools), "flags": guard.CLEAN_FLAGS}, repo / ".agent-work/readiness")
         self.assertTrue(rec["ok"])
         other, _ = tempfile.mkdtemp(), None
-        w2 = Path(other) / "claude"; w2.write_text(w.read_text().replace("fixture 1", "other build")); w2.chmod(0o755)
+        w2 = write_executable(Path(other), "claude", WORKER.replace("fixture 1", "other build"))
         r = wl.dispatch("r1", "u1", "o", "claude", other, "CREATE:hello.py", repo, repo, model="m1")          # worker PATH resolves a DIFFERENT claude
         self.assertEqual(r["status"], "refused")
         r = wl.dispatch("r1", "u2", "o", "claude", str(tools), "CREATE:hello.py", repo, repo, model="m1")      # the probed one

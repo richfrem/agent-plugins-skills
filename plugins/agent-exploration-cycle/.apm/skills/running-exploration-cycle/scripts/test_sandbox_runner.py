@@ -75,6 +75,8 @@ def test_run_containerized_splits_mounts(monkeypatch):
     """
     calls = []
     monkeypatch.setattr(SR, "_detect_container_runtime", lambda: "docker")
+    # Required where os.getuid does not exist (Windows); ignored on POSIX.
+    monkeypatch.setenv("WINDOWS_CONTAINER_USER", "1000:1000")
     monkeypatch.setattr(subprocess, "Popen", lambda cmd, **kw: calls.append(cmd) or
                         type("P", (), {"communicate": lambda s, **k: (b"", b""),
                                        "returncode": 0, "poll": lambda s: 0})())
@@ -132,6 +134,7 @@ def test_verify_rejects_nonce_replay():
     assert SR.verify_envelope(envelope, key, nonce_cache) is False
 
 
+@pytest.mark.skipif(os.name == "nt", reason="NTFS does not express POSIX 0600 mode bits")
 def test_session_key_written_with_0600_permissions(tmp_path):
     """Verify generate_session_key writes the key file with 0600 permissions."""
     key_path = tmp_path / ".secrets" / "session_hmac.key"

@@ -8,7 +8,7 @@ and absence of legacy prompt-based dashboard intercept boilerplate across explor
 
 Key Input Dependencies:
     - exploration_session.py (this skill's scripts folder)
-    - The Agentic OS control plane package (plugins/agent-agentic-os/scripts), added to sys.path below
+    - The running-control-plane skill scripts folder, added to sys.path below
     - The five consolidated SKILL.md files, for the legacy-boilerplate guard
 """
 
@@ -21,7 +21,7 @@ import sqlite3
 # Ensure agent-exploration-cycle and agent-agentic-os scripts are importable
 EXPLORATION_SCRIPTS = Path(__file__).resolve().parent
 REPO_ROOT = next(p for p in EXPLORATION_SCRIPTS.parents if (p / "plugins" / "agent-agentic-os").is_dir())
-AGENTIC_OS_SCRIPTS = REPO_ROOT / "plugins" / "agent-agentic-os" / "scripts"
+AGENTIC_OS_SCRIPTS = REPO_ROOT / "plugins" / "agent-agentic-os" / ".apm" / "skills" / "running-control-plane" / "scripts"
 
 for p in (str(EXPLORATION_SCRIPTS), str(AGENTIC_OS_SCRIPTS)):
     if p not in sys.path:

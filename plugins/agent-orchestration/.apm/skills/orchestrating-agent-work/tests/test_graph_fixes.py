@@ -23,15 +23,18 @@ Validates:
 import sys
 import json
 import subprocess
+from types import SimpleNamespace
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 PLUGIN_SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 if str(PLUGIN_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(PLUGIN_SCRIPTS))
 
+import graph_runner
 from graph_runner import GraphRunner, compute_file_sha256
 from validate_manifest import validate_graph_topology
 
@@ -110,6 +113,34 @@ class GraphFixTestBase(unittest.TestCase):
     def _head(self):
         """Return the repository's current HEAD SHA."""
         return run_cmd(["git", "rev-parse", "HEAD"], cwd=self.workdir)[1].strip()
+
+
+class TestFindBash(unittest.TestCase):
+
+    def test_git_bash_found_from_every_git_location(self):
+        """Git Bash is found whether PATH resolves git in cmd/, bin/ or mingw64/bin/."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve() / "Git"
+            bash = root / "bin" / "bash.exe"
+            bash.parent.mkdir(parents=True)
+            bash.write_bytes(b"")
+            for relative in ("cmd/git.exe", "bin/git.exe", "mingw64/bin/git.exe"):
+                with self.subTest(git=relative), mock.patch.object(graph_runner, "os", SimpleNamespace(name="nt")), \
+                        mock.patch.object(graph_runner.shutil, "which", return_value=str(root / relative)):
+                    self.assertEqual(graph_runner.find_bash(), str(bash))
+
+
+class TestStateReplaceRetry(unittest.TestCase):
+
+    def test_transient_permission_error_is_retried_then_surfaced(self):
+        """A brief Windows sharing violation is retried; a persistent one still raises."""
+        with mock.patch.object(graph_runner.os, "replace", side_effect=[PermissionError(), None]) as replace:
+            graph_runner.replace_with_retry("a", "b", delay=0)
+        self.assertEqual(replace.call_count, 2)
+        with mock.patch.object(graph_runner.os, "replace", side_effect=PermissionError()) as replace:
+            with self.assertRaises(PermissionError):
+                graph_runner.replace_with_retry("a", "b", attempts=3, delay=0)
+        self.assertEqual(replace.call_count, 3)
 
 
 class TestVerifierHash(GraphFixTestBase):

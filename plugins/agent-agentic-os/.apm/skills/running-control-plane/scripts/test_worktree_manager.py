@@ -60,7 +60,7 @@ def test_unknown_runtime_uses_portable_repo_worktree_fallback(tmp_path):
     plan = build_worktree_plan("task-2", "feat/task-2", tmp_path, capabilities)
     assert plan.strategy == STRATEGY_PORTABLE
     assert plan.path == tmp_path / ".worktrees" / "task-2"
-    assert "issue-worktree-agent" in plan.fallback_command
+    assert "resolving-github-issues" in plan.fallback_command
 
 
 def test_portable_placement_must_remain_under_worktrees(tmp_path):
@@ -71,5 +71,5 @@ def test_portable_placement_must_remain_under_worktrees(tmp_path):
 
 
 def test_cleanup_routes_native_and_portable_modes():
-    assert cleanup_command(Path("/tmp/native"), STRATEGY_NATIVE) == ["native-worktree-cleanup", "/tmp/native"]
-    assert cleanup_command(Path("/tmp/portable"), STRATEGY_PORTABLE)[-1] == "/tmp/portable"
+    assert cleanup_command(Path("/tmp/native"), STRATEGY_NATIVE) == ["native-worktree-cleanup", str(Path("/tmp/native"))]
+    assert cleanup_command(Path("/tmp/portable"), STRATEGY_PORTABLE)[-1] == str(Path("/tmp/portable"))

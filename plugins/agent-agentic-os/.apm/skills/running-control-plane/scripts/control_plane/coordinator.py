@@ -851,8 +851,8 @@ class TransitionCoordinator:
                 if runner_missing:
                     self._out.write(f"- Execution Warning (strategy: graph):\n  {runner_missing}\n")
                 elif manifest_sha:
-                    runner_cmd = str(runner)
-                    manifest_rel = manifest_file.relative_to(repo_root)
+                    runner_cmd = Path(runner).as_posix()
+                    manifest_rel = manifest_file.relative_to(repo_root).as_posix()
 
                     self._out.write(
                         "- Execution Command (strategy: graph):\n"
@@ -947,6 +947,8 @@ class TransitionCoordinator:
                             arg_rep = arg_rep.replace("{validator_script}", str(resolved_script))
                         cmd.append(arg_rep)
 
+                    if cmd[0] in ("python", "python3"):
+                        cmd[0] = sys.executable  # "python3" does not resolve on Windows
                     res = subprocess.run(cmd, cwd=str(repo_root), capture_output=True, text=True)
                     if res.returncode != 0:
                         err_out = res.stderr.strip() or res.stdout.strip()

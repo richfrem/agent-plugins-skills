@@ -171,8 +171,11 @@ class TestCommandBuilders(unittest.TestCase):
     def test_copilot_includes_model_and_file_ref(self):
         """Verify the copilot command includes the binary name, model, and prompt file reference."""
         cmd = _build_cmd_copilot("gpt-5-mini", "/tmp/prompt.txt")
-        self.assertIn("copilot", cmd)
-        self.assertIn("gpt-5-mini", cmd)
+        if sys.platform == "win32":  # one PowerShell command string wraps the call
+            self.assertRegex(cmd[-1], r"; copilot .*--model gpt-5-mini ")
+        else:
+            self.assertIn("copilot", cmd)
+            self.assertIn("gpt-5-mini", cmd)
         self.assertTrue(any("prompt.txt" in arg for arg in cmd))
 
     def test_copilot_file_ref_has_at_prefix_on_posix(self):

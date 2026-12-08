@@ -34,7 +34,10 @@ Key Functions (test cases):
 
 import json
 import os
-import pwd
+try:
+    import pwd
+except ImportError:  # Windows
+    pwd = None
 import sys
 from pathlib import Path
 
@@ -48,14 +51,14 @@ from control_plane.proof_policy import STRICT, ProofPolicy, load_proof_policy
 
 
 def _other_uid() -> int:
-    for name in ("nobody", "daemon"):
+    for name in ("nobody", "daemon") if pwd else ():
         try:
             uid = pwd.getpwnam(name).pw_uid
-            if uid != os.geteuid():
+            if uid != getattr(os, "geteuid", lambda: 1000)():
                 return uid
         except KeyError:
             continue
-    return os.geteuid() + 4242
+    return getattr(os, "geteuid", lambda: 1000)() + 4242
 
 
 @pytest.fixture
@@ -131,7 +134,7 @@ def test_policy_writable_by_agent_is_ignored(policy_file, mode):
 
 def test_policy_owned_by_agent_is_ignored(policy_file):
     """Files here are owned by the current user; declare that uid to be the agent."""
-    policy = _load(policy_file, agent_name="agentic-os-local-agent", agent_uid=os.geteuid(), euid=os.geteuid() + 1)
+    policy = _load(policy_file, agent_name="agentic-os-local-agent", agent_uid=getattr(os, "geteuid", lambda: 1000)(), euid=getattr(os, "geteuid", lambda: 1000)() + 1)
     assert policy.mode == STRICT
 
 

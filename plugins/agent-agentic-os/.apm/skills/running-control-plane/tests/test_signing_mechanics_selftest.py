@@ -31,7 +31,6 @@ Key Functions (test cases):
 """
 
 import os
-import pty
 import shutil
 import subprocess
 import sys
@@ -124,6 +123,9 @@ def test_production_allowed_signers_is_never_modified(ident):
 
 
 def _drive(argv, script, timeout=60):
+    pytest.importorskip("termios", reason="needs a POSIX pseudo-terminal")
+    import pty
+
     pid, fd = pty.fork()
     if pid == 0:
         os.execvp(argv[0], argv)

@@ -28,6 +28,10 @@ import subprocess
 import tempfile
 from pathlib import Path
 import pytest
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from helpers.shell import guard_argv  # noqa: E402
 
 
 @pytest.fixture
@@ -60,7 +64,7 @@ def test_pre_commit_guard_blocks_logic_without_docs(temp_git_repo):
     
     subprocess.run(["git", "add", "."], cwd=temp_git_repo, check=True)
     
-    res = subprocess.run([str(guard_script)], cwd=temp_git_repo, capture_output=True, text=True)
+    res = subprocess.run(guard_argv(guard_script), cwd=temp_git_repo, capture_output=True, text=True)
     assert res.returncode != 0
     assert "COMMIT BLOCKED: Core logic changed without Evolution & Map Debt logging!" in res.stdout
 
@@ -86,7 +90,7 @@ def test_pre_commit_guard_passes_with_valid_map_debt(temp_git_repo):
     
     subprocess.run(["git", "add", "."], cwd=temp_git_repo, check=True)
     
-    res = subprocess.run([str(guard_script)], cwd=temp_git_repo, capture_output=True, text=True)
+    res = subprocess.run(guard_argv(guard_script), cwd=temp_git_repo, capture_output=True, text=True)
     assert res.returncode == 0
 
 
@@ -111,7 +115,7 @@ def test_pre_commit_guard_blocks_malformed_map_debt_row(temp_git_repo):
     
     subprocess.run(["git", "add", "."], cwd=temp_git_repo, check=True)
     
-    res = subprocess.run([str(guard_script)], cwd=temp_git_repo, capture_output=True, text=True)
+    res = subprocess.run(guard_argv(guard_script), cwd=temp_git_repo, capture_output=True, text=True)
     assert res.returncode != 0
     assert "COMMIT BLOCKED: Malformed row in references/map-debt.md" in res.stdout
 
@@ -132,7 +136,7 @@ def test_pre_commit_guard_passes_with_wiki_playbook(temp_git_repo):
     
     subprocess.run(["git", "add", "."], cwd=temp_git_repo, check=True)
     
-    res = subprocess.run([str(guard_script)], cwd=temp_git_repo, capture_output=True, text=True)
+    res = subprocess.run(guard_argv(guard_script), cwd=temp_git_repo, capture_output=True, text=True)
     assert res.returncode == 0
 
 
@@ -146,7 +150,7 @@ def test_pre_commit_guard_passes_non_logic_files(temp_git_repo):
     
     subprocess.run(["git", "add", "."], cwd=temp_git_repo, check=True)
     
-    res = subprocess.run([str(guard_script)], cwd=temp_git_repo, capture_output=True, text=True)
+    res = subprocess.run(guard_argv(guard_script), cwd=temp_git_repo, capture_output=True, text=True)
     assert res.returncode == 0
 
 def test_sync_rules_preserves_downstream_custom_sections(tmp_path):
@@ -314,7 +318,7 @@ def test_pre_commit_guard_blocks_unindexed_playbook(temp_git_repo):
     
     subprocess.run(["git", "add", "plugins/", "wiki/playbook-sample-invariant.md"], cwd=temp_git_repo, check=True)
     
-    res = subprocess.run([str(guard_script)], cwd=temp_git_repo, capture_output=True, text=True)
+    res = subprocess.run(guard_argv(guard_script), cwd=temp_git_repo, capture_output=True, text=True)
     assert res.returncode != 0
     assert "COMMIT BLOCKED: Unindexed Layer 2 Wiki Playbook!" in res.stdout
 
@@ -338,6 +342,6 @@ def test_pre_commit_guard_passes_indexed_playbook(temp_git_repo):
     
     subprocess.run(["git", "add", "."], cwd=temp_git_repo, check=True)
     
-    res = subprocess.run([str(guard_script)], cwd=temp_git_repo, capture_output=True, text=True)
+    res = subprocess.run(guard_argv(guard_script), cwd=temp_git_repo, capture_output=True, text=True)
     assert res.returncode == 0
 

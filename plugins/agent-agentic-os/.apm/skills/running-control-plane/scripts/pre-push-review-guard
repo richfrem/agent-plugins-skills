@@ -53,6 +53,26 @@ fi
 
 DB_PATH="$REPO_ROOT/context/control_plane.db"
 
+# The guard reads the database with the sqlite3 CLI. Where it is not installed (Git for Windows has
+# none), use Python's sqlite3 module with the same "a|b" output. With neither, fail closed: an
+# unreadable database must never look like "no task registered".
+if [ -f "$DB_PATH" ] && ! command -v sqlite3 >/dev/null 2>&1; then
+    PY_SQLITE=""
+    for candidate in python3 python; do
+        if "$candidate" -c "import sqlite3" >/dev/null 2>&1; then PY_SQLITE="$candidate"; break; fi
+    done
+    if [ -z "$PY_SQLITE" ]; then
+        echo "BLOCKED: neither the sqlite3 CLI nor Python sqlite3 is available to read the control plane database." >&2
+        exit 1
+    fi
+    sqlite3() {
+        "$PY_SQLITE" -c 'import sqlite3, sys
+rows = sqlite3.connect(sys.argv[1]).execute(sys.argv[2])
+text = "".join("|".join("" if v is None else str(v) for v in row) + "\n" for row in rows)
+sys.stdout.buffer.write(text.encode("utf-8"))' "$1" "$2"
+    }
+fi
+
 # A production control plane must be a regular file: a symlink could point at a simulation database
 if [ -L "$DB_PATH" ]; then
     echo ""

@@ -33,7 +33,7 @@ def test_create_worktree_success(mock_run: MagicMock) -> None:
     assert result["success"] is True
     assert result["issue_number"] == 123
     assert result["branch_name"] == "fix-issue-123"
-    assert ".worktrees/issue-123" in result["worktree_path"]
+    assert ".worktrees/issue-123" in Path(result["worktree_path"]).as_posix()
 
     mock_run.assert_called_once()
     args = mock_run.call_args[0][0]
@@ -74,4 +74,4 @@ def test_remove_worktree_success(mock_run: MagicMock) -> None:
     mock_run.assert_called_once()
     args = mock_run.call_args[0][0]
     assert args[:3] == ["git", "worktree", "remove"]
-    assert ".worktrees/issue-123" in args[3]
+    assert ".worktrees/issue-123" in Path(args[3]).as_posix()

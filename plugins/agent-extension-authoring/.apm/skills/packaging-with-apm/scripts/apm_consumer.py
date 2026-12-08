@@ -61,7 +61,7 @@ DEFAULT_TARGETS = "claude,copilot,agy,codex"
 STATE_FILES = ("apm.yml", "apm.lock.yaml")
 
 
-# Global APM state lives in ~/.apm/ (honours HOME so tests can redirect it).
+# Global APM state lives in ~/.apm/ (HOME on POSIX, USERPROFILE on Windows).
 def apm_home() -> Path:
     """Return the global APM directory."""
     return Path(os.path.expanduser("~")) / ".apm"

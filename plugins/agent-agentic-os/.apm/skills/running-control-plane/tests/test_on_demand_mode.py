@@ -10,6 +10,7 @@ from pathlib import Path
 
 from agent_control import ControlPlane
 from helpers.control_plane_repo import make_repo, run_mode
+from helpers.shell import bash
 
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "scripts"
@@ -35,7 +36,7 @@ def _init_git_branch(repo: Path, branch: str) -> str:
 
 
 def _run_guard(script: Path, repo: Path) -> subprocess.CompletedProcess:
-    return subprocess.run(["bash", str(script)], cwd=repo, capture_output=True, text=True)
+    return subprocess.run([bash(), script.as_posix()], cwd=repo, capture_output=True, text=True)
 
 
 def test_control_plane_mode_on_demand_and_status_json(tmp_path):

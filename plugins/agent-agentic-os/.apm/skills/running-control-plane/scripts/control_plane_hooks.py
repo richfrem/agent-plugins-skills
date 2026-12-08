@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import subprocess
 from dataclasses import dataclass
@@ -301,7 +302,8 @@ def guard_state(hooks_dir: Path, guard: Guard, source: Optional[Path] = None) ->
         "guard": guard.name,
         "dispatcher": guard.dispatcher,
         "script_present": script.is_file(),
-        "script_executable": script.is_file() and bool(script.stat().st_mode & 0o111),
+        # Windows has no executable bit; Git runs the hook through its own sh.
+        "script_executable": script.is_file() and (os.name == "nt" or bool(script.stat().st_mode & 0o111)),
         "wired": wired,
         "mentioned_but_unrecognized": mentioned and not wired,
         "stale": bool(sha and source_sha and sha != source_sha),
@@ -321,7 +323,7 @@ def stamped_bytes(source: Path) -> bytes:
     """The guard as it is installed: placeholders replaced with absolute paths beside `source`."""
     data = source.read_bytes()
     for placeholder, script in STAMPS.items():
-        data = data.replace(b'"' + placeholder + b'"', b'"' + str((source.resolve().parent / script)).encode() + b'"')
+        data = data.replace(b'"' + placeholder + b'"', b'"' + (source.resolve().parent / script).as_posix().encode() + b'"')
     return data
 
 

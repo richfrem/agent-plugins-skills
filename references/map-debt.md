@@ -2092,3 +2092,69 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Friction observed**: No standardized skill existed for offloading GPU workloads to Google Colab via `colab-mcp` with CCU budget gates, CUDA/`bf16` preflight, ephemeral `/content` persistence, and runtime teardown.
 - **Recommended fix**: Added `colab-gpu-offload` skill, `references/colab-gpu-tiers-and-ccu.md` (with `colab-mcp` setup and exact `cellId`/`content` tool names), and `evals/evals.json`; updated `architecture.md`.
 - **Severity**: S | **Repeat**: NO | **Status**: RESOLVED
+
+### 2026-12-07 - Tests could change real user state
+- **Artifact affected**: `packaging-with-apm/tests/test_apm_consumer.py`, cli-agent and orchestration fake backends
+- **Friction observed**: setting only HOME did not redirect the home directory on Windows, so `~/.apm/apm.yml` and its lockfile were overwritten; shebang fakes were skipped and the installed CLI ran.
+- **Recommended fix**: redirect HOME and USERPROFILE and assert the redirect; verify the fake backend executables and test runner isolation before relying on them.
+- **Severity**: L | **Repeat**: NO | **Status**: OPEN
+
+### 2026-12-07 - CLI agent runtime tests cannot find their helper from the repository root
+- **Artifact affected**: `cli-agent/scripts/test_run_agent_runtime.py`, `cli-agent/scripts/fake_backend_testutil.py`
+- **Friction observed**: the root pytest configuration uses importlib mode; collecting the runtime test from the repository root fails to import `fake_backend_testutil`. Adding the scripts directory to PYTHONPATH allowed the six runtime tests to pass in WSL.
+- **Recommended fix**: make test-helper discovery work with the repository's normal pytest invocation and verify that the fake backend still prevents real CLI execution.
+- **Severity**: M | **Repeat**: NO | **Status**: OPEN
+
+### 2026-12-07 - CLI agent success message fails on Windows code page 1252
+- **Artifact affected**: `cli-agent/scripts/run_agent.py`
+- **Friction observed**: the success message's arrow raised UnicodeEncodeError after the fixture backend completed, causing four native Windows runtime tests to fail.
+- **Recommended fix**: use an ASCII separator in the completion message; the six focused runtime tests then passed on native Windows.
+- **Severity**: M | **Repeat**: NO | **Status**: RESOLVED
+
+### 2026-12-07 - Windows guard test output depends on Python encoding
+- **Artifact affected**: `running-control-plane/tests/test_pre_push_review_guard.py`
+- **Friction observed**: a focused Windows guard test failed decoding UTF-8 output with code page 1252; the same test passed with PYTHONUTF8=1. Four tests passed with that setting and --noconftest, which excludes the signing fixture.
+- **Recommended fix**: verify and document or configure the test subprocess encoding explicitly; do not treat the decoding failure as a guard failure.
+- **Severity**: S | **Repeat**: NO | **Status**: OPEN
+
+### 2026-12-07 - Skill test prerequisites and platform results lacked a root pointer
+- **Artifact affected**: `AGENTS.md`, `references/skill-testing.md`
+- **Friction observed**: test runs confused missing dependencies, platform behavior and skipped coverage with code defects; placing the full guidance in the root file exceeded its strict size budget.
+- **Recommended fix**: link concise on-demand guidance from the existing root verification section. The strict instruction audit passes with a 120-line eager payload.
+- **Severity**: S | **Repeat**: NO | **Status**: RESOLVED
+
+### 2026-12-07 - Restricted Windows test PATH omitted Git Unix tools
+- **Artifact affected**: Windows orchestration test instructions, `references/skill-testing.md`
+- **Friction observed**: a restricted PATH omitted Git's `usr/bin` and `bin`, causing four orchestration test failures because `chmod` and `sh` were unavailable. The isolation test repeated the same retry test failure.
+- **Recommended fix**: include Git's Unix tools while excluding installed agent CLI directories. All four previously failing cases passed in focused Windows reruns.
+- **Severity**: M | **Repeat**: NO | **Status**: RESOLVED
+
+### 2026-12-07 - Control-plane mode tests use Windows-incompatible shell and paths
+- **Artifact affected**: `running-control-plane/tests/test_control_plane_mode_guards.py`, `test_on_demand_mode.py`, `test_control_plane_mode.py`, `test_control_plane_hooks.py`
+- **Friction observed**: a user-run native Windows suite reported 24 failures: 21 guard cases launched bare bash with Windows paths and exited 127 before executing the guard; two stamping tests used backslash paths against forward-slash output; one test asserted POSIX execute bits on Windows. The run also reported 170 skipped tests.
+- **Recommended fix**: invoke Git Bash with forward-slash paths, compare stamped paths in the same format, and check execute bits only where supported. The four affected files passed 55 focused Windows tests; the user then reported 934 passed, 170 skipped, and 1 xfailed in the full Windows suite. The invocation-scoped lifecycle and skipped coverage remain separate open work.
+- **Severity**: M | **Repeat**: NO | **Status**: RESOLVED
+
+### 2026-12-07 - Control-plane test fixture builds installed skills using symlinks
+- **Artifact affected**: `running-control-plane/tests/helpers/orchestration_fixture.py`
+- **Friction observed**: the shared test fixture assembles installed-skill siblings using directory symlinks, although skills own their files and APM installs them directly. This also adds a Windows symlink capability dependency to unrelated tests.
+- **Recommended fix**: revise the test fixture and its dependent tests to use an isolated install-shaped copy or APM installation, preserving the existing verification contracts.
+- **Severity**: M | **Repeat**: NO | **Status**: OPEN
+
+### 2026-12-07 - Generated Codex hooks use POSIX shell syntax on Windows
+- **Artifact affected**: globally generated Codex `hooks.json` and APM hook registration
+- **Friction observed**: Windows command-shell execution of the generated Python substitution failed for PostToolUse and three Stop commands; one duplicate closure hook was registered. Seven corrected commands succeeded in an isolated Windows check.
+- **Recommended fix**: correct APM's generated Windows commands and deduplicate registrations so reinstall does not restore the failure. The global Codex configuration was corrected locally; a restart or renewed hook trust may be necessary.
+- **Severity**: M | **Repeat**: NO | **Status**: OPEN
+
+### 2026-12-07 - Control-plane signed gates cannot be completed on Windows
+- **Artifact affected**: `running-control-plane/scripts/control_plane/isolation_check.py`
+- **Friction observed**: the isolation check always fails closed on Windows, so no signed gate can be completed there; 118 tests are skipped by name in `tests/windows_unsupported.py`.
+- **Recommended fix**: investigate native Windows support for simulation and production separately; keep production human-approval isolation intact. The simulation workflow is intended to work with its own isolated identity.
+- **Severity**: M | **Repeat**: NO | **Status**: OPEN
+
+### 2026-12-07 - A missing control-plane mode file still means enabled
+- **Artifact affected**: `control_plane_hooks.py`, both git guards
+- **Friction observed**: current setup and guard code use a persistent mode switch, while the intended workflow activates the control plane only for an explicitly invoked skill execution.
+- **Recommended fix**: reconcile setup, guards, documentation and tests with that intended lifecycle without weakening approvals during a governed execution.
+- **Severity**: S | **Repeat**: NO | **Status**: OPEN
