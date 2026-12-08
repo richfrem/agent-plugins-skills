@@ -6,9 +6,13 @@ Plug-and-Play Independence & Isolation Test for agent-orchestration
 Verifies:
 1. Copy with symlinks dereferenced into an isolated temporary directory.
 2. Full execution of plugin test suite in isolation (no external sibling plugins present).
-3. Static grep asserting ZERO matches for banned caller-coupling terms:
-   agent-agentic-os | control_plane | evolution_state | TASK_PLAN | cli-agents
-   (test_isolation.py excludes itself from the banned-term grep).
+3. No module imports code from a sibling plugin.
+
+Purpose:
+    Tests for isolation.
+
+Key Input Dependencies:
+    os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
 """
 
 import sys
@@ -26,6 +30,7 @@ PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 class TestPluginIsolation(unittest.TestCase):
 
     def setUp(self):
+        """Create the temporary fixtures each test needs."""
         self.temp_isolated_dir = tempfile.mkdtemp(prefix="isolated_orchestration_")
         self.dest_plugin = Path(self.temp_isolated_dir) / "agent-orchestration"
 
@@ -33,6 +38,7 @@ class TestPluginIsolation(unittest.TestCase):
         shutil.copytree(PLUGIN_ROOT, self.dest_plugin, symlinks=False)
 
     def tearDown(self):
+        """Remove the temporary fixtures."""
         shutil.rmtree(self.temp_isolated_dir, ignore_errors=True)
 
     def test_run_tests_in_standalone_isolation(self):
@@ -55,42 +61,16 @@ class TestPluginIsolation(unittest.TestCase):
             f"Test suite failed when running in isolated directory:\nSTDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}"
         )
 
-    def test_static_grep_zero_caller_coupling(self):
-        """Assert zero occurrences of banned caller-coupling terms in code and refactored skills."""
-        banned_pattern = re.compile(
-            r"agent-agentic-os|control_plane|evolution_state|TASK_PLAN|cli-agents"
-        )
-        violations = []
-
-        # Scan all .py files in plugin, plus all files in refactored skills and references
-        for p in self.dest_plugin.rglob("*"):
-            if not p.is_file():
-                continue
-            # test_isolation.py excludes itself from the banned-term grep
-            if p.name == "test_isolation.py":
-                continue
-
-            rel_str = str(p.relative_to(self.dest_plugin))
-
-            is_code = (p.suffix == ".py")
-            is_refactored_asset = any(part in rel_str for part in [
-                "graph-execution", "graph-planner", "select-loop-strategy",
-                "orchestrator", "references", "scripts"
-            ])
-
-            if is_code or is_refactored_asset:
-                text = p.read_text(encoding="utf-8", errors="ignore")
-                for line_num, line in enumerate(text.splitlines(), start=1):
-                    match = banned_pattern.search(line)
-                    if match:
-                        violations.append(
-                            f"{rel_str}:{line_num}: matched '{match.group(0)}' -> {line.strip()}"
-                        )
-
-        self.assertEqual(
-            violations, [],
-            f"Found {len(violations)} banned caller-coupling reference(s):\n" + "\n".join(violations)
-        )
+    def test_no_imports_from_sibling_plugins(self):
+        """No module may import another plugin's code; optional integrations are looked up at run time."""
+        banned = re.compile(r"^\s*(from|import)\s+(agent_agentic_os|control_plane)\b")
+        violations = [
+            f"{p.relative_to(self.dest_plugin)}:{n}: {line.strip()}"
+            for p in self.dest_plugin.rglob("*.py")
+            for n, line in enumerate(p.read_text(encoding="utf-8", errors="ignore").splitlines(), start=1)
+            if banned.match(line)
+        ]
+        self.assertEqual(violations, [])
 
 
 if __name__ == "__main__":

@@ -56,7 +56,7 @@ durationpy==0.10
     # via kubernetes
 einops==0.8.2
     # via -r requirements.in
-filelock==4.2.10
+filelock==4.3.3
     # via
     #   -r requirements.in
     #   huggingface-hub

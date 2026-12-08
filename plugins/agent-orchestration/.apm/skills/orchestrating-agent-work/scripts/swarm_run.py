@@ -24,6 +24,7 @@ import sys
 import json
 import time
 import shlex
+import shutil
 import random
 import signal
 import logging
@@ -350,11 +351,30 @@ def _build_engine_command(engine: str, model: str, prompt: str, content: str, un
     return cmd_args, payload
 
 
+def _resolve_engine(cmd_args: List[str], env_vars: dict) -> List[str]:
+    """Locate the engine on PATH, including Windows .cmd shims.
+
+    Raises:
+        ValueError: If a batch shim would receive an argument that cmd.exe could misread.
+    """
+    found = shutil.which(cmd_args[0], path=env_vars.get("PATH"))
+    if not found:
+        return cmd_args
+    if os.name == "nt" and found.lower().endswith((".cmd", ".bat")):
+        unsafe = set('\r\n&|<>^%"!')
+        if any(unsafe & set(arg) for arg in cmd_args[1:]):
+            raise ValueError(
+                f"{found} is a batch shim and cannot safely receive this prompt "
+                "(line breaks or shell characters); install the engine's .exe or simplify the prompt."
+            )
+    return [found, *cmd_args[1:]]
+
+
 def _invoke_llm(cmd_args: List[str], payload: str, timeout: int, env_vars: dict, workdir: Path) -> Tuple[subprocess.CompletedProcess, str]:
     """Run the engine subprocess once and return (proc, combined_output)."""
     try:
         proc = subprocess.run(
-            cmd_args,
+            _resolve_engine(cmd_args, env_vars),
             input=payload,
             capture_output=True,
             text=True,

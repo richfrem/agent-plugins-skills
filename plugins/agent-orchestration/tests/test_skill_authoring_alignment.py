@@ -13,15 +13,15 @@ from pathlib import Path
 import pytest
 
 PLUGIN = Path(__file__).resolve().parents[1]
-AUDITOR = PLUGIN.parent / "agent-extension-authoring/skills/authoring-skills/scripts/audit_skill.py"
+AUDITOR = PLUGIN.parent / "agent-extension-authoring/.apm/skills/authoring-skills/scripts/audit_skill.py"
 SKILLS = ("cli-agent",)
-SYNC_SCRIPT = PLUGIN / "skills/cli-agent/scripts/sync_cheapest_models.py"
+SYNC_SCRIPT = PLUGIN / ".apm/skills/cli-agent/scripts/sync_cheapest_models.py"
 
 
 @pytest.mark.parametrize("name", SKILLS)
 def test_skill_navigation_and_installation(name, tmp_path):
     """Every resource is managed in source and independently usable after copying."""
-    source = PLUGIN / "skills" / name
+    source = PLUGIN / ".apm" / "skills" / name
     text = (source / "SKILL.md").read_text()
     assert len(text.splitlines()) <= 100
     for heading in ("## Contents", "## Constraints", "## Quick Start", "## Workflow", "## Verification"):
@@ -43,6 +43,10 @@ def test_skill_navigation_and_installation(name, tmp_path):
     fake = tmp_path / "fixture-backend"
     fake.write_text(f'#!{sys.executable}\nimport sys\nif "--version" in sys.argv: print("fixture 1");sys.exit(0)\nprint("RESULT_OK")\n')
     fake.chmod(0o755)
+    if sys.platform == "win32":
+        shim = tmp_path / "fixture-backend.cmd"
+        shim.write_text(f'@"{sys.executable}" "{fake}" %*' + chr(10))
+        fake = shim
     input_path, output_path = tmp_path / "input.md", tmp_path / "output.md"
     input_path.write_text("Bounded source for fixture review.")
     result = subprocess.run([sys.executable, "scripts/run_agent.py", str(persona), str(input_path), str(output_path), "Review supplied source.", "--cli", "claude", "--model", "fixture-model", "--isolated", "--require-input", "--executable", str(fake)], cwd=installed, capture_output=True, text=True)
@@ -63,7 +67,7 @@ def test_sync_requires_explicit_repository_in_installed_mode(tmp_path):
 def test_sync_explicit_repository_uses_supplied_master(tmp_path):
     """Real I/O verifies the selected target rather than the source checkout."""
     repo = tmp_path / "target"
-    master = repo / "plugins/agent-orchestration/skills/cli-agent/references"
+    master = repo / "plugins/agent-orchestration/.apm/skills/cli-agent/references"
     copy = repo / "plugins/consumer/references"
     master.mkdir(parents=True)
     copy.mkdir(parents=True)

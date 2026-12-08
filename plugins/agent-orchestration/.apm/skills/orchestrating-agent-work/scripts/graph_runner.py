@@ -22,6 +22,7 @@ import os
 import re
 import json
 import shlex
+import shutil
 import argparse
 import subprocess
 import signal
@@ -87,6 +88,17 @@ def run_cmd(cmd: List[str], cwd: Optional[Path] = None, env: Optional[Dict[str, 
             raise
     except Exception as e:
         return 1, "", str(e)
+
+
+def find_bash() -> str:
+    """Return the bash to run node commands with; on Windows prefer Git's over the WSL launcher."""
+    if os.name == "nt":
+        git = shutil.which("git")
+        if git:
+            git_bash = Path(git).resolve().parent.parent / "bin" / "bash.exe"
+            if git_bash.is_file():
+                return str(git_bash)
+    return "bash"
 
 
 def compute_sha256(data: str) -> str:
@@ -444,8 +456,12 @@ class GraphRunner:
         with self.prompt_lock:
             print(f"\n[APPROVAL PROMPT] {prompt_text} (y/N): ", end="", flush=True)
             try:
-                line = sys.stdin.readline().strip().lower()
-                return line in ("y", "yes")
+                line = sys.stdin.readline()
+                if not line:
+                    # Windows reports the null device as a terminal, so end of input lands here.
+                    print(f"Non-interactive stdin detected; rejecting prompt for: {prompt_text}", file=sys.stderr)
+                    return False
+                return line.strip().lower() in ("y", "yes")
             except Exception:
                 return False
 
@@ -582,7 +598,7 @@ class GraphRunner:
             self.emit_progress("node_started", node_id=node_id, label=node.get("label") or node_id, attempt=attempts)
 
             try:
-                rc, stdout, stderr = run_cmd(["bash", "-c", cmd], cwd=self.workdir, env=env, timeout=timeout)
+                rc, stdout, stderr = run_cmd([find_bash(), "-c", cmd], cwd=self.workdir, env=env, timeout=timeout)
             finally:
                 with self.state_lock:
                     self.active_nodes.pop(node_id, None)

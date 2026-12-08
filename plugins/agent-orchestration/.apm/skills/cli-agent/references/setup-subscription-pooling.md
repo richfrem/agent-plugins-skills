@@ -1,5 +1,13 @@
 # Multi-Subscription Cloud Routing & Gateway Setup (M1 Apple Silicon)
 
+## Contents
+
+- [1. Context & Hardware Grounding (Apple Silicon M1)](#1-context--hardware-grounding-apple-silicon-m1)
+- [2. Personal Subscription Inventory & Separation Invariant](#2-personal-subscription-inventory--separation-invariant)
+- [3. Subscription Routing Architectures](#3-subscription-routing-architectures)
+- [4. Pre-Flight Readiness & Fallback Chain Validation](#4-pre-flight-readiness--fallback-chain-validation)
+- [5. Troubleshooting & Health Recovery](#5-troubleshooting--health-recovery)
+
 ## 1. Context & Hardware Grounding (Apple Silicon M1)
 
 Running resource-heavy local LLMs (e.g. 70B models or slow local 7B servers) inside background agent loops on an **Apple Silicon M1 Mac** creates severe operational friction: high RAM pressure, thermal throttling, battery drain, and sluggish response times.

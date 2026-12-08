@@ -9,6 +9,12 @@ Validates:
 - Leading approval gate semantics for --check-approval-none
 - Fallback node reference integrity (no self-fallback, no cycles, no primary depending on fallback)
 - Strict stdlib fallback validation when jsonschema is absent
+
+Purpose:
+    Tests for validate manifest.
+
+Key Input Dependencies:
+    json, os, pathlib, sys, unittest, validate_manifest
 """
 
 import json
@@ -17,7 +23,7 @@ import sys
 import unittest
 from pathlib import Path
 
-PLUGIN_SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
+PLUGIN_SCRIPTS = Path(__file__).resolve().parents[1] / ".apm/skills/orchestrating-agent-work" / "scripts"
 if str(PLUGIN_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(PLUGIN_SCRIPTS))
 
@@ -32,10 +38,12 @@ from validate_manifest import (
 class TestValidateManifest(unittest.TestCase):
 
     def setUp(self):
+        """Create the temporary fixtures each test needs."""
         self.schema = load_schema()
         self.assertIsNotNone(self.schema, "Failed to load graph-manifest-schema.json")
 
     def _make_manifest(self, nodes, graph_id="test-graph", budget=None, caller=None):
+        """Test helper: make manifest."""
         manifest = {
             "schema_version": "1.0.0",
             "graph_id": graph_id,
@@ -52,6 +60,7 @@ class TestValidateManifest(unittest.TestCase):
         return manifest
 
     def test_valid_minimal_graph(self):
+        """Check that valid minimal graph."""
         nodes = [
             {
                 "id": "node-1",
@@ -81,6 +90,7 @@ class TestValidateManifest(unittest.TestCase):
         self.assertEqual(topo_errs, [])
 
     def test_cycle_detection(self):
+        """Check that cycle detection."""
         nodes = [
             {
                 "id": "node-a",
@@ -108,6 +118,7 @@ class TestValidateManifest(unittest.TestCase):
         self.assertTrue(any("Cyclic dependency" in err for err in topo_errs))
 
     def test_duplicate_node_ids(self):
+        """Check that duplicate node ids."""
         nodes = [
             {
                 "id": "dup-id",
@@ -135,6 +146,7 @@ class TestValidateManifest(unittest.TestCase):
         self.assertTrue(any("Duplicate node ID" in err for err in topo_errs))
 
     def test_unknown_depends_on(self):
+        """Check that unknown depends on."""
         nodes = [
             {
                 "id": "node-1",
@@ -152,6 +164,7 @@ class TestValidateManifest(unittest.TestCase):
         self.assertTrue(any("unknown node" in err for err in topo_errs))
 
     def test_concurrent_mutations_rejected(self):
+        """Check that concurrent mutations rejected."""
         nodes = [
             {
                 "id": "mut-1",
@@ -181,6 +194,7 @@ class TestValidateManifest(unittest.TestCase):
         self.assertTrue(any("Mutation total ordering violation" in err for err in topo_errs))
 
     def test_readonly_dag_accepted(self):
+        """Check that readonly dag accepted."""
         nodes = [
             {
                 "id": "read-1",
@@ -220,12 +234,14 @@ class TestValidateManifest(unittest.TestCase):
         self.assertEqual(topo_errs, [])
 
     def test_additional_properties_rejected(self):
+        """Check that additional properties rejected."""
         manifest = self._make_manifest([])
         manifest["unauthorized_top_level_key"] = "bad"
         schema_errs = validate_schema(manifest, self.schema)
         self.assertTrue(any("unauthorized_top_level_key" in err for err in schema_errs))
 
     def test_approval_none_without_leading_gate_rejected(self):
+        """Check that approval none without leading gate rejected."""
         nodes = [
             {
                 "id": "mut-1",
@@ -244,6 +260,7 @@ class TestValidateManifest(unittest.TestCase):
         self.assertTrue(any("Approval gate violation" in err for err in topo_errs))
 
     def test_approval_none_with_leading_gate_accepted(self):
+        """Check that approval none with leading gate accepted."""
         nodes = [
             {
                 "id": "gate-approval",
@@ -275,6 +292,7 @@ class TestValidateManifest(unittest.TestCase):
         self.assertEqual(topo_errs, [])
 
     def test_self_fallback_rejected(self):
+        """Check that self fallback rejected."""
         nodes = [
             {
                 "id": "node-1",
@@ -293,6 +311,7 @@ class TestValidateManifest(unittest.TestCase):
         self.assertTrue(any("Self-fallback detected" in err for err in topo_errs))
 
     def test_primary_depending_on_fallback_rejected(self):
+        """Check that primary depending on fallback rejected."""
         nodes = [
             {
                 "id": "node-primary",
@@ -332,6 +351,7 @@ class TestValidateManifest(unittest.TestCase):
         self.assertTrue(any("cannot depend on fallback node" in err for err in topo_errs))
 
     def test_fallback_cycle_rejected(self):
+        """Check that fallback cycle rejected."""
         nodes = [
             {
                 "id": "node-a",
@@ -362,6 +382,7 @@ class TestValidateManifest(unittest.TestCase):
 
     def test_stdlib_fallback_validation_enforces_rules(self):
         # Invalid manifest evaluated via validate_schema_fallback
+        """Check that stdlib fallback validation enforces rules."""
         bad_manifest = {
             "version": "1.0.0",  # missing schema_version, graph_id, budget, nodes
             "nodes": [
@@ -385,6 +406,7 @@ class TestValidateManifest(unittest.TestCase):
 
     def test_schema_parity_between_jsonschema_and_fallback(self):
         # A manifest with invalid type, enum, pattern, and range violations
+        """Check that schema parity between jsonschema and fallback."""
         bad_manifest = {
             "schema_version": "1.0.0",
             "graph_id": "test-graph",
@@ -426,6 +448,7 @@ class TestValidateManifest(unittest.TestCase):
 
     def test_fallback_target_requires_role_fallback(self):
         # Target node exists but lacks role: "fallback"
+        """Check that fallback target requires role fallback."""
         nodes = [
             {
                 "id": "node-1",
@@ -456,6 +479,7 @@ class TestValidateManifest(unittest.TestCase):
 
     def test_orphan_fallback_node_fails(self):
         # Node has role: "fallback" but no node targets it
+        """Check that orphan fallback node fails."""
         nodes = [
             {
                 "id": "node-1",
