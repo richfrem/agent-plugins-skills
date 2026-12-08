@@ -87,7 +87,7 @@ export function conceptsForCq(graph, cqId) {
 }
 
 // Union of the node types of every selected perspective; null when none restricts the types.
-const lensTypes = (lenses) => {
+export const lensTypes = (lenses) => {
   const types = new Set();
   [...lenses].forEach((key) => (LENSES.find((l) => l.key === key) || {}).types?.forEach((t) => types.add(t)));
   return types.size ? types : null;
@@ -181,11 +181,37 @@ export function focusNeighborhood(graph, focusId, limit = FOCUS_NEIGHBOR_LIMIT, 
   };
 }
 
-// Keep the most connected concepts (plus the selection and its neighbours) so the default view is readable.
-export function limitToTop(graph, nodes, topN, keepId) {
+const byDegree = (a, b) => (b.concept_degree || 0) - (a.concept_degree || 0) || a.id.localeCompare(b.id);
+
+// Take up to `count` nodes, one type at a time, most connected first, so no type is crowded out.
+function mixOfTypes(nodes, count) {
+  const queues = new Map();
+  [...nodes].sort(byDegree).forEach((n) => queues.set(n.type, [...(queues.get(n.type) || []), n]));
+  const picked = [];
+  for (let i = 0; picked.length < count && picked.length < nodes.length; i += 1) {
+    queues.forEach((queue) => { if (i < queue.length && picked.length < count) picked.push(queue[i]); });
+  }
+  return picked;
+}
+
+// Reduce a large view to a readable sample (plus the selection and its neighbours). With a perspective
+// selected, two thirds are its own types and the rest are the concepts most linked to those.
+export function limitToTop(graph, nodes, topN, keepId, primary = null) {
   if (nodes.length <= topN) return nodes;
-  const keep = new Set([...nodes].sort((a, b) => (b.concept_degree || 0) - (a.concept_degree || 0)
-    || a.id.localeCompare(b.id)).slice(0, topN).map((n) => n.id));
+  const own = primary ? nodes.filter((n) => primary.has(n.type)) : [];
+  const seeds = mixOfTypes(own.length ? own : nodes, own.length ? Math.ceil((topN * 2) / 3) : topN);
+  const keep = new Set(seeds.map((n) => n.id));
+  if (own.length) {
+    const links = new Map();
+    graph.edges.forEach((e) => {
+      if (keep.has(e.source)) links.set(e.target, (links.get(e.target) || 0) + 1);
+      if (keep.has(e.target)) links.set(e.source, (links.get(e.source) || 0) + 1);
+    });
+    nodes.filter((n) => !keep.has(n.id) && !primary.has(n.type) && links.has(n.id))
+      .sort((a, b) => links.get(b.id) - links.get(a.id) || byDegree(a, b))
+      .slice(0, topN - keep.size)
+      .forEach((n) => keep.add(n.id));
+  }
   if (keepId) {
     keep.add(keepId);
     graph.edges.forEach((e) => {

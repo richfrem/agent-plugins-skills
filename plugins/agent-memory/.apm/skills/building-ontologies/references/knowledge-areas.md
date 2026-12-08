@@ -44,7 +44,7 @@ When the user says *"continue the ontology for `<name>`"*:
 
 1. Locate and load `ontology-area.yaml` via `scripts/workspace.py locate --repo <root> --name "<name>"`.
 2. Summarize current state via `scripts/workspace.py status --manifest <path>`: ontology status, registered sources, review counts, and pending items—do not re-ask for the output folder.
-3. When a revised or new source arrives, run `scripts/workspace.py check-revision` (or compare `revision` against recorded sources): preserve earlier evidence and human review records, flag only the affected claims/assertions as needing re-review, and regenerate the summary, graph JSON, and HTML report at their recorded manifest paths.
+3. To find out whether sources have changed, follow [refreshing-knowledge.md](refreshing-knowledge.md). When a revised or new source arrives, run `scripts/workspace.py check-revision` (or compare `revision` against recorded sources): preserve earlier evidence and human review records, flag only the affected claims/assertions as needing re-review, and regenerate the summary, graph JSON, and HTML report at their recorded manifest paths.
 
 ## Database modeling before live connections
 

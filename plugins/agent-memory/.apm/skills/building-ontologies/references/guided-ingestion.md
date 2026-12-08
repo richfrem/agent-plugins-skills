@@ -16,7 +16,7 @@ Start every session by finding out, with tools, which stage applies; then tell t
 | Area exists but `ontology.yaml` has no competency questions or has placeholders | **B. Define the questions** | Collect 5-10 CQs; draft the TBox from them only; validate |
 | Area and CQs exist, no sources yet | **C. First source** | Inventory sources, choose the first one, then step 1 of the runbook |
 | Area with sources; user names a new repo | **D. Add a repo** | Runbook from step 1 |
-| Area with sources; repo already ingested at an older revision | **E. Refresh** | `workspace.py check-revision`, re-scope the changed files, keep old assertions as history |
+| Area with sources; repo already ingested at an older revision | **E. Refresh** | Follow [refreshing-knowledge.md](refreshing-knowledge.md) |
 | User asks a question or reports a wrong answer | **F. Q&A or correction** | `answering-knowledge-questions.md` or `correcting-knowledge.md` |
 
 Detect with `scripts/workspace.py locate --repo <repo> --name "<area>"` and `status --manifest <path>`. Do not re-ask for paths the manifest already records.
@@ -87,7 +87,7 @@ Resolve these yourself where you can, and ask only for what is missing:
 4. **Fan out.** One cheap subagent per file (or per unit for code, see below), in parallel batches, each writing JSON to a scratch folder and self-running `verify`. Re-run `context` after each merge batch.
 5. **Gate and merge.** `verify`, then `merge --dry-run` and read `new_nodes` for near-duplicates of existing IDs (rename in the JSON), then `merge`.
 6. **Validate, export, spot-check.** `validate_ontology.py`, `export_ontology_graph.py`, then `query_ontology.py` on the repo's main topics: source categories, gaps, summaries in citations. Record conflicts with `contradicts`; never delete the earlier assertion.
-7. **Update the tracker** row with revision, counts, conflicts and skill improvements. Tell the user to refresh the area's `ontology.html`.
+7. **Update the tracker** row with revision, counts, conflicts and skill improvements. Tell the user to reload the area's `ontology.html`. For a repository source, save its file baseline (`workspace.py check-freshness ... --update-state`) and add it to the area's refresh runbook; see [refreshing-knowledge.md](refreshing-knowledge.md).
 8. **Downstream plugin alignment** (see the section in the playbook): review the consuming repo's plugins and edit only what a verbatim-backed assertion supports.
 9. **Improve the skill** when a worker or script failed in a repeatable way: fix, add a test, add an `evolution-log.md` row, update the prompt's failure log.
 

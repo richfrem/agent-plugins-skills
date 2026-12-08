@@ -1,0 +1,61 @@
+# Refreshing a Knowledge Area
+
+Use this when the user asks whether an area is current, or to refresh or update it from its sources.
+
+## Contents
+
+- [Regenerate or refresh](#regenerate-or-refresh)
+- [Procedure](#procedure)
+- [Detecting change by source type](#detecting-change-by-source-type)
+- [File baselines](#file-baselines)
+- [Rules](#rules)
+
+## Regenerate or refresh
+
+- **Regenerate** rebuilds the graph and report from the data already in the area (`export_ontology_graph.py`). It cannot make the knowledge newer.
+- **Refresh** goes back to the sources, finds what changed, updates the area data, then regenerates.
+
+Say which one you are doing.
+
+## Procedure
+
+1. **Read the area's runbook** if it has one. If not, offer to create one from [refresh-runbook-template.md](../assets/refresh-runbook-template.md).
+2. **Detect, read-only.** Compare every registered source against its recorded `revision` using the table below. Do not switch branches or edit files in source repositories.
+3. **Report** three lists: changed, unchanged and unknown, with the number of assertions each changed source affects (`workspace.py check-revision`, one source at a time).
+4. **Agree the scope** with the user and wait. Large areas are refreshed in batches.
+5. **Re-extract** only the changed material, following [guided-ingestion.md](guided-ingestion.md).
+6. **Record revisions** as described in "Revising an existing source" in [adding-sources-and-discovery.md](adding-sources-and-discovery.md).
+7. **Validate, regenerate and spot-check** with `validate_ontology.py`, `export_ontology_graph.py` and `query_ontology.py` on the affected topics.
+8. **Save baselines** for the repositories you refreshed, and update the runbook's last-refreshed record.
+
+## Detecting change by source type
+
+| Source type | Signal |
+|---|---|
+| Git repository | Commits between the recorded revision and the current one, limited to the recorded path |
+| Local files, PDFs, manuals | File hash saved at ingestion, or the document's own version |
+| Web pages, vendor documentation | Last-updated date, or a hash of the extracted text |
+| Wiki pages and tickets | Page version or last-modified date |
+| Database schema or live environment | A new export compared with the saved one |
+| Human input and overrides | No automatic signal; use a review date |
+
+If a source has no reliable signal or cannot be reached, report it as **unknown**, never as current. Only repository files have script support (`check-freshness`); the other types are checked by hand.
+
+## File baselines
+
+```bash
+python3 scripts/workspace.py check-freshness --manifest <ontology-area.yaml> --repo-root <repo>
+python3 scripts/workspace.py check-freshness --manifest <ontology-area.yaml> --repo-root <repo> --update-state
+```
+
+- Each repository has its own baseline, `source_hashes.<folder-name>.json`, beside the manifest or the configured `paths.file_state`. Two repositories with the same folder name would share one.
+- `"baseline_found": false` means there is nothing to compare with: every file is listed as added. Report the result as unknown.
+- Save a baseline with `--update-state` only when the area's data matches the files, that is right after ingestion or a completed refresh. A baseline saved at any other time hides earlier changes. Without one, compare recorded revisions instead.
+- `--source-id` lists that source's assertions when anything in the repository changed, not only its own file.
+- The scan covers the whole repository, so changed files outside the area's scope also appear.
+
+## Rules
+
+- Keep earlier evidence, conflicts and human review records. Add new assertions; do not rewrite old ones.
+- Never set a review outcome.
+- A refresh does not authorize commits, pushes or pull requests.

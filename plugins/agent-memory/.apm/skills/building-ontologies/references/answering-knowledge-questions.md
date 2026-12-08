@@ -28,6 +28,12 @@ python3 scripts/query_ontology.py \
   --json
 ```
 
+### Keep retrieval small
+
+- Without `--json` the script prints a short summary with candidate IDs. Use it to choose a concept, then request that concept with `--id`.
+- Cap the packet with `--max-assertions`, `--max-relationships`, `--max-related` and `--max-candidates`. Raise the caps if conflicts, gaps or caveats may be cut off.
+- `stale_graph` compares file timestamps, not content. A checkout or copy can set it; regenerate to clear it. It does not show whether the sources changed (see [refreshing-knowledge.md](refreshing-knowledge.md)).
+
 ### Typed analysis operations (`--op` and `--request`)
 
 For decision-oriented questions, use a typed operation so Phase 1 returns the exact comparison, path, or gap set deterministically:
