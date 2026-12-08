@@ -143,7 +143,7 @@ def test_installed_guards_are_stamped_with_the_deployed_script_paths(repo):
     run_mode(repo, "disable", "--yes")
     res = run_mode(repo, "enable", "--yes")
     assert res.returncode == 0, res.stdout + res.stderr
-    deployed = (repo / ".claude/skills/running-control-plane/scripts").resolve()
+    deployed = (repo / ".claude/skills/running-control-plane/scripts").resolve().as_posix()
     for name in ("pre-commit-pipeline-guard", "pre-push-review-guard"):
         text = (repo / ".git/hooks" / name).read_text()
         assert f'AGENT_CONTROL="{deployed}/agent_control.py"' in text
@@ -153,7 +153,10 @@ def test_installed_guards_are_stamped_with_the_deployed_script_paths(repo):
 
 def test_a_guard_stamped_for_an_old_install_location_is_reported_stale_and_enable_refreshes_it(repo):
     guard = repo / ".git/hooks/pre-push-review-guard"
-    guard.write_text(guard.read_text().replace(str(repo.resolve()), "/old/install/location"))
+    original = guard.read_text()
+    repo_path = repo.resolve().as_posix()
+    assert repo_path in original
+    guard.write_text(original.replace(repo_path, "/old/install/location"))
     st = run_mode(repo, "status")
     assert st.returncode == 0 and "stale" in st.stdout  # a warning, not a problem: it still gates
     assert run_mode(repo, "enable", "--yes").returncode == 0

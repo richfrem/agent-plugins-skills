@@ -31,7 +31,10 @@ Key Functions (test cases):
 
 import io
 import os
-import pwd
+try:
+    import pwd
+except ImportError:  # Windows
+    pwd = None
 import shutil
 import sqlite3
 import subprocess
@@ -63,14 +66,14 @@ pytestmark = [pytest.mark.no_auto_signer, pytest.mark.skipif(_FOUND is None or s
 
 
 def _other_uid() -> int:
-    for name in ("nobody", "daemon"):
+    for name in ("nobody", "daemon") if pwd else ():
         try:
             uid = pwd.getpwnam(name).pw_uid
-            if uid != os.geteuid():
+            if uid != getattr(os, "geteuid", lambda: 1000)():
                 return uid
         except KeyError:
             continue
-    return os.geteuid() + 4242
+    return getattr(os, "geteuid", lambda: 1000)() + 4242
 
 
 class CodeGate:

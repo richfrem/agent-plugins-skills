@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from helpers.shell import bash
+
 SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 GUARDS = ["pre-commit-pipeline-guard", "pre-push-review-guard"]
 
@@ -36,7 +38,7 @@ def _mode(repo, text):
 
 
 def _run(guard, repo):
-    return subprocess.run(["bash", str(SCRIPTS / guard)], cwd=repo, capture_output=True, text=True)
+    return subprocess.run([bash(), (SCRIPTS / guard).as_posix()], cwd=repo, capture_output=True, text=True)
 
 
 @pytest.mark.parametrize("guard", GUARDS)

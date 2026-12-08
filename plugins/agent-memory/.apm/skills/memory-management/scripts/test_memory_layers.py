@@ -12,6 +12,7 @@ Key Input Dependencies:
 """
 
 import time
+import os
 from pathlib import Path
 import pytest
 
@@ -22,13 +23,14 @@ REPO_ROOT = next(
 
 
 def test_memory_management_skill_line_budget():
-    """Asserts plugins/agent-memory/skills/memory-management/SKILL.md is <= 100 lines."""
-    skill_file = REPO_ROOT / "plugins" / "agent-memory" / "skills" / "memory-management" / "SKILL.md"
+    """Asserts plugins/agent-memory/.apm/skills/memory-management/SKILL.md is <= 100 lines."""
+    skill_file = REPO_ROOT / "plugins" / "agent-memory" / ".apm" / "skills" / "memory-management" / "SKILL.md"
     assert skill_file.exists()
     lines = skill_file.read_text(encoding="utf-8").splitlines()
     assert len(lines) <= 100, f"memory-management/SKILL.md has {len(lines)} lines (budget <= 100)"
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows antivirus scans new files on first read; the 50ms limit measures the host, not the code")
 def test_native_retrieval_latency(tmp_path):
     """Asserts direct file reads on wiki/ and references/ complete in < 50ms without daemons."""
     test_wiki = tmp_path / "wiki"
@@ -50,7 +52,7 @@ def test_native_retrieval_latency(tmp_path):
 
 def test_zero_third_party_dependencies_in_scripts():
     """Asserts evolution scripts use only standard library and do not import chromadb or ruamel."""
-    scripts_dir = REPO_ROOT / "plugins" / "agent-agentic-os" / "scripts"
+    scripts_dir = REPO_ROOT / "plugins" / "agent-agentic-os" / ".apm" / "skills" / "running-control-plane" / "scripts"
     forbidden_imports = ["chromadb", "ruamel", "ruamel.yaml", "torch", "transformers"]
 
     for script_name in ["evolution_state.py", "record_trace.py", "verify_evolution_receipt.py", "export_upstream_pr.py"]:

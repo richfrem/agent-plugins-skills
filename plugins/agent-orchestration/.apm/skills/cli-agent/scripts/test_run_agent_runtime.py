@@ -9,15 +9,14 @@ import subprocess
 import sys
 from pathlib import Path
 
+from fake_backend_testutil import write_executable
+
 SCRIPT = Path(__file__).with_name("run_agent.py")
 
 
 def backend(tmp_path, name="claude", exit_code=0):
     """Create a real executable that records argv or returns a backend failure."""
-    script = tmp_path / name
-    script.write_text(f'#!{sys.executable}\nimport sys,json\nif "--version" in sys.argv:\n print("fixture 2.1.287");sys.exit(0)\nprint(json.dumps(sys.argv[1:]))\nsys.exit({exit_code})\n')
-    script.chmod(0o755)
-    return script
+    return write_executable(tmp_path, name, f'import sys,json\nif "--version" in sys.argv:\n print("fixture 2.1.287");sys.exit(0)\nprint(json.dumps(sys.argv[1:]))\nsys.exit({exit_code})\n')
 
 
 def dispatch(tmp_path, *extra):
@@ -75,9 +74,7 @@ def test_missing_explicit_executable_fails_clearly(tmp_path):
 
 
 def test_backend_without_version_flag_preserves_dispatch(tmp_path):
-    selected = tmp_path / "legacy-cli"
-    selected.write_text(f'#!{sys.executable}\nimport sys,json\nif "--version" in sys.argv: sys.exit(2)\nprint(json.dumps(sys.argv[1:]))\n')
-    selected.chmod(0o755)
+    selected = write_executable(tmp_path, "legacy-cli", 'import sys,json\nif "--version" in sys.argv: sys.exit(2)\nprint(json.dumps(sys.argv[1:]))\n')
     result, output = dispatch(tmp_path, "--executable", str(selected))
     assert result.returncode == 0, result.stdout + result.stderr
     assert "version=unavailable" in result.stdout

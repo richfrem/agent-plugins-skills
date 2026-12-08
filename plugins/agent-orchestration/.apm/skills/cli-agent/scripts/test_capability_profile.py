@@ -285,4 +285,5 @@ def test_write_profile_validates_and_uses_private_file_permissions(tmp_path):
     write_profile(path, profile)
 
     assert load_profile(path).status is ProfileStatus.READY
-    assert path.stat().st_mode & 0o077 == 0
+    if os.name != "nt":  # NTFS does not express POSIX mode bits
+        assert path.stat().st_mode & 0o077 == 0

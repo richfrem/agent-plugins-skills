@@ -46,7 +46,7 @@ SETUP_SCRIPTS = Path(__file__).resolve().parents[2] / "setting-up-agentic-os" / 
 
 
 pytestmark = pytest.mark.skipif(shutil.which("ssh-keygen") is None, reason="ssh-keygen required")
-OTHER_UID = os.geteuid() + 4242  # a distinct agent uid, so isolation checks pass deterministically
+OTHER_UID = getattr(os, "geteuid", lambda: 1000)() + 4242  # a distinct agent uid, so isolation checks pass deterministically
 
 
 def _enrolled_repo(tmp_path):

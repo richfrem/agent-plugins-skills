@@ -15,6 +15,7 @@ hardcoded `.agents/` install assumptions and legacy installer plumbing:
 import json
 import re
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -172,7 +173,7 @@ class TestNoStaleAgentReferences(unittest.TestCase):
                 / "materialize_copies.py"
             )
         proc = subprocess.run(
-            ["python3", str(script), "--path", str(REPO_ROOT), "--check"],
+            [sys.executable, str(script), "--path", str(REPO_ROOT), "--check"],
             capture_output=True,
             text=True,
             check=False,

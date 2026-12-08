@@ -7,9 +7,9 @@ sys.path.insert(0, str(S / "orchestrating-agent-work/scripts"))
 sys.path.insert(0, str(S / "evaluating-agent-outcomes/scripts"))
 sys.path.insert(0, str(S / "cli-agent/scripts"))
 import work_loop as wl  # noqa: E402
+from fake_backend_testutil import is_alive, write_executable  # noqa: E402
 
-WORKER = r'''#!%(py)s
-import sys, re, os, time, subprocess, json
+WORKER = r'''import sys, re, os, time, subprocess, json
 args = sys.argv[1:]
 if "--version" in args:
     print("fixture 1"); sys.exit(0)
@@ -37,8 +37,7 @@ print("done")
 
 def make_repo(tmp=None):
     repo = Path(tmp or tempfile.mkdtemp()); (repo / ".git").mkdir(exist_ok=True)
-    tools = Path(tempfile.mkdtemp()); w = tools / "claude"
-    w.write_text(WORKER % {"py": sys.executable}); w.chmod(0o755)
+    tools = Path(tempfile.mkdtemp()); w = write_executable(tools, "claude", WORKER)
     return repo, tools, w
 
 

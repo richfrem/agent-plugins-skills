@@ -293,7 +293,7 @@ def write_challenge(directory: PathLike, stem: str, data: bytes) -> Path:
 
     Named exactly `<stem>` so that `ssh-keygen -Y sign` writes its signature to `<stem>.sig`."""
     path = Path(directory) / stem
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_BINARY", 0)
     fd = os.open(path, flags, 0o600)
     try:
         os.write(fd, data)
@@ -418,7 +418,7 @@ def _verify(
         raise SignatureInvalid(f"allowed signers file {allowed} is missing")
     with tempfile.TemporaryDirectory(prefix="cp-verify-") as tmp:
         sig_path = Path(tmp) / "signature"
-        fd = os.open(sig_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        fd = os.open(sig_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
         with os.fdopen(fd, "wb") as handle:
             handle.write(signature)
         try:

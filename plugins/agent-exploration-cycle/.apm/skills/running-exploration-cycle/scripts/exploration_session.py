@@ -12,7 +12,7 @@ Purpose:
 - Re-entry and resumption support without simulated prompt state machines
 
 Key Input Dependencies:
-    - The Agentic OS control plane package (plugins/agent-agentic-os/scripts), imported inside get_control_plane only
+    - The running-control-plane skill scripts folder (sibling skill when installed, agent-agentic-os plugin in source)
     - context/exploration_session.json (derived projection) and the control plane ledger (authoritative)
 """
 
@@ -27,7 +27,24 @@ from typing import Any, Dict, List, Optional, Tuple
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = next((p for p in SCRIPT_DIR.parents if (p / "plugins" / "agent-agentic-os").is_dir()), Path.cwd())
-AGENTIC_OS_SCRIPTS = REPO_ROOT / "plugins" / "agent-agentic-os" / "scripts"
+
+
+def resolve_control_plane_scripts(repo: Path) -> Path:
+    """Returns the running-control-plane scripts folder for a source or installed layout.
+
+    Args:
+        repo: Repository root that may hold the agent-agentic-os plugin source.
+
+    Returns:
+        The plugin source folder when present, otherwise the sibling installed skill folder.
+    """
+    source = repo / "plugins" / "agent-agentic-os" / ".apm" / "skills" / "running-control-plane" / "scripts"
+    if source.is_dir():
+        return source
+    return SCRIPT_DIR.parent.parent / "running-control-plane" / "scripts"
+
+
+AGENTIC_OS_SCRIPTS = resolve_control_plane_scripts(REPO_ROOT)
 
 if str(AGENTIC_OS_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(AGENTIC_OS_SCRIPTS))
@@ -82,7 +99,7 @@ def resolve_repository_root() -> Path:
 def get_control_plane(db_path: Optional[Path] = None):
     """Obtains the canonical Agentic OS ControlPlane instance."""
     repo = resolve_repository_root()
-    agentic_os_scripts = repo / "plugins" / "agent-agentic-os" / "scripts"
+    agentic_os_scripts = resolve_control_plane_scripts(repo)
     if str(agentic_os_scripts) not in sys.path:
         sys.path.insert(0, str(agentic_os_scripts))
     try:

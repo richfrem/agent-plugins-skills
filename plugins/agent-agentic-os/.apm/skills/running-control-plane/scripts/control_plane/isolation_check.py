@@ -315,7 +315,9 @@ def open_protected_readonly(
     mode, or any mode bit in `forbidden_mode_bits` (e.g. 0o022 for group/other write). Verification uses fstat on the opened descriptor, so a swap after
     the check cannot change what was verified."""
     uid = (os.geteuid() if hasattr(os, "geteuid") else 0) if expected_uid is None else expected_uid
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_BINARY", 0)
+    if not hasattr(os, "O_NOFOLLOW") and os.path.islink(path):
+        raise IsolationError(f"{path} is a symlink")
     try:
         fd = os.open(path, flags)
     except OSError as exc:

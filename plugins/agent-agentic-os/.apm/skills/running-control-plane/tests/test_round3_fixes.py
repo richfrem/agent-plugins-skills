@@ -87,7 +87,7 @@ def test_a_bad_gate1_signature_leaves_a_violation_row(tmp_path):
 
 
 def test_human_only_receipt_verbs_refuse_the_agent_account(cp):
-    kwargs = dict(tty_fn=lambda: True, input_fn=lambda _p: "multi_agent_review", out=lambda *_: None, agent_uid=os.geteuid())
+    kwargs = dict(tty_fn=lambda: True, input_fn=lambda _p: "multi_agent_review", out=lambda *_: None, agent_uid=getattr(os, "geteuid", lambda: 1000)())
     with pytest.raises(ReceiptError) as excinfo:
         record_human_skip(cp, "round3-task-001", "multi_agent_review", "x", **kwargs)
     assert "agent" in str(excinfo.value).lower()

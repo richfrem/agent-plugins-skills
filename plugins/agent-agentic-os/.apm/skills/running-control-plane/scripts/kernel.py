@@ -84,6 +84,18 @@ def _load(path, default):
 
 def _pid_alive(pid):
     """Return True if a process with the given pid exists (or is unreadable due to permissions)."""
+    if os.name == "nt":  # os.kill(pid, 0) is not a probe on Windows: signal 0 is CTRL_C_EVENT
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(0x1000, False, int(pid))  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return kernel32.GetLastError() == 5  # access denied: exists
+        try:
+            code = ctypes.c_ulong()
+            kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+            return code.value == 259  # STILL_ACTIVE
+        finally:
+            kernel32.CloseHandle(handle)
     try:
         os.kill(int(pid), 0)
         return True

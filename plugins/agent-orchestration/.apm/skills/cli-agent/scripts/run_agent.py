@@ -504,7 +504,9 @@ def _execute_cli_command(cmd: list, cli: str, output_file: str, prompt_tmp: str)
             else:
                 out, _ = proc.communicate()
                 captured.append(out or "")
-                out_f.write(out or ""); sys.stdout.write(out or "")
+                out_f.write(out or "")
+                if proc.returncode == 0:      # a failing backend can repeat the prompt; keep it in the output file only
+                    sys.stdout.write(out or "")
         if timer:
             timer.cancel()
             if timed_out["v"]:
@@ -612,7 +614,7 @@ def _run_agent_core(
                 cmd[0] = executable
             print(f"[run_agent] backend={target_cli} model={resolved_model} effort={effort or 'provider-default'}")
             _execute_cli_command(cmd, target_cli, output_file, prompt_tmp)
-            print(f"[run_agent] {target_cli} complete → {output_file}")
+            print(f"[run_agent] {target_cli} complete: {output_file}")
             return  # Success
 
         except BackendExecutionError as err:
@@ -627,7 +629,8 @@ def _run_agent_core(
                         pass
                 continue
             elif not err.is_rate_limit:
-                print(f"Error executing {target_cli}: task error (not a quota/rate-limit issue). Halting without fallback.")
+                print(f"Error executing {target_cli}: task error, exit {err.returncode} (not a quota/rate-limit issue). "
+                      f"Halting without fallback. Backend output: {output_file}")
                 sys.exit(err.returncode)
             else:
                 print(f"Error executing {target_cli}: rate limit encountered and fallback chain exhausted.")

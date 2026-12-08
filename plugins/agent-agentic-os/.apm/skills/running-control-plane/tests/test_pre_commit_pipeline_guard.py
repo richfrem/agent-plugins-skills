@@ -33,6 +33,10 @@ from control_plane.policy import evaluate_operation, PolicyViolation
 from agent_control import ControlPlane, PersistenceInvariantViolation
 from interview_helpers import stage_interview_answers
 from helpers.implementation_ledger import stage_implementation_ledger
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from helpers.shell import guard_argv  # noqa: E402
 from control_plane.constants import (
     STATE_INTERVIEW, STATE_DRAFT_PLAN, STATE_PLAN_REVIEW, STATE_AWAITING_APPROVAL, STATE_APPROVED, STATE_IN_WORKTREE, STATE_WORKTREE_REVIEW, STATE_VERIFY_EXIT, STATE_RETROSPECTIVE, STATE_DONE,
 )
@@ -99,14 +103,14 @@ def _advance_task_to_in_worktree(cp, task_id, repo, branch):
 
 def test_hook_bypasses_main_branch(tmp_path):
     repo, db_path = _setup_git_repo_with_db(tmp_path)
-    res = subprocess.run([str(HOOK_PATH)], cwd=str(repo), capture_output=True, text=True)
+    res = subprocess.run(guard_argv(HOOK_PATH), cwd=str(repo), capture_output=True, text=True)
     assert res.returncode == 0
 
 
 def test_hook_bypasses_untracked_branch_with_warning(tmp_path):
     repo, db_path = _setup_git_repo_with_db(tmp_path)
     subprocess.run(["git", "checkout", "-b", "feat/untracked-work"], cwd=str(repo), check=True, capture_output=True)
-    res = subprocess.run([str(HOOK_PATH)], cwd=str(repo), capture_output=True, text=True)
+    res = subprocess.run(guard_argv(HOOK_PATH), cwd=str(repo), capture_output=True, text=True)
     assert res.returncode == 0
     assert "WARNING" in res.stderr
     assert "no task registered for branch 'feat/untracked-work'" in res.stderr
@@ -127,7 +131,7 @@ def test_hook_blocks_code_commit_during_planning_states(tmp_path):
     code_file.write_text("print('code')\n", encoding="utf-8")
     subprocess.run(["git", "add", "src.py"], cwd=str(repo), check=True)
 
-    res = subprocess.run([str(HOOK_PATH)], cwd=str(repo), capture_output=True, text=True)
+    res = subprocess.run(guard_argv(HOOK_PATH), cwd=str(repo), capture_output=True, text=True)
     assert res.returncode == 1
     assert "GIT COMMIT BLOCKED: Proposal Mode Violation!" in res.stdout
     assert "src.py" in res.stdout
@@ -155,7 +159,7 @@ def test_hook_allows_plan_doc_commit_during_planning_states(tmp_path):
     plan_file.write_text("# Spec\n", encoding="utf-8")
     subprocess.run(["git", "add", "docs/plans/"], cwd=str(repo), check=True)
 
-    res = subprocess.run([str(HOOK_PATH)], cwd=str(repo), capture_output=True, text=True)
+    res = subprocess.run(guard_argv(HOOK_PATH), cwd=str(repo), capture_output=True, text=True)
     assert res.returncode == 0
 
 
@@ -173,7 +177,7 @@ def test_hook_allows_code_commit_with_valid_contiguous_history(tmp_path):
     code_file.write_text("def run(): pass\n", encoding="utf-8")
     subprocess.run(["git", "add", "feature.py"], cwd=str(repo), check=True)
 
-    res = subprocess.run([str(HOOK_PATH)], cwd=str(repo), capture_output=True, text=True)
+    res = subprocess.run(guard_argv(HOOK_PATH), cwd=str(repo), capture_output=True, text=True)
     assert res.returncode == 0
 
 
@@ -199,7 +203,7 @@ def test_hook_blocks_if_transition_violations_exist(tmp_path):
     code_file.write_text("def run(): pass\n", encoding="utf-8")
     subprocess.run(["git", "add", "feature.py"], cwd=str(repo), check=True)
 
-    res = subprocess.run([str(HOOK_PATH)], cwd=str(repo), capture_output=True, text=True)
+    res = subprocess.run(guard_argv(HOOK_PATH), cwd=str(repo), capture_output=True, text=True)
     assert res.returncode == 1
     assert "GIT COMMIT BLOCKED: Control Plane Transition Violations Detected!" in res.stdout
 
@@ -226,7 +230,7 @@ def test_hook_blocks_if_transition_not_in_valid_transitions(tmp_path):
     code_file.write_text("def run(): pass\n", encoding="utf-8")
     subprocess.run(["git", "add", "feature.py"], cwd=str(repo), check=True)
 
-    res = subprocess.run([str(HOOK_PATH)], cwd=str(repo), capture_output=True, text=True)
+    res = subprocess.run(guard_argv(HOOK_PATH), cwd=str(repo), capture_output=True, text=True)
     assert res.returncode == 1
     assert "GIT COMMIT BLOCKED: Invalid State Transition Detected!" in res.stdout
 
@@ -253,7 +257,7 @@ def test_hook_blocks_if_transition_chain_is_broken(tmp_path):
     code_file.write_text("def run(): pass\n", encoding="utf-8")
     subprocess.run(["git", "add", "feature.py"], cwd=str(repo), check=True)
 
-    res = subprocess.run([str(HOOK_PATH)], cwd=str(repo), capture_output=True, text=True)
+    res = subprocess.run(guard_argv(HOOK_PATH), cwd=str(repo), capture_output=True, text=True)
     assert res.returncode == 1
     assert "GIT COMMIT BLOCKED: Broken Pipeline State Chain!" in res.stdout
 
@@ -321,7 +325,7 @@ def test_push_hook_blocks_when_not_done(tmp_path):
     _advance_task_to_in_worktree(cp, task_id, repo, branch)
 
     # In IN_WORKTREE, push is blocked
-    res = subprocess.run([str(PUSH_HOOK_PATH)], cwd=str(repo), capture_output=True, text=True)
+    res = subprocess.run(guard_argv(PUSH_HOOK_PATH), cwd=str(repo), capture_output=True, text=True)
     assert res.returncode == 1
     assert "GIT PUSH BLOCKED: Pipeline Not Complete (Final State 'DONE' Required)!" in res.stdout
 
@@ -356,7 +360,7 @@ def test_push_hook_allows_when_done_with_valid_history(tmp_path):
         task_id, STATE_DONE, "human", "done", interactive=True,
     )
 
-    res = subprocess.run([str(PUSH_HOOK_PATH)], cwd=str(repo), capture_output=True, text=True)
+    res = subprocess.run(guard_argv(PUSH_HOOK_PATH), cwd=str(repo), capture_output=True, text=True)
     assert res.returncode == 0
 
 
@@ -390,8 +394,8 @@ def test_git_guards_allow_exact_human_approved_recovery_edge(tmp_path):
     code_file.write_text("def run(): pass\n", encoding="utf-8")
     subprocess.run(["git", "add", "feature.py"], cwd=str(repo), check=True)
 
-    commit_check = subprocess.run([str(HOOK_PATH)], cwd=str(repo), capture_output=True, text=True)
-    push_check = subprocess.run([str(PUSH_HOOK_PATH)], cwd=str(repo), capture_output=True, text=True)
+    commit_check = subprocess.run(guard_argv(HOOK_PATH), cwd=str(repo), capture_output=True, text=True)
+    push_check = subprocess.run(guard_argv(PUSH_HOOK_PATH), cwd=str(repo), capture_output=True, text=True)
     assert commit_check.returncode == 0, commit_check.stdout + commit_check.stderr
     assert push_check.returncode == 0, push_check.stdout + push_check.stderr
 
@@ -451,7 +455,7 @@ def test_hook_allows_commit_from_relative_registered_worktree(tmp_path):
     code_file.write_text("def run(): pass\n", encoding="utf-8")
     subprocess.run(["git", "add", "feature.py"], cwd=str(worktree_dir), check=True)
 
-    res = subprocess.run([str(HOOK_PATH)], cwd=str(worktree_dir), capture_output=True, text=True)
+    res = subprocess.run(guard_argv(HOOK_PATH), cwd=str(worktree_dir), capture_output=True, text=True)
     assert res.returncode == 0, res.stdout + res.stderr
 
 
@@ -476,7 +480,7 @@ def test_hook_blocks_commit_from_main_checkout_when_relative_worktree_registered
     code_file.write_text("def run(): pass\n", encoding="utf-8")
     subprocess.run(["git", "add", "feature.py"], cwd=str(repo), check=True)
 
-    res = subprocess.run([str(HOOK_PATH)], cwd=str(repo), capture_output=True, text=True)
+    res = subprocess.run(guard_argv(HOOK_PATH), cwd=str(repo), capture_output=True, text=True)
     assert res.returncode == 1
     assert "Commit Outside Registered Worktree" in res.stdout
 
@@ -503,7 +507,7 @@ def test_hook_allows_commit_from_absolute_registered_worktree(tmp_path):
     code_file.write_text("def run(): pass\n", encoding="utf-8")
     subprocess.run(["git", "add", "feature.py"], cwd=str(worktree_dir), check=True)
 
-    res = subprocess.run([str(HOOK_PATH)], cwd=str(worktree_dir), capture_output=True, text=True)
+    res = subprocess.run(guard_argv(HOOK_PATH), cwd=str(worktree_dir), capture_output=True, text=True)
     assert res.returncode == 0, res.stdout + res.stderr
 
 
@@ -529,6 +533,6 @@ def test_hook_blocks_commit_from_main_checkout_when_absolute_worktree_registered
     code_file.write_text("def run(): pass\n", encoding="utf-8")
     subprocess.run(["git", "add", "feature.py"], cwd=str(repo), check=True)
 
-    res = subprocess.run([str(HOOK_PATH)], cwd=str(repo), capture_output=True, text=True)
+    res = subprocess.run(guard_argv(HOOK_PATH), cwd=str(repo), capture_output=True, text=True)
     assert res.returncode == 1
     assert "Commit Outside Registered Worktree" in res.stdout

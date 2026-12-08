@@ -23,6 +23,7 @@ Key Functions:
     - _orchestration_siblings_by_default() -- autouse fixture (session): default skills root = tmp install-shaped root
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -37,6 +38,22 @@ if _scripts_dir not in sys.path:
 _setup_scripts_dir = str(Path(__file__).resolve().parents[2] / "setting-up-agentic-os" / "scripts")  # init, signing setup
 if _setup_scripts_dir not in sys.path:
     sys.path.insert(0, _setup_scripts_dir)
+
+
+def pytest_collection_modifyitems(config, items):
+    """Skip, on Windows only, the named tests that need a signed gate or POSIX ownership."""
+    if os.name != "nt":
+        return
+    import windows_unsupported as win
+
+    for item in items:
+        key = f"{Path(str(item.fspath)).name}::{item.name}"
+        if Path(str(item.fspath)).parent != Path(__file__).resolve().parent:
+            continue
+        if key in win.SIGNED_GATE:
+            item.add_marker(pytest.mark.skip(reason=win.GATE_REASON))
+        elif key in win.POSIX_OWNERSHIP:
+            item.add_marker(pytest.mark.skip(reason=win.POSIX_REASON))
 
 
 def pytest_configure(config):

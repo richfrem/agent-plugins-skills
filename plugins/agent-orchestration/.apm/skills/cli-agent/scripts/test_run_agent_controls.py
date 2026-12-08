@@ -2,14 +2,15 @@
 import json, os, subprocess, sys
 from pathlib import Path
 
+import pytest
+
+from fake_backend_testutil import is_alive as _alive, write_executable
+
 SCRIPT = Path(__file__).with_name("run_agent.py")
 
 
 def fake(tmp_path, name="claude", body=""):
-    p = tmp_path / name
-    p.write_text(f'#!{sys.executable}\nimport sys,json,os\nif "--version" in sys.argv:\n print("fixture 1.0");sys.exit(0)\n{body}\nprint(json.dumps({{"argv":sys.argv[1:],"cwd":os.getcwd()}}))\n')
-    p.chmod(0o755)
-    return p
+    return write_executable(tmp_path, name, f'import sys,json,os\nif "--version" in sys.argv:\n print("fixture 1.0");sys.exit(0)\n{body}\nprint(json.dumps({{"argv":sys.argv[1:],"cwd":os.getcwd()}}))\n')
 
 
 def run(tmp_path, *extra, path_dirs=None):
@@ -120,6 +121,7 @@ def test_clean_context_refused_with_non_claude_fallback(tmp_path):
     assert r.returncode == 2
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows SIGTERM is TerminateProcess: no handler can run to release the claim")
 def test_claim_released_on_sigterm(tmp_path):
     import signal, time
     fake(tmp_path, name="agy", body="import time; time.sleep(30)")
@@ -141,14 +143,6 @@ CHILD_BODY = ("import subprocess, time, sys\n"
               "open(os.environ.get('CHILD_PID_FILE', '/dev/null'), 'w').write(str(c.pid))\n"
               "print('partial-output-marker', flush=True)\n"
               "time.sleep(60)")
-
-
-def _alive(pid):
-    try:
-        os.kill(pid, 0)
-        return True
-    except ProcessLookupError:
-        return False
 
 
 def _timeout_case(tmp_path, backend_name):

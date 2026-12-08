@@ -23,7 +23,6 @@ Key Functions (test cases):
 """
 
 import os
-import stat
 import sys
 from pathlib import Path
 
@@ -33,18 +32,26 @@ _scripts_dir = str(Path(__file__).resolve().parent.parent / "scripts")
 if _scripts_dir not in sys.path:
     sys.path.insert(0, _scripts_dir)
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from helpers.shell import write_fake_cli  # noqa: E402
 import agent_control
 from control_plane.review_options import collect_review_options, format_review_options
 
 
-def _fake_agy(directory: Path, body: str) -> None:
-    exe = directory / "agy"
-    exe.write_text("#!/bin/sh\n" + body + "\n")
-    exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
+AGY_MODELS = (
+    "import sys\n"
+    "if sys.argv[1:2] == ['models']:\n"
+    "    sys.stdout.write('Fetching available models...\\ngemini-3.8-flash-medium\\tGemini 3.8 Flash (Medium)\\n"
+    "gemini-3.1-pro-high\\tGemini 3.1 Pro (High)\\n')\n"
+)
+
+
+def _fake_agy(directory: Path, source: str) -> None:
+    write_fake_cli(directory, "agy", source)
 
 
 def test_lists_ids_from_the_cli_models_command(tmp_path):
-    _fake_agy(tmp_path, 'if [ "$1" = "models" ]; then printf "Fetching available models...\\ngemini-3.8-flash-medium\\tGemini 3.8 Flash (Medium)\\ngemini-3.1-pro-high\\tGemini 3.1 Pro (High)\\n"; fi')
+    _fake_agy(tmp_path, AGY_MODELS)
     text = format_review_options(collect_review_options(path=str(tmp_path)))
     assert "agy" in text and "gemini-3.8-flash-medium" in text and "gemini-3.1-pro-high" in text
     assert "Fetching available models" not in text
@@ -58,7 +65,7 @@ def test_a_missing_runtime_is_reported_not_invented(tmp_path):
 
 
 def test_a_failing_probe_is_reported(tmp_path):
-    _fake_agy(tmp_path, "exit 3")
+    _fake_agy(tmp_path, "raise SystemExit(3)")
     text = format_review_options(collect_review_options(path=str(tmp_path)))
     assert "agy" in text and "probe failed" in text.lower()
 
@@ -68,7 +75,7 @@ def test_output_writes_nothing(tmp_path, monkeypatch):
     work.mkdir()
     bindir = tmp_path / "bin"
     bindir.mkdir()
-    _fake_agy(bindir, 'printf "gemini-3.8-flash-medium\\tx\\n"')
+    _fake_agy(bindir, "print('gemini-3.8-flash-medium\\tx')")
     monkeypatch.chdir(work)
     format_review_options(collect_review_options(path=str(bindir)))
     assert list(work.iterdir()) == []

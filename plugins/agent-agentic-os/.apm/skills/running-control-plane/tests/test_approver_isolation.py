@@ -49,13 +49,17 @@ import pytest
 
 from control_plane import approver_policy as ap
 from control_plane.pipeline_simulator import PipelineSimulator
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from helpers.shell import bash  # noqa: E402
 from test_one_approver_per_pipeline import _consumed_request, _enforce, _fp, _repo, keys  # noqa: F401 (fixture)
 
 HOOK = Path(__file__).resolve().parents[1] / "scripts" / "pre-push-review-guard"
 
 
 def _run_hook(root: Path) -> subprocess.CompletedProcess:
-    return subprocess.run(["bash", str(HOOK)], cwd=root, capture_output=True, text=True)
+    return subprocess.run([bash(), (HOOK).as_posix()], cwd=root, capture_output=True, text=True)
 
 
 def _git_on_branch(root: Path, branch: str) -> None:
@@ -263,5 +267,5 @@ def test_commit_guard_refuses_simulation_database_in_production_location(tmp_pat
     else:
         with sqlite3.connect(simulation) as src, sqlite3.connect(real) as dst:
             src.backup(dst)
-    result = subprocess.run(["bash", str(COMMIT_HOOK)], cwd=root, capture_output=True, text=True)
+    result = subprocess.run([bash(), (COMMIT_HOOK).as_posix()], cwd=root, capture_output=True, text=True)
     assert result.returncode != 0 and "BLOCKED" in result.stdout + result.stderr, result.stdout + result.stderr
