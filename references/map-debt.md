@@ -2158,3 +2158,9 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Friction observed**: current setup and guard code use a persistent mode switch, while the intended workflow activates the control plane only for an explicitly invoked skill execution.
 - **Recommended fix**: reconcile setup, guards, documentation and tests with that intended lifecycle without weakening approvals during a governed execution.
 - **Severity**: S | **Repeat**: NO | **Status**: OPEN
+
+### 2026-12-08 - building-ontologies cannot audit an existing knowledge area
+- **Artifact affected**: `building-ontologies` (`ingest_claims.py`, `validate_ontology.py`)
+- **Friction observed**: quotes are checked only on ingestion, so hand-seeded claims held non-verbatim quotes and unattributable `validated` reviews; claim node names are not checked against the ontology (near-duplicates); locators may omit the repository or folder.
+- **Recommended fix**: add a read-only whole-area audit (PDF text extraction included) for quotes, review records, locators and undefined or near-duplicate names.
+- **Severity**: M | **Repeat**: NO | **Status**: OPEN

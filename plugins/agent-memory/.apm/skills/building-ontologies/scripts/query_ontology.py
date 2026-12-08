@@ -424,6 +424,9 @@ def _classify_source_category(src: dict[str, Any] | None) -> str:
     """Bucket a source into microsoft_learn, bcgov_guidance, our_skills, deployment_evidence, or other_repos."""
     if not src:
         return "other_repos"
+    explicit = str(src.get("category", ""))
+    if explicit in SOURCE_CATEGORY_KEYS:
+        return explicit
     kind = str(src.get("kind", "")).lower()
     raw_loc = str(src.get("locator", ""))
     loc = raw_loc.lower()

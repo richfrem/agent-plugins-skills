@@ -119,6 +119,10 @@ ASSERTION_RELATION_RULES = {
 ALIAS_PREDICATES = frozenset({"exact", "related", "broad", "narrow"})
 MAX_SOURCE_SUMMARY_CHARS = 1200
 OVERRIDE_STATUSES = frozenset({"active", "superseded", "withdrawn"})
+# Ids used only by the shipped sample override; an active override must never name them.
+EXAMPLE_ASSERTION_PREFIX = "ASN-EXAMPLE-"
+SAMPLE_OVERRIDE_STATUS = "withdrawn"
+SAMPLE_OVERRIDE_AUTHOR = "Example only - replace with your name"
 
 # Process exit codes.
 EXIT_OK = 0

@@ -33,7 +33,14 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from constants import EXIT_ERRORS, EXIT_OK, OVERRIDE_STATUSES
+from constants import (
+    EXAMPLE_ASSERTION_PREFIX,
+    EXIT_ERRORS,
+    EXIT_OK,
+    OVERRIDE_STATUSES,
+    SAMPLE_OVERRIDE_AUTHOR,
+    SAMPLE_OVERRIDE_STATUS,
+)
 from validate_ontology import is_non_empty_str, is_valid_date, is_valid_id
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -126,9 +133,9 @@ def create_docx_template(
             "ASN-EXAMPLE-001",
             "In our TEST landing zone, Bastion Standard with jumpbox automation is mandatory for private endpoint access.",
             "Confirmed with platform architect; supersedes older manual reference.",
-            "Jane Doe (BAE)",
+            SAMPLE_OVERRIDE_AUTHOR,
             "2026-12-06",
-            "active",
+            SAMPLE_OVERRIDE_STATUS,
         )
     ]
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -202,6 +209,9 @@ def validate_overrides_doc(doc: Any) -> list[dict[str, str]]:
             errors.append({"where": label, "message": "`decided_on` must be YYYY-MM-DD"})
         if raw.get("status") not in OVERRIDE_STATUSES:
             errors.append({"where": label, "message": f"`status` must be in {sorted(OVERRIDE_STATUSES)}"})
+        superseded = raw.get("supersedes_assertion_ids") or []
+        if raw.get("status") == "active" and any(str(a).startswith(EXAMPLE_ASSERTION_PREFIX) for a in superseded):
+            errors.append({"where": label, "message": "active override still names an example assertion id"})
     return errors
 
 

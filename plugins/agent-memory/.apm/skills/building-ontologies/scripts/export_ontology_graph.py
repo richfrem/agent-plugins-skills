@@ -229,6 +229,9 @@ def _add_assertion_nodes_and_edges(
         edge: dict[str, Any] = {"id": f"edge:{src}->{etype}->{dst}", "source": src, "target": dst, "type": etype}
         if extra:
             edge.update(extra)
+        if edge.get("direct_concept_edge"):
+            # One edge per claim: claims sharing subject, relationship and object must all survive.
+            edge["id"] = f"{edge['id']}#{edge['assertion_id']}"
         edges.append(edge)
 
     for sid, src in sorted(sources_by_id.items()):
@@ -658,6 +661,16 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps({"ok": False, "override_errors": ovr_errors}, indent=2), file=sys.stderr)
                 return EXIT_ERRORS
             overrides_list = ovr_doc.get("overrides", [])
+            known_ids = {a["id"] for a in assertions}
+            unknown = sorted({
+                str(aid) for o in overrides_list if o.get("status") == "active"
+                for aid in o.get("supersedes_assertion_ids") or [] if str(aid) not in known_ids
+            })
+            if unknown:
+                message = f"active override supersedes unknown assertion ids: {', '.join(unknown)}"
+                print(json.dumps({"ok": False, "override_errors": [{"where": "overrides", "message": message}]}),
+                      file=sys.stderr)
+                return EXIT_ERRORS
         desc_path = Path(args.descriptions) if args.descriptions else (
             Path(args.manifest).resolve().parent / "concept_descriptions.json"
             if args.manifest

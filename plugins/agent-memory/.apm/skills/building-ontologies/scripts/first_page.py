@@ -41,7 +41,7 @@ def first_page_counts(nodes: list[dict[str, Any]], edges: list[dict[str, Any]], 
     gating = [n for n in nodes if n.get("promotion_status") and n["promotion_status"] != "eligible" and n["type"] != "competency_question"]
     return {
         "concepts": sum(1 for n in nodes if n["type"] not in META),
-        "links": sum(1 for e in edges if e.get("direct_concept_edge")),
+        "links": len({(e["source"], e["type"], e["target"]) for e in edges if e.get("direct_concept_edge")}),
         "sources": sum(1 for n in nodes if n["type"] == "source"),
         "claims": len(claims),
         "claims_validated": sum(1 for n in claims if n.get("review_state") == "validated"),
