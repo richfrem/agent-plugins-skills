@@ -132,7 +132,7 @@ def init_workspace(
     target_dir.mkdir(parents=True, exist_ok=True)
     (target_dir / "outputs").mkdir(parents=True, exist_ok=True)
     try:
-        rel_root: str | None = str(target_dir.relative_to(resolved_repo))
+        rel_root: str | None = target_dir.relative_to(resolved_repo).as_posix()
     except ValueError:
         rel_root = None
     manifest_data: dict[str, Any] = {

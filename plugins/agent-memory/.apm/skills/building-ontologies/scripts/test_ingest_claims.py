@@ -227,7 +227,9 @@ def test_render_prompt_fills_fields(tmp_path: Path) -> None:
     out = ic.render_prompt(repo, "docs/appgw.md", tmp_path / "scratch")
     text = out.read_text(encoding="utf-8")
     assert "{{" not in text
-    assert str(repo / "docs/appgw.md") in text and str(tmp_path / "scratch") in text
+    # The template joins with "/", so compare with one separator style.
+    normalised = text.replace(chr(92), "/")
+    assert (repo / "docs/appgw.md").as_posix() in normalised and (tmp_path / "scratch").as_posix() in normalised
     assert out.parent.name == "prompts" and out.suffix == ".txt"
     assert "NOT a closed set" in text
 

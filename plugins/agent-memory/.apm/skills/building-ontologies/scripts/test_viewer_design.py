@@ -132,7 +132,7 @@ def test_bc_static_checker_passes(tmp_path: Path) -> None:
                          capture_output=True, text=True)
     # verify_bc flags the word "white" inside `var(--color-surface-white)`; ignore that known false positive.
     errors = [ln for ln in (run.stdout + run.stderr).splitlines() if ": error:" in ln]
-    real = [ln for ln in errors if not ("design token variables" in ln and "--color-surface-white" in _readable_shell().splitlines()[int(ln.split(":")[1]) - 1])]
+    real = [ln for ln in errors if not ("design token variables" in ln and "--color-surface-white" in _readable_shell().splitlines()[int(ln.split(": error:")[0].rsplit(":", 1)[1]) - 1])]
     assert not real, "\n".join(real)
 
 
@@ -156,7 +156,7 @@ def test_viewer_exact_alias_ranking_and_focus_neighborhood() -> None:
     if not shutil.which("node"):
         pytest.skip("node not installed")
     script = f"""
-import {{ rankSearchConcepts, focusNeighborhood }} from {json.dumps(str((SRC / "graphdata.js").resolve()))};
+import {{ rankSearchConcepts, focusNeighborhood }} from {json.dumps((SRC / "graphdata.js").resolve().as_uri())};
 const graph = {{
   nodes: [
     {{ id: "capability:AppGatewayKeyVaultCertUpload", type: "capability", label: "AppGatewayKeyVaultCertUpload", concept_degree: 10 }},
@@ -182,7 +182,10 @@ console.log(JSON.stringify({{
   totalNeighbors: focused.totalNeighbors,
 }}));
 """
-    res = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True)
+    res = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True)
+    if "ERR_MODULE_NOT_FOUND" in res.stderr and "Cannot find package" in res.stderr:
+        pytest.skip("viewer npm packages not installed (run npm ci)")
+    assert res.returncode == 0, res.stderr
     data = json.loads(res.stdout)
     assert data["aliasTop"] == "resource:AzureApplicationGateway"
     assert data["aliasUnique"] is True
