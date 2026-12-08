@@ -37,6 +37,7 @@ Adding a repository, PDF, or MCP endpoint to `sources.yaml` is only inventory. A
 
 ### 5. Human / BAE override (Precedence #1)
 1. Generate a Word template for the domain: `python3 scripts/overrides.py create-docx --out <area>/overrides-bae.docx --domain <domain>`.
+   The sample row is `withdrawn`. The BAE replaces it with their own decision and name and sets the status to `active`; export rejects an active override that names an `ASN-EXAMPLE-` id or an unknown assertion.
 2. After the BAE edits the Word table, extract into `overrides.json`: `python3 scripts/overrides.py extract-docx --docx <area>/overrides-bae.docx --out <area>/overrides.json --domain <domain>`.
 3. Re-export the graph; active overrides automatically take #1 precedence on Concept Pages and resolve superseded conflicts.
 
