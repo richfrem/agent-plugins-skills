@@ -4,7 +4,7 @@ export const state = {
   nodeById: new Map(),
   selectedId: null,
   tab: "overview",
-  explore: { lenses: new Set(), cq: "ALL", type: "ALL", review: "ALL", search: "", showAll: false, families: new Set() },
+  explore: { lenses: new Set(), cq: "ALL", type: "ALL", review: "ALL", search: "", showAll: false, sample: false, listAll: false, families: new Set() },
   review: { status: "actionable", cq: "ALL", type: "ALL", sort: "risk", dir: "desc", page: 0 },
   listeners: {},
 };

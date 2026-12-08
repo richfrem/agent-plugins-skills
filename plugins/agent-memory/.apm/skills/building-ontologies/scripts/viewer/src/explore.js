@@ -7,7 +7,7 @@ import { META_TYPES, LENSES, DEFAULT_TOP_N, LARGE_GRAPH, HUB_LABELS, LABEL_ZOOM,
 import { state, call, on, writeHash } from "./state.js";
 import { el, shortLabel, hashPos, plural } from "./util.js";
 import { token, familyOf, styleOf, shapePath, shapeIcon } from "./palette.js";
-import { computeSubgraph, limitToTop, keepFamilies, edgesAmong, searchConcepts, focusNeighborhood, FOCUS_NEIGHBOR_LIMIT } from "./graphdata.js";
+import { computeSubgraph, limitToTop, keepFamilies, edgesAmong, searchConcepts, focusNeighborhood, lensTypes, FOCUS_NEIGHBOR_LIMIT } from "./graphdata.js";
 import { renderChipGroup } from "./chips.js";
 import { inspectNode, inspectEdge, clearInspector } from "./inspector.js";
 
@@ -82,8 +82,8 @@ function currentSubgraph() {
     }
   } else {
     const unfiltered = !sub.queryActive && f.cq === "ALL" && f.type === "ALL" && f.review === "ALL";
-    limited = unfiltered && !f.showAll && listNodes.length > DEFAULT_TOP_N;
-    graphNodes = limited ? limitToTop(state.graph, listNodes, DEFAULT_TOP_N, state.selectedId) : listNodes;
+    limited = unfiltered && f.sample && listNodes.length > DEFAULT_TOP_N;
+    graphNodes = limited ? limitToTop(state.graph, listNodes, DEFAULT_TOP_N, state.selectedId, lensTypes(f.lenses)) : listNodes;
   }
   return { ...sub, nodes: graphNodes, listNodes, edges: edgesAmong(state.graph, graphNodes, sub.includeMeta), total, limited, relatedCount, focusId };
 }
@@ -94,7 +94,7 @@ function renderChips() {
   const toggleBtn = $("filters-toggle");
   if (toggleBtn) toggleBtn.textContent = drawerCount ? `Filters (${drawerCount})` : "Filters";
   const clearBtn = $("filters-clear");
-  if (clearBtn) clearBtn.hidden = !(drawerCount > 0 || f.lenses.size > 0 || Boolean(f.search.trim()));
+  if (clearBtn) clearBtn.hidden = !(drawerCount > 0 || f.lenses.size > 0 || f.families.size > 0 || Boolean(f.search.trim()));
   const chips = $("filter-chips");
   chips.textContent = "";
   [["cq", f.cq !== "ALL", `Question: ${(state.nodeById.get(f.cq) || {}).label || f.cq}`],
@@ -110,6 +110,36 @@ function renderChips() {
 function renderLensChips() {
   renderChipGroup($("lens-chips"), LENSES.filter((l) => l.key !== "concepts").map((l) => ({ key: l.key, label: l.label })),
     state.explore.lenses, () => renderExplorer(), { allLabel: "All concepts", label: "Perspective" });
+}
+
+// One on/off button per type family. An empty set in state means every family is on.
+function renderTypeChips() {
+  const f = state.explore;
+  const meta = f.lenses.has("provenance");
+  const counts = new Map();
+  state.graph.nodes.filter((n) => n.type !== "competency_question" && (meta || !META_TYPES.has(n.type)))
+    .forEach((n) => counts.set(familyOf(n.type), (counts.get(familyOf(n.type)) || 0) + 1));
+  const keys = Object.keys(FAMILY_STYLE).filter((k) => counts.has(k));
+  const box = $("type-chips");
+  box.textContent = "";
+  box.setAttribute("role", "group");
+  box.setAttribute("aria-label", "Types shown");
+  box.appendChild(el("span", { class: "hint" }, "Types shown:"));
+  keys.forEach((key) => {
+    const on = !f.families.size || f.families.has(key);
+    const chip = el("button", { class: "multi-chip", type: "button", "aria-pressed": String(on) });
+    chip.appendChild(el("span", { class: "multi-check", "aria-hidden": "true" }, on ? "✓" : ""));
+    chip.appendChild(shapeIcon(key, 14));
+    chip.appendChild(document.createTextNode(`${FAMILY_STYLE[key].label} (${counts.get(key).toLocaleString("en-CA")})`));
+    chip.addEventListener("click", () => {
+      const next = new Set(f.families.size ? f.families : keys);
+      if (on) next.delete(key); else next.add(key);
+      if (!next.size) return; // at least one type stays on
+      f.families = keys.every((k) => next.has(k)) ? new Set() : next;
+      renderExplorer();
+    });
+    box.appendChild(chip);
+  });
 }
 
 function renderStatus(sub) {
@@ -131,16 +161,18 @@ function renderStatus(sub) {
       statusText = `No matches for "${f.search.trim()}"`;
     }
   } else if (sub.limited) {
-    statusText = `Showing ${sub.nodes.length.toLocaleString("en-CA")} most connected concepts`;
-    detailText = `${sub.total.toLocaleString("en-CA")} total`;
-  } else {
+    statusText = `Showing a sample of ${sub.nodes.length.toLocaleString("en-CA")} of ${sub.total.toLocaleString("en-CA")} concepts`;
+    } else {
     statusText = `Showing ${sub.nodes.length.toLocaleString("en-CA")} of ${sub.total.toLocaleString("en-CA")} concepts`;
   }
   out.textContent = statusText;
   if (detail) detail.textContent = detailText;
   const toggle = $("show-all");
-  toggle.hidden = !(sub.limited || f.showAll);
-  toggle.textContent = f.showAll ? (sub.queryActive ? "Focus graph" : `Show top ${DEFAULT_TOP_N}`) : "Expand graph";
+  const unfiltered = !sub.queryActive && f.cq === "ALL" && f.type === "ALL" && f.review === "ALL";
+  const canSample = unfiltered && sub.total > DEFAULT_TOP_N;
+  toggle.hidden = sub.queryActive ? !(sub.limited || f.showAll) : !canSample;
+  if (sub.queryActive) toggle.textContent = f.showAll ? "Focus graph" : "Expand graph";
+  else toggle.textContent = f.sample ? `Show all ${sub.total.toLocaleString("en-CA")}` : "Show sample";
   $("large-graph").hidden = sub.nodes.length <= LARGE_GRAPH;
 }
 
@@ -165,12 +197,19 @@ function renderList(sub) {
     }
     return (b.concept_degree || 0) - (a.concept_degree || 0) || a.id.localeCompare(b.id);
   });
+  const paged = !listQ && sorted.length > LIST_GROUP_PAGE;
+  if (paged) {
+    const all = el("button", { class: "btn btn-outline btn-sm", type: "button", "aria-pressed": String(state.explore.listAll) },
+      state.explore.listAll ? "Show fewer in list" : `Show all ${sorted.length.toLocaleString("en-CA")} in list`);
+    all.addEventListener("click", () => { state.explore.listAll = !state.explore.listAll; listShown.clear(); renderList(sub); });
+    box.appendChild(all);
+  }
   const groups = new Map();
   sorted.forEach((n) => groups.set(familyOf(n.type), [...(groups.get(familyOf(n.type)) || []), n]));
   groups.forEach((nodes, fam) => {
     const det = el("details", { open: true });
     det.appendChild(el("summary", null, `${FAMILY_STYLE[fam].label} (${nodes.length})`));
-    const shown = listQ ? nodes.length : (listShown.get(fam) || LIST_GROUP_PAGE);
+    const shown = listQ || state.explore.listAll ? nodes.length : (listShown.get(fam) || LIST_GROUP_PAGE);
     nodes.slice(0, shown).forEach((n) => {
       const btn = el("button", { class: "node-btn", type: "button", "data-id": n.id });
       if (n.id === state.selectedId) btn.setAttribute("aria-current", "true");
@@ -358,6 +397,7 @@ export function renderExplorer(force = false) {
   }
   const sub = currentSubgraph();
   renderLensChips();
+  renderTypeChips();
   renderChips();
   renderStatus(sub);
   renderList(sub);
@@ -423,7 +463,11 @@ export function initExplore() {
       if (ev.key === "Escape") { listFilter.value = ""; if (lastSub) renderList(lastSub); }
     });
   }
-  $("show-all").addEventListener("click", () => { state.explore.showAll = !state.explore.showAll; renderExplorer(); });
+  $("show-all").addEventListener("click", () => {
+    if (lastSub && lastSub.queryActive) state.explore.showAll = !state.explore.showAll;
+    else state.explore.sample = !state.explore.sample;
+    renderExplorer();
+  });
   $("zoom-in").addEventListener("click", () => stepZoom(1.35));
   $("zoom-out").addEventListener("click", () => stepZoom(1 / 1.35));
   $("zoom-fit").addEventListener("click", () => fitCurrent());

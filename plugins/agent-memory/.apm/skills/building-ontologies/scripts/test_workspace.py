@@ -268,3 +268,60 @@ def test_check_repo_freshness(tmp_path: Path) -> None:
     assert third["added"] == ["new.tf"]
     assert third["modified"] == ["keep.tf"]
     assert third["removed"] == ["old.tf"]
+
+
+def _fresh_area(tmp_path: Path, manifest_extra: str = "") -> Path:
+    """Write a minimal manifest and return its path."""
+    manifest = tmp_path / "area" / "ontology-area.yaml"
+    manifest.parent.mkdir()
+    manifest.write_text("id: demo\ntitle: Demo\npaths:\n  sources: sources.yaml\n" + manifest_extra, encoding="utf-8")
+    return manifest
+
+
+def _freshness(manifest: Path, repo: Path, *extra: str) -> dict:
+    """Run check-freshness and return its JSON."""
+    rc, data = _run_ws("check-freshness", "--manifest", str(manifest), "--repo-root", str(repo), *extra)
+    assert rc == 0, data
+    return data
+
+
+def test_freshness_without_file_state_entry(tmp_path: Path) -> None:
+    """Older manifests without `paths.file_state` still work and report no baseline."""
+    manifest = _fresh_area(tmp_path)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "a.txt").write_text("a", encoding="utf-8")
+    assert _freshness(manifest, repo, "--update-state")["baseline_found"] is False
+    again = _freshness(manifest, repo)
+    assert again["baseline_found"] is True
+    assert again["changed"] is False
+
+
+def test_freshness_keeps_each_repo_baseline(tmp_path: Path) -> None:
+    """Saving one repo's baseline must not replace another's."""
+    manifest = _fresh_area(tmp_path, "  file_state: source_hashes.json\n")
+    for name in ("repo-a", "repo-b"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / f"{name}.txt").write_text(name, encoding="utf-8")
+        _freshness(manifest, tmp_path / name, "--update-state")
+    for name in ("repo-a", "repo-b"):
+        result = _freshness(manifest, tmp_path / name)
+        assert result["changed"] is False, result
+        assert result["removed"] == []
+
+
+def test_freshness_reads_legacy_shared_state(tmp_path: Path) -> None:
+    """A pre-existing single-file baseline is honoured for the repo it describes only."""
+    manifest = _fresh_area(tmp_path, "  file_state: source_hashes.json\n")
+    repo = tmp_path / "repo"
+    other = tmp_path / "other"
+    (repo / "sub").mkdir(parents=True)
+    other.mkdir()
+    (repo / "sub" / "a.txt").write_bytes(b"a")
+    (other / "b.txt").write_bytes(b"b")
+    legacy = {"sub\\a.txt": {"size": 1, "mtime_ns": 0, "md5": "0cc175b9c0f1b6a831c399e269772661"}}
+    (manifest.parent / "source_hashes.json").write_text(json.dumps(legacy), encoding="utf-8")
+    result = _freshness(manifest, repo)
+    assert result["baseline_found"] is True
+    assert result["changed"] is False, result
+    assert _freshness(manifest, other)["baseline_found"] is False

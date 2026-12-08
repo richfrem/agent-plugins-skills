@@ -500,7 +500,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  Stubbed sections (fill TODOs): {', '.join(summary['stubbed_sections'])}")
     for warn in summary["warnings"] + summary["broken_script_paths"]:
         print(f"  WARN: {warn}")
-    print("Next: copy to <agent-marketplace>/skills/community/<name>/ and run 'make generate && make verify' (or audit with --marketplace-repo).")
+    print("Next: copy to <agent-marketplace>/skills/community/<name>/ and publish with publish_to_marketplace.py, which runs every marketplace CI check.")
     return 0
 
 

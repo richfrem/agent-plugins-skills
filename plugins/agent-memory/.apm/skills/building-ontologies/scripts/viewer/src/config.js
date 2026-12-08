@@ -37,7 +37,7 @@ const HUMAN = {
 
 export const humanize = (key) => HUMAN[key] || String(key).replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
-export const DEFAULT_TOP_N = 40;
+export const DEFAULT_TOP_N = 60;
 export const LARGE_GRAPH = 300;
 export const HUB_LABELS = 15;
 export const LABEL_ZOOM = 1.6;

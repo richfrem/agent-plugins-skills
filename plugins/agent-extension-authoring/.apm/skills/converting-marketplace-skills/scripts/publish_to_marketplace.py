@@ -34,7 +34,13 @@ import sys
 from pathlib import Path
 
 from adapt_package import find_identifiers, find_undeclared_capabilities
-from audit_marketplace_skill import audit_skill_dir, run_marketplace_gate
+from audit_marketplace_skill import (
+    audit_skill_dir,
+    baseline_test_failures,
+    check_script_style,
+    run_marketplace_gate,
+)
+from adapt_package import load_overrides
 from convert_skill import convert_skill
 
 
@@ -70,7 +76,7 @@ def validate_converted_with_upstream(converted_dir: Path, marketplace_repo: Path
     return True
 
 
-GENERATED_PATHS = ("catalog/", "docs/_generated/", "docs/assets/catalog.json")
+GENERATED_PATHS = ("catalog/", "docs/", ".github/CODEOWNERS")
 
 # Runs inside the marketplace clone's environment; reads files, executes none of them.
 SCAN_SNIPPET = """
@@ -226,11 +232,6 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--bucket", default="community", help="Target skills/ bucket.")
     parser.add_argument(
-        "--full-verify",
-        action="store_true",
-        help="Run full 'make generate && make verify' instead of cross-platform uv gate.",
-    )
-    parser.add_argument(
         "--replace",
         action="store_true",
         help="Overwrite uncommitted changes to this skill's marketplace folder.",
@@ -271,8 +272,10 @@ def publish_skill(args: argparse.Namespace) -> int:
             print(f"  ERROR: {err}", file=sys.stderr)
         return 1
 
-    for note in find_identifiers(converted_dir) + find_undeclared_capabilities(converted_dir):
-        print(f"  REVIEW: {note}")
+    capability_notes = find_undeclared_capabilities(converted_dir)
+    undeclared = [note for note in capability_notes if note.startswith("scripts ")]
+    for note in find_identifiers(converted_dir) + capability_notes:
+        print(f"  {'ERROR' if note in undeclared else 'REVIEW'}: {note}")
     if not args.marketplace_repo:
         print("Error: pass --marketplace-repo or set AGENT_MARKETPLACE_REPO.", file=sys.stderr)
         return 1
@@ -282,7 +285,10 @@ def publish_skill(args: argparse.Namespace) -> int:
     # Run every check so the author sees all findings in one pass.
     spec_ok = validate_converted_with_upstream(converted_dir, marketplace_repo)
     scan_ok = scan_converted_with_upstream(converted_dir, marketplace_repo)
-    if not (spec_ok and scan_ok) or summary["broken_script_paths"]:
+    style_ok, findings = check_script_style(converted_dir, marketplace_repo, fix=True)
+    if not style_ok:
+        print(findings, file=sys.stderr)
+    if not (spec_ok and scan_ok and style_ok) or summary["broken_script_paths"] or undeclared:
         print("Upstream pre-copy validation failed; aborting copy.", file=sys.stderr)
         return 1
 
@@ -296,23 +302,29 @@ def publish_skill(args: argparse.Namespace) -> int:
     package_path = f"skills/{args.bucket}/{summary['name']}"
     ensure_clean_repo(marketplace_repo, package_path if args.replace else None)
     checkout_feature_branch(marketplace_repo, args.branch)
+    for name in (load_overrides(args.overrides) if args.overrides else {}).get("replace_files", {}):
+        if name.endswith(".py"):
+            print(f"  REVIEW: {name} is a saved copy; later source changes to it are NOT picked up")
+    known_failures = baseline_test_failures(marketplace_repo)
     dest = copy_to_marketplace(converted_dir, marketplace_repo, args.bucket, summary["name"])
     print(f"Copied package -> {dest}")
 
-    gate_ok, gate_logs = run_marketplace_gate(marketplace_repo, full_verify=args.full_verify)
+    gate_ok, gate_logs = run_marketplace_gate(marketplace_repo, known_failures)
     for line in gate_logs:
         print(line)
     if not gate_ok:
         return 1
 
     print(
-        "Validation passed! Review the package, then commit the skill AND the generated catalog:\n"
+        "All marketplace CI checks passed locally. Review, then commit the skill AND every generated file:\n"
         f"  cd {marketplace_repo}\n"
         f"  git add {package_path} {' '.join(p.rstrip('/') for p in GENERATED_PATHS)}\n"
+        "  git status    # nothing generated may be left uncommitted\n"
         f'  git commit -S -m "feat(skills): add {summary["name"]} community skill"\n'
         f"  git push -u origin {args.branch}\n"
         "Push access: gh api repos/bcgov/agent-marketplace --jq .permissions.push (if false, open an issue)." + chr(10) +
-        "Signing setup: see references/marketplace-submission-and-manifest.md."
+        "Signing setup: see references/marketplace-submission-and-manifest.md." + chr(10) +
+        f"PR description: fill {Path(__file__).resolve().parent.parent / 'assets/templates/pull-request.md.template'}"
     )
     return 0
 

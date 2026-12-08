@@ -13,6 +13,7 @@
 - `--require-review` verifies that every reviewable element has a recorded decision (including `rejected`).
 - `--check-promotion` enforces promotion eligibility: isolated `rejected` items are omitted (`excluded_ids`), while any unreviewed item, missing/invalid `status`, invalid `review.on` date (`YYYY-MM-DD`), missing/placeholder evidence, unresolved `tool`/`approver_role` (`unknown`/placeholder) on a retained item, or direct/transitive dependency of a retained item on an excluded/blocked item fails with exit `1`.
 - Each named knowledge area stores a relative-path `ontology-area.yaml` manifest at the user-chosen root (verifying `git check-ignore` before writing to ignored paths, and storing a local pointer for out-of-root paths so fresh sessions can resume by name). Continuing an area reuses recorded paths, preserves prior evidence and review decisions, and flags assertions affected by revised sources.
+- A refresh reports changed, unchanged and unknown sources; a source with no baseline or no access is never reported as current.
 - The validator runs and reports before the file is called done. A pass means structure, traceability and promotion rules hold, not that domain definitions are right.
 
 ## Evidence

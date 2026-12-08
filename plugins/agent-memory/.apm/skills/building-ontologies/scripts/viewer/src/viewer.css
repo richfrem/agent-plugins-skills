@@ -129,6 +129,7 @@ h4 { font-size: var(--text-body); }
 .explore-note-secondary { display: flex; align-items: center; gap: var(--space-2); }
 .result-detail { font-size: var(--text-label-sm); color: var(--color-text-secondary); }
 .multi-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+#type-chips { align-items: center; padding: var(--space-2) 36px; }
 .multi-chip { display: inline-flex; align-items: center; gap: var(--space-1); font: inherit; font-size: var(--text-label-sm); color: var(--color-text-primary); background: var(--color-surface-white); border: 1px solid var(--color-border-dark); border-radius: var(--radius-sm); padding: 2px 8px; cursor: pointer; }
 .multi-chip:hover { background: var(--color-surface-hover); }
 .multi-chip[aria-pressed="true"] { background: var(--color-info-bg); border-color: var(--color-brand-primary); color: var(--color-brand-primary); font-weight: var(--fw-bold); }

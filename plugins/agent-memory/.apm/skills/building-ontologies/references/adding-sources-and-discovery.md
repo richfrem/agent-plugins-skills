@@ -88,6 +88,8 @@ The ontology is only useful if the skills that guide people agree with it. After
 
 ## Revising an existing source
 
+To find which sources changed, start with [refreshing-knowledge.md](refreshing-knowledge.md). For each changed source:
+
 1. Update `revision` in `sources.yaml`.
 2. Run `python3 scripts/workspace.py check-revision --manifest <path> --source-id <id> --new-revision <rev>`.
 3. Preserve prior `evidence_refs` (old revision) and prior `review` records; `export_ontology_graph.py` automatically marks affected assertions `needs_re_review: true`.

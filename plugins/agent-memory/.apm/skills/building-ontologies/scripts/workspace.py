@@ -33,6 +33,8 @@ Index:
     _find_affected_assertions          list assertions referencing one source id
     check_source_revision              detect affected assertions on source update
     _md5_file                          compute MD5 hex digest for a file
+    _load_file_state                   read a saved file-state snapshot
+    _repo_baseline                     choose the baseline for one source repo
     _mtime_may_hide_a_rewrite          detect whether mtime/size matches previous snapshot
     classify_source_files              partition repo files into added/modified/unchanged/removed
     check_repo_freshness               compare repo files against source_hashes.json
@@ -43,6 +45,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -353,6 +356,29 @@ def _mtime_may_hide_a_rewrite(prev: dict[str, Any] | None, stat_res: os.stat_res
     return prev.get("mtime_ns") != stat_res.st_mtime_ns
 
 
+# Read a saved file-state snapshot, normalising Windows path separators.
+def _load_file_state(state_path: Path | None) -> dict[str, Any]:
+    """Return the snapshot at `state_path` keyed by forward-slash paths, or an empty dict."""
+    if not state_path or not state_path.exists():
+        return {}
+    loaded = json.loads(state_path.read_text(encoding="utf-8"))
+    if not isinstance(loaded, dict):
+        return {}
+    return {key.replace("\\", "/"): value for key, value in loaded.items()}
+
+
+# Pick the per-repo baseline, falling back to the older shared file when it describes this repo.
+def _repo_baseline(shared_path: Path, root: Path, files: list[Path]) -> tuple[Path, dict[str, Any]]:
+    """Return `(state_path, previous_state)` for one source repository."""
+    key = re.sub(r"[^A-Za-z0-9_.-]+", "-", root.name) or "repo"
+    state_path = shared_path.with_name(f"{shared_path.stem}.{key}{shared_path.suffix}")
+    if state_path.exists():
+        return state_path, _load_file_state(state_path)
+    legacy = _load_file_state(shared_path)
+    current = {path.resolve().relative_to(root).as_posix() for path in files if path.resolve().is_relative_to(root)}
+    return state_path, legacy if current & legacy.keys() else {}
+
+
 # Partition repo files into added, modified, unchanged, and removed buckets.
 def classify_source_files(
     repo_root: Path,
@@ -361,13 +387,11 @@ def classify_source_files(
     *,
     update_state: bool = False,
     force_hash: bool = False,
+    prev_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Compare `files` under `repo_root` against `state_path` MD5 snapshots."""
-    prev_state: dict[str, Any] = {}
-    if state_path and state_path.exists():
-        loaded = json.loads(state_path.read_text(encoding="utf-8"))
-        if isinstance(loaded, dict):
-            prev_state = loaded
+    if prev_state is None:
+        prev_state = _load_file_state(state_path)
 
     added: list[str] = []
     modified: list[str] = []
@@ -378,7 +402,7 @@ def classify_source_files(
     for path in sorted(files):
         resolved = path.resolve()
         try:
-            rel = str(resolved.relative_to(root_resolved))
+            rel = resolved.relative_to(root_resolved).as_posix()
         except ValueError:
             rel = str(resolved)
         stat_res = resolved.stat()
@@ -427,7 +451,7 @@ def check_repo_freshness(
     from discover_repo import SKIP_DIRS
 
     status = workspace_status(manifest_path)
-    state_path = Path(status["paths"]["file_state"])
+    shared_state = status["paths"].get("file_state") or str(manifest_path.resolve().parent / "source_hashes.json")
     root = repo_root.resolve()
     files: list[Path] = []
     for dirpath, dirnames, filenames in os.walk(root):
@@ -435,12 +459,14 @@ def check_repo_freshness(
         for fname in filenames:
             files.append(Path(dirpath) / fname)
 
-    diff = classify_source_files(root, files, state_path, update_state=update_state)
+    state_path, previous = _repo_baseline(Path(shared_state), root, files)
+    diff = classify_source_files(root, files, state_path, update_state=update_state, prev_state=previous)
     changed = bool(diff["added"] or diff["modified"] or diff["removed"])
     result: dict[str, Any] = {
         "area_id": status["id"],
         "repo_root": str(root),
         "changed": changed,
+        "baseline_found": bool(previous),
         **diff,
     }
     if source_id:
