@@ -2,10 +2,12 @@
 name: syncing-repos
 plugin: dev-utils
 description: >-
-  Manages a manifest of local git repositories, refreshing them via checkout
-  main and fast-forward pull, and optionally running APM installs per each
-  repo's INSTALL.md or apm.yml. Use when adding, removing, listing, or syncing
-  managed repositories.
+  Manages a local repository manifest (~/.config/syncing-repos/repos-manifest.json)
+  to fast-forward sync APM and non-APM git repos, optionally run APM installs,
+  reconcile stale moved folders without touching gitignored files, and scan/advise
+  on global and project-local skills, agents, workflows, commands, and hooks via a
+  guided intake interview. Use when syncing, adding, removing, listing, cleaning
+  up, or auditing managed repositories and installed AI harness assets.
 argument-hint: "[sync|add|remove|list] [repo-path]"
 allowed-tools: Bash, Read, Write, Edit
 ---
@@ -13,6 +15,14 @@ allowed-tools: Bash, Read, Write, Edit
 # Syncing Repos (`syncing-repos`)
 
 Keeps a curated manifest of local git repositories up to date (`git checkout main && git pull --ff-only origin main`) and optionally runs `apm install` for repos that distribute agent skills or plugins.
+
+## Contents
+
+[Quick start](#quick-start) · [Constraints](#constraints) · [Modes](#modes) · [Workflow](#workflow) · [Verification](#verification) · [References](#references)
+
+## Quick start
+
+Use `list` to inspect the manifest, `sync` for the guided menu, or name one repository to target its configured branch.
 
 ## Constraints
 
@@ -26,23 +36,39 @@ Keeps a curated manifest of local git repositories up to date (`git checkout mai
 |---|---|---|
 | `sync` | Refresh all (or one) managed repos | Checkout `main`, `pull --ff-only`, and run APM install if `apm_install: true` |
 | `add` | Register a new local repo | Append entry to `~/.config/syncing-repos/repos-manifest.json` with `name`, `github_url`, `path`, `branch`, `apm_install` |
-| `remove` | Stop managing a repo | Remove matching entry from `~/.config/syncing-repos/repos-manifest.json` |
-| `list` | Show managed repos | Read and display `~/.config/syncing-repos/repos-manifest.json` |
+| `remove` | Stop managing a repo | Remove matching entries from `~/.config/syncing-repos/repos-manifest.json`, and ask before deleting local clones on disk |
+| `list` | Show managed repos | Run `python3 scripts/show_manifest.py` to render `~/.config/syncing-repos/repos-manifest.json` as a table (sync-only vs APM, global vs local scope, targets) |
 
 ## Workflow
 
-1. **Read manifest**: Load `~/.config/syncing-repos/repos-manifest.json`. If missing, `mkdir -p ~/.config/syncing-repos`, copy `assets/repos-manifest.template.json` to `~/.config/syncing-repos/repos-manifest.json`, and ask the user which repos to add.
-2. **Sync each repo** (in `sync` mode):
+1. **Read manifest**: Load `~/.config/syncing-repos/repos-manifest.json`. If missing or empty/template-only, run **Step 0: First-Time Manifest Setup** in [sync-interview.md](references/sync-interview.md) to discover and register the user's repos into `~/.config/syncing-repos/repos-manifest.json`.
+2. **Sync interview** (in `sync` mode, unless the user already specified exact scope):
+   Follow [sync-interview.md](references/sync-interview.md) (**ask one question per turn**): introduce `syncing-repos` with the manifest summary (`scripts/show_manifest.py`) and confirm **Step 1 Main Intent**, then ask **Step 2 Scope**, **Step 3 APM/Cleanup**, and **Step 4 Recap Gate** one turn at a time.
+3. **Sync each repo** (when pulling):
    - If `path` is missing on disk, ask the user for the new local path (or remove it) and update `~/.config/syncing-repos/repos-manifest.json`.
    - Check `git remote get-url origin`; if it differs from `github_url` (e.g., moved from `richfrem/` to `bcgov/` or `bcgov-c/`), update `github_url` in the manifest.
-   - Verify clean working tree (`git status --porcelain`). If dirty, skip and report.
+   - Verify clean working tree (`git status --porcelain`). If dirty: in batch sync, skip and report; for an explicitly targeted single repo, pause and offer the stash/compare flow per [cleanup-guide.md](references/cleanup-guide.md).
    - Run `git checkout main && git pull --ff-only origin main` (or configured `branch`).
    - If `apm_install` is `true`, only run [apm-install-guide.md](references/apm-install-guide.md) when `HEAD` changed since `last_apm_installed_commit` (or it is empty), then update `last_synced_at` and `last_apm_installed_commit` in the manifest.
-3. **Report & cleanup**: Summarize per-repo status (updated, already up to date, skipped/dirty, APM installed), recommend `AGENTS.md`/`INSTALL.md` updates if an `apm_install: true` repo lacks APM/commit-cycle guidance, and list any merged/`: gone]` local branches (asking before deleting).
+4. **Report & cleanup**: Summarize per-repo status (updated, already up to date, skipped/dirty, APM installed), preview stale moved directories on synced repos with `scripts/reconcile_tree.py` if selected, recommend `AGENTS.md`/`INSTALL.md` updates if an `apm_install: true` repo lacks APM/commit-cycle guidance, and list any merged/`: gone]` local branches (asking before deleting).
+
+## Verification
+
+Run the [path simulations and structural audit](references/simulation-test-protocol.md) after changes.
 
 ## References
 
+- [Architecture](references/architecture.md) — Configuration contracts, execution paths, helper boundaries, and verification coverage.
+
 - [assets/repos-manifest.template.json](assets/repos-manifest.template.json) — Template for `~/.config/syncing-repos/repos-manifest.json`.
+- [assets/cleanup-policy.template.json](assets/cleanup-policy.template.json) — Default `protected_paths` and `disposable_caches` policy for `scripts/reconcile_tree.py`.
+- [scripts/reconcile_tree.py](scripts/reconcile_tree.py) — Dry-run/execute tree reconciliation against `origin/<branch>` preserving gitignored paths.
+- [scripts/scan_installed_assets.py](scripts/scan_installed_assets.py) — Cross-platform (Windows/macOS) read-only scanner & advisor for skills, agents, workflows, commands, and hooks across global and project-local harness folders.
+- [scripts/show_manifest.py](scripts/show_manifest.py) — Render `~/.config/syncing-repos/repos-manifest.json` as a Markdown table (`apm-global`, `apm-local`, `git-only`, `disabled`).
+- [references/operations-index.md](references/operations-index.md) — Complete index of all supported Git, APM, non-APM, cleanup, and diagnostic operations.
+- [references/sync-interview.md](references/sync-interview.md) — Guided HITL intake menu covering full sync, single repo/plugin, tree cleanup, advisor scan, and gated reset.
 - [references/git-sync-best-practices.md](references/git-sync-best-practices.md) — Safe multi-repo git sync checklist (`fetch --prune`, `--ff-only`, dirty/detached checks).
 - [references/apm-install-guide.md](references/apm-install-guide.md) — Reading `INSTALL.md` / `apm.yml` and running `apm install`.
-- [references/cleanup-guide.md](references/cleanup-guide.md) — Handling dirty repos and auditing stale global skills.
+- [references/cleanup-guide.md](references/cleanup-guide.md) — Handling dirty repos, moved folders, and stale global/local skills & hooks.
+- [references/syncing-repos-workflow.mmd](references/syncing-repos-workflow.mmd) — End-to-end Mermaid workflow diagram covering manifest JSON, sync interview, APM install, tree reconciliation, and harness cleanup.
+- [references/simulation-test-protocol.md](references/simulation-test-protocol.md) — Cheap-subagent (`flash_lite`) dry-run simulation protocol for testing interview structure and instruction clarity.

@@ -368,3 +368,18 @@ def test_alias_resolution_exact_id_and_bfs_impact(tmp_path: Path) -> None:
     trace_res = qo.run_analysis("trace-impact", query="resource:AzureApplicationGateway", manifest=manifest, max_hops=2)
     paths = trace_res["result"]["upstream"] + trace_res["result"]["downstream"]
     assert paths and "relationship" in paths[0][0]
+
+
+def test_missing_pyyaml_raises_import_error(tmp_path: Path, monkeypatch) -> None:
+    """When PyYAML is absent (`yaml is None`), query_knowledge_area raises ImportError instead of AttributeError."""
+    import yaml_loader
+
+    manifest = _write_sample_area(tmp_path)
+    monkeypatch.setattr(qo, "yaml", None)
+    monkeypatch.setattr(yaml_loader, "yaml", None)
+    try:
+        qo.query_knowledge_area("Azure Application Gateway", manifest=manifest)
+    except ImportError as exc:
+        assert "PyYAML" in str(exc)
+    else:
+        raise AssertionError("Expected ImportError when PyYAML is unavailable")

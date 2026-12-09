@@ -41,6 +41,18 @@ Adding a repository, PDF, or MCP endpoint to `sources.yaml` is only inventory. A
 2. After the BAE edits the Word table, extract into `overrides.json`: `python3 scripts/overrides.py extract-docx --docx <area>/overrides-bae.docx --out <area>/overrides.json --domain <domain>`.
 3. Re-export the graph; active overrides automatically take #1 precedence on Concept Pages and resolve superseded conflicts.
 
+### 6. Ad-hoc single source or portal observation
+When a user spots a single new service, portal banner, or doc page (for example via Microsoft Learn MCP) and wants it added and linked without running a multi-wave repo onboarding:
+1. Run `python3 scripts/ingest_claims.py context --manifest <area>/ontology-area.yaml --out-dir <scratch>` so you reuse existing canonical node IDs and CQs.
+2. Save the fetched doc text (or observation note) as a `.md`/`.txt` file inside a scratch folder (`<scratch>/msl/<slug>.md`).
+3. Write one extraction JSON (`<scratch>/msl/<slug>.json`) with `"path": "<slug>.md"`, `"locator": "<canonical https:// URL or observation locator>"`, `"summary"`, `"concept_summaries"`, and atomic `"claims"` with verbatim `<= 180` char excerpts linking new nodes to existing concepts.
+4. Run `verify` and `merge` passing `--repo-root <scratch>/msl`, `--kind microsoft_learn` (or `mcp`), `--revision <ms.date or YYYY-MM-DD>`, and `--id-prefix MSL`:
+   ```bash
+   python3 scripts/ingest_claims.py verify --repo-root <scratch>/msl --extraction <scratch>/msl/<slug>.json
+   python3 scripts/ingest_claims.py merge --manifest <area>/ontology-area.yaml --repo-root <scratch>/msl --extraction <scratch>/msl/<slug>.json --id-prefix MSL --classification public --kind microsoft_learn --revision <YYYY-MM-DD> --dry-run
+   ```
+   Re-run without `--dry-run`, then run `validate_ontology.py`, `export_ontology_graph.py`, and spot-check with `query_ontology.py`.
+
 ## Incremental construction loop
 
 Follow these steps every time a new source is onboarded into an existing knowledge area. The end-to-end process map is in [ontology-workflow.mmd](ontology-workflow.mmd).
