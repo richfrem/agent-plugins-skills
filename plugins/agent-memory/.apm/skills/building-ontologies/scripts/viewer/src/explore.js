@@ -206,7 +206,10 @@ function renderList(sub) {
   }
   const groups = new Map();
   sorted.forEach((n) => groups.set(familyOf(n.type), [...(groups.get(familyOf(n.type)) || []), n]));
-  groups.forEach((nodes, fam) => {
+  const customOrder = Array.isArray(state.graph?.viewer?.group_order) ? state.graph.viewer.group_order : [];
+  const familyOrder = [...new Set([...customOrder, ...Object.keys(FAMILY_STYLE), ...groups.keys()])];
+  familyOrder.filter((fam) => groups.has(fam)).forEach((fam) => {
+    const nodes = groups.get(fam);
     const det = el("details", { open: true });
     det.appendChild(el("summary", null, `${FAMILY_STYLE[fam].label} (${nodes.length})`));
     const shown = listQ || state.explore.listAll ? nodes.length : (listShown.get(fam) || LIST_GROUP_PAGE);
