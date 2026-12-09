@@ -2164,3 +2164,9 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Friction observed**: quotes are checked only on ingestion, so hand-seeded claims held non-verbatim quotes and unattributable `validated` reviews; claim node names are not checked against the ontology (near-duplicates); locators may omit the repository or folder.
 - **Recommended fix**: add a read-only whole-area audit (PDF text extraction included) for quotes, review records, locators and undefined or near-duplicate names.
 - **Severity**: M | **Repeat**: NO | **Status**: OPEN
+
+### 2026-12-09 - syncing-repos cleanup can remove protected data
+- **Artifact affected**: `syncing-repos/scripts/reconcile_tree.py`
+- **Friction observed**: A macOS dry-run placed an ignored `scratch/.env` in the protected list and its parent in the recursive removal list. Removal resolves final symlinks and recomputes candidates after confirmation. Git's quoted path output also misidentifies Unicode filenames.
+- **Recommended fix**: Fixed in `reconcile_tree.py` (NUL-delimited `-z` Git paths, protected-descendant & nested-`.git` parent guards, symlink-safe deletion without resolving targets) + regression test `test_protected_descendant_in_untracked_dir_is_preserved` in `test_reconcile_tree.py`.
+- **Severity**: H | **Repeat**: NO | **Status**: RESOLVED

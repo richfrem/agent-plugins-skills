@@ -891,9 +891,12 @@ def query_knowledge_area(
     mpath, err = resolve_manifest(manifest, repo, area)
     if err is not None or mpath is None:
         return err or {"ok": False, "status": QUERY_STATUS_MISSING_INPUTS, "message": "Unable to resolve manifest."}
+    yaml_errors: tuple[type[BaseException], ...] = (OSError, ValueError, DuplicateKeyError)
+    if yaml is not None:
+        yaml_errors = (*yaml_errors, yaml.YAMLError)
     try:
         mdoc, paths = _load_area_paths(mpath)
-    except (OSError, ValueError, DuplicateKeyError, yaml.YAMLError) as exc:
+    except yaml_errors as exc:
         return {"ok": False, "status": QUERY_STATUS_MISSING_INPUTS, "missing_files": [str(mpath)], "message": str(exc)}
 
     graph, gerr = _load_graph_payload(mpath, paths["graph"])

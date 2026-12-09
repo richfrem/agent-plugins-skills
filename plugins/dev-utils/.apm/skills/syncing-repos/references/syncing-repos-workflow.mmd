@@ -1,0 +1,44 @@
+flowchart TD
+    Start(["Start syncing-repos"]) --> LoadManifest["1. Load Manifest\n~/.config/syncing-repos/repos-manifest.json\n(from assets/repos-manifest.template.json if missing)"]
+    LoadManifest --> Interview{"2. Introduce syncing-repos & Confirm Main Intent\nManifest summary + cwd + apm check"}
+
+    Interview -->|"1. Sync repos (Recommended)"| ScopePick["Pick scope: current / all / selected\n+ APM: changed / pull-only / force / +tree-clean"]
+    Interview -->|"2. Update or remove one plugin"| PluginOp["Pick repo + plugin\napm install --force or apm uninstall"]
+    Interview -->|"3. Cleanup / clean slate"| HarnessAudit
+    Interview -->|"4. Scan & advise (read-only)"| AdvisorScan["scan_installed_assets.py\nGlobal + local inventory & shadowing findings"]
+    Interview -->|"5. Manage repo list (list / add / remove)"| CustomAction["show_manifest.py / add / remove\n(confirm separately before local delete)"]
+
+    ScopePick --> GitCheck
+
+    subgraph GitSync["3. Per-Repo Git Sync"]
+        GitCheck{"Clean working tree?\ngit status --porcelain"}
+        GitCheck -->|"Dirty"| SkipDirty["Skip (batch) or pause & offer stash/compare\n(explicit single-repo target -> cleanup-guide.md)"]
+        GitCheck -->|"Clean"| PullFF["git checkout <branch>\ngit pull --ff-only origin <branch>"]
+    end
+
+    PullFF --> ApmGate{"Option 1, 3, or 4 AND\napm_install: true AND (HEAD changed or targeted refresh or 3c)?"}
+    ApmGate -->|"Yes"| ApmInstall["4. APM Install (apm-install-guide.md)\nRead INSTALL.md / apm.yml\nRespect apm_scope (global vs local) & apm_targets\nRecord install commit after successful full install"]
+    ApmGate -->|"No / Option 2"| PostSyncGate
+    ApmInstall --> PostSyncGate
+
+    PostSyncGate{"Option 4 selected?\n(Moved/restructured folders)"}
+    PostSyncGate -->|"No"| Report
+    PostSyncGate -->|"Yes"| ReconcileDry
+
+    subgraph TreeCleanup["5. Tree Reconciliation (scripts/reconcile_tree.py)"]
+        ReconcileDry["Dry-run against origin/<branch>\nPolicy: assets/cleanup-policy.template.json\nProtect gitignored (.venv, .env, context)\nFlag dead moved dirs + disposable caches"]
+        ReconcileDry --> Report
+    end
+
+    subgraph HarnessAudit["6. Stale Cleanup / Harness Reset (cleanup-guide.md)"]
+        Inventory["scan_installed_assets.py dry-run inventory:\nGlobal (~/.claude, ~/.agents, ~/.gemini, ~/.copilot, ~/.codex)\nLocal (<repo>/.agents, .github, .claude, .codex, apm_modules)"]
+        Inventory --> Preserve["Preserve SYSTEM skills/hooks\n& git-tracked files (git ls-files)"]
+        Preserve --> ConfirmReset{"Type 6 Recap Confirmation\nwith explicit warnings?"}
+        ConfirmReset -->|"Yes"| PruneClean["Run apm prune / uninstall\nRemove confirmed non-system paths"]
+        ConfirmReset -->|"No"| Report
+        PruneClean --> Report
+    end
+
+    AdvisorScan --> Report["7. Summary Report\nSynced / skipped / APM updated / findings"]
+    SkipDirty --> Report
+    CustomAction --> Report

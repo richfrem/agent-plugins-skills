@@ -8,16 +8,18 @@
 3. **Fast-forward only**:
    - Checkout the target branch (`git checkout main` or configured `branch`), then run `git pull --ff-only origin <branch>`.
    - If the branch has diverged (`! git merge-base --is-ancestor <branch> origin/<branch>`), abort safely and ask the user how to reconcile.
-4. **Local branch cleanup (ask first)**:
+4. **Post-sync tree reconciliation (moved/restructured folders)**:
+   - When `origin/<branch>` moves or removes directories, `git pull --ff-only` leaves behind untracked files or cache-only directories (`__pycache__/`, `.DS_Store`).
+   - Once synced (`HEAD == origin/<branch>`), preview stale paths safely without touching `.venv`/`.env`/gitignored data using `python3 scripts/reconcile_tree.py --repo-path <path> --format text` (see [cleanup-guide.md](cleanup-guide.md)).
+5. **Local branch cleanup (ask first)**:
    - After syncing, check for local branches whose upstream was deleted (`git branch -vv | grep ': gone]'`) or already merged into `main` (`git branch --merged main`).
    - Present the list to the user and **ask before deleting** (`git branch -d <branch>` for merged, or `git branch -D <branch>` only if explicitly confirmed).
-5. **Fork syncing (`is_fork: true`)**:
+6. **Fork syncing (`is_fork: true`)**:
    - Ensure `upstream` remote exists (`git remote add upstream <upstream_url>` if missing).
    - Run `git fetch --all --prune`.
-   - Fast-forward `main` from `upstream/main` (`git checkout main && git merge --ff-only upstream/main`), or if your custom additions live on `main` / a feature branch, run `git rebase upstream/main` to replay your additions cleanly on top of upstream.
-   - If rebase conflicts occur, abort (`git rebase --abort`) or pause and ask the user before resolving.
+   - On the configured branch, run `git merge --ff-only upstream/<branch>`. If local commits prevent a fast-forward, stop and report the divergence.
    - Push to `origin` only when explicitly requested.
-6. **Recommended global git defaults**:
+7. **Recommended global git defaults**:
    ```bash
    git config --global fetch.prune true
    git config --global pull.ff only

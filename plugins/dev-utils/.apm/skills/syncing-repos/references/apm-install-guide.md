@@ -1,5 +1,9 @@
 # APM Install Guide for Synced Repos
 
+**Manifest authority:** `~/.config/syncing-repos/repos-manifest.json` controls which repos have `"apm_install": true`, their `"apm_scope"` (`"global"` vs `"local"`), and `"apm_targets"`. Remind the user of this file location when starting an install or cleanup pass.
+
+> **Non-APM repos & users:** Not every repo or user uses APM. If `apm` is not installed on `PATH` or a repo has `"apm_install": false` (no `apm.yml`), skip APM steps cleanly and treat it as a standard git-only repo.
+
 When a repo in `~/.config/syncing-repos/repos-manifest.json` has `"apm_install": true`:
 
 1. **Read `install_doc` (e.g., `INSTALL.md`) first**:
@@ -12,10 +16,19 @@ When a repo in `~/.config/syncing-repos/repos-manifest.json` has `"apm_install":
 
 2. **Common installation patterns**:
    - **Multi-plugin repo** (`plugins/*/apm.yml` exists):
-     Install each plugin folder individually (avoids root `.venv/` symlink-escape errors):
+     For global scope, install each plugin folder individually and report any failure (avoids root `.venv/` symlink-escape errors):
      ```bash
-     apm install $(for d in "$REPO_PATH"/plugins/*/; do [ -f "$d/apm.yml" ] && echo "${d%/}"; done) --global --target "$TARGETS" --force
+     (
+       for manifest in "$REPO_PATH"/plugins/*/apm.yml; do
+         apm install "${manifest%/apm.yml}" --global --target "$TARGETS" --force || exit 1
+       done
+     )
      ```
+   - **Single-plugin in a multi-plugin repo** (Option `3b`):
+     ```bash
+     apm install "$REPO_PATH/plugins/<plugin>" --global --target "$TARGETS" --force
+     ```
+     (Omit `--global` and run inside `$REPO_PATH` when `"apm_scope": "local"`; do **not** update `last_apm_installed_commit` for the whole repo unless all plugins were installed.)
    - **Single-package repo** (root `apm.yml`, `.apm/`, or `SKILL.md` with no `plugins/*/apm.yml`):
      ```bash
      apm install --global "$REPO_PATH" --target "$TARGETS" --force
@@ -34,4 +47,5 @@ When a repo in `~/.config/syncing-repos/repos-manifest.json` has `"apm_install":
 
 4. **Commit & Reinstall Cycle + Repo Guidance Check**:
    - After editing or adding skills in any `apm_install: true` repo: commit on a branch → PR → merge → `git checkout main && git pull --ff-only` → re-run `apm install` per `apm_scope` and `apm_targets`.
+   - If the repo restructured, renamed, or removed skills/hooks, review stale skill/hook entries and confirm any prune operation per [cleanup-guide.md](cleanup-guide.md).
    - When syncing an `apm_install: true` repo, check whether its `AGENTS.md` and `INSTALL.md` document this cycle and the repo's `apm_scope` / `apm_targets`; if missing or outdated, recommend those updates to the user.
