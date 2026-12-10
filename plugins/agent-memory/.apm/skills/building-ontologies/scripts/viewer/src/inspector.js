@@ -1,6 +1,6 @@
 import { META_TYPES, humanize } from "./config.js";
 import { state, call, writeHash } from "./state.js";
-import { el, safeHref, tag, announce, edgeRefs, copyAnalysisRequest, displayLabel } from "./util.js";
+import { el, safeHref, tag, announce, edgeRefs, copyAnalysisRequest, displayLabel, fullName } from "./util.js";
 import { switchTab } from "./tabs.js";
 import { rankSearchConcepts } from "./graphdata.js";
 
@@ -277,7 +277,10 @@ function render(node, edgeContext) {
       return;
     }
     box.appendChild(el("h3", null, node.label || node.id));
+    const full = fullName(node);
+    if (full) box.appendChild(el("p", { class: "node-fullname" }, full));
     box.appendChild(tagRow(node));
+    if (Array.isArray(node.aliases) && node.aliases.length) box.appendChild(el("p", { class: "hint" }, `Also known as: ${node.aliases.join("; ")}`));
     if (!META_TYPES.has(node.type)) conceptSummary(node, box);
     if (!META_TYPES.has(node.type)) {
       const copyBtn = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Copy analysis request");
