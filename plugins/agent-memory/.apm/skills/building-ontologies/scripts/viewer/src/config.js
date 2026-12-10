@@ -9,12 +9,13 @@ export const LENSES = [
   { key: "people", label: "People and organizations", families: ["actor"] },
   { key: "records", label: "Court records and objects", families: ["schema"] },
   { key: "goals", label: "Goals and initiatives", families: ["initiative"] },
+  { key: "areas", label: "Areas of law", families: ["area"] },
   { key: "provenance", label: "Sources and claims" },
 ];
 
 export const TYPE_FAMILY = {
   resource: "resource", capability: "capability", action: "capability",
-  policy: "policy", guard: "policy", initiative: "initiative", domain: "initiative",
+  policy: "policy", guard: "policy", initiative: "initiative", domain: "area",
   external_subject: "initiative", entity: "schema", attribute: "schema", relationship: "schema",
   organization: "actor", role: "actor",
   metric: "schema", axiom: "schema", source: "source", assertion: "assertion",
@@ -43,6 +44,7 @@ export const FAMILY_STYLE = {
   access: { fill: "--viz-policy", stroke: "--theme-gray-white", shape: "cross", label: "Access rule" },
   policy: { fill: "--viz-policy", stroke: "--theme-gray-110", shape: "diamond", label: "Policy or guard" },
   initiative: { fill: "--viz-initiative", stroke: "--theme-gray-white", shape: "triangle", label: "Goal or initiative" },
+  area: { fill: "--viz-initiative", stroke: "--theme-gray-110", shape: "diamond", label: "Area of law" },
   actor: { fill: "--viz-actor", stroke: "--theme-gray-white", shape: "star", label: "Person or organization" },
   schema: { fill: "--viz-entity", stroke: "--theme-gray-white", shape: "wye", label: "Court record or object" },
   source: { fill: "--theme-gray-110", stroke: "--theme-gray-white", shape: "square", label: "Source" },
