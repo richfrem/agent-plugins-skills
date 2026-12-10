@@ -66,6 +66,13 @@ from constants import (  # noqa: E402
 )
 
 MAX_EXCERPT_CHARS = 180
+AFTER_MERGE_STEPS = [
+    "Run assign_kinds.py, suggest_titles.py, validate_ontology.py and export_ontology_graph.py.",
+    "Run audit_graph.py: check Islands, Orphans, Thin systems and Near-duplicate ids for the new nodes.",
+    "For each new organization or role with one link, run lookup_term.py in the manuals and link it to the procedures, systems or documents it takes part in.",
+    "Run filter_inventory_scope.py after an inventory source; drop other-ministry noise.",
+    "Add a row to the catches table in references/domain-analysis.md for anything the audit found.",
+]
 MIN_SUMMARY_CHARS = 60
 CONTEXT_NODE_TYPES = frozenset({"resource", "policy", "capability", "initiative", "organization", "role", "domain"})
 PROMPT_REFERENCE = "references/subagent-extraction-prompt.md"
@@ -368,6 +375,7 @@ def merge_extraction(
     result = {
         "ok": True, "source_id": source["id"], "assertions": len(assertions),
         "new_nodes": sorted(used - nodes), "dry_run": dry_run,
+        "next_steps": AFTER_MERGE_STEPS,
     }
     if dry_run:
         return result

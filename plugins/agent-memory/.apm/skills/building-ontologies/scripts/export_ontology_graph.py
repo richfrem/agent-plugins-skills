@@ -438,6 +438,29 @@ def _load_aliases_maps(area_dir: Path, doc: dict[str, Any]) -> tuple[dict[str, l
 
 
 # Assemble the canonical, byte-deterministic graph JSON payload.
+def _fold_system_twins(nodes: dict[str, dict[str, Any]], edges: list[dict[str, str]]) -> list[str]:
+    """Merge a schema entity into the system of the same name (entity:CEIS into resource:CEIS)."""
+    twins = {
+        nid: "resource:" + nid.split(":", 1)[1]
+        for nid, n in nodes.items()
+        if n["type"] == "entity" and ("resource:" + nid.split(":", 1)[1]) in nodes
+    }
+    for old, new in twins.items():
+        entity, system = nodes.pop(old), nodes[new]
+        for field in ("definition", "description"):
+            if entity.get(field) and not system.get(field) and not system.get("description"):
+                system["description"] = entity[field]
+        system.setdefault("serves", entity.get("serves"))
+    kept = []
+    for e in edges:
+        e["source"] = twins.get(e["source"], e["source"])
+        e["target"] = twins.get(e["target"], e["target"])
+        if e["source"] != e["target"]:
+            kept.append(e)
+    edges[:] = kept
+    return sorted(twins)
+
+
 def build_graph(
     doc: dict[str, Any],
     sources_by_id: dict[str, dict[str, Any]],
@@ -452,6 +475,7 @@ def build_graph(
     weak_aliases: dict[str, list[str]] | None = None,
     overview: dict[str, Any] | None = None,
     kinds: dict[str, str] | None = None,
+    titles: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Validate ontology, filter assertions, apply BAE overrides, and build graph.
 
@@ -466,6 +490,7 @@ def build_graph(
     edges: list[dict[str, str]] = []
     _add_ontology_nodes_and_edges(doc, nodes, edges, promo_status, blocked_reasons)
     conflicts = _add_assertion_nodes_and_edges(kept_sources, kept_assertions, nodes, edges)
+    _fold_system_twins(nodes, edges)
     open_conflicts, resolved_conflicts, active_override_count = _apply_human_overrides(
         overrides or [], nodes, edges, conflicts
     )
@@ -491,6 +516,8 @@ def build_graph(
     for node in nodes.values():
         if node["type"] not in META_NODE_TYPES:
             node.setdefault("display_label", humanize_id(node["id"]))
+            if titles and titles.get(node["id"]):
+                node["display_label"] = node["label"] = titles[node["id"]]
     sorted_nodes = sorted(nodes.values(), key=lambda n: (NODE_TYPE_ORDER.get(n["type"], 99), n["id"]))
     filtered_info = {"max_classification": max_classification, **omitted}
     ont = doc.get("ontology") or {}
@@ -700,6 +727,8 @@ def main(argv: list[str] | None = None) -> int:
         exact_aliases, weak_aliases = _load_aliases_maps(desc_path.parent, doc)
         kinds_path = desc_path.parent / "node-kinds.json"
         kinds_map = json.loads(kinds_path.read_text(encoding="utf-8")).get("kinds", {}) if kinds_path.is_file() else {}
+        titles_path = desc_path.parent / "titles.json"
+        titles_map = json.loads(titles_path.read_text(encoding="utf-8")) if titles_path.is_file() else {}
         graph = build_graph(
             doc, sources_by_id, assertions,
             max_classification=args.max_classification,
@@ -712,6 +741,7 @@ def main(argv: list[str] | None = None) -> int:
             weak_aliases=weak_aliases,
             overview=_manifest_overview(args.manifest),
             kinds=kinds_map,
+            titles=titles_map,
         )
     except RestrictedExportError as exc:
         print(json.dumps({"ok": False, "error": str(exc), "blocked_sources": exc.source_ids}, indent=2), file=sys.stderr)
