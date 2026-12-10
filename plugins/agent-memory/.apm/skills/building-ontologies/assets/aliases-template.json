@@ -1,0 +1,12 @@
+{
+  "_comment": "Copy to <area>/aliases.json. Keys are node ids (type:Name). Each entry is a literal_form plus predicate. 'exact' = same thing, safe for lookup and ranking. 'related' = weak hint only, never used to merge. Add 'replaced_by' on an old node id to redirect it to a canonical id.",
+  "resource:ExampleSystem": [
+    { "literal_form": "Example System", "predicate": "exact" },
+    { "literal_form": "EXS", "predicate": "exact" },
+    { "literal_form": "Example System (legacy name)", "predicate": "exact" },
+    { "literal_form": "Example System Reporting", "predicate": "related" }
+  ],
+  "resource:OldExampleId": [
+    { "literal_form": "resource:ExampleSystem", "predicate": "exact", "replaced_by": "resource:ExampleSystem" }
+  ]
+}
