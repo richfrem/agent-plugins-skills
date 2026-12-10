@@ -5,9 +5,9 @@ import { drag } from "d3-drag";
 import { scaleSqrt } from "d3-scale";
 import { META_TYPES, LENSES, DEFAULT_TOP_N, LARGE_GRAPH, HUB_LABELS, LABEL_ZOOM, LIST_GROUP_PAGE, FAMILY_STYLE, humanize } from "./config.js";
 import { state, call, on, writeHash } from "./state.js";
-import { el, shortLabel, hashPos, plural } from "./util.js";
+import { el, shortLabel, hashPos, plural, fullName, blurb, spaceName } from "./util.js";
 import { token, familyOf, styleOf, shapePath, shapeIcon } from "./palette.js";
-import { computeSubgraph, limitToTop, keepFamilies, edgesAmong, searchConcepts, focusNeighborhood, lensTypes, FOCUS_NEIGHBOR_LIMIT } from "./graphdata.js";
+import { computeSubgraph, limitToTop, keepFamilies, edgesAmong, searchConcepts, focusNeighborhood, lensTypes, DETAIL_FAMILIES, FOCUS_NEIGHBOR_LIMIT } from "./graphdata.js";
 import { renderChipGroup } from "./chips.js";
 import { inspectNode, inspectEdge, clearInspector } from "./inspector.js";
 
@@ -107,9 +107,19 @@ function renderChips() {
   });
 }
 
+// A perspective is a preset for "Types shown", so both controls always describe the same filter.
+export function syncFamiliesToLenses() {
+  const f = state.explore;
+  const types = lensTypes(f.lenses);
+  if (!types) { f.families = new Set(); return; }
+  const fams = new Set(types);
+  if (f.lenses.has("provenance")) { fams.add("source"); fams.add("assertion"); }
+  f.families = fams;
+}
+
 function renderLensChips() {
   renderChipGroup($("lens-chips"), LENSES.filter((l) => l.key !== "concepts").map((l) => ({ key: l.key, label: l.label })),
-    state.explore.lenses, () => renderExplorer(), { allLabel: "All concepts", label: "Perspective" });
+    state.explore.lenses, () => { syncFamiliesToLenses(); renderExplorer(); }, { allLabel: "All concepts", label: "Perspective" });
 }
 
 // One on/off button per type family. An empty set in state means every family is on.
@@ -118,7 +128,7 @@ function renderTypeChips() {
   const meta = f.lenses.has("provenance");
   const counts = new Map();
   state.graph.nodes.filter((n) => n.type !== "competency_question" && (meta || !META_TYPES.has(n.type)))
-    .forEach((n) => counts.set(familyOf(n.type), (counts.get(familyOf(n.type)) || 0) + 1));
+    .forEach((n) => counts.set(familyOf(n), (counts.get(familyOf(n)) || 0) + 1));
   const keys = Object.keys(FAMILY_STYLE).filter((k) => counts.has(k));
   const box = $("type-chips");
   box.textContent = "";
@@ -126,16 +136,18 @@ function renderTypeChips() {
   box.setAttribute("aria-label", "Types shown");
   box.appendChild(el("span", { class: "hint" }, "Types shown:"));
   keys.forEach((key) => {
-    const on = !f.families.size || f.families.has(key);
+    const on = f.families.size ? f.families.has(key) : !DETAIL_FAMILIES.has(key);
     const chip = el("button", { class: "multi-chip", type: "button", "aria-pressed": String(on) });
     chip.appendChild(el("span", { class: "multi-check", "aria-hidden": "true" }, on ? "✓" : ""));
     chip.appendChild(shapeIcon(key, 14));
     chip.appendChild(document.createTextNode(`${FAMILY_STYLE[key].label} (${counts.get(key).toLocaleString("en-CA")})`));
     chip.addEventListener("click", () => {
-      const next = new Set(f.families.size ? f.families : keys);
+      const defaults = keys.filter((k) => !DETAIL_FAMILIES.has(k));
+      const next = new Set(f.families.size ? f.families : defaults);
       if (on) next.delete(key); else next.add(key);
       if (!next.size) return; // at least one type stays on
-      f.families = keys.every((k) => next.has(k)) ? new Set() : next;
+      f.families = next.size === defaults.length && defaults.every((k) => next.has(k)) ? new Set() : next;
+      [...f.lenses].filter((l) => l !== "provenance").forEach((l) => f.lenses.delete(l));
       renderExplorer();
     });
     box.appendChild(chip);
@@ -151,7 +163,7 @@ function renderStatus(sub) {
   if (sub.queryActive) {
     if (sub.isUniqueExact && sub.topMatchId) {
       const topNode = state.nodeById.get(sub.topMatchId) || { id: sub.topMatchId };
-      const topName = shortLabel(topNode, 48).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
+      const topName = spaceName(shortLabel(topNode, 48));
       statusText = `Exact match: ${topName} · Showing ${sub.nodes.length.toLocaleString("en-CA")} concepts`;
       detailText = `${plural(sub.matchIds.size, "match", "matches")} · ${plural(sub.relatedCount || 0, "related concept", "related concepts")} (${sub.total.toLocaleString("en-CA")} total)`;
     } else if (sub.matchIds.size) {
@@ -183,7 +195,7 @@ function renderList(sub) {
   const listQ = ($("list-filter")?.value || "").trim().toLowerCase();
   const sourceNodes = sub.listNodes || sub.nodes;
   const visible = listQ
-    ? sourceNodes.filter((n) => `${n.id} ${n.label || ""} ${shortLabel(n, 120)}`.toLowerCase().includes(listQ))
+    ? sourceNodes.filter((n) => `${n.id} ${n.label || ""} ${shortLabel(n, 120)} ${(n.aliases || []).join(" ")}`.toLowerCase().includes(listQ))
     : sourceNodes;
   if ((sub.queryActive || listQ) && !visible.length) box.appendChild(el("p", { class: "hint" }, listQ ? `No concepts in view match "${listQ}".` : "No concepts matched. Use Clear all filters to start again."));
   const sorted = [...visible].sort((a, b) => {
@@ -205,7 +217,7 @@ function renderList(sub) {
     box.appendChild(all);
   }
   const groups = new Map();
-  sorted.forEach((n) => groups.set(familyOf(n.type), [...(groups.get(familyOf(n.type)) || []), n]));
+  sorted.forEach((n) => groups.set(familyOf(n), [...(groups.get(familyOf(n)) || []), n]));
   const customOrder = Array.isArray(state.graph?.viewer?.group_order) ? state.graph.viewer.group_order : [];
   const familyOrder = [...new Set([...customOrder, ...Object.keys(FAMILY_STYLE), ...groups.keys()])];
   familyOrder.filter((fam) => groups.has(fam)).forEach((fam) => {
@@ -217,8 +229,13 @@ function renderList(sub) {
       const btn = el("button", { class: "node-btn", type: "button", "data-id": n.id });
       if (n.id === state.selectedId) btn.setAttribute("aria-current", "true");
       btn.appendChild(shapeIcon(fam, 14));
-      const label = shortLabel(n, 48).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
-      btn.appendChild(el("span", { class: "node-name" }, label));
+      const label = spaceName(shortLabel(n, 48));
+      const full = fullName(n);
+      const sum = blurb(n);
+      const nameBox = el("span", { class: "node-name" }, label);
+      if (full) nameBox.appendChild(el("span", { class: "node-sub" }, full));
+      if (sum) nameBox.appendChild(el("span", { class: "node-sub node-blurb" }, sum));
+      btn.appendChild(nameBox);
       if (sub.queryActive && sub.matchIds.has(n.id)) btn.appendChild(el("span", { class: "tag tag-blue" }, sub.exactIds?.has(n.id) ? "Exact match" : "Match"));
       btn.appendChild(el("span", { class: "node-deg" }, String(n.concept_degree || 0)));
       btn.addEventListener("click", () => {
@@ -326,7 +343,7 @@ function drawGraph(sub, force) {
   nodeG.append("title").text((d) => `${d.label || d.id} (${humanize(d.type)}, ${d.concept_degree || 0} linked concepts)`);
   nodeG.each(function drawNode(d) {
     const sel = select(this);
-    const st = styleOf(d.type);
+    const st = styleOf(d);
     const rg = ring(d, sub.matchIds);
     if (rg) {
       sel.append("path").attr("class", d.disputed ? "node-ring node-ring-danger" : "node-ring")
@@ -340,7 +357,7 @@ function drawGraph(sub, force) {
     }
     sel.append("path").attr("class", "node-shape")
       .attr("d", shapePath(st.shape, Math.PI * d.r * d.r)).attr("fill", token(st.fill))
-      .attr("stroke", token(st.stroke)).attr("stroke-width", familyOf(d.type) === "schema" ? 2 : 1.5);
+      .attr("stroke", token(st.stroke)).attr("stroke-width", familyOf(d) === "schema" ? 2 : 1.5);
     sel.append("text").attr("class", "node-label").attr("y", d.r + 14).attr("text-anchor", "middle").text(shortLabel(d));
   });
 

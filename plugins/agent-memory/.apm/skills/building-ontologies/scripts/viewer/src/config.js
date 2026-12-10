@@ -3,10 +3,12 @@ export const META_TYPES = new Set(["competency_question", "assertion", "source"]
 
 export const LENSES = [
   { key: "concepts", label: "All concepts" },
-  { key: "technologies", label: "Technologies and resources", types: ["resource"] },
-  { key: "capabilities", label: "Capabilities and actions", types: ["capability", "action"] },
-  { key: "policies", label: "Policies and constraints", types: ["policy", "guard"] },
-  { key: "initiatives", label: "Initiatives and domains", types: ["initiative", "domain"] },
+  { key: "systems", label: "Systems and tools", families: ["resource", "application", "platform", "interface"] },
+  { key: "work", label: "Workflows and steps", families: ["capability", "workflow", "step", "function", "topic"] },
+  { key: "rules", label: "Rules and legal sources", families: ["policy", "rule", "legal", "access"] },
+  { key: "people", label: "People and organizations", families: ["actor"] },
+  { key: "records", label: "Court records and objects", families: ["schema"] },
+  { key: "goals", label: "Goals and initiatives", families: ["initiative"] },
   { key: "provenance", label: "Sources and claims" },
 ];
 
@@ -14,16 +16,35 @@ export const TYPE_FAMILY = {
   resource: "resource", capability: "capability", action: "capability",
   policy: "policy", guard: "policy", initiative: "initiative", domain: "initiative",
   external_subject: "initiative", entity: "schema", attribute: "schema", relationship: "schema",
+  organization: "actor", role: "actor",
   metric: "schema", axiom: "schema", source: "source", assertion: "assertion",
+};
+
+// A node's `kind` (from node-kinds.json) refines its type into a plain-language family.
+export const KIND_FAMILY = {
+  application: "application", platform: "platform", interface: "interface",
+  workflow: "workflow", step: "step", function: "function", manual_topic: "topic",
+  rule: "rule", legal: "legal", access: "access",
 };
 
 // Fill and stroke are CSS custom property names; shape is a d3-shape symbol key.
 export const FAMILY_STYLE = {
-  resource: { fill: "--theme-blue-100", stroke: "--theme-gray-white", shape: "circle", label: "Resource" },
-  capability: { fill: "--theme-blue-80", stroke: "--theme-gray-white", shape: "square", label: "Capability or action" },
-  policy: { fill: "--theme-gold-100", stroke: "--theme-gray-110", shape: "diamond", label: "Policy or guard" },
-  initiative: { fill: "--theme-gray-80", stroke: "--theme-gray-white", shape: "triangle", label: "Initiative or domain" },
-  schema: { fill: "--theme-gray-white", stroke: "--theme-blue-100", shape: "circle", label: "Schema element" },
+  application: { fill: "--viz-resource", stroke: "--theme-gray-white", shape: "circle", label: "Application" },
+  platform: { fill: "--viz-resource", stroke: "--theme-gray-white", shape: "cross", label: "Tool or platform" },
+  interface: { fill: "--viz-resource", stroke: "--theme-gray-white", shape: "wye", label: "Interface between systems" },
+  resource: { fill: "--viz-resource", stroke: "--theme-gray-white", shape: "circle", label: "System or tool" },
+  workflow: { fill: "--viz-capability", stroke: "--theme-gray-white", shape: "square", label: "Workflow" },
+  step: { fill: "--viz-step", stroke: "--theme-gray-110", shape: "square", label: "Workflow step" },
+  function: { fill: "--viz-capability", stroke: "--theme-gray-white", shape: "diamond", label: "Function or capability" },
+  topic: { fill: "--viz-step", stroke: "--theme-gray-white", shape: "circle", label: "Manual topic" },
+  capability: { fill: "--viz-capability", stroke: "--theme-gray-white", shape: "square", label: "Capability or action" },
+  rule: { fill: "--viz-policy", stroke: "--theme-gray-110", shape: "diamond", label: "Business rule" },
+  legal: { fill: "--viz-policy", stroke: "--theme-gray-white", shape: "square", label: "Legal source" },
+  access: { fill: "--viz-policy", stroke: "--theme-gray-white", shape: "cross", label: "Access rule" },
+  policy: { fill: "--viz-policy", stroke: "--theme-gray-110", shape: "diamond", label: "Policy or guard" },
+  initiative: { fill: "--viz-initiative", stroke: "--theme-gray-white", shape: "triangle", label: "Goal or initiative" },
+  actor: { fill: "--viz-actor", stroke: "--theme-gray-white", shape: "star", label: "Person or organization" },
+  schema: { fill: "--viz-entity", stroke: "--theme-gray-white", shape: "wye", label: "Court record or object" },
   source: { fill: "--theme-gray-110", stroke: "--theme-gray-white", shape: "square", label: "Source" },
   assertion: { fill: "--theme-gray-70", stroke: "--theme-gray-white", shape: "circle", label: "Claim" },
 };

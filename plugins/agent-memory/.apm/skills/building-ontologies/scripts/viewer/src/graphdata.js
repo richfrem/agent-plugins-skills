@@ -86,10 +86,10 @@ export function conceptsForCq(graph, cqId) {
   return ids;
 }
 
-// Union of the node types of every selected perspective; null when none restricts the types.
+// Union of the type families of every selected perspective; null when none restricts the types.
 export const lensTypes = (lenses) => {
   const types = new Set();
-  [...lenses].forEach((key) => (LENSES.find((l) => l.key === key) || {}).types?.forEach((t) => types.add(t)));
+  [...lenses].forEach((key) => (LENSES.find((l) => l.key === key) || {}).families?.forEach((t) => types.add(t)));
   return types.size ? types : null;
 };
 
@@ -106,7 +106,7 @@ export function computeSubgraph(graph, f) {
   let kept = new Set(candidates.map((n) => n.id));
   const primary = lensTypes(f.lenses);
   if (primary) {
-    const seeds = new Set(candidates.filter((n) => primary.has(n.type)).map((n) => n.id));
+    const seeds = new Set(candidates.filter((n) => primary.has(familyOf(n))).map((n) => n.id));
     const expanded = new Set(seeds);
     graph.edges.forEach((e) => {
       if (!kept.has(e.source) || !kept.has(e.target)) return;
@@ -198,7 +198,7 @@ function mixOfTypes(nodes, count) {
 // selected, two thirds are its own types and the rest are the concepts most linked to those.
 export function limitToTop(graph, nodes, topN, keepId, primary = null) {
   if (nodes.length <= topN) return nodes;
-  const own = primary ? nodes.filter((n) => primary.has(n.type)) : [];
+  const own = primary ? nodes.filter((n) => primary.has(familyOf(n))) : [];
   const seeds = mixOfTypes(own.length ? own : nodes, own.length ? Math.ceil((topN * 2) / 3) : topN);
   const keep = new Set(seeds.map((n) => n.id));
   if (own.length) {
@@ -207,7 +207,7 @@ export function limitToTop(graph, nodes, topN, keepId, primary = null) {
       if (keep.has(e.source)) links.set(e.target, (links.get(e.target) || 0) + 1);
       if (keep.has(e.target)) links.set(e.source, (links.get(e.source) || 0) + 1);
     });
-    nodes.filter((n) => !keep.has(n.id) && !primary.has(n.type) && links.has(n.id))
+    nodes.filter((n) => !keep.has(n.id) && !primary.has(familyOf(n)) && links.has(n.id))
       .sort((a, b) => links.get(b.id) - links.get(a.id) || byDegree(a, b))
       .slice(0, topN - keep.size)
       .forEach((n) => keep.add(n.id));
@@ -222,9 +222,12 @@ export function limitToTop(graph, nodes, topN, keepId, primary = null) {
   return nodes.filter((n) => keep.has(n.id));
 }
 
-// Keep only the chosen type families; an empty set keeps everything.
+// Steps and manual topics are detail; they appear only when their chip is switched on.
+export const DETAIL_FAMILIES = new Set(["step", "topic"]);
+
+// Keep only the chosen type families; an empty set keeps everything except detail families.
 export function keepFamilies(nodes, chosen) {
-  return chosen.size ? nodes.filter((n) => chosen.has(familyOf(n.type))) : nodes;
+  return chosen.size ? nodes.filter((n) => chosen.has(familyOf(n))) : nodes.filter((n) => !DETAIL_FAMILIES.has(familyOf(n)));
 }
 
 export function edgesAmong(graph, nodes, includeMeta) {

@@ -28,7 +28,7 @@ CANONICAL_KEYS = ("canonicalName", "canonical", "name")
 ACRONYM_KEYS = ("acronym", "abbreviation")
 VARIANT_KEYS = ("matchNames", "aliases", "variants", "synonyms")
 LIST_KEYS = ("aliases", "entries", "applications", "systems")
-NODE_TYPES = frozenset({"resource", "policy", "capability", "initiative", "entity"})
+NODE_TYPES = frozenset({"resource", "policy", "capability", "initiative", "entity", "organization", "role", "domain"})
 MAX_ALIAS_LENGTH = 120
 _NOISE_TAIL = re.compile(r"[\s;:,]+$")
 

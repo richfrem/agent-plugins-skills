@@ -67,7 +67,7 @@ from constants import (  # noqa: E402
 
 MAX_EXCERPT_CHARS = 180
 MIN_SUMMARY_CHARS = 60
-CONTEXT_NODE_TYPES = frozenset({"resource", "policy", "capability", "initiative"})
+CONTEXT_NODE_TYPES = frozenset({"resource", "policy", "capability", "initiative", "organization", "role", "domain"})
 PROMPT_REFERENCE = "references/subagent-extraction-prompt.md"
 PROMPT_BLOCK_PATTERN = r"## The prompt\n\n```text\n(.*?)\n```"
 TWIN_MIN_NAME_LENGTH = 8

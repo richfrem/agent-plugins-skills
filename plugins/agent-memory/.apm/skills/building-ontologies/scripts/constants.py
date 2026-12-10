@@ -104,17 +104,20 @@ EXPORT_CLASSIFICATIONS = frozenset(CLASSIFICATION_RANK)
 ASSERTION_RELATIONSHIPS = frozenset({
     "defines", "applies_to", "declares", "implements", "supplies_input",
     "invokes", "contradicts", "supersedes", "documents", "validates", "packages",
-    "constrains", "requires", "enables", "adopts", "deploys", "governs", "depends_on",
+    "constrains", "requires", "enables", "adopts", "deploys", "governs", "depends_on", "part_of",
 })
 ESTABLISHED_BY_VALUES = frozenset({"parser", "agent_proposed", "human_authored"})
 CONFIDENCE_VALUES = frozenset({"EXTRACTED", "INFERRED", "AMBIGUOUS"})
 AUTHORITY_ROLES = frozenset({
     "human_override", "policy", "runtime_behavior", "configuration", "advisory", "verification",
 })
-ALLOWED_CLAIM_NODE_TYPES = frozenset({"resource", "policy", "capability", "initiative", "entity"})
+ALLOWED_CLAIM_NODE_TYPES = frozenset({
+    "resource", "policy", "capability", "initiative", "entity", "organization", "role", "domain",
+})
 ASSERTION_RELATION_RULES = {
     "supersedes": {"acyclic": True},
     "governs": {"acyclic": True},
+    "part_of": {"acyclic": True},
 }
 ALIAS_PREDICATES = frozenset({"exact", "related", "broad", "narrow"})
 MAX_SOURCE_SUMMARY_CHARS = 1200

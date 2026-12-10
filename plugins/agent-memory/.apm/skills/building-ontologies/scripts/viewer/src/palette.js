@@ -1,14 +1,14 @@
-import { symbol, symbolCircle, symbolSquare, symbolDiamond, symbolTriangle } from "d3-shape";
-import { FAMILY_STYLE, TYPE_FAMILY } from "./config.js";
+import { symbol, symbolCircle, symbolSquare, symbolDiamond, symbolTriangle, symbolStar, symbolWye, symbolCross } from "d3-shape";
+import { FAMILY_STYLE, TYPE_FAMILY, KIND_FAMILY } from "./config.js";
 
-const SYMBOLS = { circle: symbolCircle, square: symbolSquare, diamond: symbolDiamond, triangle: symbolTriangle };
+const SYMBOLS = { circle: symbolCircle, square: symbolSquare, diamond: symbolDiamond, triangle: symbolTriangle, star: symbolStar, wye: symbolWye, cross: symbolCross };
 const css = () => getComputedStyle(document.documentElement);
 
 // Read a design token (CSS custom property) at runtime; the viewer holds no colour literals.
 export const token = (name) => css().getPropertyValue(name).trim();
 
-export const familyOf = (type) => TYPE_FAMILY[type] || "schema";
-export const styleOf = (type) => FAMILY_STYLE[familyOf(type)];
+export const familyOf = (x) => (typeof x === "string" ? TYPE_FAMILY[x] : KIND_FAMILY[x.kind] || TYPE_FAMILY[x.type]) || "schema";
+export const styleOf = (x) => FAMILY_STYLE[familyOf(x)];
 
 // SVG path for a family shape with the given area.
 export const shapePath = (shape, area) => symbol().type(SYMBOLS[shape] || symbolCircle).size(area)();

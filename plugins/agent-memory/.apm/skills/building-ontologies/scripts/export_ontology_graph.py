@@ -69,6 +69,8 @@ NODE_TYPE_ORDER = {
     "capability": 8,
     "initiative": 8,
     "domain": 8,
+    "organization": 8,
+    "role": 8,
     "assertion": 9,
     "source": 10,
 }
@@ -82,6 +84,9 @@ CONCEPT_PREFIX_TYPES = {
     "capability:": "capability",
     "initiative:": "initiative",
     "domain:": "domain",
+    "organization:": "organization",
+    "role:": "role",
+    "entity:": "entity",
 }
 
 
@@ -446,6 +451,7 @@ def build_graph(
     aliases: dict[str, list[str]] | None = None,
     weak_aliases: dict[str, list[str]] | None = None,
     overview: dict[str, Any] | None = None,
+    kinds: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Validate ontology, filter assertions, apply BAE overrides, and build graph.
 
@@ -478,6 +484,10 @@ def build_graph(
         for nid, forms in weak_aliases.items():
             if nid in nodes and forms:
                 nodes[nid]["weak_aliases"] = sorted(set(forms))
+    if kinds:
+        for nid, kind in kinds.items():
+            if nid in nodes and kind:
+                nodes[nid]["kind"] = str(kind)
     for node in nodes.values():
         if node["type"] not in META_NODE_TYPES:
             node.setdefault("display_label", humanize_id(node["id"]))
@@ -688,6 +698,8 @@ def main(argv: list[str] | None = None) -> int:
             if isinstance(raw_qa, list):
                 qa_list = [q for q in raw_qa if isinstance(q, dict)]
         exact_aliases, weak_aliases = _load_aliases_maps(desc_path.parent, doc)
+        kinds_path = desc_path.parent / "node-kinds.json"
+        kinds_map = json.loads(kinds_path.read_text(encoding="utf-8")).get("kinds", {}) if kinds_path.is_file() else {}
         graph = build_graph(
             doc, sources_by_id, assertions,
             max_classification=args.max_classification,
@@ -699,6 +711,7 @@ def main(argv: list[str] | None = None) -> int:
             aliases=exact_aliases,
             weak_aliases=weak_aliases,
             overview=_manifest_overview(args.manifest),
+            kinds=kinds_map,
         )
     except RestrictedExportError as exc:
         print(json.dumps({"ok": False, "error": str(exc), "blocked_sources": exc.source_ids}, indent=2), file=sys.stderr)

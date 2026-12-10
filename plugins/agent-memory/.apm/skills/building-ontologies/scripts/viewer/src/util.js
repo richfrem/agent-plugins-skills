@@ -23,6 +23,53 @@ export function shortLabel(node, max = 26) {
   return raw.length > max ? `${raw.slice(0, max - 2)}…` : raw;
 }
 
+const compact = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+
+// Split CamelCase names into words, but keep mixed-case acronyms such as BCeID or eServices whole.
+export function spaceName(raw) {
+  return String(raw).split(/(\s+)/).map((tok) => (/^[A-Z]+[a-z]{1,2}[A-Z]+$/.test(tok) ? tok
+    : tok.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2"))).join("");
+}
+const STOP_WORDS = new Set(["of", "and", "the", "for", "with"]);
+const initials = (s) => s.split(/[\s-]+/).filter((w) => w && !STOP_WORDS.has(w.toLowerCase())).map((w) => w[0]).join("").toUpperCase();
+
+// Expansions hidden inside an alias: "CEIS (Court ...)", "CEIS-Civil ...", "Civil ... (CEIS)".
+function aliasExpansions(alias, short) {
+  const out = [];
+  const paren = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(alias);
+  const base = paren && compact(paren[1]) === compact(short) ? paren[2] : paren ? paren[1] : alias;
+  const stripped = base.replace(new RegExp(`^${short.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*[-:]\\s*`, "i"), "");
+  out.push(stripped.trim());
+  return out.filter((s) => s && compact(s) !== compact(short));
+}
+
+// Best human-readable full name for a node from its exact aliases, or null.
+// Prefers an expansion whose initials spell the acronym, then the most repeated one.
+export function fullName(node) {
+  const short = String(node.label || node.id).replace(/^\[[^\]]+\]\s*/, "");
+  const counts = new Map();
+  (node.aliases || []).forEach((a) => aliasExpansions(String(a), short).forEach((e) => {
+    const key = e.toLowerCase();
+    const cur = counts.get(key) || { text: e, n: 0 };
+    cur.n += 1;
+    counts.set(key, cur);
+  }));
+  const spaced = [...counts.values()].filter((c) => /\s/.test(c.text) && c.text.length > short.length + 3 && c.text.length <= 64
+    && !/[/+:()]/.test(c.text) && !STOP_WORDS.has(c.text.split(/\s+/).pop().toLowerCase()));
+  const spelled = spaced.filter((c) => initials(c.text) === short.toUpperCase());
+  const pool = spelled.length ? spelled : spaced.filter((c) => compact(c.text).includes(compact(short)));
+  pool.sort((a, b) => b.n - a.n);
+  return pool.length ? pool[0].text : null;
+}
+
+// One-line summary for a list row: the first sentence of the definition or description, trimmed.
+export function blurb(node, max = 90) {
+  const text = String(node.definition || node.description || "").replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  const first = text.split(/(?<=[.!?])\s/)[0].replace(/[.!?]$/, "");
+  return first.length > max ? `${first.slice(0, max - 1).trimEnd()}…` : first;
+}
+
 export function hashPos(id, idx) {
   let h = 2166136261 ^ idx;
   for (let i = 0; i < id.length; i += 1) {

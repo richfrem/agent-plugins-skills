@@ -2,7 +2,7 @@ import { state, readHash, on } from "./state.js";
 import { initTabs, switchTab } from "./tabs.js";
 import { renderOverview } from "./overview.js";
 import { renderReview } from "./review.js";
-import { initExplore } from "./explore.js";
+import { initExplore, syncFamiliesToLenses } from "./explore.js";
 import { inspectNode, clearInspector } from "./inspector.js";
 import { humanize } from "./config.js";
 
@@ -29,6 +29,7 @@ function initApp() {
   state.nodeById = new Map(graph.nodes.map((n) => [n.id, n]));
   header(graph);
   const view = readHash();
+  if (state.explore.lenses.size && !state.explore.families.size) syncFamiliesToLenses();
   initTabs();
   initExplore();
   on("review-filters-changed", renderReview);
