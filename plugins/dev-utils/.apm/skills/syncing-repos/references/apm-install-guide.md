@@ -49,3 +49,17 @@ When a repo in `~/.config/syncing-repos/repos-manifest.json` has `"apm_install":
    - After editing or adding skills in any `apm_install: true` repo: commit on a branch → PR → merge → `git checkout main && git pull --ff-only` → re-run `apm install` per `apm_scope` and `apm_targets`.
    - If the repo restructured, renamed, or removed skills/hooks, review stale skill/hook entries and confirm any prune operation per [cleanup-guide.md](cleanup-guide.md).
    - When syncing an `apm_install: true` repo, check whether its `AGENTS.md` and `INSTALL.md` document this cycle and the repo's `apm_scope` / `apm_targets`; if missing or outdated, recommend those updates to the user.
+
+## Sync state: per-plugin install tracking
+
+`~/.config/syncing-repos/sync-state.json` is generated (never hand-edit; deleting it just makes everything pending). For each repo it records `head_commit`, `last_updated_at` (when a sync saw HEAD move), `previous_commit` and `last_synced_at`. For each APM plugin it records `last_changed_commit` / `last_changed_at` (newest commit touching that folder), `installed_content_commit` / `installed_at`, and `needs_install` (true when the two commits differ or it was never installed).
+
+| Command | Does |
+|---|---|
+| `python3 scripts/sync_repos.py [--install] [--dry-run]` | Fast-forward all repos (dirty ones skipped), refresh state, optionally install what is pending |
+| `python3 scripts/sync_state.py status [--pending-only]` | Table of repos/plugins, last change, last install |
+| `python3 scripts/sync_state.py pending` | Tab-separated pending plugins for scripts |
+| `python3 scripts/install_pending.py [--repo NAME] [--dry-run]` | `apm install` only pending plugins; success records the install, failure stays pending |
+| `python3 scripts/sync_state.py mark-installed REPO [PLUGIN ...]` | Record an install done by hand |
+
+**Units follow what is really installed.** Global scope: units come from `~/.apm/apm.yml` (a plugin folder, the whole repo, or a remote source such as `bcgov/crow#stable`), so a sync never changes how something was installed. Local scope: one `apm install` from the repo root covers all its plugins, and every pending plugin of that repo is recorded together. **First run** = empty state = install everything and record the baseline.

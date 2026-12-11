@@ -49,7 +49,7 @@ Use `list` to inspect the manifest, `sync` for the guided menu, or name one repo
    - Check `git remote get-url origin`; if it differs from `github_url` (e.g., moved from `richfrem/` to `bcgov/` or `bcgov-c/`), update `github_url` in the manifest.
    - Verify clean working tree (`git status --porcelain`). If dirty: in batch sync, skip and report; for an explicitly targeted single repo, pause and offer the stash/compare flow per [cleanup-guide.md](references/cleanup-guide.md).
    - Run `git checkout main && git pull --ff-only origin main` (or configured `branch`).
-   - If `apm_install` is `true`, only run [apm-install-guide.md](references/apm-install-guide.md) when `HEAD` changed since `last_apm_installed_commit` (or it is empty), then update `last_synced_at` and `last_apm_installed_commit` in the manifest.
+   - If `apm_install` is `true`, track and install per plugin using `scripts/sync_state.py` (state in `~/.config/syncing-repos/sync-state.json`): `python3 scripts/sync_repos.py --install` pulls every repo, refreshes state, then runs `apm install` only for plugins whose folder changed since their recorded install. The first run has no state, so it installs everything (global and local) and records the baseline. See [apm-install-guide.md](references/apm-install-guide.md#sync-state-per-plugin-install-tracking).
 4. **Report & cleanup**: Summarize per-repo status (updated, already up to date, skipped/dirty, APM installed), preview stale moved directories on synced repos with `scripts/reconcile_tree.py` if selected, recommend `AGENTS.md`/`INSTALL.md` updates if an `apm_install: true` repo lacks APM/commit-cycle guidance, and list any merged/`: gone]` local branches (asking before deleting).
 
 ## Verification
