@@ -56,7 +56,7 @@ When a repo in `~/.config/syncing-repos/repos-manifest.json` has `"apm_install":
 
 | Command | Does |
 |---|---|
-| `python3 scripts/sync_repos.py [--install] [--dry-run]` | Fast-forward all repos (dirty ones skipped), refresh state, optionally install what is pending |
+| `python3 scripts/sync_repos.py [--install] [--dry-run]` | Fast-forward all repos (dirty ones too; git refuses only if local edits would be overwritten, and that is reported), refresh state, optionally install what is pending |
 | `python3 scripts/sync_state.py status [--pending-only]` | Table of repos/plugins, last change, last install |
 | `python3 scripts/sync_state.py pending` | Tab-separated pending plugins for scripts |
 | `python3 scripts/install_pending.py [--repo NAME] [--dry-run]` | `apm install` only pending plugins; success records the install, failure stays pending |
