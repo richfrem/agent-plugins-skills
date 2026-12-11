@@ -3,7 +3,7 @@ import { forceSimulation, forceLink, forceManyBody, forceCenter, forceCollide } 
 import { zoom, zoomIdentity } from "d3-zoom";
 import { drag } from "d3-drag";
 import { scaleSqrt } from "d3-scale";
-import { META_TYPES, LENSES, DEFAULT_TOP_N, LARGE_GRAPH, HUB_LABELS, LABEL_ZOOM, LIST_GROUP_PAGE, FAMILY_STYLE, humanize } from "./config.js";
+import { META_TYPES, LENSES, DEFAULT_TOP_N, LARGE_GRAPH, HUB_LABELS, LABEL_ZOOM, EDGE_LABEL_ZOOM, LIST_GROUP_PAGE, FAMILY_STYLE, humanize } from "./config.js";
 import { state, call, on, writeHash } from "./state.js";
 import { el, shortLabel, hashPos, plural, fullName, blurb, spaceName } from "./util.js";
 import { token, familyOf, styleOf, shapePath, shapeIcon } from "./palette.js";
@@ -332,6 +332,8 @@ function drawGraph(sub, force) {
     .attr("stroke-width", (d) => (d.direct_concept_edge ? 2 : 1.2))
     .attr("stroke-dasharray", (d) => (d.disputed || d.type === "contradicts" ? "5,3" : null))
     .on("click", (ev, d) => { ev.stopPropagation(); inspectEdge(d, false); });
+  link.append("title").text((d) => `${shortLabel(d.source)} ${humanize(d.label || d.type).toLowerCase()} ${shortLabel(d.target)}`);
+  const edgeZoomLayer = g.append("g");
   const edgeLabelLayer = g.append("g");
 
   const nodeG = g.append("g").selectAll("g").data(simNodes).join("g")
@@ -363,7 +365,22 @@ function drawGraph(sub, force) {
 
   const labels = nodeG.selectAll("text.node-label");
   let focusSet = null;
+  // Once zoomed in, name every relationship in view so a line is never anonymous.
+  function updateEdgeLabels() {
+    edgeZoomLayer.selectAll("*").remove();
+    if (currentZoomK < EDGE_LABEL_ZOOM) return;
+    const t = lastTransform || { k: 1, x: 0, y: 0 };
+    const inView = (d) => {
+      const x = ((d.source.x + d.target.x) / 2) * t.k + t.x; const y = ((d.source.y + d.target.y) / 2) * t.k + t.y;
+      return x >= 0 && x <= width && y >= 0 && y <= height;
+    };
+    edgeZoomLayer.selectAll("text").data(simEdges.filter((d) => d.direct_concept_edge && inView(d))).join("text")
+      .attr("class", "edge-label").attr("text-anchor", "middle")
+      .attr("x", (d) => (d.source.x + d.target.x) / 2).attr("y", (d) => (d.source.y + d.target.y) / 2 - 3)
+      .text((d) => humanize(d.label || d.type));
+  }
   function updateLabels() {
+    updateEdgeLabels();
     labels.attr("display", (d) => (currentZoomK >= LABEL_ZOOM || hubs.has(d.id) || sub.matchIds.has(d.id) || (focusSet && focusSet.has(d.id)) ? null : "none"));
   }
   applyHighlight = (focusId) => {
@@ -383,7 +400,7 @@ function drawGraph(sub, force) {
         .classed("highlighted", (d) => d.source.id === focusId || d.target.id === focusId);
       edgeLabelLayer.selectAll("text").data(simEdges.filter((d) => d.source.id === focusId || d.target.id === focusId)).join("text")
         .attr("class", "edge-label").attr("text-anchor", "middle")
-        .attr("x", (d) => (d.source.x + d.target.x) / 2).attr("y", (d) => (d.source.y + d.target.y) / 2 - 4).text((d) => humanize(d.type));
+        .attr("x", (d) => (d.source.x + d.target.x) / 2).attr("y", (d) => (d.source.y + d.target.y) / 2 - 4).text((d) => humanize(d.label || d.type));
     }
     updateLabels();
   };

@@ -126,7 +126,7 @@ def _add_ontology_nodes_and_edges(
 ) -> None:
     """Populate `nodes` and `edges` from competency_questions, semantic, and kinetic."""
     def add_edge(src: str, etype: str, dst: str) -> None:
-        edges.append({"id": f"edge:{src}->{etype}->{dst}", "source": src, "target": dst, "type": etype})
+        edges.append({"id": f"edge:{src}->{etype}->{dst}", "source": src, "target": dst, "type": etype, "label": etype.replace("_", " ")})
 
     def attach_common(nid: str, item: dict[str, Any], base: dict[str, Any]) -> dict[str, Any]:
         base["review_state"] = _review_state(item)
@@ -232,6 +232,8 @@ def _add_assertion_nodes_and_edges(
         ensure_node(src)
         ensure_node(dst)
         edge: dict[str, Any] = {"id": f"edge:{src}->{etype}->{dst}", "source": src, "target": dst, "type": etype}
+        if etype not in {"about", "addresses", "evidenced_by"}:
+            edge["label"] = etype.replace("_", " ")  # every concept-to-concept edge carries a readable label
         if extra:
             edge.update(extra)
         if edge.get("direct_concept_edge"):

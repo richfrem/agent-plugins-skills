@@ -241,6 +241,7 @@ details > summary { cursor: pointer; font-weight: var(--fw-bold); font-size: var
 .ix-edge { stroke: var(--color-border-dark); stroke-width: 1.8; }
 .ix-edge-disputed { stroke: var(--color-danger); stroke-dasharray: 6 4; }
 .ix-arrowhead { fill: var(--color-border-dark); }
+.canvas-pane svg text.edge-label { font-size: var(--text-label-sm); font-style: italic; fill: var(--color-text-secondary); pointer-events: none; }
 .ix-edge-label { font-size: var(--text-body-sm); fill: var(--color-text-secondary); font-style: italic; paint-order: stroke; stroke: var(--color-surface-white); stroke-width: 5px; stroke-linejoin: round; }
 .ix-definition { fill: var(--color-warning-bg); stroke: var(--color-warning-border); stroke-width: 1; }
 .ix-definition-term { font-size: var(--text-body-sm); font-weight: var(--fw-bold); fill: var(--color-text-primary); }
