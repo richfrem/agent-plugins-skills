@@ -46,7 +46,7 @@ def summarize_row(repo: dict[str, Any], default_targets: list[str]) -> dict[str,
     else:
         sync_type = "git-only"
 
-    apm_scope = repo.get("apm_scope", "global") if is_apm else "—"
+    apm_scope = repo.get("apm_scope", "local") if is_apm else "—"
     targets_list = repo.get("apm_targets", default_targets) if is_apm else []
     targets = ",".join(targets_list) if targets_list else "—"
     return {

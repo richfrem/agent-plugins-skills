@@ -9,8 +9,8 @@ When a repo in `~/.config/syncing-repos/repos-manifest.json` has `"apm_install":
 1. **Read `install_doc` (e.g., `INSTALL.md`) first**:
    - Follow any repo-specific `apm install` command if documented.
    - Respect `apm_scope` (`"global"` vs `"local"`):
-     - **`"global"`** (default): Pass `--global` so packages install to `~/.apm/` and are available across all workspaces.
-     - **`"local"`**: Run `apm install` from inside `$REPO_PATH` **without** `--global` so packages install into the project's `.agents/`, `.claude/`, `.codex/`, etc.
+     - **`"global"`**: Pass `--global` so packages install to `~/.apm/` and are available across all workspaces. Must be set explicitly.
+     - **`"local"`** (default when `apm_scope` is missing): Run `apm install` from inside `$REPO_PATH` **without** `--global` so packages install into the project's `.agents/`, `.claude/`, `.codex/`, etc.
      - **One scope only**: Never install the same package both globally and locally in a project.
    - Use `apm_targets` (falling back to `default_apm_targets`, e.g., `claude,copilot,agy,codex`), joined with commas for `--target`.
 

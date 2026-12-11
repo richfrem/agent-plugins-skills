@@ -205,7 +205,7 @@ def scan_project_harnesses(project_roots: list[Path], manifest_repos: list[dict[
             "path": str(root),
             "in_manifest": manifest_entry is not None,
             "apm_install": bool(manifest_entry.get("apm_install")) if manifest_entry else False,
-            "apm_scope": manifest_entry.get("apm_scope", "global") if (manifest_entry and manifest_entry.get("apm_install")) else "none",
+            "apm_scope": manifest_entry.get("apm_scope", "local") if (manifest_entry and manifest_entry.get("apm_install")) else "none",
             "has_apm_modules": has_apm_modules,
             "harnesses": harnesses,
         })
@@ -218,7 +218,7 @@ def collect_manifest_global_skills(manifest_repos: list[dict[str, Any]]) -> set[
     for repo in manifest_repos:
         if not (repo.get("apm_install") and repo.get("enabled", True)):
             continue
-        if repo.get("apm_scope", "global") != "global":
+        if repo.get("apm_scope", "local") != "global":
             continue
         root = Path(repo["path"]).expanduser()
         if not root.exists():
