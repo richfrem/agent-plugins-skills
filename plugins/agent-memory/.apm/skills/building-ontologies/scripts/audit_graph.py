@@ -304,6 +304,7 @@ def audit(paths: dict[str, Path]) -> dict[str, Any]:
         "near_duplicate_ids": duplicates,
         "alias_implied_links": alias_links,
         "domain_nodes": sum(1 for t in types.values() if t == "domain"),
+        "question_coverage": question_coverage(assertions),
         "_islands": islands,
         "_comps": comps,
         "_adj": adj,
@@ -336,6 +337,16 @@ def apply_anchors(paths: dict[str, Path], report: dict[str, Any]) -> int:
     return added
 
 
+# Number of claims that serve each competency question.
+def question_coverage(assertions: list[dict[str, Any]]) -> dict[str, int]:
+    """Return {question id: claim count}, ordered by id; a question with 0 claims cannot be answered yet."""
+    counts: dict[str, int] = {}
+    for claim in assertions:
+        for q in claim.get("cq_ids") or []:
+            counts[q] = counts.get(q, 0) + 1
+    return dict(sorted(counts.items(), key=lambda kv: (len(kv[0]), kv[0])))
+
+
 # Render a short human-readable summary.
 def render(report: dict[str, Any]) -> str:
     """Return the report as text."""
@@ -343,6 +354,7 @@ def render(report: dict[str, Any]) -> str:
         f"Concepts: {report['concepts']}; components: {report['components']}; main component: {report['main_size']}",
         f"Islands: {report['islands']} ({report['islands_without_system']} with no system or organization); orphans: {len(report['orphans'])}",
         f"Domain nodes: {report['domain_nodes']}",
+        "Claims per competency question: " + ", ".join(f"{k}={v}" for k, v in report["question_coverage"].items()),
         "Islands by manual: " + ", ".join(f"{k}={v}" for k, v in list(report["islands_by_manual"].items())[:12]),
     ]
     if report["unanchored_manuals"]:
