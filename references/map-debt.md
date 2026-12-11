@@ -2,6 +2,19 @@
 
 Persistent tracking of architectural friction, structural anomalies, and unclosed loops across sessions.
 
+## DEBT-20261208-ONTOLOGY-MULTI-AREA-RESOLVE (RESOLVED)
+
+- Logged date: 2026-12-08
+- Cycle/Session ID: fix/building-ontologies-multi-area-resolve
+- Artifact affected: `plugins/agent-memory/.apm/skills/building-ontologies/scripts/query_ontology.py`, `plugins/agent-memory/.apm/skills/building-ontologies/scripts/test_query_ontology.py`
+- Friction observed: (1) Passing `--repo <dir> --area <id>` to `query_ontology.py` in a multi-area repository always failed with `Workspace not found` because `resolve_manifest()` checked `loc.get("ok")` whereas `workspace.locate_workspace()` returns `{"found": True, ...}`, and `locate_workspace()` did not fall back to `EXTRA_DISCOVERY_ROOTS` (`ontology/`). (2) Running `query_ontology.py --op compare-control` (or `trace-impact`, `evidence-gaps`, `readiness`) without `--json` raised `KeyError: 'status'` in `_format_text_report()`.
+- Why not fixed now: Fixed inline in this PR.
+- Recommended fix / fix applied: Added `_resolve_named_area()` in `query_ontology.py` accepting `found` from `locate_workspace()`, reading `candidates` on ambiguity, and matching `EXTRA_DISCOVERY_ROOTS` (`ontology/`) manifests by exact ID before title; updated `_format_text_report()` to serialize `run_analysis()` packets cleanly when `--json` is omitted; added multi-area `--area` and non-`--json` analysis unit tests in `test_query_ontology.py`.
+- Evidence/repro: `pytest plugins/agent-memory/.apm/skills/building-ontologies/scripts/ -v` passes (`test_workspace_auto_discovery` and `test_typed_analysis_operations_and_fingerprint`); `audit_skill.py --mode source` and `update_ecosystem_index.py` pass clean.
+- Severity: M
+- Repeat: NO
+- Status: RESOLVED
+
 ## DEBT-20261111-ECOSYSTEM-PROTECTED-MAIN (RESOLVED)
 
 - Friction observed: workflow run 42899032210 on main 205c2a2d generated updated counts, then failed GH013 because it pushed directly to protected main. This also blocked Sanctuary Bot's companion-CI delivery check.

@@ -316,7 +316,7 @@ def test_classification_boundary_preserved(tmp_path: Path) -> None:
 
 
 def test_workspace_auto_discovery(tmp_path: Path) -> None:
-    """--repo auto-discovers a single knowledge area and flags ambiguity when two exist."""
+    """--repo auto-discovers a single knowledge area, flags ambiguity when two exist, and resolves --area."""
     _write_sample_area(tmp_path, area_id="single-area")
     single = qo.query_knowledge_area("Azure Application Gateway", repo=tmp_path)
     assert single["ok"] is True
@@ -327,6 +327,18 @@ def test_workspace_auto_discovery(tmp_path: Path) -> None:
     assert amb["ok"] is False
     assert amb["status"] == "ambiguous_workspace"
     assert len(amb["candidates"]) == 2
+
+    by_first = qo.query_knowledge_area("Azure Application Gateway", repo=tmp_path, area="single-area")
+    assert by_first["ok"] is True
+    assert by_first["export_metadata"]["area_id"] == "single-area"
+
+    resolved_second, err_second = qo.resolve_manifest(None, tmp_path, "second-area")
+    assert err_second is None
+    assert resolved_second == (tmp_path / "temp" / "second-area" / "ontology-area.yaml").resolve()
+
+    missing_area = qo.query_knowledge_area("Azure Application Gateway", repo=tmp_path, area="nonexistent-area")
+    assert missing_area["ok"] is False
+    assert missing_area["status"] == "missing_inputs"
 
 
 def test_typed_analysis_operations_and_fingerprint(tmp_path: Path) -> None:
@@ -348,6 +360,7 @@ def test_typed_analysis_operations_and_fingerprint(tmp_path: Path) -> None:
     ready_res = qo.run_analysis("readiness", manifest=manifest, expected_fingerprint="deadbeef0000")
     assert ready_res["ok"] is True
     assert ready_res["result"]["total_governed"] >= 1
+    assert '"op": "compare-control"' in qo._format_text_report(cmp_res)
 
 
 def test_alias_resolution_exact_id_and_bfs_impact(tmp_path: Path) -> None:

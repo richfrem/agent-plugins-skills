@@ -22,6 +22,7 @@ Index:
     _normalize_text                    CamelCase-aware lowercase token normalization
     _query_tokens                      extract meaningful search tokens from a query
     _discover_repo_manifests           find all unique area manifests in a repository
+    _resolve_named_area                match --area across workspace roots and ontology/
     resolve_manifest                   resolve manifest via --manifest or --repo/--area
     _load_area_paths                   resolve graph/ontology/sources/assertions paths
     _check_graph_staleness             compare graph mtime against source input files
@@ -158,6 +159,39 @@ def _discover_repo_manifests(repo_root: Path) -> list[dict[str, str]]:
     return sorted(found, key=lambda item: (item["id"], item["manifest"]))
 
 
+# Match a named area against `locate_workspace` and `EXTRA_DISCOVERY_ROOTS` manifests.
+def _resolve_named_area(
+    repo: Path,
+    area: str,
+) -> tuple[Path | None, dict[str, Any] | None]:
+    """Resolve `--area` by ID or title across workspace roots, pointers, and `ontology/`."""
+    loc = locate_workspace(repo, area)
+    if (loc.get("found") or loc.get("ok")) and loc.get("manifest"):
+        return Path(loc["manifest"]).resolve(), None
+    if not loc.get("ambiguous"):
+        needle = _normalize_text(area)
+        discovered = _discover_repo_manifests(repo)
+        id_hits = [d for d in discovered if _normalize_text(d["id"]) == needle]
+        title_hits = [d for d in discovered if _normalize_text(d["title"]) == needle]
+        matches = id_hits or title_hits
+        if len(matches) == 1:
+            return Path(matches[0]["manifest"]).resolve(), None
+        if len(matches) > 1:
+            return None, {
+                "ok": False,
+                "status": QUERY_STATUS_AMBIGUOUS_WORKSPACE,
+                "message": f"Multiple knowledge areas match '{area}' in {repo}.",
+                "candidates": matches,
+            }
+    status = QUERY_STATUS_AMBIGUOUS_WORKSPACE if loc.get("ambiguous") else QUERY_STATUS_MISSING_INPUTS
+    return None, {
+        "ok": False,
+        "status": status,
+        "message": loc.get("error", "Workspace not found"),
+        "candidates": loc.get("candidates") or loc.get("matches", []),
+    }
+
+
 # Resolve the target `ontology-area.yaml` from --manifest or --repo/--area.
 def resolve_manifest(
     manifest: Path | None,
@@ -183,16 +217,7 @@ def resolve_manifest(
             "message": "Provide --manifest <path/to/ontology-area.yaml> or --repo <dir> [--area <name>].",
         }
     if area:
-        loc = locate_workspace(repo, area)
-        if loc.get("ok") and loc.get("manifest"):
-            return Path(loc["manifest"]).resolve(), None
-        status = QUERY_STATUS_AMBIGUOUS_WORKSPACE if loc.get("ambiguous") else QUERY_STATUS_MISSING_INPUTS
-        return None, {
-            "ok": False,
-            "status": status,
-            "message": loc.get("error", "Workspace not found"),
-            "candidates": loc.get("matches", []),
-        }
+        return _resolve_named_area(repo, area)
     discovered = _discover_repo_manifests(repo)
     if len(discovered) == 1:
         return Path(discovered[0]["manifest"]).resolve(), None
@@ -956,6 +981,8 @@ def _format_text_report(packet: dict[str, Any]) -> str:
     """Render a compact text view of `packet` for terminal inspection."""
     if not packet.get("ok"):
         return f"ERROR ({packet.get('status')}): {packet.get('message')}"
+    if "op" in packet and "status" not in packet:
+        return json.dumps(packet, indent=2, sort_keys=True)
     meta = packet["export_metadata"]
     lines = [
         f"Area: {meta['area_id']} ({meta['ontology_name']} v{meta['ontology_version']})",
