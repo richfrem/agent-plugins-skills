@@ -59,3 +59,21 @@ viewer:
 ```
 
 A source may also carry `category: <slug>` in `sources.yaml`. Without either, the source kind is used.
+
+### Per-area perspectives and labels
+
+The Perspective chips are presets for "Types shown". The viewer ships neutral defaults and hides any perspective whose type families hold no concept in the loaded area. An area describes itself in its own words:
+
+```yaml
+viewer:
+  perspectives:                      # replaces the defaults; "All concepts" is always first
+    - {key: network, label: "Networks and connectivity", families: [resource, platform, interface]}
+    - {key: guardrails, label: "Guardrails and policies", families: [policy, rule, access]}
+  provenance_label: "Evidence and claims"   # optional; the always-last sources view
+  family_labels:                     # optional; renames a type in the chips and the list
+    schema: "Data models"
+    area: "Landing zone domains"
+```
+
+- `families` must be type families the viewer knows (`resource`, `application`, `platform`, `interface`, `capability`, `workflow`, `step`, `function`, `topic`, `policy`, `rule`, `legal`, `access`, `actor`, `schema`, `initiative`, `area`). Unknown families are ignored; a perspective with none left is dropped; `concepts` and `provenance` are reserved keys.
+- Do not write these by hand from memory of another area. Find them with the discovery procedure in [domain-analysis.md](domain-analysis.md#discover-perspectives-and-domains-for-this-area) (`scripts/suggest_perspectives.py`), then confirm them with the area's owner.

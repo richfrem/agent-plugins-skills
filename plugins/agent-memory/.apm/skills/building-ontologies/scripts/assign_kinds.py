@@ -4,7 +4,7 @@
 
 Reads the concept ids in assertions.json and writes `node-kinds.json`:
 
-    {"schema_version": "1.0.0", "kinds": {"resource:CEIS": "application"}, "locked": ["resource:BCeID"]}
+    {"schema_version": "1.0.0", "kinds": {"resource:OrderService": "application"}, "locked": ["resource:BCeID"]}
 
 Kinds by claim type (see references/domain-analysis.md):
   resource   -> application | platform | interface | manual_topic
@@ -35,7 +35,7 @@ TECHNOLOGY = re.compile(
     r"|^(Java|DotNet|React|VueJS|MuleSoft|MergeBase|ObjStore|ObjectRepository)$"
 )
 TOPIC = re.compile(r"Topic\d+")
-LEGAL = re.compile(r"(Act|Regulation|Rules?OfCourt|Directive|Legislation|PracticeDirection|Statute)", re.I)
+LEGAL = re.compile(r"(Act|Regulation|Directive|Legislation|Statute|Standard|Guardrail)", re.I)
 ACCESS = re.compile(r"(Role|Access|Permission|Security|Privilege|Authori[sz]ation)", re.I)
 
 

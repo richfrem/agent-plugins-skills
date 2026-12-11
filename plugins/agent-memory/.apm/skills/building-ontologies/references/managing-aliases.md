@@ -8,7 +8,7 @@ An alias maps another name for a system, term or concept (acronym, full name, le
 
 ## When to use
 
-- The same system appears under several names across sources (e.g. `CEIS`, `Civil Electronic Information System`).
+- The same system appears under several names across sources (e.g. `OrderService`, `Order Management Service`).
 - A node was renamed or duplicated and one id should replace another.
 - An organisation keeps a name registry (an app inventory or alias mapping) that is relevant to this area.
 

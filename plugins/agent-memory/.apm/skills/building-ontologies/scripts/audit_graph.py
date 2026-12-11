@@ -14,7 +14,7 @@ Checks
 - domain coverage: whether any `domain` node exists
 
 `source-anchors.json` in the area maps a source folder name to the node that owns
-it ({"ceimails280": "resource:CEIS"}). With --apply-anchors each island of an
+it ({"ordermanual": "resource:OrderService"}). With --apply-anchors each island of an
 anchored manual gets one scope claim `anchor enables island-root`, reusing the
 evidence of a claim already in that island, marked agent_proposed and INFERRED.
 A person still reviews it; nothing here sets a review outcome.
@@ -146,9 +146,9 @@ def system_island_links(
 ) -> list[dict[str, Any]]:
     """Return islands that hold a system but are not linked to the main graph, with likely parent systems.
 
-    Having a system inside an island does not make the island connected: `CSOFilingAssistant` and
-    `AmazonWebServices` form a pair of their own. A parent is a main-graph system whose name (3+ letters)
-    is the start of the island system's name or of one of its aliases, such as `CSO` in `CSO-FA: Filing Assistant`.
+    Having a system inside an island does not make the island connected: `BillingAssistant` and
+    `PaymentGateway` form a pair of their own. A parent is a main-graph system whose name (3+ letters)
+    is the start of the island system's name or of one of its aliases, such as `BILL` in `BILL-A: Billing Assistant`.
     """
     parents = [(norm(s), s) for s in main_systems if len(norm(s)) >= 3]
     out = []

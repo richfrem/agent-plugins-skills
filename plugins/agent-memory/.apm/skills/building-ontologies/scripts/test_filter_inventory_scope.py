@@ -16,17 +16,17 @@ def claim(subject: str, obj: str, source: str) -> dict:
 # A foreign-ministry system is dropped unless an allowed record lists it or a manual supports it.
 def test_scope_filter_rules() -> None:
     apps = [
-        {"name": "CEIS", "acronym": "CEIS", "organization": {"ministryCode": "AG"},
-         "integrations": {"applicationDependencies": ["VSBC", "Supreme Court Viewer (SCV)"]}},
-        {"name": "CFSWEB", "organization": {"ministryCode": "WLRS"}},
-        {"name": "VSBC", "organization": {"ministryCode": "MOTT"}},
+        {"name": "OrderService", "acronym": "OrderService", "organization": {"ministryCode": "AG"},
+         "integrations": {"applicationDependencies": ["PAYROLL", "Order Viewer (OV)"]}},
+        {"name": "HRSVC", "organization": {"ministryCode": "WLRS"}},
+        {"name": "PAYROLL", "organization": {"ministryCode": "MOTT"}},
         {"name": "Manual Tool", "organization": {"ministryCode": "FOR"}},
     ]
-    inv = "SRC-CEIS-APP-INPUTS-INVENTORY-LINKS-CEIS"
-    claims = [claim("resource:CFSWEB", "resource:CEIS", inv), claim("resource:VSBC", "resource:CEIS", inv),
-              claim("resource:ManualTool", "resource:CEIS", inv), claim("resource:ManualTool", "resource:CEIS", "SRC-MANUAL")]
-    drop, review = classify(node_support(claims), {}, {"AG"}, ministry_index(apps), listed_by_allowed(apps, {"AG"}))
-    assert list(drop) == ["resource:CFSWEB"]
+    inv = "SRC-INVENTORY-LINKS-ORDERSERVICE"
+    claims = [claim("resource:HRSVC", "resource:OrderService", inv), claim("resource:PAYROLL", "resource:OrderService", inv),
+              claim("resource:ManualTool", "resource:OrderService", inv), claim("resource:ManualTool", "resource:OrderService", "SRC-MANUAL")]
+    drop, review = classify(node_support(claims), {}, {"AG"}, ministry_index(apps), listed_by_allowed(apps, {"AG"}), "SRC-INVENTORY")
+    assert list(drop) == ["resource:HRSVC"]
     assert list(review) == ["resource:ManualTool"]
     assert squash("CF-SWEB") == "cfsweb"
 

@@ -118,7 +118,9 @@ export function syncFamiliesToLenses() {
 }
 
 function renderLensChips() {
-  renderChipGroup($("lens-chips"), LENSES.filter((l) => l.key !== "concepts").map((l) => ({ key: l.key, label: l.label })),
+  const present = new Set(state.graph.nodes.filter((n) => !META_TYPES.has(n.type)).map((n) => familyOf(n)));
+  const shown = LENSES.filter((l) => l.key !== "concepts" && (!l.families || l.families.some((fam) => present.has(fam))));
+  renderChipGroup($("lens-chips"), shown.map((l) => ({ key: l.key, label: l.label })),
     state.explore.lenses, () => { syncFamiliesToLenses(); renderExplorer(); }, { allLabel: "All concepts", label: "Perspective" });
 }
 

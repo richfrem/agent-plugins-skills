@@ -3,7 +3,7 @@
     python3 purge_nodes.py --area-dir <area> [--pattern REGEX] [--object-prefix organization:] [--apply]
 
 Default target: manual topic and slide nodes (`TopicN`, `SlideNumber`) whose every claim is
-`node applies_to organization:*` (a title linked to a court, nothing more). A node is kept when it appears in
+`node applies_to organization:*` (a title linked to an organization, nothing more). A node is kept when it appears in
 corrections.json (a human override) or has any other claim (a rule, a requirement, a link to a system).
 Removed claims go to purge-ledger.json; the node's entries are removed from concept_descriptions.json, titles.json
 and node-kinds.json. Dry run by default; back the area up first.

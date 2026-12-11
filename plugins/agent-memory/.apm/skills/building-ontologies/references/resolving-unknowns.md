@@ -16,7 +16,7 @@ When a name, acronym, type or link is unclear ("is a desk order a screen or a pr
    - "click the X button", "on the X screen", "tab" point to a screen or a function;
    - "how to X", "steps to X", "X procedure" point to a workflow;
    - "X is a type of order/document/form" or a code list (`PSM = Desk Orders for Small Claims`) points to an entity or document type;
-   - "staff", "office", "registry" point to an organization; "must", "only when" point to a rule.
+   - "staff", "office", "department" point to an organization; "must", "only when" point to a rule.
 4. **Give the answer with evidence.** Quote the file and the sentence. State what is certain and what is inferred.
 5. **Record it.** A name, type or link that the sources settle goes in with `scripts/apply_corrections.py add` (or `retype_nodes.py` for a type change), citing the document. If the sources are silent or disagree, list it as unresolved and ask the user one short question.
 6. **Add a catch** to [domain-analysis.md](domain-analysis.md) when the same kind of mistake could recur.
@@ -29,7 +29,7 @@ Run `scripts/audit_graph.py --manifest <area>/ontology-area.yaml`. Its "Thin sys
 - **Descriptions that only repeat the name**: look the term up and write what it is, who runs it and how it connects.
 - **Systems with one link**: usually fine; check each one whose parent is unclear, and any shared tool (Outlook, SharePoint, IDIR) linked to only one app.
 
-Also check the ministry. A system in the inventory that belongs to another ministry (not AG or PSSG) stays only if an AG or PSSG record lists it; see `scripts/filter_inventory_scope.py`. If a kept system still looks foreign (for example CHRIS, listed by JASPER but owned by Transportation), ask the user.
+Also check ownership. A system in the inventory that belongs to an owner outside the ones allowed for this area stays only if an allowed owner's record lists it; see `scripts/filter_inventory_scope.py`. If a kept system still looks foreign (listed by an in-scope system but owned by someone else), ask the user.
 
 ## Rules
 
