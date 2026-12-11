@@ -7,7 +7,7 @@
       "path": "/path/to/local/clone/<repo-name>",
       "branch": "main",
       "apm_install": false,
-      "apm_scope": "global",
+      "apm_scope": "local",
       "apm_targets": ["claude", "copilot", "agy", "codex"],
       "install_doc": "INSTALL.md",
       "is_fork": false,
