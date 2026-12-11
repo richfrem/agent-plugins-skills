@@ -1,6 +1,6 @@
 # Technologies, interfaces and competency questions
 
-Lessons from the CEIS area. Read this before mining a platform list, a service catalogue or an application inventory into an area, and before editing the competency questions.
+Lessons from an earlier area. Read this before mining a platform list, a service catalogue or an application inventory into an area, and before editing the competency questions.
 
 ## Technologies and interfaces as concepts
 

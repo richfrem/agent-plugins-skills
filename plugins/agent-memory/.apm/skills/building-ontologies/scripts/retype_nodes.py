@@ -6,7 +6,7 @@ aliases.json. No source is re-ingested, so evidence and review history are kept.
 
     python3 retype_nodes.py --area-dir <area> --map retype-map.json [--dry-run]
 
-Moving `resource:Judge` to `role:Judge` retypes it. Pointing it at a node that
+Moving `resource:Approver` to `role:Approver` retypes it. Pointing it at a node that
 already exists is an identity merge: it is refused unless each such move is
 approved with `--allow-merge OLD_ID`. Changed claims keep their original ids and
 a `retyped_from` record of the old subject and object, and every run appends to

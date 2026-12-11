@@ -12,3 +12,10 @@ paths:
   review_log: review-log.md
   graph: outputs/ontology.graph.json
   report: outputs/ontology.html
+
+# Optional report settings. Perspectives and domains are specific to this area: find them with
+# scripts/suggest_perspectives.py and references/domain-analysis.md, then confirm with the area's owner.
+# viewer:
+#   perspectives:
+#     - {key: <short-key>, label: "<this area's own words>", families: [resource, platform]}
+#   family_labels: {schema: "<this area's word for its data or records>"}

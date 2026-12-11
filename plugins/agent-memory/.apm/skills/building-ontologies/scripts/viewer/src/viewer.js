@@ -4,7 +4,7 @@ import { renderOverview } from "./overview.js";
 import { renderReview } from "./review.js";
 import { initExplore, syncFamiliesToLenses } from "./explore.js";
 import { inspectNode, clearInspector } from "./inspector.js";
-import { humanize } from "./config.js";
+import { humanize, applyViewerConfig } from "./config.js";
 
 function loadGraphData() {
   const raw = document.getElementById("ontology-graph-data");
@@ -25,6 +25,7 @@ function header(graph) {
 
 function initApp() {
   const graph = loadGraphData();
+  applyViewerConfig(graph.viewer);
   state.graph = graph;
   state.nodeById = new Map(graph.nodes.map((n) => [n.id, n]));
   header(graph);

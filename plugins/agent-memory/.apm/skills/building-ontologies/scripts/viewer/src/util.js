@@ -25,7 +25,7 @@ export function shortLabel(node, max = 26) {
 
 const compact = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
 
-// Split CamelCase names into words, but keep mixed-case acronyms such as BCeID or eServices whole.
+// Split CamelCase names into words, but keep mixed-case acronyms such as eCatalog or eServices whole.
 export function spaceName(raw) {
   return String(raw).split(/(\s+)/).map((tok) => (/^[A-Z]+[a-z]{1,2}[A-Z]+$/.test(tok) ? tok
     : tok.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2"))).join("");
@@ -33,7 +33,7 @@ export function spaceName(raw) {
 const STOP_WORDS = new Set(["of", "and", "the", "for", "with"]);
 const initials = (s) => s.split(/[\s-]+/).filter((w) => w && !STOP_WORDS.has(w.toLowerCase())).map((w) => w[0]).join("").toUpperCase();
 
-// Expansions hidden inside an alias: "CEIS (Court ...)", "CEIS-Civil ...", "Civil ... (CEIS)".
+// Expansions hidden inside an alias: "OMS (Order Management ...)", "OMS-Returns ...", "Returns ... (OMS)".
 function aliasExpansions(alias, short) {
   const out = [];
   const paren = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(alias);

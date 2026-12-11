@@ -6,7 +6,7 @@ An edge should read as a sentence: subject, a label that says what the link does
 
 Two sources set the bar.
 
-**A hand-built phrase map (a court ruling analysed word by word).** Every edge carried a label specific to the two things it joined (`exceeds_lifespan`, `triggers_s52(1)`, `bounded_to_review`), so a reader knew what the link meant without opening the source. Each box also named its type (verb, quantifier, statute, doctrine, remedy), and the page ended with one plain-language sentence for the whole. Copy the habits, not the labels:
+**A hand-built phrase map (one source text analysed word by word).** Every edge carried a label specific to the two things it joined (`exceeds_limit`, `triggers_step_3`, `bounded_to_review`), so a reader knew what the link meant without opening the source. Each box also named its type (verb, quantifier, rule, principle, outcome), and the page ended with one plain-language sentence for the whole. Copy the habits, not the labels:
 
 1. The label depends on the type pair. The same label between other types means something else.
 2. Each edge can be said in one sentence a clerk would accept: "Rule 3 limits the Order Details procedure."
@@ -54,7 +54,7 @@ These are the defaults in `scripts/audit_relationships.py` (`CONTRACT`). A pair 
 
 - **Reciprocal pairs.** Two systems that each `supplies_input` or `depends_on` the other are often two flows, so name each flow in the edge sentence, or one of them is reversed.
 - **Weak evidence.** If most claims of a label are not EXTRACTED, the label is being used as a guess. Fix the extraction prompt, not the claims one by one.
-- **Edge sentence.** A claim may carry an optional `description`: one plain sentence saying what the link means. The audit reports how many claims have one. Write it for the claims a reviewer will see first, such as capability groupings and court-to-tribunal links.
+- **Edge sentence.** A claim may carry an optional `description`: one plain sentence saying what the link means. The audit reports how many claims have one. Write it for the claims a reviewer will see first, such as capability groupings and links between organizations.
 - **Display names.** Auto Ontology tells the model to use CamelCase term names, but it stores a separate user-friendly label with spaces. Do the same: the id is for linking, the label is the source's own wording (see `suggest_titles.py`).
 - **Placeholders.** When Auto Ontology cannot name a term it stores a placeholder and marks its generation status `fallback`. Treat our name-only descriptions and `…ProcedureResultN` nodes the same way: they are placeholders that need a person.
 

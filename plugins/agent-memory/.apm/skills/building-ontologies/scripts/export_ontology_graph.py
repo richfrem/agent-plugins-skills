@@ -441,7 +441,7 @@ def _load_aliases_maps(area_dir: Path, doc: dict[str, Any]) -> tuple[dict[str, l
 
 # Assemble the canonical, byte-deterministic graph JSON payload.
 def _fold_system_twins(nodes: dict[str, dict[str, Any]], edges: list[dict[str, str]]) -> list[str]:
-    """Merge a schema entity into the system of the same name (entity:CEIS into resource:CEIS)."""
+    """Merge a schema entity into the system of the same name (entity:OrderService into resource:OrderService)."""
     twins = {
         nid: "resource:" + nid.split(":", 1)[1]
         for nid, n in nodes.items()
@@ -596,7 +596,45 @@ def _manifest_viewer(manifest: str | None) -> dict[str, Any]:
         return {}
     doc = load_yaml_file(Path(manifest).resolve())
     block = doc.get("viewer") if isinstance(doc, dict) else None
-    return block if isinstance(block, dict) else {}
+    block = block if isinstance(block, dict) else {}
+    for warning in viewer_warnings(block):
+        print(f"warning: viewer: {warning}", file=sys.stderr)
+    return block
+
+
+# Type families the viewer can group by (keep in step with FAMILY_STYLE in scripts/viewer/src/config.js).
+VIEWER_FAMILIES = {
+    "resource", "application", "platform", "interface", "capability", "workflow", "step", "function", "topic",
+    "policy", "rule", "legal", "access", "actor", "schema", "initiative", "area",
+}
+
+
+# Describe problems in `viewer.perspectives` and `viewer.family_labels`; the viewer ignores bad entries.
+def viewer_warnings(viewer: dict[str, Any]) -> list[str]:
+    """Return one message per malformed or ignored perspective or family label."""
+    out: list[str] = []
+    seen = {"concepts", "provenance"}
+    persp = viewer.get("perspectives")
+    if persp is not None and not isinstance(persp, list):
+        out.append("`perspectives` must be a list; the defaults are used")
+    for p in persp if isinstance(persp, list) else []:
+        if not isinstance(p, dict) or not isinstance(p.get("key"), str) or not isinstance(p.get("label"), str):
+            out.append(f"perspective {p!r} needs a string `key` and `label`; ignored")
+            continue
+        if p["key"] in seen:
+            out.append(f"perspective key `{p['key']}` is reserved or repeated; ignored")
+        seen.add(p["key"])
+        fams = p.get("families") if isinstance(p.get("families"), list) else []
+        unknown = [f for f in fams if f not in VIEWER_FAMILIES]
+        if unknown:
+            out.append(f"perspective `{p['key']}` has unknown families {unknown}; ignored")
+        if not [f for f in fams if f in VIEWER_FAMILIES]:
+            out.append(f"perspective `{p['key']}` has no known families; dropped")
+    labels = viewer.get("family_labels")
+    for fam in labels if isinstance(labels, dict) else []:
+        if fam not in VIEWER_FAMILIES:
+            out.append(f"family label for unknown family `{fam}` ignored")
+    return out
 
 
 # Read optional title and `overview:` brief metadata from the area manifest.

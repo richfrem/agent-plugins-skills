@@ -81,7 +81,7 @@ def smell(claim: dict[str, Any]) -> tuple[str, str] | None:
     if label == "applies_to" and RULE_RE.search(s_name) and node_type(obj) == "capability":
         return ("rule_as_applies_to", "a procedure rule limits the procedure: use `constrains`")
     if label == "applies_to" and TOPIC_RE.search(s_name) and node_type(obj) in {"resource", "organization"}:
-        return ("topic_scope_as_applies_to", "a manual topic only says which system or court it is about: use `part_of` the system's manual, or `documents`, and lower the confidence if the excerpt does not say so")
+        return ("topic_scope_as_applies_to", "a manual topic only says which system or organization it is about: use `part_of` the system's manual, or `documents`, and lower the confidence if the excerpt does not say so")
     return None
 
 

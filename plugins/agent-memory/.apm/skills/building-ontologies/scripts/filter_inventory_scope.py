@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Remove systems that belong to ministries outside the area's scope.
+"""Remove systems that belong to owners (ministries or business units) outside the area's scope.
 
 The application inventory lists every ministry. Our "mentioned by other records" lines pull in
-systems that only share an acronym or a name with a justice system. This tool looks each
+systems that only share an acronym or a name with a system in scope. This tool looks each
 inventory-derived system up in the inventory, reads its ministry code, and drops the ones outside
 the allowed list, together with their claims, aliases and descriptions.
 
@@ -11,7 +11,7 @@ ministries, and no allowed-ministry record lists it as a data partner, dependenc
 A system that a manual or other document also supports is kept and reported for a person to decide.
 
     python3 filter_inventory_scope.py --area-dir <area> --inventory <app-inventory.json> \
-        --allow-ministry AG --allow-ministry PSSG [--dry-run]
+        --source-prefix <inventory-source-id-prefix> --allow-ministry <CODE> [--allow-ministry <CODE> ...] [--dry-run]
 
 Writes `scope-filter.json` (the allowed ministries and every dropped node) next to the area files.
 Extraction files under `extractions/` are cleaned too, so a later merge does not bring them back.
@@ -24,9 +24,6 @@ import re
 import sys
 from pathlib import Path
 from typing import Any
-
-INVENTORY_SOURCE_PREFIX = "SRC-CEIS-APP-INPUTS-INVENTORY"
-
 
 # Lower-case letters and digits only, so "CF-SWEB" and "CFSWEB" compare equal.
 def squash(text: str) -> str:
@@ -83,8 +80,10 @@ def listed_by_allowed(apps: list[dict[str, Any]], allowed: set[str]) -> set[str]
 
 # Decide per node: drop, keep, or keep-and-report.
 def classify(support: dict[str, set[str]], labels: dict[str, set[str]], allowed: set[str],
-             index: dict[str, set[str]], listed: set[str]):
-    """Return (drop, review): nodes to drop, and nodes outside scope that other sources also support."""
+             index: dict[str, set[str]], listed: set[str], source_prefix: str):
+    """Return (drop, review): nodes to drop, and nodes outside scope that other sources also support.
+
+    `source_prefix` is the start of the source ids that were extracted from the inventory."""
     drop: dict[str, str] = {}
     review: dict[str, str] = {}
     for node, sources in support.items():
@@ -97,7 +96,7 @@ def classify(support: dict[str, set[str]], labels: dict[str, set[str]], allowed:
         if not codes or codes & allowed or keys & listed:
             continue
         text = ",".join(sorted(codes))
-        if all(s.startswith(INVENTORY_SOURCE_PREFIX) for s in sources):
+        if all(s.startswith(source_prefix) for s in sources):
             drop[node] = text
         else:
             review[node] = text
@@ -128,6 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--area-dir", required=True, type=Path)
     parser.add_argument("--inventory", required=True, type=Path)
+    parser.add_argument("--source-prefix", required=True, help="start of the source ids extracted from the inventory")
     parser.add_argument("--allow-ministry", action="append", required=True)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
@@ -151,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     support = node_support(claims)
     allowed_up = {c.upper() for c in allowed}
     listed = listed_by_allowed(apps, allowed_up)
-    drop, review = classify(support, labels, allowed_up, {k: {c.upper() for c in v} for k, v in index.items()}, listed)
+    drop, review = classify(support, labels, allowed_up, {k: {c.upper() for c in v} for k, v in index.items()}, listed, args.source_prefix)
     gone = set(drop)
     kept_claims = [c for c in claims if c["subject"] not in gone and c["object"] not in gone]
     print(f"Allowed ministries: {', '.join(sorted(allowed))}")
