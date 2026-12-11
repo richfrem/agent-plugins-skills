@@ -12,7 +12,8 @@ Kinds by claim type (see references/domain-analysis.md):
   policy     -> rule | legal | access
 
 The rules read only the id, so they are cheap to check and to change. Ids in `locked`
-keep the kind a person gave them, so edit the file and list the id there. The export
+keep the kind a person gave them, so edit the file and list the id there (a script that sets kinds must add the id to
+`locked` too, or the next run overwrites it). The export
 adds `kind` to each node. Nodes with no kind fall back to their type.
 """
 from __future__ import annotations
@@ -26,7 +27,13 @@ from pathlib import Path
 from typing import Any
 
 PLATFORM = re.compile(r"(Oracle|AEM|BCeID|SharePoint|Azure|Dynamics|PowerPlatform|Adobe|Citrix|OpenShift|Kubernetes|Windows|SQL|Network|Server|Database|Keycloak|Gateway)", re.I)
-INTERFACE = re.compile(r"(Interface|Integration|Feed|Connector|Exchange|Api)$|^(Interface)", re.I)
+INTERFACE = re.compile(r"(Interface|Integration|Feed|Connector|Exchange|Api|Endpoints?|RestModule|Services?|WebServices?|WS)$|^(Interface)", re.I)
+# Technologies a name pattern would miss (ORDS is case-sensitive: "Records" must not match). Checked before INTERFACE so
+# a product such as SystinetWebServices stays a platform. Anything else: list the id under `locked` in node-kinds.json.
+TECHNOLOGY = re.compile(
+    r"(?<![A-Za-z])ORDS|JBoss|WebLogic|Tomcat|NGINX|Splunk|Sysdig|SpringBoot|Quarkus|SiteMinder|Middleware|PLSQL|Systinet"
+    r"|^(Java|DotNet|React|VueJS|MuleSoft|MergeBase|ObjStore|ObjectRepository)$"
+)
 TOPIC = re.compile(r"Topic\d+")
 LEGAL = re.compile(r"(Act|Regulation|Rules?OfCourt|Directive|Legislation|PracticeDirection|Statute)", re.I)
 ACCESS = re.compile(r"(Role|Access|Permission|Security|Privilege|Authori[sz]ation)", re.I)
@@ -39,6 +46,8 @@ def propose(node_id: str) -> str | None:
     if kind == "resource":
         if TOPIC.search(name):
             return "manual_topic"
+        if TECHNOLOGY.search(name):
+            return "platform"
         if INTERFACE.search(name):
             return "interface"
         return "platform" if PLATFORM.search(name) else "application"

@@ -28,3 +28,15 @@ def test_locked_kind_is_kept() -> None:
     doc, counts = assign(claims, {"kinds": {"resource:Oracle": "application"}, "locked": ["resource:Oracle"]})
     assert doc["kinds"]["resource:Oracle"] == "application" and doc["kinds"]["resource:CEIS"] == "application"
     assert counts["application"] == 2
+
+
+# Technologies, web services and REST modules are not "application"; ORDS must not match "Records".
+def test_technology_and_interface_names() -> None:
+    assert propose("resource:ORDS") == "platform"
+    assert propose("resource:JBoss") == "platform"
+    assert propose("resource:SystinetWebServices") == "platform"
+    assert propose("resource:ObjectRepository") == "platform"
+    assert propose("resource:CEISWS") == "interface"
+    assert propose("resource:CRRPSERVICE") == "interface"
+    assert propose("resource:CCDORDSRestModule") == "interface"
+    assert propose("resource:CourtRecordsViewer") == "application"

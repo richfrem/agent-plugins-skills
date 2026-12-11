@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from audit_graph import group_mentions, satellite_evidence, source_group, system_island_links, weak_systems
+from audit_graph import question_coverage, group_mentions, satellite_evidence, source_group, system_island_links, weak_systems
 
 
 # A detached system's evidence names the connected systems it belongs with, and procedure results are flagged.
@@ -68,3 +68,9 @@ def test_source_group_shapes() -> None:
     assert source_group("ceis-manual.pdf") == "ceis-manual"
     assert source_group("app-capability-inventories/data/app-inventory.json#ceis") == "ceis"
     assert source_group("") == "unknown"
+
+
+# Claims are counted per competency question; an unserved question simply does not appear.
+def test_question_coverage_counts_claims() -> None:
+    claims = [{"cq_ids": ["CQ1", "CQ2"]}, {"cq_ids": ["CQ2"]}, {"cq_ids": []}, {}]
+    assert question_coverage(claims) == {"CQ1": 1, "CQ2": 2}
