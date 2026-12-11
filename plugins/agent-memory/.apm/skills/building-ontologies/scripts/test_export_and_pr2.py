@@ -139,6 +139,20 @@ def test_forms_signature_fixture_graph(tmp_path: Path) -> None:
     assert {"ASN-V1-POLICY", "ASN-V2-POLICY", "ASN-V1-TRAINING", "ASN-CODE-IMPLEMENTS"} <= set(cq1["assertion_ids"])
 
 
+# Every edge between two concepts carries a readable label, so the viewer never draws an anonymous line.
+def test_every_concept_edge_has_a_label(tmp_path: Path) -> None:
+    out = tmp_path / "g.json"
+    rc, _, err = _run(EXPORTER, "--manifest", str(FORMS_DIR / "ontology-area.yaml"),
+                      "--out-json", str(out), "--out-html", str(tmp_path / "r.html"))
+    assert rc == 0, err
+    graph = json.loads(out.read_text(encoding="utf-8"))
+    types = {n["id"]: n["type"] for n in graph["nodes"]}
+    meta = {"assertion", "source", "competency_question"}
+    concept_edges = [e for e in graph["edges"] if types[e["source"]] not in meta and types[e["target"]] not in meta]
+    assert concept_edges
+    assert all(e.get("label") for e in concept_edges), [e["id"] for e in concept_edges if not e.get("label")]
+
+
 # Offline HTML has zero external URLs and safely escapes </script> sequences.
 def test_offline_html_zero_cdn_and_escape(tmp_path: Path) -> None:
     """Verify offline HTML makes no external requests and escapes closing script tags."""

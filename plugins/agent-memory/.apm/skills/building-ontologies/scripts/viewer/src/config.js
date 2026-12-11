@@ -64,5 +64,6 @@ export const DEFAULT_TOP_N = 60;
 export const LARGE_GRAPH = 300;
 export const HUB_LABELS = 15;
 export const LABEL_ZOOM = 1.6;
+export const EDGE_LABEL_ZOOM = 1.3;
 export const LIST_GROUP_PAGE = 50;
 export const REVIEW_PAGE = 50;
