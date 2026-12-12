@@ -68,8 +68,13 @@ def last_change(repo: str, rel: str) -> tuple[str, str]:
 IGNORED_PARTS = {"__pycache__", ".pytest_cache"}
 
 
+_LINK = re.compile(rb"\]\([^)\s]*\)")
+
+
 def _norm(path: Path) -> bytes:
-    return path.read_bytes().replace(b"\r\n", b"\n")
+    """File bytes with CRLF folded and, for Markdown, link targets blanked (APM rewrites relative links on install)."""
+    data = path.read_bytes().replace(b"\r\n", b"\n")
+    return _LINK.sub(b"](#)", data) if path.suffix.lower() in (".md", ".mdx") else data
 
 
 def content_matches_installed(repo_path: str, rel: str, scope: str,
