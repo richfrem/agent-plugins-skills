@@ -9,14 +9,14 @@ Use this flow when the user runs `syncing-repos` without specifying exact flags.
 If `~/.config/syncing-repos/repos-manifest.json` does not exist (or has 0 real repos / only the `<repo-name>` template placeholder):
 - **Turn 0a (Explain & Auto-Discover):** Introduce yourself as **`syncing-repos`**, explain that you store tracked repositories in `~/.config/syncing-repos/repos-manifest.json`, and ask:
   *"I don't see your tracked repo list yet. Would you like me to scan common project folders on your machine (like `~/Projects` or `~/Documents/GitHub`) to suggest repositories to add? (Recommended: yes — or paste a folder path)"*
-- **Turn 0b (Select Repos):** Run `python3 scripts/scan_installed_assets.py --format json` (or inspect the folder they gave) to list discovered git repos, noting which ones look like AI skill/plugin repos (`apm.yml` / `SKILL.md`). Ask:
+- **Turn 0b (Select Repos):** Run `python scripts/scan_installed_assets.py --format json` (or inspect the folder they gave) to list discovered git repos, noting which ones look like AI skill/plugin repos (`apm.yml` / `SKILL.md`). Ask:
   *"Which of these repositories should I add to your list? (all / numbers like 1, 3, 5 / or other paths)"*
 - **Turn 0c (APM Default — only if `apm` CLI is installed and selected repos contain skills/plugins):** Ask:
   *"Some selected repos include AI skills/plugins. Should I mark them to install globally across all workspaces (Recommended), or only locally inside each project?"*
 - **Save:** Create `~/.config/syncing-repos/repos-manifest.json` from `assets/repos-manifest.template.json` (populating `name`, `path`, `github_url` from `git remote get-url origin`, `branch`, `apm_install`, `apm_scope`) and continue to Step 1 (or finish if they only wanted setup).
 
 ## Step 1: Introduce Skill & Confirm Main Intent (Turn 1)
-Introduce yourself as **`syncing-repos`** and share a quick summary from `python3 scripts/show_manifest.py` (how many repos are tracked, whether you are currently inside one, and whether APM skill/plugin management is available).
+Introduce yourself as **`syncing-repos`** and share a quick summary from `python scripts/show_manifest.py` (how many repos are tracked, whether you are currently inside one, and whether APM skill/plugin management is available).
 
 Ask **one** plain-language question:
 > **What would you like to do today?**

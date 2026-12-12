@@ -38,7 +38,7 @@ Use `list` to inspect the manifest, `sync` for the guided menu, or name one repo
 | `sync` | Refresh all (or one) managed repos | Checkout `main`, `pull --ff-only`, and run APM install if `apm_install: true` |
 | `add` | Register a new local repo | Append entry to `~/.config/syncing-repos/repos-manifest.json` with `name`, `github_url`, `path`, `branch`, `apm_install` |
 | `remove` | Stop managing a repo | Remove matching entries from `~/.config/syncing-repos/repos-manifest.json`, and ask before deleting local clones on disk |
-| `list` | Show managed repos | Run `python3 scripts/show_manifest.py` to render `~/.config/syncing-repos/repos-manifest.json` as a table (sync-only vs APM, global vs local scope, targets) |
+| `list` | Show managed repos | Run `python scripts/show_manifest.py` to render `~/.config/syncing-repos/repos-manifest.json` as a table (sync-only vs APM, global vs local scope, targets) |
 
 ## Workflow
 
@@ -50,7 +50,7 @@ Use `list` to inspect the manifest, `sync` for the guided menu, or name one repo
    - Check `git remote get-url origin`; if it differs from `github_url` (e.g., moved from `richfrem/` to `bcgov/` or `bcgov-c/`), update `github_url` in the manifest.
    - Verify clean working tree (`git status --porcelain`). If dirty: in batch sync, skip and report; for an explicitly targeted single repo, pause and offer the stash/compare flow per [cleanup-guide.md](references/cleanup-guide.md).
    - Run `git checkout main && git pull --ff-only origin main` (or configured `branch`).
-   - If `apm_install` is `true`, track and install per plugin using `scripts/sync_state.py` (state in `~/.config/syncing-repos/sync-state.json`): `python3 scripts/sync_repos.py --install` pulls every repo, refreshes state, then runs `apm install` only for plugins whose folder changed since their recorded install. The first run has no recorded installs: it skips them and asks, so run `scripts/install_pending.py --dry-run` first. See [apm-install-guide.md](references/apm-install-guide.md#sync-state-per-plugin-install-tracking).
+   - If `apm_install` is `true`, track and install per plugin using `scripts/sync_state.py` (state in `~/.config/syncing-repos/sync-state.json`): `python scripts/sync_repos.py --install` pulls every repo, refreshes state, then runs `apm install` only for plugins whose folder changed since their recorded install. The first run has no recorded installs: it skips them and asks, so run `scripts/install_pending.py --dry-run` first. See [apm-install-guide.md](references/apm-install-guide.md#sync-state-per-plugin-install-tracking).
 4. **Report & cleanup**: Summarize per-repo status (updated, already up to date, skipped/dirty, APM installed), preview stale moved directories on synced repos with `scripts/reconcile_tree.py` if selected, recommend `AGENTS.md`/`INSTALL.md` updates if an `apm_install: true` repo lacks APM/commit-cycle guidance, and list any merged/`: gone]` local branches (asking before deleting).
 
 ## Verification

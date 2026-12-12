@@ -46,7 +46,7 @@ def install_pending(manifest: Path, state_path: Path, only: str | None = None, d
     if not shutil.which("apm"):
         print("apm not on PATH; skipping APM installs")
         return 0
-    state = ss.refresh(manifest, state_path)
+    state = ss.refresh(manifest, state_path, write=not dry_run)
     m = ss.load_json(manifest, {"repos": []})
     entries = {e["name"]: e for e in (m["repos"] if isinstance(m, dict) else m)}
     failures = 0

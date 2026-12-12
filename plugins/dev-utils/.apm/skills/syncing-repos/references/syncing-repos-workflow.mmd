@@ -16,7 +16,7 @@ flowchart TD
         GitCheck -->|"Clean"| PullFF["git checkout <branch>\ngit pull --ff-only origin <branch>"]
     end
 
-    PullFF --> ApmGate{"Option 1, 3, or 4 AND\napm_install: true AND (HEAD changed or targeted refresh or 3c)?"}
+    PullFF --> ApmGate{"Option 1, 3, or 4 AND\napm_install: true AND (plugin pending per sync_state.py: changed since its install AND files differ from installed, or targeted refresh or 3c)?"}
     ApmGate -->|"Yes"| ApmInstall["4. APM Install (apm-install-guide.md)\nRead INSTALL.md / apm.yml\nRespect apm_scope (global vs local) & apm_targets\nRecord install commit after successful full install"]
     ApmGate -->|"No / Option 2"| PostSyncGate
     ApmInstall --> PostSyncGate
