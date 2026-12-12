@@ -199,8 +199,19 @@ def _log_hook_error(e: Exception) -> None:
         pass  # Total failure fallback
 
 
+def _opted_in() -> bool:
+    """Agentic OS hooks are on demand: act only in a project whose `context/control-plane-mode` says `enabled`."""
+    project = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    try:
+        return (project / "context" / "control-plane-mode").read_text(encoding="utf-8").strip().lower() == "enabled"
+    except OSError:
+        return False
+
+
 def main() -> None:
     """Entry point for PostToolUse/SessionStart hooks: gate, build event doc, emit via kernel."""
+    if not _opted_in():
+        return
     if not _check_execution_gate():
         return
 

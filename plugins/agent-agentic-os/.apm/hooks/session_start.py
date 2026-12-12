@@ -74,8 +74,20 @@ def _invoke_update_memory(resolved_root: Path, hook_payload: str) -> str:
         return ""
 
 
+def _opted_in() -> bool:
+    """Agentic OS hooks are on demand: act only in a project whose `context/control-plane-mode` says `enabled`."""
+    project = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    try:
+        return (project / "context" / "control-plane-mode").read_text(encoding="utf-8").strip().lower() == "enabled"
+    except OSError:
+        return False
+
+
 def main():
     """Entry point for the SessionStart hook: apply the resume guard, then delegate to update_memory.py."""
+    if not _opted_in():
+        print(json.dumps({"continue": True}))
+        return
     resolved_root = _resolve_plugin_root()
     project_dir = Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()))
 
