@@ -244,8 +244,19 @@ def _print_summary(counts: dict, hook_errors: int, correlation_id: "str | None")
     print(json.dumps({"systemMessage": summary}))
 
 
+def _opted_in() -> bool:
+    """Agentic OS hooks are on demand: act only in a project whose `context/control-plane-mode` says `enabled`."""
+    project = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    try:
+        return (project / "context" / "control-plane-mode").read_text(encoding="utf-8").strip().lower() == "enabled"
+    except OSError:
+        return False
+
+
 def main() -> None:
     """CLI entrypoint: count events.jsonl friction/errors and emit a session_summary metric."""
+    if not _opted_in():
+        return
     parser = argparse.ArgumentParser(
         description="Agentic OS: Post-Run Metric Collection"
     )

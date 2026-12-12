@@ -21,6 +21,8 @@ HOOK = Path(__file__).resolve().parents[3] / "hooks/scripts/post_run_metrics.py"
 # Execute the actual hook against an isolated project rather than mocking I/O.
 def run_hook(project: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
     """Run the canonical hook with synthetic Stop input and bounded execution."""
+    if (project / "context").is_dir():  # the hook is on demand: it acts only in an opted-in project
+        (project / "context" / "control-plane-mode").write_text("enabled\n", encoding="utf-8")
     return subprocess.run(
         [sys.executable, str(HOOK), *arguments],
         input=json.dumps({"hook_event_name": "Stop", "cwd": str(project)}),

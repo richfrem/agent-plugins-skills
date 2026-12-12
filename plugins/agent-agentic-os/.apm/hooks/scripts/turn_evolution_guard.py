@@ -19,8 +19,19 @@ import subprocess
 from pathlib import Path
 
 
+def _opted_in() -> bool:
+    """Agentic OS hooks are on demand: act only in a project whose `context/control-plane-mode` says `enabled`."""
+    project = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    try:
+        return (project / "context" / "control-plane-mode").read_text(encoding="utf-8").strip().lower() == "enabled"
+    except OSError:
+        return False
+
+
 def main():
     """Check the session's git status for unrecorded logic changes and warn if found."""
+    if not _opted_in():
+        return
     target_dir = os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
     project_root = Path(target_dir).resolve()
 
