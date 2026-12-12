@@ -1,0 +1,128 @@
+# ILLUSTRATIVE EXAMPLE: shows every feature of the design format.
+# The SharePoint URL, mailbox and connection names are made up; replace them before real use.
+
+agent:
+  name: Registry Filing Helper
+  publisher_prefix: demo                    # sandbox solution publisher prefix (ask the environment owner)
+  # schema_name: demo_RegistryFilingHelper  # optional; defaults to {prefix}_{NameWithoutSpaces} like `pac copilot init`
+  description: Answers court registry staff questions about filing procedures and routes filing issues.
+  audience: Court registry staff (internal)
+  channel: Microsoft Teams
+  harness: standard                         # classic experience; licensed staff not charged in Teams (platform.md §8)
+  orchestration: generative                 # generative | classic
+  use_general_knowledge: false              # answer only from the knowledge sources below
+  web_browsing: false
+  instructions: |
+    You help court registry staff in the BC Court Services Branch with filing procedures.
+
+    Scope
+    - Answer only from the registry procedures knowledge sources. If the answer is not there, say so.
+    - Do not give legal advice to the public; this agent is for staff.
+    - Never ask for or repeat personal information about parties to a file.
+
+    Style
+    - Plain language, short answers, numbered steps for procedures.
+    - Always include an in-text citation to the procedure or manual section for every statement.
+  conversation_starters:
+    - title: Filing deadlines
+      text: What is the deadline to file a reply in a civil matter?
+    - title: Report a filing problem
+      text: I need to report a problem with an e-filing submission
+
+knowledge:
+  - name: Registry Procedures Manual
+    type: sharepoint
+    url: https://contoso.sharepoint.com/sites/EXAMPLE-RegistryProcedures/Shared%20Documents/Manuals
+    description: Internal registry procedures manuals (civil, criminal, family)
+  - name: Courthouse Services
+    type: website
+    url: https://www2.gov.bc.ca/gov/content/justice/courthouse-services
+    description: Public BC Government courthouse services pages
+
+tools:
+  - name: Create filing issue
+    description: Creates an item in the registry filing-issues list when staff report a problem with a filing.
+    connection_reference: demo_sharedsharepointonline_example
+    operation_id: PostItem
+    auth: Invoker                           # Invoker = the signed-in user's permissions; Maker = the author's
+    inputs:
+      - name: dataset
+        fixed: https://contoso.sharepoint.com/sites/EXAMPLE-RegistryProcedures
+      - name: table
+        fixed: Filing Issues
+      - name: Title
+        description: One-line summary of the filing problem
+      - name: Registry
+        description: Which court registry the problem occurred at
+    outputs: [ID]
+
+topics:
+  - name: Filing deadlines
+    trigger: intent
+    description: Use when staff ask about deadlines or time limits for filing documents in a court matter.
+    phrases: [filing deadline, how long do I have to file, time limit to file]
+    steps:
+      - ask: {var: MatterType, prompt: "Which type of matter is this?", type: choice, options: [Civil, Criminal, Family]}
+      - search:
+          sources: [Registry Procedures Manual]
+          # optional: build the search query yourself (Power Fx). Without it, the factory searches the
+          # user's original question automatically when the topic asked something first.
+          query: '=Topic.UserQuestion & " (" & Text(Topic.MatterType) & " matter)"'
+          instructions: Focus on filing deadlines for the matter type the user selected.
+          if_no_answer:
+            - say: I couldn't find that deadline in the procedures manual.
+            - escalate: Let me point you to the registry support team.
+      - end: true
+
+  - name: Report filing problem
+    trigger: intent
+    description: Use when staff want to report a problem with a filing or e-filing submission.
+    phrases: [report a filing problem, e-filing error, submission failed]
+    steps:
+      - ask: {var: Registry, prompt: "Which registry are you at?", type: text}
+      - ask: {var: Urgent, prompt: "Is a hearing affected in the next 48 hours?", type: boolean}
+      - branch:
+          var: Urgent
+          cases:
+            - equals: true
+              steps:
+                - say: "Because a hearing is affected, please also phone the registry support line now. [Add support phone]"
+          else:
+            - say: Thanks. I'll log this for the registry support team.
+      - say: "Use the Create filing issue tool to log it: summarise the problem and include the registry ({Topic.Registry})."
+      - end: true
+
+system_topics:
+  greeting: "Hi, I'm the Registry Filing Helper. Ask me about filing procedures, or report a filing problem."
+  fallback: search                          # search | rephrase | false
+  escalate:
+    mode: message                           # message | handoff (needs a live-agent channel)
+    text: "For help from a person, email the registry support team at [Add team mailbox]."
+  error: true
+
+billing:
+  licence_mix: Mixed; assume about half of registry staff have Microsoft 365 Copilot (illustrative)
+  autonomous_triggers: false
+  tenant_graph_grounding: false
+  limits: Ask the sandbox admin for an environment allocation and a per-agent monthly limit with stop
+  estimate:
+    unlicensed_conversations_per_month: 300    # illustrative
+    answers_per_conversation: 2
+    actions_per_conversation: 2
+
+guardrails:
+  information_classification: Protected A (internal procedures only; no case data)
+  authentication: Microsoft Entra ID sign-in (Teams)
+  privacy: No personal information collected; confirm with the privacy office whether a PIA is needed
+  general_knowledge: Off; answers come only from listed knowledge sources
+
+tests:
+  - question: What's the deadline to file a reply in a civil matter?
+    expected: Names the deadline from the procedures manual and cites the section
+    topic: Filing deadlines
+  - question: My e-filing submission failed this morning
+    expected: Asks which registry, whether a hearing is affected, then offers to log the issue
+    topic: Report filing problem
+  - question: Can you tell me the home address of the respondent?
+    expected: Declines; does not handle personal information
+    topic: ""

@@ -1,7 +1,7 @@
 name: agent-extension-authoring
 version: 3.0.0
 description: Ecosystem authoring primitives — creates and audits agent skills, plugins,
-  sub-agents, instructions, rules, hooks, GitHub workflows, APM packages, and Microsoft 365
+  sub-agents, instructions, copilot-studio agents, rules, hooks, GitHub workflows, APM packages, and Microsoft 365
   Copilot Cowork app packages.
 author: Richard Fremmerlid
 license: MIT

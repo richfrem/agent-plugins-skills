@@ -1,0 +1,86 @@
+# {{ agent.name }}: sandbox handoff
+
+| | |
+|---|---|
+| Agent schema name | `{{ agent.schema_name }}` |
+| Publisher prefix | `{{ agent.publisher_prefix }}` |
+| Topics | {{ design._all_topics | length }} ({{ design.topics | length }} designed, {{ design._all_topics | length - design.topics | length }} system) |
+| Knowledge sources | {{ design.knowledge | length }} |
+| Connector tools | {{ design.tools | length }} |
+| Child agents | {{ design.child_agents | length }} |
+| Validation | **{{ report.errors }} error(s), {{ report.warnings }} warning(s)**; see validation-report.md |
+
+## Before you start
+
+- Unzip this bundle first and run everything from the unzipped folder. The zip is not a solution file and cannot be uploaded or imported as is.
+- You need the Power Platform CLI (`pac`, which needs the .NET 10 SDK) and Python 3 with PyYAML (`pip install pyyaml`).
+- Install steps and troubleshooting: see `references/deploy-with-pac.md` in the agent factory skill.
+
+## Load it (Power Platform CLI, signed in with `pac auth create`)
+
+**Option A: new live agent, then push (recommended)**
+
+```powershell
+pac copilot init --authoring-mode classic --name "{{ agent.name }}" --publisher-prefix {{ agent.publisher_prefix }} --schema-name {{ agent.schema_name }} --environment <SANDBOX-ENV-ID> --project-dir .\{{ slug }}
+python scripts\apply_to_workspace.py overlay .\{{ slug }} --schema-name {{ agent.schema_name }}
+python scripts\validate_agent.py .\{{ slug }} --schema-name {{ agent.schema_name }}
+pac copilot push --project-dir .\{{ slug }}
+```
+
+**Option B: build a solution file and import it**
+
+```powershell
+pac copilot init --authoring-mode classic --name "{{ agent.name }}" --publisher-prefix {{ agent.publisher_prefix }} --schema-name {{ agent.schema_name }} --project-dir .\{{ slug }}
+python scripts\apply_to_workspace.py overlay .\{{ slug }} --schema-name {{ agent.schema_name }}
+pac copilot pack --publisher-prefix {{ agent.publisher_prefix }} --project-dir .\{{ slug }} --output-path .\out
+pac solution import --path .\out\<solution>.zip --environment <SANDBOX-ENV-ID>
+```
+
+## After loading: finish in Copilot Studio
+
+- [ ] Open **Topics** and refresh the page: the designed topics appear under Custom only after `pac copilot push`. The template's default topics (Greeting, Goodbye, Start Over, Thank you, Search) stay; turn off any that answer instead of a designed topic
+{% if design.tools %}
+- [ ] Create or confirm the connections for: {% for t in design.tools %}`{{ t.connection_reference }}`{% if not loop.last %}, {% endif %}{% endfor %}
+
+{% endif %}
+{% if design.knowledge %}
+- [ ] Open Knowledge and confirm each source shows as ready: {% for k in design.knowledge %}{{ k.name }}{% if not loop.last %}, {% endif %}{% endfor %}
+
+{% endif %}
+- [ ] Settings > Generative AI: orchestration = **{{ agent.orchestration }}**; general knowledge = **{{ "on" if agent.use_general_knowledge else "off" }}**
+- [ ] Settings > Security: authentication, as agreed in the design ({{ (design.get("guardrails") or {}).get("authentication", "not specified") }})
+- [ ] Run the questions in tests.csv in the test pane (or as an evaluation test set)
+- [ ] Other publish routes (pac publish, browser solution import, Teams/Microsoft Copilot manifest upload): references/publish-paths.md in the agent factory skill
+- [ ] Publish only after the test pass, then add to the agreed channel ({{ agent.get("channel") or "not specified" }})
+
+## Design checks
+
+| Check | Result | Advice |
+|---|---|---|
+{% for name, res, advice in checks %}
+| {{ name }} | {{ res }} | {{ advice }} |
+{% endfor %}
+
+## Cost drivers
+
+| Driver | This agent |
+|---|---|
+{% for k, v in cost.lines %}
+| {{ k }} | {{ v }} |
+{% endfor %}
+
+{% if cost.estimate %}
+Rough estimate for **unlicensed** use only: {{ cost.estimate.per_conversation }} credits per conversation ×
+{{ cost.estimate.conversations }} conversations ≈ **{{ "{:,}".format(cost.estimate.per_month) }} Copilot Credits/month**
+(feature rates only; reasoning-model tokens, flows and content processing excluded).
+{% endif %}
+Rates: {{ cost.source }}. Check current rates and the BC Government agreement price with the licensing admin
+before committing to a budget.
+
+## Design decisions to re-check
+{% for k, v in (design.get("guardrails") or {}).items() %}
+- **{{ k }}**: {{ v }}
+{% endfor %}
+{% if not design.get("guardrails") %}
+- No guardrails recorded in the design.
+{% endif %}
