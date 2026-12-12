@@ -1,0 +1,186 @@
+# Starter designs, one section per agent type.
+# Create a design from one:  python scripts/build_agent.py --new-design <type> <my-agent.design.yaml>
+# Add a type: append a section that starts with '# ==== type: <name>'. Validate with --selftest.
+
+# ==== type: knowledge-qa
+# Agent type: KNOWLEDGE Q&A
+# Answers questions from SharePoint libraries / public pages, cites the source, admits when it
+# does not know, and offers a human contact. Most common first agent. Usually needs few or no
+# custom topics: generative orchestration + knowledge does the work.
+agent:
+  name: "[Add agent name]"
+  publisher_prefix: "[Add publisher prefix]"
+  description: "[Add one-line purpose]"
+  audience: "[Add audience]"
+  channel: Microsoft Teams
+  harness: standard                 # classic experience (see platform.md §8)
+  orchestration: generative
+  use_general_knowledge: false
+  web_browsing: false
+  instructions: |
+    You answer questions for [Add audience] about [Add subject] using only the knowledge sources provided.
+
+    Rules
+    - If the knowledge sources do not contain the answer, say you could not find it and offer the contact option.
+    - Always include an in-text citation to the source document for every statement.
+    - Do not give legal, medical or financial advice. Do not request personal information.
+
+    Style
+    - Plain language. Short answers first, then detail. Use numbered steps for procedures.
+  conversation_starters:
+    - title: "[Add starter title]"
+      text: "[Add example question]"
+knowledge:
+  - name: "[Add library name]"
+    type: sharepoint
+    url: "[Add SharePoint site, library or folder URL]"
+    description: "[Add what this source covers]"
+topics: []
+system_topics:
+  greeting: true
+  fallback: search
+  escalate: {mode: message, text: "For help from a person, contact [Add team mailbox or phone]."}
+  error: true
+billing:
+  licence_mix: "[Add: share of users with Microsoft 365 Copilot vs Copilot Chat only]"
+  autonomous_triggers: false
+  tenant_graph_grounding: false
+guardrails:
+  information_classification: "[Add classification, e.g. Public / Protected A]"
+  authentication: "[Add: Entra ID sign-in (Teams) / none (public web)]"
+  privacy: "[Add: PIA needed? confirm with privacy office]"
+tests:
+  - {question: "[Add a question the manual answers]", expected: "Answer + source named", topic: ""}
+  - {question: "[Add a question the manual does NOT answer]", expected: "Says not found; offers contact", topic: ""}
+
+# ==== type: intake-triage
+# Agent type: INTAKE / TRIAGE
+# Collects a few structured details, routes by category and urgency, then logs the request
+# (SharePoint list) or points to the right team. Decision flow lives in topics.
+agent:
+  name: "[Add agent name]"
+  publisher_prefix: "[Add publisher prefix]"
+  description: "[Add one-line purpose]"
+  channel: Microsoft Teams
+  harness: standard                 # classic experience (see platform.md §8)
+  orchestration: generative
+  instructions: |
+    You take requests from [Add audience] about [Add subject], collect the details needed, and route them.
+    Ask one question at a time. Confirm the details before logging anything. Never collect personal
+    information beyond what the request form needs.
+  conversation_starters:
+    - {title: "Start a request", text: "I need to submit a request"}
+knowledge: []
+tools:
+  - name: Log request
+    description: Creates the request in the intake list after the user confirms the details.
+    connection_reference: "[Add SharePoint connection reference]"
+    operation_id: PostItem
+    auth: Invoker
+    inputs:
+      - {name: dataset, fixed: "[Add SharePoint site URL]"}
+      - {name: table, fixed: "[Add list name]"}
+      - {name: Title, description: "One-line summary of the request"}
+      - {name: Category, description: "Request category chosen by the user"}
+      - {name: Urgency, description: "High or Normal"}
+    outputs: [ID]
+topics:
+  - name: Submit request
+    trigger: intent
+    description: Use when the user wants to submit, log or report a new request.
+    phrases: [submit a request, new request, log an issue]
+    steps:
+      - ask: {var: Category, prompt: "What is the request about?", type: choice, options: ["[Add category 1]", "[Add category 2]", Other]}
+      - ask: {var: Summary, prompt: "Briefly describe the request.", type: text}
+      - ask: {var: Urgent, prompt: "Does this need action within 2 business days?", type: boolean}
+      - branch:
+          var: Category
+          cases:
+            - equals: Other
+              steps:
+                - say: "That falls outside this intake. Please contact [Add contact]."
+                - end: true
+      - say: "Here's what I have: {Topic.Category}, urgent: {Topic.Urgent}. Summary: {Topic.Summary}. I'll log it now with the Log request tool."
+      - end: true
+system_topics:
+  greeting: true
+  fallback: rephrase
+  escalate: {mode: message, text: "For help from a person, contact [Add team contact]."}
+  error: true
+guardrails:
+  information_classification: "[Add classification]"
+  authentication: "Entra ID sign-in (required: the tool writes as the signed-in user)"
+  privacy: "[Add: what is collected and stored; PIA needed?]"
+tests:
+  - {question: "I need to submit a request", expected: "Asks category, summary, urgency; confirms; logs", topic: Submit request}
+
+# ==== type: action-agent
+# Agent type: ACTION / TOOL AGENT
+# Generative orchestration picks connector tools from their descriptions and fills inputs from
+# the conversation. Topics are optional; write tool descriptions carefully: they ARE the routing.
+agent:
+  name: "[Add agent name]"
+  publisher_prefix: "[Add publisher prefix]"
+  description: "[Add one-line purpose]"
+  harness: standard                 # classic experience (see platform.md §8)
+  orchestration: generative
+  instructions: |
+    You help [Add audience] look up and update [Add records] using the tools provided.
+    Before any tool that changes data, restate what will change and get a clear yes.
+    If a tool fails, say so plainly and do not guess the result.
+knowledge: []
+tools:
+  - name: Find items
+    description: Looks up items in the [Add list name] list. Use when the user asks for the status or details of an item.
+    connection_reference: "[Add SharePoint connection reference]"
+    operation_id: GetItems
+    auth: Invoker
+    inputs:
+      - {name: dataset, fixed: "[Add SharePoint site URL]"}
+      - {name: table, fixed: "[Add list name]"}
+  - name: Create item
+    description: Creates a new item in the [Add list name] list after the user confirms the details.
+    connection_reference: "[Add SharePoint connection reference]"
+    operation_id: PostItem
+    auth: Invoker
+    inputs:
+      - {name: dataset, fixed: "[Add SharePoint site URL]"}
+      - {name: table, fixed: "[Add list name]"}
+      - {name: Title, description: "Title of the new item"}
+topics: []
+system_topics: {greeting: true, fallback: rephrase, escalate: {mode: message, text: "Contact [Add contact] for help."}, error: true}
+guardrails:
+  authentication: "Entra ID sign-in (tools run as the signed-in user: Invoker)"
+  write_actions: "Confirm before every create/update"
+tests:
+  - {question: "What's the status of [Add item]?", expected: "Calls Find items; reports status", topic: ""}
+
+# ==== type: multi-agent
+# Agent type: MULTI-AGENT (parent + specialist child agents)
+# A front-door agent routes to child agents, each with its own instructions. Use when one agent
+# would need very different rules for different subject areas.
+agent:
+  name: "[Add agent name]"
+  publisher_prefix: "[Add publisher prefix]"
+  description: "[Add one-line purpose]"
+  harness: standard                 # classic experience (see platform.md §8)
+  orchestration: generative
+  instructions: |
+    You are the front door for [Add audience]. Work out which specialist can help and route to it.
+    If no specialist fits, answer from the shared knowledge or offer the contact option.
+knowledge:
+  - {name: "[Add shared library]", type: sharepoint, url: "[Add URL]", description: "[Add scope]"}
+child_agents:
+  - name: "[Add specialist 1]"
+    when_to_use: "[Add exactly which questions go here, with 2-3 example user messages]"
+    instructions: |
+      You handle [Add area] only. If a question is outside that area, say so and return.
+  - name: "[Add specialist 2]"
+    when_to_use: "[Add exactly which questions go here, with 2-3 example user messages]"
+    instructions: |
+      You handle [Add area] only. If a question is outside that area, say so and return.
+topics: []
+system_topics: {greeting: true, fallback: search, escalate: {mode: message, text: "Contact [Add contact]."}, error: true}
+tests:
+  - {question: "[Add question for specialist 1]", expected: "Routed to specialist 1", topic: ""}
+

@@ -1,0 +1,38 @@
+{#- Connector tool (kind: TaskDialog -> InvokeConnectorTaskAction).
+    Each input is either fixed (ManualTaskInput, string values only) or filled by the
+    orchestrator from the conversation (AutomaticTaskInput). -#}
+mcs.metadata:
+  componentName: {{ tool.name | y }}
+  description: {{ tool.description | y }}
+kind: TaskDialog
+{% if tool.get("inputs") %}
+inputs:
+{% for i in tool.inputs %}
+{% if "fixed" in i %}
+  - kind: ManualTaskInput
+    propertyName: {{ i.name | y }}
+    value: {{ i.fixed | string | y }}
+{% else %}
+  - kind: AutomaticTaskInput
+    propertyName: {{ i.name | y }}
+    description: {{ (i.get("description") or i.name) | y }}
+    entity: {{ {"number": "NumberPrebuiltEntity", "boolean": "BooleanPrebuiltEntity", "date": "DateTimePrebuiltEntity", "email": "EMailPrebuiltEntity"}.get((i.get("type") or "text") | lower, "StringPrebuiltEntity") }}
+    shouldPromptUser: {{ (i.get("ask_if_missing", true)) | y }}
+{% endif %}
+{% endfor %}
+{% endif %}
+modelDisplayName: {{ tool.name | y }}
+modelDescription: {{ tool.description | y }}
+{% if tool.get("outputs") %}
+outputs:
+{% for o in tool.outputs %}
+  - propertyName: {{ o | y }}
+{% endfor %}
+{% endif %}
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: {{ tool.connection_reference | y }}
+  connectionProperties:
+    mode: {{ (tool.get("auth") or "Invoker") | y }}
+  operationId: {{ tool.operation_id | y }}
+outputMode: All

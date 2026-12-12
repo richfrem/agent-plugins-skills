@@ -1,0 +1,15 @@
+{#- Knowledge source (kind: KnowledgeSourceConfiguration).
+    sharepoint -> SharePointSearchSource (site, library or folder URL)
+    website    -> PublicSiteSearchSource (Bing-scoped; max 2 path levels below the domain) -#}
+mcs.metadata:
+  componentName: {{ k.name | y }}
+  description: {{ (k.get("description") or k.name) | y }}
+kind: KnowledgeSourceConfiguration
+source:
+{% if k.type == "sharepoint" %}
+  kind: SharePointSearchSource
+  site: {{ k.url | y }}
+{% else %}
+  kind: PublicSiteSearchSource
+  site: {{ k.url | y }}
+{% endif %}

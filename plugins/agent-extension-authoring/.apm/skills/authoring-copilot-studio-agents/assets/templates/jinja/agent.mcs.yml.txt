@@ -1,0 +1,21 @@
+{#- Main agent definition (kind: GptComponentMetadata).
+    displayName is deliberately omitted: it is not in the authoring schema and the workspace
+    created by `pac copilot init --name` already carries it. apply_to_workspace.py merges these
+    keys into that file. -#}
+mcs.metadata:
+  componentName: {{ agent.name | y }}
+  description: {{ (agent.description or agent.name) | y }}
+kind: GptComponentMetadata
+instructions: |
+  {{ agent.instructions | trim | indent(2) }}
+{% if agent.conversation_starters %}
+conversationStarters:
+{% for s in agent.conversation_starters %}
+  - title: {{ s.title | y }}
+    text: {{ s.text | y }}
+{% endfor %}
+{% endif %}
+gptCapabilities:
+  webBrowsing: {{ agent.web_browsing | y }}
+aISettings:
+  useModelKnowledge: {{ agent.use_general_knowledge | y }}

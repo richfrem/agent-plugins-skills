@@ -1,0 +1,15 @@
+{#- Child agent (kind: AgentDialog). The parent's orchestrator routes to it using
+    beginDialog.description, so that text must say exactly when to use it. -#}
+mcs.metadata:
+  componentName: {{ child.name | y }}
+  description: {{ child.when_to_use | y }}
+kind: AgentDialog
+beginDialog:
+  kind: OnToolSelected
+  id: main
+  description: {{ child.when_to_use | y }}
+settings:
+  instructions: |
+    {{ child.instructions | trim | indent(4) }}
+inputType: {}
+outputType: {}
