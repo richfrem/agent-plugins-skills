@@ -15,12 +15,11 @@ When a repo in `~/.config/syncing-repos/repos-manifest.json` has `"apm_install":
    - Use `apm_targets` (falling back to `default_apm_targets`, e.g., `claude,copilot,agy,codex`), joined with commas for `--target`.
 
 2. **Common installation patterns**:
-   - **Multi-plugin repo** (`plugins/*/apm.yml` exists):
-     For global scope, install each plugin folder individually and report any failure (avoids root `.venv/` symlink-escape errors):
+   - **Multi-plugin repo** (`plugins/*/apm.yml` exists): **install ONLY plugins whose folder changed since their recorded install** (`python scripts/sync_state.py pending`, or just run `python scripts/install_pending.py`). Never loop over every `plugins/*/apm.yml`: each plugin install takes 2-3 minutes on Windows, so reinstalling unchanged plugins wastes the user's time. Install every plugin only on a first run with no state, or when the user explicitly asks for a force-reinstall. Manual fallback for the pending plugins only (one folder at a time avoids root `.venv/` symlink-escape errors; always pass **absolute** paths, since a relative `owner/repo/...` path is read as GitHub shorthand and fails):
      ```bash
      (
-       for manifest in "$REPO_PATH"/plugins/*/apm.yml; do
-         apm install "${manifest%/apm.yml}" --global --target "$TARGETS" --force || exit 1
+       for plugin in $PENDING_PLUGINS; do   # from sync_state.py pending, NOT a glob of all plugins
+         apm install "$REPO_PATH/plugins/$plugin" --global --target "$TARGETS" --force || exit 1
        done
      )
      ```

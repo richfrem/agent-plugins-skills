@@ -28,7 +28,8 @@ Use `list` to inspect the manifest, `sync` for the guided menu, or name one repo
 
 1. **Fast-forward only**: NEVER force-pull, rebase, or merge during sync; use `git pull --ff-only origin <branch>` and stop on dirty working trees or diverged branches.
 2. **Manifest-driven**: Store the user's local repo list in `~/.config/syncing-repos/repos-manifest.json` (user-level, outside project repos and APM skill folders so one manifest is shared across all workspaces and harnesses). If missing, create `~/.config/syncing-repos/` and copy `assets/repos-manifest.template.json` to `~/.config/syncing-repos/repos-manifest.json`. Never hardcode repo lists in instructions.
-3. **APM-aware**: When `apm_install` is `true`, read the repo's `INSTALL.md` (if present) or `apm.yml` before running `apm install`; refer to `packaging-with-apm` for APM CLI details.
+3. **Install only what changed**: After a pull, run `apm install` only for plugins/packages whose folder changed since their recorded install (`scripts/sync_state.py pending` / `scripts/install_pending.py`). NEVER loop over all plugins of a repo; each install takes minutes. Reinstall everything only on first run (no state) or an explicit force request. On Windows use `python`, not `python3`.
+4. **APM-aware**: When `apm_install` is `true`, read the repo's `INSTALL.md` (if present) or `apm.yml` before running `apm install`; refer to `packaging-with-apm` for APM CLI details.
 
 ## Modes
 
