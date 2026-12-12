@@ -6,7 +6,7 @@ All supported Git, APM, non-APM, cleanup, and diagnostic operations in `syncing-
 
 | Operation | Trigger / Command | Behavior |
 |---|---|---|
-| **List tracked repos table** | `list` or `python3 scripts/show_manifest.py` | Renders a Markdown table showing `Mode` (`apm`, `git-only`, `fork`, `disabled`), `APM Scope` (`global`, `local`, `—`), `Targets`, `Branch`, `Last Synced`, and `Path`. |
+| **List tracked repos table** | `list` or `python scripts/show_manifest.py` | Renders a Markdown table showing `Mode` (`apm`, `git-only`, `fork`, `disabled`), `APM Scope` (`global`, `local`, `—`), `Targets`, `Branch`, `Last Synced`, and `Path`. |
 | **Add repo** | `add <repo-path>` | Appends entry to `~/.config/syncing-repos/repos-manifest.json` using `assets/repos-manifest.template.json` fields. |
 | **Remove repo (+ optional local delete)** | `remove: <name1>, <name2>` | Removes entries from manifest; asks separately for explicit confirmation before deleting local clone folders on disk. |
 

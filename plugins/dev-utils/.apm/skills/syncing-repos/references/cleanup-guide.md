@@ -13,13 +13,13 @@ When `origin/main` moves or deletes folders, `git pull --ff-only` removes tracke
 1. **Verify sync first**: Only run tree reconciliation after `git checkout main && git pull --ff-only origin main` succeeds (`HEAD == origin/main` with no dirty tracked files).
 2. **Dry-run first**:
    ```bash
-   python3 scripts/reconcile_tree.py --repo-path <path> --branch <branch> --policy assets/cleanup-policy.template.json --format text
+   python scripts/reconcile_tree.py --repo-path <path> --branch <branch> --policy assets/cleanup-policy.template.json --format text
    ```
    - Compares on-disk contents against `git ls-tree -r --name-only origin/<branch>` and `git ls-files --others --ignored --exclude-standard --directory`.
    - Protects gitignored paths (`.venv`, `.env`, `node_modules`, `context`, etc.) defined in [assets/cleanup-policy.template.json](../assets/cleanup-policy.template.json), while flagging untracked remnants and cache-only dead directories.
 3. **Confirm before executing**: Present the dry-run plan to the user; only after explicit `"yes"`, run:
    ```bash
-   python3 scripts/reconcile_tree.py --repo-path <path> --branch <branch> --policy assets/cleanup-policy.template.json --execute --format text
+   python scripts/reconcile_tree.py --repo-path <path> --branch <branch> --policy assets/cleanup-policy.template.json --execute --format text
    ```
 
 ## 3. Stale Skills & Hooks Cleanup (Global & Project-Local)
@@ -44,7 +44,7 @@ When cleaning up old, moved, or unbacked skills/hooks in global harness folders 
      - **Project-local scope**: Untracked APM/harness installs inside `<project>/<repo>/.agents/`, `.github/`, `.claude/`, `.codex/`, and `apm_modules/` — **preserving git-tracked files** (`git ls-files`) unless explicitly confirmed.
    - Ask the user to confirm: (a) **global only**, **local only**, or **both**; and (b) which specific paths from the dry-run inventory to delete.
 2. **Dry-run inventory before any deletion**:
-   - Run `python3 scripts/scan_installed_assets.py --format json` (cross-platform Windows/macOS; auto-discovers `~/Projects`, `~/repos`, `~/Documents/GitHub`, etc., or pass `--projects-root <dir>`) to inspect all global and project-local skills, agents, workflows, commands, and hooks alongside git-tracked status and shadowing warnings.
+   - Run `python scripts/scan_installed_assets.py --format json` (cross-platform Windows/macOS; auto-discovers `~/Projects`, `~/repos`, `~/Documents/GitHub`, etc., or pass `--projects-root <dir>`) to inspect all global and project-local skills, agents, workflows, commands, and hooks alongside git-tracked status and shadowing warnings.
    - Present a **Type 6 Recap Confirmation** before deleting anything:
      ```text
      WARNING: This will remove the following non-system skills/hooks/APM packages:

@@ -65,7 +65,8 @@ def last_change(repo: str, rel: str) -> tuple[str, str]:
     return commit, date
 
 
-IGNORED_PARTS = {"__pycache__", ".pytest_cache"}
+IGNORED_PARTS = {"__pycache__", ".pytest_cache", "node_modules", ".git", ".venv", "venv", "dist"}
+OTHER_APM_DIRS = ("agents", "hooks", "instructions", "commands", "prompts", "rules", "chatmodes")
 
 
 _LINK = re.compile(rb"\]\([^)\s]*\)")
@@ -89,18 +90,21 @@ def content_matches_installed(repo_path: str, rel: str, scope: str,
     base = Path(repo_path) / (rel if rel != "." else "") / ".apm" / "skills"
     if not base.is_dir():
         return None
+    # Agents, hooks, instructions etc. deploy to harness-specific places we cannot compare: never auto-clear those.
+    if any((base.parent / d).is_dir() and any(p.is_file() for p in (base.parent / d).rglob("*")) for d in OTHER_APM_DIRS):
+        return None
     roots = [(home or Path.home()) / ".claude" / "skills"] if scope == "global" else \
         [Path(repo_path) / d / "skills" for d in (".claude", ".github", ".agents")]
-    root = next((r for r in roots if r.is_dir()), None)
-    if root is None:
+    roots = [r for r in roots if r.is_dir()]
+    if not roots:
         return None
     for skill in sorted(d for d in base.iterdir() if d.is_dir()):
-        for f in skill.rglob("*"):
-            if not f.is_file() or IGNORED_PARTS & set(f.parts) or f.suffix == ".pyc":
-                continue
-            inst = root / skill.name / f.relative_to(skill)
-            if not inst.is_file() or _norm(inst) != _norm(f):
-                return False
+        files = [f for f in skill.rglob("*")
+                 if f.is_file() and not (IGNORED_PARTS & set(f.relative_to(skill).parts)) and f.suffix != ".pyc"]
+        # A skill is current if ANY installed root holds an identical copy of every source file.
+        if not any(all((r / skill.name / f.relative_to(skill)).is_file()
+                       and _norm(r / skill.name / f.relative_to(skill)) == _norm(f) for f in files) for r in roots):
+            return False
     return True
 
 
@@ -141,7 +145,7 @@ def global_deps(apm_yml: Path = GLOBAL_APM_YML) -> list[str]:
         if line.strip() == "apm:":
             in_apm = True
         elif in_apm and line.strip().startswith("- "):
-            deps.append(line.strip()[2:].strip())
+            deps.append(line.strip()[2:].strip().strip("\"'").replace("\\", "/"))
         elif in_apm and line.strip() and not line.startswith(" "):
             break
         elif in_apm and line.strip().endswith(":") and not line.strip().startswith("-"):
@@ -151,11 +155,11 @@ def global_deps(apm_yml: Path = GLOBAL_APM_YML) -> list[str]:
 
 def global_units(entry: dict[str, Any], deps: list[str]) -> dict[str, tuple[str, str]]:
     """Units the user really installed globally for this repo: name -> (repo-relative folder, install source)."""
-    root = entry["path"].rstrip("/")
+    root = entry["path"].replace("\\", "/").rstrip("/")
     slug = (entry.get("github_url") or "").removesuffix(".git").split("github.com/")[-1].lower()
     units: dict[str, tuple[str, str]] = {}
     for d in deps:
-        if d == root or d.startswith(root + "/"):
+        if d.lower() == root.lower() or d.lower().startswith(root.lower() + "/"):
             rel = d[len(root):].lstrip("/") or "."
             units[rel.split("/")[-1] if rel != "." else ROOT_PLUGIN] = (rel, d)
         elif slug and d.lower().split("#")[0] == slug:
@@ -189,9 +193,6 @@ def refresh_repo(entry: dict[str, Any], old: dict[str, Any], record_sync: bool =
             commit, date = last_change(path, rel)
             p.update(path=rel, source=source, last_changed_commit=commit, last_changed_at=date)
             p["needs_install"] = p.get("installed_content_commit") != commit
-            if p["needs_install"] and p.get("installed_at") and date and date <= p["installed_at"]:
-                # Installed after the folder last changed (e.g. by hand): nothing newer to install.
-                p.update(installed_content_commit=commit, needs_install=False, verified_by="timestamp")
             if check_remote:
                 rc, rd = remote_last_change(github_slug(entry.get("github_url", "")), rel, entry.get("branch", "main"))
                 p.update(remote_last_changed_commit=rc, remote_last_changed_at=rd,
@@ -210,7 +211,7 @@ def refresh_repo(entry: dict[str, Any], old: dict[str, Any], record_sync: bool =
 
 
 def refresh(manifest: Path = DEFAULT_MANIFEST, state_path: Path = DEFAULT_STATE, only: str | None = None,
-            record_sync: bool = False, check_remote: bool = False) -> dict[str, Any]:
+            record_sync: bool = False, check_remote: bool = False, write: bool = True) -> dict[str, Any]:
     m = load_json(manifest, {"repos": []})
     repos = m["repos"] if isinstance(m, dict) else m
     state = load_json(state_path, {"version": 1, "repos": {}})
@@ -224,7 +225,8 @@ def refresh(manifest: Path = DEFAULT_MANIFEST, state_path: Path = DEFAULT_STATE,
         if updated is not None:
             state["repos"][name] = updated
     state["generated_at"] = now_iso()
-    atomic_write(state_path, state)
+    if write:
+        atomic_write(state_path, state)
     return state
 
 

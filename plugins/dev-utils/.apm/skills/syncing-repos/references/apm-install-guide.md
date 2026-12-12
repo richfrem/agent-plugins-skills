@@ -27,7 +27,7 @@ When a repo in `~/.config/syncing-repos/repos-manifest.json` has `"apm_install":
      ```bash
      apm install "$REPO_PATH/plugins/<plugin>" --global --target "$TARGETS" --force
      ```
-     (Omit `--global` and run inside `$REPO_PATH` when `"apm_scope": "local"`; do **not** update `last_apm_installed_commit` for the whole repo unless all plugins were installed.)
+     (Omit `--global` and run inside `$REPO_PATH` when `"apm_scope": "local"`; record only that plugin as installed (`sync_state.py mark-installed REPO PLUGIN`). Always pass an absolute path.)
    - **Single-package repo** (root `apm.yml`, `.apm/`, or `SKILL.md` with no `plugins/*/apm.yml`):
      ```bash
      apm install --global "$REPO_PATH" --target "$TARGETS" --force
@@ -55,12 +55,12 @@ When a repo in `~/.config/syncing-repos/repos-manifest.json` has `"apm_install":
 
 | Command | Does |
 |---|---|
-| `python3 scripts/sync_repos.py [--install] [--dry-run]` | Fast-forward all repos (dirty ones too; git refuses only if local edits would be overwritten, and that is reported), refresh state, optionally install what is pending |
-| `python3 scripts/sync_state.py status [--pending-only]` | Table of repos/plugins, last change, last install |
-| `python3 scripts/sync_state.py pending` | Tab-separated pending plugins for scripts |
-| `python3 scripts/install_pending.py [--repo NAME] [--dry-run] [--allow-first-run]` | `apm install` only pending plugins; success records the install, failure stays pending. Always `--dry-run` first. Skips repos with no `apm_scope` and plugins with no recorded install unless `--allow-first-run` |
-| `python3 scripts/sync_state.py refresh [--remote]` | Recompute state; `--remote` also asks `gh api` for each plugin's newest origin commit |
-| `python3 scripts/sync_state.py mark-installed REPO [PLUGIN ...]` | Record an install done by hand |
+| `python scripts/sync_repos.py [--install] [--dry-run]` | Fast-forward all repos (dirty ones too; git refuses only if local edits would be overwritten, and that is reported), refresh state, optionally install what is pending |
+| `python scripts/sync_state.py status [--pending-only]` | Table of repos/plugins, last change, last install |
+| `python scripts/sync_state.py pending` | Tab-separated pending plugins for scripts |
+| `python scripts/install_pending.py [--repo NAME] [--dry-run] [--allow-first-run]` | `apm install` only pending plugins; success records the install, failure stays pending. Always `--dry-run` first. Skips repos with no `apm_scope` and plugins with no recorded install unless `--allow-first-run` |
+| `python scripts/sync_state.py refresh [--remote]` | Recompute state; `--remote` also asks `gh api` for each plugin's newest origin commit |
+| `python scripts/sync_state.py mark-installed REPO [PLUGIN ...]` | Record an install done by hand |
 
 **Git history is not proof of "changed".** When the recorded install commit differs from the plugin's last git change, `refresh` also compares the plugin's `.apm/skills/*` files byte for byte (ignoring line endings and installed-only generated files) with the installed skills (global: `~/.claude/skills`; local: the repo's `.claude`/`.github`/`.agents` skills). Identical content clears `needs_install` (`verified_by: content`), so installs done by hand are never repeated. The JSON records `content_matches_installed` and `content_checked_at`. Needs an explicit `apm_scope` to know where to look.
 
