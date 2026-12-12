@@ -92,6 +92,11 @@ def main() -> None:
         plugin_root = Path(__file__).resolve().parents[1]
         dashboard_path = Path(project_dir) / "exploration" / "exploration-dashboard.md"
 
+        # Only inject in a project that actually has an exploration session. A global install must stay silent
+        # everywhere else, otherwise every session in every folder is told to run the exploration cycle.
+        if not dashboard_path.exists():
+            return
+
         bootstrap_content = _load_bootstrap_content(plugin_root)
         session_context = _build_session_context(bootstrap_content, dashboard_path)
         output_data = _build_output_data(session_context)
