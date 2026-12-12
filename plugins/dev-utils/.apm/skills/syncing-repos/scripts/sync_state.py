@@ -6,7 +6,7 @@ inside it, the last commit that touched the plugin folder, when that was, and th
 installed. `pending` then lists only the plugins whose content changed since their last install, so a sync
 reinstalls the changed plugins instead of the whole repo.
 Key Input Dependencies: `~/.config/syncing-repos/repos-manifest.json` (user config, never written here) and
-the local git clones it points to. State file is generated and safe to delete (everything then reads as pending).
+the local git clones it points to, plus the installed skill folders (compared byte for byte with source). State file is generated and safe to delete (everything then reads as pending).
 Usage: python3 sync_state.py refresh [--repo NAME] | status [--pending-only] [--format table|json] |
        pending | mark-installed REPO [PLUGIN ...] | baseline [REPO]
 Functions: load_json, atomic_write, global_deps, global_units, discover_plugins, refresh_repo, refresh, pending_items, mark_installed,
@@ -18,6 +18,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -63,6 +65,64 @@ def last_change(repo: str, rel: str) -> tuple[str, str]:
     return commit, date
 
 
+IGNORED_PARTS = {"__pycache__", ".pytest_cache"}
+
+
+_LINK = re.compile(rb"\]\([^)\s]*\)")
+
+
+def _norm(path: Path) -> bytes:
+    """File bytes with CRLF folded and, for Markdown, link targets blanked (APM rewrites relative links on install)."""
+    data = path.read_bytes().replace(b"\r\n", b"\n")
+    return _LINK.sub(b"](#)", data) if path.suffix.lower() in (".md", ".mdx") else data
+
+
+def content_matches_installed(repo_path: str, rel: str, scope: str,
+                              home: Path | None = None) -> bool | None:
+    """Do the plugin's source skills match what is really installed? True/False, None if it cannot be told.
+
+    Git history only says the folder changed; it cannot see installs done by hand between syncs. This compares every
+    source file under `<plugin>/.apm/skills/*` with the installed skill (global: ~/.claude/skills; local: the repo's
+    .claude/.github/.agents skills). Line endings and extra installed-only files (generated reports) are ignored;
+    a missing or different source file means the plugin is out of date.
+    """
+    base = Path(repo_path) / (rel if rel != "." else "") / ".apm" / "skills"
+    if not base.is_dir():
+        return None
+    roots = [(home or Path.home()) / ".claude" / "skills"] if scope == "global" else \
+        [Path(repo_path) / d / "skills" for d in (".claude", ".github", ".agents")]
+    root = next((r for r in roots if r.is_dir()), None)
+    if root is None:
+        return None
+    for skill in sorted(d for d in base.iterdir() if d.is_dir()):
+        for f in skill.rglob("*"):
+            if not f.is_file() or IGNORED_PARTS & set(f.parts) or f.suffix == ".pyc":
+                continue
+            inst = root / skill.name / f.relative_to(skill)
+            if not inst.is_file() or _norm(inst) != _norm(f):
+                return False
+    return True
+
+
+def github_slug(url: str) -> str:
+    """'https://github.com/owner/repo(.git)' -> 'owner/repo' ('' if not GitHub)."""
+    m = re.match(r"https?://github\.com/([^/]+/[^/]+?)(?:\.git)?/?$", url or "")
+    return m.group(1) if m else ""
+
+
+def remote_last_change(slug: str, rel: str, branch: str) -> tuple[str, str]:
+    """(commit, iso date) of the newest commit on origin touching `rel`, via `gh api`; ('', '') if gh/network fails."""
+    if not slug or not shutil.which("gh"):
+        return "", ""
+    path = "" if rel == "." else f"&path={rel}"
+    r = subprocess.run(["gh", "api", f"repos/{slug}/commits?sha={branch}{path}&per_page=1",
+                        "--jq", '.[0] | "\\(.sha) \\(.commit.committer.date)"'],
+                       capture_output=True, text=True, timeout=30)
+    out = r.stdout.strip() if r.returncode == 0 else ""
+    commit, _, date = out.partition(" ")
+    return commit, date
+
+
 def discover_plugins(repo_path: str) -> dict[str, str]:
     """Map plugin name -> repo-relative folder. A repo with plugins/*/apm.yml is multi-plugin, else one root package."""
     root = Path(repo_path)
@@ -104,7 +164,7 @@ def global_units(entry: dict[str, Any], deps: list[str]) -> dict[str, tuple[str,
 
 
 def refresh_repo(entry: dict[str, Any], old: dict[str, Any], record_sync: bool = False,
-                 deps: list[str] | None = None) -> dict[str, Any] | None:
+                 deps: list[str] | None = None, check_remote: bool = False) -> dict[str, Any] | None:
     path = entry["path"]
     if not os.path.isdir(os.path.join(path, ".git")) and not git(path, "rev-parse", "--git-dir"):
         return None
@@ -129,13 +189,28 @@ def refresh_repo(entry: dict[str, Any], old: dict[str, Any], record_sync: bool =
             commit, date = last_change(path, rel)
             p.update(path=rel, source=source, last_changed_commit=commit, last_changed_at=date)
             p["needs_install"] = p.get("installed_content_commit") != commit
+            if p["needs_install"] and p.get("installed_at") and date and date <= p["installed_at"]:
+                # Installed after the folder last changed (e.g. by hand): nothing newer to install.
+                p.update(installed_content_commit=commit, needs_install=False, verified_by="timestamp")
+            if check_remote:
+                rc, rd = remote_last_change(github_slug(entry.get("github_url", "")), rel, entry.get("branch", "main"))
+                p.update(remote_last_changed_commit=rc, remote_last_changed_at=rd,
+                         remote_ahead=bool(rc and rc != commit and rd > (date or "")))
+            if p["needs_install"]:
+                # Trust the files, not git history: an install done by hand leaves the plugin up to date.
+                same = content_matches_installed(path, rel, entry.get("apm_scope") or "local")
+                p["content_matches_installed"] = same
+                p["content_checked_at"] = now_iso()
+                if same:
+                    p.update(installed_content_commit=commit, needs_install=False,
+                             installed_at=p.get("installed_at") or now_iso(), verified_by="content")
             plugins[name] = p
     new["plugins"] = plugins
     return new
 
 
 def refresh(manifest: Path = DEFAULT_MANIFEST, state_path: Path = DEFAULT_STATE, only: str | None = None,
-            record_sync: bool = False) -> dict[str, Any]:
+            record_sync: bool = False, check_remote: bool = False) -> dict[str, Any]:
     m = load_json(manifest, {"repos": []})
     repos = m["repos"] if isinstance(m, dict) else m
     state = load_json(state_path, {"version": 1, "repos": {}})
@@ -145,7 +220,7 @@ def refresh(manifest: Path = DEFAULT_MANIFEST, state_path: Path = DEFAULT_STATE,
         name = entry["name"]
         if entry.get("enabled") is False or (only and name != only):
             continue
-        updated = refresh_repo(entry, state["repos"].get(name, {}), record_sync, deps)
+        updated = refresh_repo(entry, state["repos"].get(name, {}), record_sync, deps, check_remote)
         if updated is not None:
             state["repos"][name] = updated
     state["generated_at"] = now_iso()
@@ -199,10 +274,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     ap.add_argument("--state", type=Path, default=DEFAULT_STATE)
     ap.add_argument("--pending-only", action="store_true")
+    ap.add_argument("--remote", action="store_true",
+                    help="also ask GitHub (gh api) for each plugin's newest origin commit before pulling")
     ap.add_argument("--format", choices=["table", "json"], default="table")
     a = ap.parse_args(argv)
     if a.command == "refresh":
-        state = refresh(a.manifest, a.state, a.repo)
+        state = refresh(a.manifest, a.state, a.repo, check_remote=a.remote)
     else:
         state = load_json(a.state, None) or refresh(a.manifest, a.state)
     if a.command == "mark-installed":

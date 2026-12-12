@@ -10,7 +10,7 @@ The agent owns the interview, manifest edits, Git and APM commands, and per-repo
 | `name`, `github_url`, `path`, `branch` | Strings identifying the entry, expected origin, local checkout, and branch. Use a native absolute checkout path. The template uses `main`. |
 | `enabled`, `is_fork`, `upstream_url` | Booleans for batch participation and fork handling, plus the upstream URL string for forks. |
 | `apm_install`, `apm_scope`, `apm_targets`, `install_doc` | Boolean opt-in, scope (`global` or `local`), optional target array overriding the default, and repository-relative instruction path (normally `INSTALL.md`). |
-| `last_synced_at`, `last_apm_installed_commit` | Strings, initially empty. Record successful Git sync and whole-repository APM installation independently. A partial, skipped, or failed install leaves the install checkpoint intact. |
+| `last_synced_at`, `last_apm_installed_commit` | Legacy whole-repo markers; install decisions now come from the per-plugin `~/.config/syncing-repos/sync-state.json` (`installed_content_commit`, `installed_at`, `content_matches_installed`, `remote_*`). A plugin is pending only when its folder changed after its recorded install AND its source files differ from the installed skills. A failed or skipped install stays pending. |
 | `notes`, `post_sync_cmd` | Free-text fields in the template. The workflow defines no command runner for `post_sync_cmd`. |
 
 The shared manifest lives at `~/.config/syncing-repos/repos-manifest.json`. The agent initializes it for management. The read-only scanner accepts a missing file as an empty registry. Neither JSON template is a validating schema. [Manifest template](../assets/repos-manifest.template.json)

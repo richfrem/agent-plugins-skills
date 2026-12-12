@@ -24,10 +24,10 @@ All supported Git, APM, non-APM, cleanup, and diagnostic operations in `syncing-
 | Package Type | Applies When | Behavior | Reference |
 |---|---|---|---|
 | **Non-APM repo / user** | `apm_install: false` or `apm` CLI absent | Skips APM steps cleanly; git-only sync + optional `scan_installed_assets.py` audit. | [sync-interview.md](sync-interview.md) |
-| **Global APM (`apm_scope: "global"`)** | `apm_install: true` (default) & `HEAD` changed | Installs repo (or each `plugins/*/apm.yml`) with `--global --target "$TARGETS" --force`; updates `last_apm_installed_commit`. | [apm-install-guide.md](apm-install-guide.md) |
+| **Global APM (`apm_scope: "global"`)** | `apm_install: true` & plugin pending in `sync_state.py` (changed since its install and files differ from installed) | Installs only the pending plugins (or the root package) with `--global --target "$TARGETS" --force`; records the install per plugin. Skipped if `apm_scope` is unset or the plugin has no recorded install (needs `--allow-first-run`). | [apm-install-guide.md](apm-install-guide.md) |
 | **Project-local APM (`apm_scope: "local"`)** | `apm_install: true` & `"apm_scope": "local"` | Runs `apm install --target "$TARGETS" --force` inside `$REPO_PATH` (no `--global`). | [apm-install-guide.md](apm-install-guide.md) |
-| **Single plugin (`3b`)** | Multi-plugin repo (`plugins/<name>`) | Runs `apm install "$REPO_PATH/plugins/<plugin>" ... --force`; does **not** bump whole-repo `last_apm_installed_commit`. | [apm-install-guide.md](apm-install-guide.md) |
-| **Force-reinstall all (`3c`)** | Option `3c` | Re-runs APM install for all `apm_install: true` repos even when `HEAD` is unchanged. | [sync-interview.md](sync-interview.md) |
+| **Single plugin (`3b`)** | Multi-plugin repo (`plugins/<name>`) | Runs `apm install "$REPO_PATH/plugins/<plugin>" ... --force`; records only that plugin as installed. | [apm-install-guide.md](apm-install-guide.md) |
+| **Force-reinstall all (`3c`)** | Option `3c` | Re-runs APM install for all `apm_install: true` repos even when nothing changed. Slow (2-3 min per plugin): only on explicit request. | [sync-interview.md](sync-interview.md) |
 | **Remove global/local package** | Removing a package | Runs `apm uninstall [--global] <pkg>` + `apm prune [--global]` and verifies `~/.apm/apm.yml` + `apm.lock.yaml` no longer declare it. | [cleanup-guide.md](cleanup-guide.md) |
 
 ## 4. Tree Reconciliation, Scanning & Harness Cleanup

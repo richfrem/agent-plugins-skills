@@ -55,3 +55,35 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+def test_content_matches_installed_ignores_crlf_and_extra_files(tmp_path):
+    import sync_state as ss
+    repo, home = tmp_path / "r", tmp_path / "h"
+    (repo / "plugins/p/.apm/skills/s").mkdir(parents=True)
+    (home / ".claude/skills/s").mkdir(parents=True)
+    (repo / "plugins/p/.apm/skills/s/SKILL.md").write_bytes(b"a\nb\n")
+    (home / ".claude/skills/s/SKILL.md").write_bytes(b"a\r\nb\r\n")
+    (home / ".claude/skills/s/generated.md").write_text("x")
+    assert ss.content_matches_installed(str(repo), "plugins/p", "global", home) is True
+    (repo / "plugins/p/.apm/skills/s/new.md").write_text("new")
+    assert ss.content_matches_installed(str(repo), "plugins/p", "global", home) is False
+
+
+def test_github_slug_and_timestamp_rule():
+    import sync_state as ss
+    assert ss.github_slug("https://github.com/bcgov/crow.git") == "bcgov/crow"
+    assert ss.github_slug("https://github.com/richfrem/x") == "richfrem/x"
+    assert ss.github_slug("git@example.com:x/y") == ""
+
+
+def test_rewritten_markdown_links_do_not_count_as_changes(tmp_path):
+    import sync_state as ss
+    repo, home = tmp_path / "r", tmp_path / "h"
+    (repo / "plugins/p/.apm/skills/s").mkdir(parents=True)
+    (home / ".claude/skills/s").mkdir(parents=True)
+    (repo / "plugins/p/.apm/skills/s/a.md").write_text("see ([x](../../t/x.md)) now")
+    (home / ".claude/skills/s/a.md").write_text("see ([x](../../.apm/apm_modules/_local/p/t/x.md)) now")
+    assert ss.content_matches_installed(str(repo), "plugins/p", "global", home) is True
+    (home / ".claude/skills/s/a.md").write_text("see ([x](../../.apm/apm_modules/t/x.md)) later")
+    assert ss.content_matches_installed(str(repo), "plugins/p", "global", home) is False
