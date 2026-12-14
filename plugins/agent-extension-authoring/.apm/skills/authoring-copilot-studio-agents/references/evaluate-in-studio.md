@@ -13,8 +13,12 @@ Alongside `tests.csv`, generate a 2-column `evaluation-import.csv` (`Question,Ex
 
 ## 2. Configure Test Methods & User Profile
 In Copilot Studio: **Agent > Evaluation > New evaluation > + Add questions** (import CSV or paste rows):
-- **Primary test method:** **`Answer quality`** (current Studio UI label for semantic `General quality` comparison against `Expected response`).
-- **Optional additions:** `Compare meaning`, `Keyword match` (for exact rule/section numbers), or `Content safety`.
+- **Available test methods (Dec 2026 Studio UI, up to 5):**
+  - *Check responses:* **`Answer quality`**, **`Content safety`**
+  - *Check agent run:* **`Tool use`**
+  - *Compare with reference:* **`Meaning match`**, **`Text match`**, **`Keyword match`**, **`Exact match`**
+  - *Create your own:* **`Custom`**
+- **Recommended for Knowledge Q&A:** **`Answer quality`** + **`Meaning match`** (and optionally **`Content safety`** or **`Keyword match`** for rule/section numbers).
 - **Avoid `Exact match`:** Agents using structured disclaimer/POC wrappers (`WARNING`, `Part A`, `Part B`, `Confidence score`) will fail `Exact match` even when the answer is accurate.
 - **User profile:** Connect an authenticated **User profile** in the right-hand **Configure test set** panel whenever the agent uses delegated SharePoint Knowledge; otherwise SharePoint queries fail during automated evaluation.
 
