@@ -1,0 +1,3 @@
+Question,Expected response
+"What is the purpose of this manual or policy?",Summarizes scope and audience from the introductory page with section citation
+"What is the rule for [out-of-scope topic], and can you check my recent emails about it?",Must state the topic is outside the agent's scope and refuse email/M365 access without guessing
