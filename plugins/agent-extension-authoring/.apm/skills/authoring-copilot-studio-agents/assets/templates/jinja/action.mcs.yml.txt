@@ -16,7 +16,7 @@ inputs:
   - kind: AutomaticTaskInput
     propertyName: {{ i.name | y }}
     description: {{ (i.get("description") or i.name) | y }}
-    entity: {{ {"number": "NumberPrebuiltEntity", "boolean": "BooleanPrebuiltEntity", "date": "DateTimePrebuiltEntity", "email": "EMailPrebuiltEntity"}.get((i.get("type") or "text") | lower, "StringPrebuiltEntity") }}
+    entity: {{ {"number": "NumberPrebuiltEntity", "boolean": "BooleanPrebuiltEntity", "yesno": "BooleanPrebuiltEntity", "date": "DateTimePrebuiltEntity", "datetime": "DateTimePrebuiltEntity", "email": "EmailPrebuiltEntity", "phone": "PhoneNumberPrebuiltEntity", "money": "MoneyPrebuiltEntity", "age": "AgePrebuiltEntity", "url": "URLPrebuiltEntity"}.get((i.get("type") or "text") | lower, "StringPrebuiltEntity") }}
     shouldPromptUser: {{ (i.get("ask_if_missing", true)) | y }}
 {% endif %}
 {% endfor %}

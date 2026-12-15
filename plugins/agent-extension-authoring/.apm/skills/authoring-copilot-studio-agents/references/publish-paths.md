@@ -12,9 +12,10 @@ The factory zip is none of these packages: it is a bundle of overlay files and s
 
 ## Path A: pac (stages 1 and 2)
 1. Load: `pac auth create`, `pac copilot init ...`, apply the overlay, `pac copilot push` (full steps and what Studio shows at each stage are in deploy-with-pac.md).
-2. Publish from the command line: `pac copilot publish --bot <schema name or agent ID> --environment <ENV-ID>`. `--bot` is required; `--environment` is optional (defaults to the signed-in profile's environment). (pac copilot reference, 10/25/2026)
-   Or open the agent in Copilot Studio and click **Publish**.
-3. Not yet confirmed end to end here: `pac copilot publish` has not been run for a factory agent: record the result in the log below.
+2. Publish from the command line using the **Agent ID (GUID)** from `<workdir>\.mcs\conn.json` (`AgentId`):
+   `pac copilot publish --bot <AGENT-GUID> --environment <ENV-ID>`. `--bot` is required; `--environment` is optional (defaults to the signed-in profile's environment).
+   **Warning:** passing a schema name (`--bot cr8c3_MyAgent`) can fail with `"No bots were found using search pattern"` or `OrganizationServiceFault`. Always prefer `AgentId` from `.mcs\conn.json`, or open the agent in Copilot Studio and click **Publish**.
+3. Confirmed end-to-end (2026-12-15): `pac copilot publish --bot <AgentId> --environment <EnvId>` succeeded (`Published successfully!`). It can intermittently fault right after `push` — retry once or click **Publish** in Studio.
 
 ## Path B1: browser solution import (stage 1 without a push)
 Use when you prefer to load through the browser, or when a push is blocked. It still needs `pac` once, because the solution .zip is produced by `pac copilot pack` (local only: no sign-in, no environment).
@@ -47,4 +48,5 @@ Other distribution options on the same Availability options menu: copy an instal
 - Teams allows custom app uploads only if the organization's policy permits it.
 
 ## Result log
-Not yet confirmed end to end: record the outcome of `pac copilot publish`, a pack-and-import, and a manifest upload here.
+- Confirmed 2026-12-15: `pac copilot publish --bot <AgentId> --environment <EnvId>` succeeded for `CSB Criminal Agent (Std)` (`Published successfully!`). Schema-name `publish` faulted with `OrganizationServiceFault`.
+- Still to confirm: pack-and-import (Path B1) and manifest upload (Path B2).

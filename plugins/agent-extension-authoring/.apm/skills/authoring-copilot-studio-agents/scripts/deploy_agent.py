@@ -29,6 +29,7 @@ references/deploy-with-pac.md section 3), maker access to the environment, a pac
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import shutil
 import subprocess
@@ -59,6 +60,17 @@ def helper(bundle: Path, name: str) -> str:
         if (d / name).exists():
             return str(d / name)
     sys.exit(f"{name} not found in {bundle / 'scripts'} or {HERE}")
+
+
+def read_agent_id(work: Path) -> str | None:
+    conn = work / ".mcs" / "conn.json"
+    if not conn.is_file():
+        return None
+    try:
+        data = json.loads(conn.read_text(encoding="utf-8"))
+        return data.get("AgentId") or data.get("botId") or data.get("BotId") or data.get("agentId")
+    except Exception:
+        return None
 
 
 def has_workspace(d: Path) -> bool:
@@ -97,6 +109,10 @@ def main() -> int:
     if not live:
         print("DRY RUN: nothing in the environment will change.")
 
+    # 0. pre-flight: validate the bundle overlay BEFORE any online init/clone
+    run([py, helper(bundle, "validate_agent.py"), str(overlay), "--schema-name", a.schema_name],
+        "pre-flight validate bundle overlay (local only)")
+
     # 1. sign in check
     if a.login and live:
         run([exe, "auth", "create", "--environment", a.environment], "sign in")
@@ -118,8 +134,13 @@ def main() -> int:
             label = "create the empty agent ONLINE and the local workspace"
         if live:
             run(cmd, label)
+            if not a.existing:
+                run([exe, "copilot", "pull", "--project-dir", str(work)],
+                    "pull cloud defaults (prevents 'server changed' on first push)")
         else:
             print(f"\n[PLAN] {label}\n$ " + " ".join(cmd))
+            if not a.existing:
+                print(f"\n[PLAN] pull cloud defaults\n$ {exe} copilot pull --project-dir {work}")
     if a.existing and live and not has_workspace(work):
         # clone may nest the agent in a sub-folder named after it; point the user there
         sub = [p for p in work.rglob("agent.mcs.y*ml")]
@@ -158,10 +179,13 @@ def main() -> int:
 
     # 6. push (+ publish)
     push = [exe, "copilot", "push", "--project-dir", str(work)]
-    pub = [exe, "copilot", "publish", "--bot", a.schema_name, "--environment", a.environment]
+    pub_target = read_agent_id(work) or a.schema_name
+    pub = [exe, "copilot", "publish", "--bot", pub_target, "--environment", a.environment]
     if live:
         run(push, "push to the environment")
         if a.publish:
+            pub_target = read_agent_id(work) or a.schema_name
+            pub = [exe, "copilot", "publish", "--bot", pub_target, "--environment", a.environment]
             run(pub, "publish")
         print("\nDone. Now in Copilot Studio: Knowledge tab -> every file Ready, run tests.csv, then confirm the "
               "agent is operational. Do not call it operational from this output alone.")

@@ -477,6 +477,11 @@ def build(design_path: Path, out_dir: Path, make_zip=False, quiet=False) -> Path
     design = normalise(load_yaml(design_path))
     agent = design["agent"]
     root = out_dir / slug(agent["name"])
+    zip_path = out_dir / f"{slug(agent['name'])}.zip"
+    if root.exists() or zip_path.exists():
+        if not quiet:
+            print(f"WARNING: {out_dir} already holds an older build for {slug(agent['name'])}. "
+                  "Replacing it — if you already applied an older bundle to a workspace, clean stale files or use a new --workdir.")
     if root.exists():
         shutil.rmtree(root)
     ov = root / "overlay"
@@ -517,14 +522,21 @@ def build(design_path: Path, out_dir: Path, make_zip=False, quiet=False) -> Path
                                                  slug=slug(agent["name"])))
     # bundle the helpers the sandbox owner needs (apply + validate run standalone from the zip)
     here = Path(__file__).resolve().parent
-    for f in ("apply_to_workspace.py", "validate_agent.py", "factory_lib.py", "deploy_agent.py", "download_agents.py", "push_agents.py"):
-        (root / "scripts").mkdir(exist_ok=True)
-        shutil.copy2(here / f, root / "scripts" / f)
+    for f in ("apply_to_workspace.py", "validate_agent.py", "factory_lib.py", "deploy_agent.py", "redeploy_existing.py", "download_agents.py", "push_agents.py"):
+        if (here / f).exists():
+            (root / "scripts").mkdir(exist_ok=True)
+            shutil.copy2(here / f, root / "scripts" / f)
     (root / "assets" / "schema").mkdir(parents=True, exist_ok=True)
     for f in (here.parent / "assets" / "schema").iterdir():
         shutil.copy2(f, root / "assets" / "schema" / f.name)
     if make_zip:
-        shutil.make_archive(str(out_dir / slug(agent["name"])), "zip", root)
+        if rep["errors"] > 0:
+            if zip_path.exists():
+                zip_path.unlink()
+            if not quiet:
+                print(f"NOT writing {zip_path.name}: validation found {rep['errors']} error(s). Fix the design and rebuild.")
+        else:
+            shutil.make_archive(str(out_dir / slug(agent["name"])), "zip", root)
     if not quiet:
         for name, res, advice in design_checks(design):
             if res != "OK":
