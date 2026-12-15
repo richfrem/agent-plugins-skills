@@ -1,0 +1,21 @@
+flowchart TD
+    intake["Identify target, goal and permissions"] --> inspect["Inspect workflow, tests and dependencies"]
+    inspect --> scope{"Mode?"}
+    scope -->|simulate| plan["Model one bounded scenario"]
+    scope -->|harden| baseline["Record baseline and gaps"]
+    scope -->|improve| baseline
+    baseline --> plan
+    plan --> validate["Validate DAG and generate checklist"]
+    validate --> offline["Run isolated deterministic checks"]
+    offline --> dialogue["Rehearse with fresh worker and simulated user if available"]
+    dialogue --> review["Replay observations and verify actual outputs"]
+    review --> change{"Authorized candidate needed?"}
+    change -->|yes| candidate["Change one behavior in isolated source"]
+    candidate --> compare["Repeat both layers against fixed cases"]
+    compare --> verdict{"Hard gates and comparison pass?"}
+    verdict -->|yes| handoff["Present reviewed diff, evidence and rollback"]
+    verdict -->|no| budget{"Another trial in budget?"}
+    budget -->|yes| candidate
+    budget -->|no| report["Report evidence, gaps and next decision"]
+    change -->|no| report
+    handoff --> report

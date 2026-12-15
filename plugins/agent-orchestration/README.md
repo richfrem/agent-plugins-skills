@@ -9,6 +9,7 @@ A framework-agnostic execution and routing suite for AI agents. Combines structu
 | Skill | Role | Description |
 |---|---|---|
 | `orchestrating-agent-work` | Master Orchestrator | Interactive intake and execution planner for DAGs, supervisor/worker loops, and parallel swarms. Analyzes incoming tasks, determines topology, plans artifacts, and coordinates execution. |
+| [`simulating-agent-skills`](.apm/skills/simulating-agent-skills/SKILL.md) | Guided skill rehearsal | Interview the user, simulate a target unchanged, build gates into its source or compare candidates with fixed checks and fresh-worker dialogue. |
 | `evaluating-agent-outcomes` | Shared Evaluator | Repository-independent findings for a work contract: criterion-level acceptance, validity gates, measured cost with unknowns, human-intervention classes, repair recurrence, profile-driven scoring (`scoring.py`), cost tiers and usage-ledger arithmetic (`accounting.py`), zero-token usage measurement (`usage_measure.py`), and specific lessons on an explicit repo-local store. Never grants authority. |
 | `cli-agent` | Multi-LLM Router | Dispatches bounded tasks to six backends (`--cli claude\|codex\|copilot\|agy\|gemini\|llama`) via `run_agent.py`. Manages local llama-server setup, canonical model catalogs, project capability setup, and KV cache optimization. |
 | `agt-security` | Governance & Sandboxing | Microsoft Agent Governance Toolkit (AGT) sandbox validation, boundary verification, and HMAC key rotation. |
@@ -75,19 +76,20 @@ Host sub-agents that also serve as persona templates passed to `run_agent.py`:
 ```text
 agent-orchestration/
 ├── .claude-plugin/              # Claude Code plugin manifest
-├── hooks/                       # Lifecycle hooks (closure enforcement via closure_guard.py)
-├── plugin.yaml                  # Plugin manifest (skills, agents, tools, platforms)
+├── .apm/hooks/                  # Lifecycle hooks (closure enforcement via closure_guard.py)
+├── apm.yml                      # APM package metadata
 ├── requirements.in / .txt       # Standard library dependencies
 ├── README.md                    # This file
-├── agents/                      # 13 host sub-agents & persona templates
+├── .apm/agents/                 # 13 host sub-agents & persona templates
 ├── references/                  # Plugin-wide acceptance criteria, fallback trees, evolution log
 ├── tests/                       # Plugin-level authoring and execution contract tests
-└── skills/
+└── .apm/skills/
     ├── orchestrating-agent-work/ # Unified DAG and loop orchestrator
     │   ├── SKILL.md             # Master router and execution planner
     │   ├── scripts/             # swarm_run.py, agent_orchestrator.py, graph_runner.py, etc.
     │   ├── assets/templates/    # Job, strategy packet, and retrospective templates
     │   └── references/          # Pattern guides, schemas, and architecture diagrams
+    ├── simulating-agent-skills/ # Guided intake, DAG rehearsal, checklist and trace validation
     ├── evaluating-agent-outcomes/ # Shared evaluator: contracts, findings, gates, lessons
     ├── cli-agent/               # Multi-LLM task router, local llama-server, and model catalog
     │   ├── SKILL.md             # Central dispatcher across 6 CLI backends
@@ -105,17 +107,19 @@ Hook interpreter (`closure_guard.py` Stop hook, needs PyYAML): hooks run `$APM_H
 
 ```bash
 # Plugin structure audit
-python3 plugins/agent-extension-authoring/skills/authoring-plugins/scripts/audit_plugin_structure.py plugins/agent-orchestration
+python3 plugins/agent-extension-authoring/.apm/skills/authoring-plugins/scripts/audit_plugin_structure.py plugins/agent-orchestration
 
 # Skill audits
-python3 plugins/agent-extension-authoring/skills/authoring-skills/scripts/audit_skill.py plugins/agent-orchestration/skills/orchestrating-agent-work --mode source
-python3 plugins/agent-extension-authoring/skills/authoring-skills/scripts/audit_skill.py plugins/agent-orchestration/skills/cli-agent --mode source
+python3 plugins/agent-extension-authoring/.apm/skills/authoring-skills/scripts/audit_skill.py plugins/agent-orchestration/.apm/skills/simulating-agent-skills --mode source
+python3 plugins/agent-extension-authoring/.apm/skills/authoring-skills/scripts/audit_skill.py plugins/agent-orchestration/.apm/skills/orchestrating-agent-work --mode source
+python3 plugins/agent-extension-authoring/.apm/skills/authoring-skills/scripts/audit_skill.py plugins/agent-orchestration/.apm/skills/cli-agent --mode source
 
 # Sub-agent audits
-python3 plugins/agent-extension-authoring/skills/authoring-subagents/scripts/audit_sub_agent.py plugins/agent-orchestration --all
+python3 plugins/agent-extension-authoring/.apm/skills/authoring-subagents/scripts/audit_sub_agent.py plugins/agent-orchestration --all
 
 # Unit tests
-python3 -m pytest plugins/agent-orchestration/skills/cli-agent/scripts -v
+python3 -B -m unittest discover -s plugins/agent-orchestration/.apm/skills/simulating-agent-skills/tests
+python3 -m pytest plugins/agent-orchestration/.apm/skills/cli-agent/scripts -v
 ```
 
 ## Consumers

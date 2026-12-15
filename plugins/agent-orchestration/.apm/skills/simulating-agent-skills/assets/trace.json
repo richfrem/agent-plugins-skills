@@ -1,0 +1,14 @@
+{
+  "scenario": "revise_then_stop",
+  "events": [
+    ["inventory", "one_manual"],
+    ["plan", "topics_v1"],
+    ["revise", "user_requests_split"],
+    ["replan", "topics_v2"],
+    ["confirm", "simulated_confirmation_v2"],
+    ["build", "local_html"],
+    ["layout", "headings_ok"],
+    ["links", "no_broken_links"],
+    ["stop", "owner_handoff"]
+  ]
+}
