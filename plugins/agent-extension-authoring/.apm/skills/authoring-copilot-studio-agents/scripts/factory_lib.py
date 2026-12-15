@@ -164,7 +164,7 @@ ENTITY_BY_TYPE = {
     "yesno": "BooleanPrebuiltEntity",
     "date": "DateTimePrebuiltEntity",
     "datetime": "DateTimePrebuiltEntity",
-    "email": "EMailPrebuiltEntity",
+    "email": "EmailPrebuiltEntity",
     "phone": "PhoneNumberPrebuiltEntity",
     "money": "MoneyPrebuiltEntity",
     "age": "AgePrebuiltEntity",

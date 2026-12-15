@@ -33,7 +33,7 @@ from validate_agent import FUNC_RE, SchemaValidator, component_files, strings, w
 TRIGGER_TO_DESIGN = {"OnRecognizedIntent": "intent", "OnConversationStart": "start", "OnUnknownIntent": "fallback",
                      "OnEscalate": "escalate", "OnError": "error", "OnSignIn": "signin", "OnRedirect": "redirect"}
 ENTITY_TO_TYPE = {"StringPrebuiltEntity": "text", "NumberPrebuiltEntity": "number", "BooleanPrebuiltEntity": "boolean",
-                  "DateTimePrebuiltEntity": "date", "EMailPrebuiltEntity": "email"}
+                  "DateTimePrebuiltEntity": "date", "EmailPrebuiltEntity": "email", "EMailPrebuiltEntity": "email"}
 
 
 def analyse(folders):
@@ -73,8 +73,8 @@ def analyse(folders):
                 if "entity" in node:
                     e = node["entity"]
                     c["entity"][e if isinstance(e, str) else e.get("kind", "?")] += 1
-                if node.get("kind") in ("SharePointSearchSource", "PublicSiteSearchSource"):
-                    c["knowledge_site"][f"{node['kind']}: {node.get('site')}"] += 1
+                if node.get("kind") in ("SharePointSearchSource", "SharePointKnowledgeSource", "PublicSiteSearchSource"):
+                    c["knowledge_site"][f"{node['kind']}: {node.get('site') or node.get('siteUrl')}"] += 1
                 if node.get("operationId"):
                     c["connector_op"][f"{node.get('connectionReference')} / {node['operationId']}"] += 1
                     mode = (node.get("connectionProperties") or {}).get("mode")
@@ -184,6 +184,11 @@ def actions_to_steps(actions):
 def to_design(folder: Path) -> dict:
     design = {"agent": {}, "knowledge": [], "tools": [], "topics": [], "system_topics": {
         "greeting": False, "fallback": False, "escalate": False, "error": False}, "tests": []}
+    conversion_notes: list[str] = []
+    settings_path = next((folder / n for n in ("settings.mcs.yml", "settings.mcs.yaml") if (folder / n).exists()), None)
+    settings_doc = load_yaml(settings_path.read_text(encoding="utf-8")) if settings_path else None
+    is_new_harness = isinstance(settings_doc, dict) and str(settings_doc.get("template", "")).startswith("cliagent-")
+
     for f in component_files(folder):
         rel = f.relative_to(folder).as_posix()
         doc = load_yaml(f.read_text(encoding="utf-8"))
@@ -200,8 +205,24 @@ def to_design(folder: Path) -> dict:
                                                          for s in doc.get("conversationStarters") or []]}
         elif kind == "KnowledgeSourceConfiguration":
             src = doc.get("source") or {}
-            design["knowledge"].append({"name": name, "type": "sharepoint" if src.get("kind") == "SharePointSearchSource" else "website",
-                                        "url": src.get("site"), "description": md.get("description", "")})
+            skind = src.get("kind")
+            if skind in ("SharePointSearchSource", "SharePointKnowledgeSource"):
+                url = src.get("site") or src.get("siteUrl")
+                if url:
+                    design["knowledge"].append({"name": name, "type": "sharepoint",
+                                                "url": url, "description": md.get("description", "")})
+                else:
+                    conversion_notes.append(f"Knowledge '{name}' ({skind}) skipped: missing site/siteUrl.")
+            elif skind == "PublicSiteSearchSource" and src.get("site"):
+                design["knowledge"].append({"name": name, "type": "website",
+                                            "url": src.get("site"), "description": md.get("description", "")})
+            else:
+                url = src.get("site") or src.get("siteUrl")
+                if url:
+                    design["knowledge"].append({"name": name, "type": "website",
+                                                "url": url, "description": md.get("description", "")})
+                else:
+                    conversion_notes.append(f"Knowledge '{name}' ({skind or 'unknown'}) has no standard URL and was skipped.")
         elif kind == "TaskDialog" and (doc.get("action") or {}).get("kind") == "InvokeConnectorTaskAction":
             act = doc["action"]
             design["tools"].append({"name": doc.get("modelDisplayName") or name, "description": doc.get("modelDescription", ""),
@@ -210,6 +231,10 @@ def to_design(folder: Path) -> dict:
                                     "inputs": [{"name": i.get("propertyName"), **({"fixed": i.get("value")} if i.get("kind") == "ManualTaskInput" else {"description": i.get("description", "")})}
                                                for i in doc.get("inputs") or []],
                                     "outputs": [o.get("propertyName") for o in doc.get("outputs") or []]})
+        elif kind == "InlineAgentSkill" or rel.startswith("behaviors/"):
+            conversion_notes.append(f"Skill '{name}' ({rel}) has no standard-harness equivalent; rebuild as a topic or Studio tool if needed.")
+        elif rel.startswith("capabilities/tools/") or "iqCapability" in f.name or "WorkIQ" in f.name:
+            conversion_notes.append(f"New-harness tool '{name}' ({rel}) has no standard-harness equivalent and was skipped.")
         elif kind == "AdaptiveDialog":
             bd = doc.get("beginDialog") or {}
             trig = TRIGGER_TO_DESIGN.get(bd.get("kind"))
@@ -224,6 +249,28 @@ def to_design(folder: Path) -> dict:
             t["steps"] = actions_to_steps(bd.get("actions"))
             t["_stem"] = re.sub(r"\.(topic\.)?mcs\.ya?ml$", "", f.name)
             design["topics"].append(t)
+
+    if not design["agent"] and isinstance(settings_doc, dict):
+        cfg = settings_doc.get("configuration") or {}
+        as_cfg = cfg.get("agentSettings") or {}
+        segs = (as_cfg.get("instructions") or {}).get("segments") or []
+        instr = "\n\n".join(str(s.get("value", "")).strip() for s in segs if isinstance(s, dict) and s.get("value"))
+        web = bool((as_cfg.get("web") or {}).get("enableWebSearch", False))
+        design["agent"] = {
+            "name": settings_doc.get("displayName") or folder.name,
+            "publisher_prefix": "[Add prefix]",
+            "harness": "standard",
+            "description": settings_doc.get("displayName") or folder.name,
+            "use_general_knowledge": False,
+            "web_browsing": web,
+            "instructions": instr or f"You are {settings_doc.get('displayName') or folder.name}.",
+        }
+        if is_new_harness:
+            design["system_topics"] = {"greeting": True, "fallback": "search" if design["knowledge"] else "rephrase",
+                                       "escalate": {"mode": "message"}, "error": True}
+            conversion_notes.insert(0, f"Converted from new-harness ({settings_doc.get('template')}) to standard harness.")
+    if conversion_notes:
+        design.setdefault("guardrails", {})["conversion_notes"] = " | ".join(conversion_notes)
     # goto targets are file stems (schema names); the design refers to topics by display name
     stem_to_name = {t.pop("_stem"): t["name"] for t in design["topics"]}
 

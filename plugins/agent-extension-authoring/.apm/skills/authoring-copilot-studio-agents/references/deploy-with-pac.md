@@ -133,22 +133,26 @@ Notes after the first push:
 
 Other ways to publish or distribute (pac publish, browser solution import, the admin-centre "Upload agent" manifest screen) are in [publish-paths.md](publish-paths.md).
 
-### Option A, scripted: one command (`deploy_agent.py`)
+### Option A, scripted: one command (`deploy_agent.py` / `redeploy_existing.py`)
 
-`scripts/deploy_agent.py` runs steps 3 to 7 of Option A (init, overlay, knowledge copy, validate, push, optional publish) in one command. It is also copied into every bundle's `scripts/` folder. Run it from the unzipped bundle folder, with `--workdir` a DIFFERENT, empty folder:
+`scripts/deploy_agent.py` runs pre-flight validation (before `init` so a bad bundle never leaves an empty agent online), `init`, `pull` (prevents "server changed" on first push), overlay, knowledge copy, workspace validation, push, and optional publish. It is copied into every bundle's `scripts/` folder. Run it from the unzipped bundle folder, with `--workdir` a DIFFERENT, empty folder:
 
 ```powershell
-# dry run: prints the plan; if the workdir already has a workspace it also previews the overlay and validates
+# dry run: validates overlay/ and prints the plan
 python scripts\deploy_agent.py . --environment <ENV-ID> --name "<Agent Name>" --publisher-prefix <prefix> --schema-name <schema> --workdir ..\workdir
 
 # live (changes the environment; the sandbox owner runs this)
 python scripts\deploy_agent.py . --environment <ENV-ID> --name "<Agent Name>" --publisher-prefix <prefix> --schema-name <schema> --workdir ..\workdir --execute --confirm-token PUSH-COPILOT-AGENT
 ```
 
+- **Agent already exists online (or redeploying / "server changed"):** use `scripts\redeploy_existing.py` instead — it runs pre-flight validate → `pull` (or `clone`) → conflict/stale check → overlay → validate → `push` → optional `publish` using `AgentId` from `.mcs\conn.json`:
+  ```powershell
+  python scripts\redeploy_existing.py . --workdir ..\workdir --execute --confirm-token PUSH-COPILOT-AGENT --publish
+  ```
 - Add `--publish` to run `pac copilot publish` after the push; add `--login` to sign in first.
-- Agent already exists online: add `--existing` (it clones into `--workdir` instead of `init`), then re-apply and push. Use this for "server changed".
-- It stops before the push if validation shows errors. After it finishes, still do step 8 (Knowledge tab Ready, run `tests.csv`); its output alone never proves the agent is operational.
-- To fetch agents back down (backup, patterns, re-sync) or to push hand-edited clones back up (`push_agents.py`, no overlay step) see [download-agents.md](download-agents.md). `deploy_agent.py` is for NEW agents from a bundle; `push_agents.py` is for existing clones.
+- `apply_to_workspace.py` strips any inherited retired `aISettings.modelNameHint` (e.g. `GPT5Chat`) from `agent.mcs.yml` and reports stale files in `actions/` or `knowledge/` with `Remove-Item` commands.
+- It stops before `init` and before `push` if validation shows errors. After it finishes, still do step 8 (Knowledge tab Ready, select model in Studio, run `tests.csv`); its output alone never proves the agent is operational.
+- To fetch agents back down (backup, patterns, re-sync) or to push hand-edited clones back up (`push_agents.py`, no overlay step) see [download-agents.md](download-agents.md). `deploy_agent.py` is for NEW agents from a bundle; `redeploy_existing.py` is for redeploying a bundle over an existing agent; `push_agents.py` is for existing clones without a bundle.
 
 ### Option B: solution zip
 1. Run `init` without `--environment`.
@@ -166,8 +170,10 @@ python scripts\deploy_agent.py . --environment <ENV-ID> --name "<Agent Name>" --
 | `pac` is not recognized | Install pac (section 3) or open a NEW terminal. |
 | `dotnet tool install` fails: "Settings file 'DotnetToolSettings.xml' was not found in the package" | A missing .NET runtime can show up this way (Microsoft Learn, CLI troubleshooting). Confirmed on first run (2026-12-07): the machine had the .NET 10 runtime but only the .NET 8 SDK; installing the .NET 10 SDK (10.0.404) fixed it and `pac` 2.16.1 installed. Run `dotnet --list-sdks` and `dotnet --info`. Install the .NET SDK/runtime the CLI needs (10 for pac 2.x+, 9 for pac 1.x). Check whether a `global.json` in the current folder tree pins an older SDK; run from a folder without one, for example `C:\Users\<name>`. Update old SDK patches. Open a NEW terminal and retry. Run from a normal user folder, not `C:\Windows\system32`; no admin shell is needed. If it still fails, use the VS Code "Power Platform Tools" extension or the Windows MSI. |
 | `pac copilot` or `--authoring-mode` is unknown | Update pac and capture the exact error. |
-| Agent already exists on init | `pac copilot clone --bot <schema-or-id> --environment <ENV-ID> --output-dir <empty folder>`, apply the overlay, then push. |
-| Push stops because the server changed | `pac copilot pull`, re-apply the overlay, push. |
+| Agent already exists on init / empty online agent | Use `redeploy_existing.py` (do not run `init` again). See [recovery-runbook.md](recovery-runbook.md) §1. |
+| Push stops because the server changed | Run `redeploy_existing.py` (or `pac copilot pull`, re-apply overlay, push). See [recovery-runbook.md](recovery-runbook.md) §2. |
+| Pull conflicts (`<<<<<<<` markers) | `apply_to_workspace.py` stops with a plain message. Re-clone into a fresh folder using the Agent ID (GUID). See [recovery-runbook.md](recovery-runbook.md) §3. |
+| `publish` or `clone` by schema name fails | Pass `AgentId` (GUID) from `.mcs\conn.json` instead of schema name (or retry once if `publish` faults right after `push`), or publish in Studio. See [recovery-runbook.md](recovery-runbook.md) §5. |
 | `deploy_agent.py` says `--execute needs --confirm-token` | The live run needs `--execute --confirm-token PUSH-COPILOT-AGENT`; without them it is a dry run. |
 | Python or PyYAML missing | Install Python 3, then `pip install pyyaml`. |
 | Wrong publisher prefix | Fix it in the design and rebuild. |

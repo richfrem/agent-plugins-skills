@@ -366,6 +366,16 @@ records contacts.
 ### v1.14 (2026-12-11)
 * New `scripts/download_agents.py` (list and clone agents with `pac copilot list/clone`; read-only, dry run until `--execute`) and `scripts/deploy_agent.py` (init or clone, overlay, knowledge copy, validate, push, optional publish; dry run until `--execute --confirm-token PUSH-COPILOT-AGENT`). Both are copied into each generated bundle's `scripts/`.
 * New `scripts/push_agents.py` (push hand-edited clones back; dry run until `--execute --confirm-token PUSH-COPILOT-AGENTS`; skips workspaces whose conn.json environment differs). All scripts are Python calling `pac`; no PowerShell needed.
+
+### v1.15 (2026-12-15)
+* Hardened for weaker/sandboxed agents (GitHub Copilot CLI): added explicit rules in `SKILL.md`, a PowerShell `references/recovery-runbook.md`, and a "convert new-harness agent to standard" workflow in `references/guide.md`.
+* `deploy_agent.py` now pre-flight validates `overlay/` before `pac copilot init` and runs `pac copilot pull` after `init` to prevent "server changed" on the first push.
+* Added `scripts/redeploy_existing.py` (validate → pull → conflict/stale check → overlay → validate → push → optional publish using `AgentId` from `.mcs/conn.json`).
+* Updated `deploy_agent.py --publish` and `redeploy_existing.py` to read `AgentId` from `.mcs/conn.json` (passing schema name to `pac copilot publish` faults with `OrganizationServiceFault`), and updated `SKILL.md` to use PowerShell `@(...)` argument arrays for multi-flag commands so terminal line-wrapping cannot split flags.
+* `build_agent.py` warns when `--out` already holds an older build and refuses to write a `.zip` when validation errors > 0.
+* `apply_to_workspace.py` detects `<<<<<<<` pull conflict markers with a plain-language error, strips inherited `aISettings.modelNameHint`, and reports stale workspace files (`actions/`, `knowledge/`, `agents/`) with `Remove-Item` commands.
+* Fixed `EmailPrebuiltEntity` casing in `factory_lib.py`, `action.mcs.yml.txt`, and `extract_patterns.py`; updated `extract_patterns.py --to-design` to convert new-harness `SharePointKnowledgeSource` (`siteUrl`) and `settings.mcs.yml` instructions while flagging `behaviors/*` and `WorkIQ`/`iqCapability` tools as having no standard equivalent.
+* Removed leftover `deploy-with-pac-diagram.md` and `refine-in-studio-diagram.md` stubs.
 * New `scripts/copy_agent.py` (local unbound copy of a cloned workspace: leaves out `.mcs/`, sets displayName, replaces the schema name in file contents and file names) and references/copy-agent.md. New `scripts/create_agent_online.py` creates the copy online (init, overlay, push, bind; dry run until `--execute --confirm-token CREATE-COPILOT-AGENT`); not yet verified end to end.
 * New references/download-agents.md; deploy-with-pac.md gains "Option A, scripted". The guardrail stands: the factory never runs the live deploy for the owner.
 * The deployment-completeness check and `type: files` builder work are still NOT built.

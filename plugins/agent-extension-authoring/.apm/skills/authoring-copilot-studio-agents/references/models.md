@@ -36,4 +36,4 @@ Content moderation: agent default High (Low to High), a generative answers node 
 
 ## Factory note
 The design's `guardrails.model` should read: "NOT SET BY THE FACTORY. Select GPT-6 Luna Quick response in Studio: Overview > Model." Learn publishes only display names, not API identifiers; never invent one.
-The authoring schema allows a model name hint under aISettings (modelNameHint), but the factory's build does not emit it and the valid values are unconfirmed. Record the chosen model in the design's `guardrails:` and HANDOFF, set it in Studio, then re-run the test set. Changing the build scripts needs the owner's approval.
+Note: `pac copilot init` may inherit a retired `aISettings.modelNameHint` (such as `GPT5Chat`) from the template. `apply_to_workspace.py` strips `modelNameHint` from `agent.mcs.yml` when overlaying so Studio's model picker controls it. Record the chosen model in the design's `guardrails:` and HANDOFF, set it in Studio, then re-run the test set. Changing the build scripts needs the owner's approval.

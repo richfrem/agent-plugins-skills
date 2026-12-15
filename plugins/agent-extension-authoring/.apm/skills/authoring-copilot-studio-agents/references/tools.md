@@ -19,6 +19,10 @@ Agent > **Tools** > **Add a tool**; choose a type (See all shows REST API and Cu
 
 No separate "Dataverse tool" type was found: UNVERIFIED.
 
+## Connection references (finding or deferring)
+- **Where to find a `connection_reference`:** in Power Apps > **Solutions** > open your solution > **Connection References** (**Name** column, e.g. `cr8c3_shared_sharepointonline_...`), or inspect `actions/*.mcs.yml` / `connectionreferences.mcs.yml` in an existing cloned agent from the same environment.
+- **If you don't have a verified `connection_reference`:** **defer the tool**. Omit it from `design.yaml` (never invent one or leave `[Add ...]` in a deployable design), build and deploy the agent with 0 errors, then add the tool in Copilot Studio (**Agent > Tools > Add a tool**) and run `pac copilot pull` to capture the real YAML.
+
 ## Identity and consent
 - Per-tool authentication: **End user** (default, caller's credentials) or **Maker-provided**. Use End user whenever access must be limited; maker credentials only for low-risk shared services, and everyone with agent access inherits that reach.
 - First use: the agent shows a Connect card; user signs in; the agent retries. User-auth tools work in Teams, SharePoint, custom website and omnichannel live chat; Teams needs SSO configured. (configure-enduser-authentication, 10/14/2026)

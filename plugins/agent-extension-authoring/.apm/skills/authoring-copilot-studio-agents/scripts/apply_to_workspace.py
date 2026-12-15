@@ -35,6 +35,23 @@ PROTECTED = {"settings.mcs.yml", "settings.mcs.yaml", "connectionreferences.mcs.
              "connectionreferences.mcs.yaml", "agent.sync.yaml", "icon.png"}
 
 
+CONFLICT_RE = re.compile(r"(?m)^(?:<<<<<<<|=======|>>>>>>>)(?:\s|$)")
+
+
+def check_conflicts(paths: list[Path], ws: Path) -> None:
+    """Stop with a plain-language message if any workspace YAML file has merge conflict markers."""
+    bad = []
+    for p in paths:
+        if p.is_file() and CONFLICT_RE.search(p.read_text(encoding="utf-8", errors="replace")):
+            bad.append(str(p.relative_to(ws)))
+    if bad:
+        files = ", ".join(bad)
+        sys.exit(f"STOP: merge conflict markers (<<<<<<< / ======= / >>>>>>>) found in: {files}.\n"
+                 "This happens after `pac copilot pull` when local and cloud files diverged.\n"
+                 "Fix: resolve the conflicts in those files (or re-clone into a fresh folder with "
+                 "`pac copilot clone`), then re-run apply_to_workspace.py.")
+
+
 def comp_name(p: Path) -> str:
     n = re.sub(r"\.mcs\.ya?ml$", "", p.name)
     return re.sub(r"\.(topic|knowledge|action)$", "", n)
@@ -82,6 +99,10 @@ def main():
     if (ws / "behaviors").is_dir():
         print("WARNING: workspace has a behaviors/ folder (new-experience agent skills). "
               "Classic topics will be added alongside; confirm this agent is a classic agent.")
+
+    # Check for pac/git conflict markers before any YAML parsing
+    ws_yaml = [p for p in ws.rglob("*.mcs.y*ml") if p.is_file() and ".mcs" not in p.parent.parts]
+    check_conflicts(ws_yaml, ws)
     changes, renames = [], {}
 
     # 1. system topic mapping (generated name -> existing workspace file)
@@ -146,6 +167,11 @@ def main():
             else:
                 base[k] = gen[k]
             changes.append(f"agent.mcs.yml: set {k}")
+    if isinstance(base.get("aISettings"), dict) and "modelNameHint" in base["aISettings"]:
+        removed_hint = base["aISettings"].get("modelNameHint")
+        if not a.dry_run:
+            base["aISettings"].pop("modelNameHint", None)
+        changes.append(f"agent.mcs.yml: remove inherited aISettings.modelNameHint ({removed_hint}; select model in Studio)")
     if not a.dry_run:
         shutil.copy2(agent_ws, agent_ws.with_suffix(agent_ws.suffix + ".bak"))
         agent_ws.write_text(dump_yaml(base), encoding="utf-8")
@@ -157,6 +183,26 @@ def main():
         print("System topic references rewritten:")
         for o, n in renames.items():
             print(f"  {o} -> {n}")
+
+    # 3. report stale workspace files not in the overlay
+    planned_dests = {dest.resolve() for _, dest, _ in plan}
+    stale_remove, stale_topics = [], []
+    for sub in ("actions", "knowledge", "agents"):
+        sub_dir = ws / sub
+        if sub_dir.is_dir():
+            for f in sorted(sub_dir.rglob("*.mcs.y*ml")):
+                if f.resolve() not in planned_dests:
+                    stale_remove.append(f)
+    if ws_topics.is_dir():
+        for f in sorted(ws_topics.glob("*.mcs.y*ml")):
+            if f.resolve() not in planned_dests and trigger_of(f) not in SYSTEM:
+                stale_topics.append(f)
+    if stale_remove or stale_topics:
+        print("\nSTALE FILES (in workspace, not in overlay):")
+        for f in stale_remove:
+            print(f"  [stale] {f.relative_to(ws)}  ->  Remove-Item '{f}' -Force")
+        for f in stale_topics:
+            print(f"  [review topic] {f.relative_to(ws)}  (keep if built-in default like Greeting/Search; remove if from an older build)")
 
 
 if __name__ == "__main__":

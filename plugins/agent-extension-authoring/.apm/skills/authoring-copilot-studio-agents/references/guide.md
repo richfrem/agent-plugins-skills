@@ -13,7 +13,9 @@ Detail behind SKILL.md: what each file does, the full workflows and what to do w
 | `scripts/build_agent.py` | design → agent files, diagram, tests, validation, handoff (`--zip`); also `--list-types`, `--new-design <type> <file>`, `--selftest` |
 | `scripts/spec_to_mermaid.py` | design → Mermaid (`--topic` to focus, `--detail` for system topics) |
 | `scripts/validate_agent.py` | checks any agent folder against Microsoft's schema + import rules |
-| `scripts/apply_to_workspace.py` | lays the overlay over a `pac copilot init/clone` workspace (run by the sandbox owner; `--dry-run` first) |
+| `scripts/apply_to_workspace.py` | lays the overlay over a `pac copilot init/clone` workspace (run by the sandbox owner; `--dry-run` first; detects conflicts & stale files) |
+| `scripts/deploy_agent.py` | one-command NEW agent deploy: pre-flight validate -> init -> pull -> overlay -> knowledge -> validate -> push -> optional publish |
+| `scripts/redeploy_existing.py` | one-command EXISTING agent redeploy: pre-flight validate -> pull -> overlay -> validate -> push -> optional publish |
 | `scripts/extract_patterns.py` | reads exported agents: conventions report, schema drift, `--to-design` |
 | `scripts/factory_lib.py` | shared helpers (ids, YAML style, Power Fx list, entity map) |
 | `assets/templates/agent-types.yaml` | starter designs: knowledge-qa, intake-triage, action-agent, multi-agent |
@@ -24,6 +26,7 @@ Detail behind SKILL.md: what each file does, the full workflows and what to do w
 | `references/integration-patterns.md` | **choosing and wiring** knowledge sources, tool calling, connectors/HTTP/agent flows, MCP servers, Microsoft Foundry (connected agents, A2A, BYOM, AI Search), skills; checklists; what the factory generates vs what to create in the UI |
 | `references/platform.md` | file format rules + known unknowns (§1), Copilot Studio concepts (§2), loading and testing (§3), learning from exports (§4), sources (§5), BC Gov checklist (§6), changelog (§7), **classic vs new experience, billing and cost (§8)** |
 | `references/deploy-with-pac.md` | **deploying the zip**: what the zip is, installing `pac` (incl. the .NET 10 SDK), Option A/B steps, troubleshooting, first-run log |
+| `references/recovery-runbook.md` | **recovery runbook**: PowerShell fixes for empty online agent, "server changed", pull conflicts, stale files, and schema-name publish/clone failures |
 | `references/download-agents.md` | **downloading and re-uploading agents**: list and clone with `download_agents.py` (read-only); push edited clones back with `push_agents.py` (owner-run) |
 | `references/copy-agent.md` | **copying an agent** to modify the copy: `copy_agent.py` (local, unbound, renamed schema), then owner-run creation online |
 | `references/publish-paths.md` | **alternative publishing**: pac publish vs browser solution import vs Teams/Microsoft Copilot distribution (manifest .zip, admin-centre Upload agent); what each zip is |
@@ -67,6 +70,26 @@ report conventions and **schema drift** (drift means refresh the schema before g
 reverse-engineer reusable designs into new sections of `agent-types.yaml`, and record house
 conventions as interview defaults. Ask before changing files in the skill itself; run
 `--selftest` after any change.
+
+### Workflow: convert a new-harness agent to standard
+
+Use this when converting a new-experience (`template: cliagent-...`) export to a classic (standard-harness) agent:
+
+1. **Extract a starter design:**
+   `python scripts/extract_patterns.py <new-harness-export> --to-design <working>/<slug>.design.yaml`
+   - `SharePointKnowledgeSource` (`siteUrl`) maps automatically to standard `SharePointSearchSource` (`site`).
+   - `instructions` and `web_browsing` are extracted from `settings.mcs.yml`.
+   - `behaviors/*` skills (`InlineAgentSkill`) and `WorkIQ` / `iqCapability` / `WorkIQMCPServer` tools have **no standard-harness equivalent** and are recorded under `guardrails.conversion_notes`.
+2. **Fill required fields & defer unverified tools:**
+   - Set `agent.name`, `agent.publisher_prefix` (from the target environment, never guessed), and `agent.schema_name`.
+   - If the new-harness agent had a skill or action (e.g. "Ask Policy" SharePoint list write), **do NOT invent a `connection_reference` or leave `[Add ...]` placeholders**. Omit the tool from `tools:` for now, note it in `guardrails.deferred_tools`, build cleanly with 0 errors, deploy, and add the tool in Copilot Studio (then `pac copilot pull`).
+   - If you also have a standard-harness pattern agent (e.g. a sibling team agent), run `extract_patterns.py <pattern-folder> --to-design` to copy its `system_topics`, `guardrails`, or `connection_reference` conventions.
+3. **Build & verify 0 errors:**
+   `python scripts/build_agent.py <design> --out <working>/out --zip`
+   - On validation errors, `build_agent.py` does NOT write a `.zip`. Fix the design and rebuild until `0 error(s)`.
+4. **Deploy:**
+   - New agent: `deploy_agent.py` (pre-flight validates before `pac copilot init`).
+   - Existing agent: `redeploy_existing.py` (pre-flight validate → pull → overlay → validate → push → optional publish).
 
 ### Workflow: change an existing generated agent
 
