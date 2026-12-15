@@ -4,7 +4,7 @@ plugin: agent-orchestration
 description: >-
   Guides an interview to simulate, harden or improve another agent skill. Use for offline skill rehearsals,
   simulated user Q&A with a fresh worker, workflow DAGs, executable checklist gates, output verification,
-  or bounded game experiments comparing skill versions. For live task execution use the target skill.
+  paired training and test datasets, external sidecar evaluation or bounded game experiments comparing skill versions. For live task execution use the target skill.
 argument-hint: "[simulate|harden|improve] [skill name or source path]"
 ---
 
@@ -22,9 +22,13 @@ Use synthetic data, local stubs and dry runs. Never grant real approvals, sign, 
 
 ## Interview
 
-Start with [guided intake](references/guided-intake.md). Ask only the first unanswered decision.
-If the mode is unclear ask “Do you want to rehearse the skill unchanged, build safeguards into its source,
-or compare improvements over repeated runs?” Recommend rehearsal for a first look.
+Follow [guided intake](references/guided-intake.md) one unresolved decision at a time.
+Start with “Which skill do you want to test or improve, and what should change?”
+Inspect it, then recommend an external rehearsal, built-in safeguards or a hybrid.
+Explain graph planning, deterministic checks, two-phase simulation, paired trials and optional game search
+only where useful. Treat reinforcement learning as a feasibility discussion.
+For optimization ask whether [paired datasets](references/datasets.md) exist and where each partition lives.
+Present a [configuration](assets/configuration.md) with the proposed checks, edit scope, budget and stop rules.
 
 | Mode | Deliverable |
 |---|---|
@@ -52,6 +56,13 @@ python -B scripts/simulating_skill_workflows.py assets/scenario.json
 python -B scripts/simulating_skill_workflows.py assets/scenario.json --render
 python -B scripts/simulating_skill_workflows.py assets/scenario.json --mmd assets/workflow.mmd --trace assets/trace.json --checklist assets/completed.md
 ```
+
+## Evidence and comparisons
+
+For defensible resume and completion use [evidence verification](references/evidence.md).
+Keep the frozen [points policy](assets/policy.json) and [private judge sheet](assets/judge-template.json)
+outside the worker folder. See [trial findings](references/validation-report.md) for demonstrated coverage.
+Use the original commands for trace-only compatibility. Neither CLI launches target tools.
 
 ## Verification
 

@@ -11,3 +11,7 @@ Use [scenario.json](../assets/scenario.json) as a shape example. The only top-le
 - For a single conversational skill, use a short chain such as ask, clarify, answer, verify. Avoid inventing parallel work.
 
 For live orchestration planning, consult an installed `orchestrating-agent-work` by name. Its execution manifest is a different format. Never submit this scenario as a runner manifest.
+
+## Evidence before dispatch
+
+For serious trials freeze [run bindings](evidence.md) for every step before work starts. Bind source hashes, approval subjects, artifacts and independent validation logs. Use separate IDs for each revision to preserve state. Keep the same gate requirements for both versions. A candidate that needs a different contract starts a separately reviewed experiment.

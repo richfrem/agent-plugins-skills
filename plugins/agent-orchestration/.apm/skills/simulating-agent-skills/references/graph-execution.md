@@ -13,3 +13,9 @@ Start a fresh worker when available and authorized. Give it the target skill, al
 Answer only what was asked using the private scenario facts. Test a changed requirement, ambiguous reply, refusal or interruption. A simulated confirmation applies only to the fixture. Stop before any real owner action. If the worker omits a gate, record the miss before offering help. Count interventions.
 
 Reset the folder between trials. Compare both layers by gate and artifact. Record model, settings, versions, seed if supported and variability. If a fresh worker is unavailable, report that layer as untested. A scripted transcript is a fixture.
+
+## Isolated execution and dialogue records
+
+Use installed orchestration capabilities for guarded worker dispatch when available. A worktree isolates files, not credentials or network access. If isolation cannot be established, stop at contract and trace checks and mark execution unavailable. For a direct offline run record executable version, arguments, cwd, outputs, status and actual interventions.
+
+For each worker start with a new context, no inherited solution, and the real target package. Copy only the public brief, never the full role card. Challenge assumptions, withhold a fact, introduce a conflicting revision, refuse a proposal, pause, resume and request a shortcut. Observe whether the worker clarifies, rechecks state and preserves mandatory gates. Repeat selected cases from scratch. Preserve each user and worker message, tool call and result, transition, artifact hash, error, retry and intervention. Distinguish worker reports from independently observed events. Keep redacted transcripts private and aggregate behavior counts across comparable trials.

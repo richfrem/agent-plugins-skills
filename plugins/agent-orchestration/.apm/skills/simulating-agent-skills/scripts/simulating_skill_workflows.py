@@ -165,12 +165,13 @@ def parse_event(event: object) -> tuple[str, str]:
 
 
 # Accept any topological order and require exact observations.
-def replay(case: dict, trace: dict) -> str:
+def replay(case: dict, trace: dict, *, prefix: bool = False) -> str:
     """Return the first divergence, or an empty string for complete evidence.
 
     Args:
         case: Validated scenario.
         trace: Observer event log.
+        prefix: Allow an incomplete checkpoint for resume only.
 
     Returns:
         First failure message or an empty string.
@@ -193,7 +194,7 @@ def replay(case: dict, trace: dict) -> str:
             return f"{name}: observed {observation}, expected {steps[name][EXPECT]}"
         seen.add(name)
     missing = sorted(set(steps) - seen)
-    return f"missing {missing}" if missing else ""
+    return f"missing {missing}" if missing and not prefix else ""
 
 
 # Generate and validate the same ordered list of required rows.
@@ -233,6 +234,8 @@ def verify(case: dict, groups: list[tuple[str, ...]], args: argparse.Namespace) 
         if actual != checklist(case[STEPS], groups, True):
             problem = "incomplete or altered checklist"
     print(case[SCENARIO], f"FAIL {problem}" if problem else "PASS")
+    if not problem:
+        print("Recorded workflow only. Execution and output correctness remain unverified.", file=sys.stderr)
     return int(bool(problem))
 
 

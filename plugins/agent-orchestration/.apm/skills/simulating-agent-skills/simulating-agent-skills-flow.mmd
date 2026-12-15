@@ -1,15 +1,22 @@
 flowchart TD
     intake["Identify target, goal and permissions"] --> inspect["Inspect workflow, tests and dependencies"]
-    inspect --> scope{"Mode?"}
+    inspect --> placement{"External rehearsal, built-in gates or hybrid?"}
+    placement --> methods["Select deterministic checks, dialogue or bounded search"]
+    methods --> data["Locate approved examples and reserve unseen families if applicable"]
+    data --> scope{"Mode?"}
     scope -->|simulate| plan["Model one bounded scenario"]
     scope -->|harden| baseline["Record baseline and gaps"]
     scope -->|improve| baseline
     baseline --> plan
     plan --> validate["Validate DAG and generate checklist"]
-    validate --> offline["Run isolated deterministic checks"]
+    validate --> freeze["Pin contract, sources and scoring policy"]
+    freeze --> offline["Run isolated deterministic checks"]
     offline --> dialogue["Rehearse with fresh worker and simulated user if available"]
     dialogue --> review["Replay observations and verify actual outputs"]
-    review --> change{"Authorized candidate needed?"}
+    review --> evidence{"Independent checks and receipts sufficient?"}
+    evidence -->|no| gap["Record failure or unverified scope"]
+    gap --> change
+    evidence -->|yes| change{"Authorized candidate needed?"}
     change -->|yes| candidate["Change one behavior in isolated source"]
     candidate --> compare["Repeat both layers against fixed cases"]
     compare --> verdict{"Hard gates and comparison pass?"}

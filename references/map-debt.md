@@ -2,6 +2,16 @@
 
 Persistent tracking of architectural friction, structural anomalies, and unclosed loops across sessions.
 
+## DEBT-20261214-TRIAL-RECEIPTS (RESOLVED)
+
+- Status: RESOLVED
+- Matching replay labels could survive a changed workbook. The separate evidence check now revalidates input hashes and receipts before resume or completion. Independent link validation also exposed a discrepancy in a worker's reported total.
+
+## DEBT-20261214-MANIFEST-DEFAULT (OPEN)
+
+- Status: OPEN
+- The installed syncing-repos test for Markdown summary counts expects a global default. The renderer and runbook default to local. The skill owner should reconcile the test with the intended scope. No target files or historical baselines changed during the trial.
+
 ## DEBT-20261214-SKILL-REHEARSAL (RESOLVED)
 
 - Status: RESOLVED
