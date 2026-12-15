@@ -10,3 +10,10 @@ Run the offline suite and the bundled three-file replay from SKILL.md. Keep mode
 | Rehearse without an installed worker | Report the missing layer and limit claims to available evidence. |
 
 Negative controls include missing checklist rows, stale diagram, dependency cycle, unexpected upload and wrong revision. The sample fixture is synthetic. Report actual trial counts and unresolved checks.
+
+## Executable coverage
+
+- Implemented and tested: DAG, Mermaid consistency, strict final checklist, trace, stale source/approval/receipt, interrupted prefix, recovery, supported ratings, policy drift, mismatched partitions, critical veto and chronological reports.
+- Validated against real targets: see [trial findings](validation-report.md) for precise commands, outcomes, evidence and limits. A failed native test remains a finding.
+- Treat domain meaning, actor identity and access control as independent checks. Reject incomplete evidence. Do not claim protection against an evaluator who can rewrite both pins and records.
+- Exercise intake with a read-only request, a built-in safeguard request and a private dataset comparison. Require an explicit edit boundary, separation of private data and a justified method selection.

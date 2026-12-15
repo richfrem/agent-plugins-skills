@@ -1,0 +1,24 @@
+{
+  "experiment": "example",
+  "dataset": "dataset_v1",
+  "evaluator": "rubric_v1",
+  "partition": "development",
+  "version": "baseline",
+  "trial": 1,
+  "model": "offline",
+  "seed": null,
+  "seconds": null,
+  "cost": null,
+  "pin": "<retained run pin>",
+  "change": "baseline before proposed change",
+  "hard_failures": [],
+  "actions": {},
+  "scores": {
+    "requirements": null, "workflow": null, "structure": null, "function": null,
+    "quality": null, "regression": null, "efficiency": null, "recovery": null
+  },
+  "evidence": {
+    "requirements": null, "workflow": null, "structure": null, "function": null,
+    "quality": null, "regression": null, "efficiency": null, "recovery": null
+  }
+}

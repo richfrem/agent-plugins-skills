@@ -17,3 +17,5 @@ The observer creates a new JSON object containing the scenario ID and an ordered
 - Exit 2 means invalid inputs, including a cycle, unknown predecessor, stale diagram or unreadable file. Resolve the contract problem before scoring.
 
 For completion require all three flags together and separate output checks. Negative control: remove a checked row from a scratch copy. Replay must fail even with an otherwise correct trace.
+
+For verified resume or release evidence use [receipt validation](evidence.md) as a separate check. Trace-only verification accepts labels and cannot validate file contents.

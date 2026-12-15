@@ -1,0 +1,9 @@
+{
+  "version": "v1",
+  "points": {
+    "requirements": 20, "workflow": 15, "structure": 15, "function": 15,
+    "quality": 10, "regression": 10, "efficiency": 5, "recovery": 10
+  },
+  "mandatory": ["workflow", "structure", "function", "regression"],
+  "minimum_gain": 1
+}

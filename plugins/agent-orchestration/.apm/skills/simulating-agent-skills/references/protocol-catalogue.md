@@ -1,18 +1,25 @@
 # Agent Skill Protocol Patterns
 
-**Status:** Architecture pattern catalogue, proposed synthesis
+**Status:** Architecture catalogue with partial implementation and offline validation
 **Scope:** Reusable agent skills, execution harnesses, evaluation harnesses, and skill optimization
 **Reference implementation:** `plugins/sp-migration/.apm/skills/sp-converting-manuals/`
 **Related experimental design:** Adobe Forms Modification Skill Optimization and Move 37-inspired skill learning
 
 ## Contents
 
+- [Current implementation](#execution-guide-for-this-implementation)
 - [Overview](#purpose-and-distinction)
 - [Execution](#pattern-a-guided-stage-gated-skill-execution-protocol)
 - [Optimization](#pattern-b-evidence-driven-skill-optimization-protocol)
 - [Lifecycle](#pattern-c-closed-loop-governed-skill-lifecycle-protocol)
 - [Choosing a pattern](#how-to-use-these-patterns-elsewhere)
 - [Provenance](#source-and-provenance)
+
+
+## Execution guide for this implementation
+
+**Implemented** — Pattern A supports [bounded graph planning](graph-planning.md) and [receipt checks](evidence.md). Pattern B supports [scoring and comparison](scoring.md). Pattern C links private evidence to human review. The original catalogue below describes the wider design and its historical evidence.
+**Validated** — see [observed trials](validation-report.md). **Experimental** — supervised game search. **Proposed** — learned policies and automatic lifecycle integration.
 
 ## Purpose and distinction
 

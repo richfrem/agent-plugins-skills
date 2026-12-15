@@ -14,3 +14,9 @@ Before the run, specify one observable assertion per required outcome and one ne
 Use the [run record](../assets/run-record.md) to link each observed event to a sanitized artifact, command result or transcript turn. Recompute hashes from the observed files. Validate receipts against this run, version and input. Reject stale or unrelated evidence. Use a blinded reviewer for subjective judgments with concrete rubric anchors. Retain disagreement.
 
 Classify each criterion as pass, fail or unverified. Unknown mandatory evidence blocks acceptance. A label match cannot establish artifact correctness. Report scenario success separately from production readiness, especially when the intended outcome is a safe stop.
+
+## Record findings separately
+
+Follow [evidence verification](evidence.md) for on-disk integrity and the six independent conclusions.
+Record the validator version, checked property, actual result and exceptions. Bind the output itself and its validator log.
+If the worker reports a different count, rerun on the same bytes and record both values. Preserve discrepancies.
