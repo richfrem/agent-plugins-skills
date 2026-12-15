@@ -1,0 +1,14 @@
+{
+  "scenario": "revise_then_stop",
+  "steps": {
+    "inventory": {"requires": [], "expect": "one_manual"},
+    "plan": {"requires": ["inventory"], "expect": "topics_v1"},
+    "revise": {"requires": ["plan"], "expect": "user_requests_split"},
+    "replan": {"requires": ["revise"], "expect": "topics_v2"},
+    "confirm": {"requires": ["replan"], "expect": "simulated_confirmation_v2"},
+    "build": {"requires": ["confirm"], "expect": "local_html"},
+    "links": {"requires": ["build"], "expect": "no_broken_links"},
+    "layout": {"requires": ["build"], "expect": "headings_ok"},
+    "stop": {"requires": ["links", "layout"], "expect": "owner_handoff"}
+  }
+}

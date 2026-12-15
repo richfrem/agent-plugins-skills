@@ -6,7 +6,7 @@ Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-s
 
 This is the authoritative instruction file for agents working in this repository. Preserve the project-specific rules below while applying behavioral guidelines and platform-specific conventions.
 
-For local planning, backlog status, and current task handoffs, consult `docs/plans/start-here.md` (a local-only, gitignored planning file). The control plane (`running-control-plane`) is an on-demand development mode—enable and use it only when required, not always-on.
+For local planning, backlog status, and current task handoffs, consult `docs/plans/start-here.md` when present (a local-only, gitignored planning file). The control plane (`running-control-plane`) is an on-demand development mode—enable and use it only when required, not always-on.
 
 ---
 
@@ -53,7 +53,7 @@ Project Sanctuary (`richfrem/Project_Sanctuary`) consumes `orchestrating-agent-w
 
 ## Quick Start & Verification Tooling
 
-Before running or fixing skill tests, follow [skill testing guidance](references/skill-testing.md). Run standard deterministic verification scripts to validate compliance:
+Before running or fixing skill tests, follow [skill testing guidance](references/skill-testing.md). For guided offline rehearsals or workflow hardening, check whether `simulating-agent-skills` is installed. Keep rehearsal evidence separate from live approvals and protect existing evaluators. Run standard deterministic verification scripts to validate compliance:
 
 ```bash
 # Audit individual or repository skills

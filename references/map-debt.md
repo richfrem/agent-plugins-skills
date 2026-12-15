@@ -2,6 +2,14 @@
 
 Persistent tracking of architectural friction, structural anomalies, and unclosed loops across sessions.
 
+## DEBT-20261214-SKILL-REHEARSAL (RESOLVED)
+
+- Status: RESOLVED
+- The manuals example could accept a checklist with deleted rows. Its diagram check alone could not establish execution order.
+- The new simulating-agent-skills workflow derives checklist rows and Mermaid from one scenario and verifies a separate trace. Tests cover omitted and duplicate rows, stale diagrams, prerequisite violations and owner stops.
+- External example paths in the catalogue are labelled as evidence. Runtime assets live under the skill. The optional local planning file may be absent on a fresh checkout.
+- Source and installed audits passed. The isolated Codex deployment used the workstation APM 0.35.0. The packaging development pin remains 0.33.0.
+
 ## DEBT-20261208-ONTOLOGY-MULTI-AREA-RESOLVE (RESOLVED)
 
 - Logged date: 2026-12-08

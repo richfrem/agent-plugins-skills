@@ -1,0 +1,8 @@
+[
+  {"query":"Rehearse my conversion skill with a simulated user who changes their mind. Leave the source alone.","should_trigger":true},
+  {"query":"Build repeatable workflow graphs, checklists and offline safety gates into my publishing skill.","should_trigger":true},
+  {"query":"Compare two versions of my intake skill with a bounded game and repeated dialogue trials.","should_trigger":true},
+  {"query":"Execute this production graph manifest and monitor its nodes.","should_trigger":false},
+  {"query":"Scaffold a new plugin with an empty skill.","should_trigger":false},
+  {"query":"Convert the supplied manual to HTML for me.","should_trigger":false}
+]

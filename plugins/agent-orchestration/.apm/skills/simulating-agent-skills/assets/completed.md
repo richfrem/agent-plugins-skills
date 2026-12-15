@@ -1,0 +1,9 @@
+- [x] 1. inventory / one_manual
+- [x] 2. plan / topics_v1
+- [x] 3. revise / user_requests_split
+- [x] 4. replan / topics_v2
+- [x] 5. confirm / simulated_confirmation_v2
+- [x] 6. build / local_html
+- [x] 7. links / no_broken_links
+- [x] 7. layout / headings_ok
+- [x] 8. stop / owner_handoff
