@@ -6,9 +6,9 @@ Run `audit_relationships.py` first; it reports the smells this script repairs
 (see references/relationship-labels.md). Rules:
 - `XProcedure requires XProcedureStepN`  becomes `XProcedureStepN part_of XProcedure` (subject and object swapped)
 - `policy:...RuleN applies_to capability:...` becomes `constrains`
-- manual topic claims (`...TopicN applies_to resource:...`): a policy topic `constrains` the system; a capability topic
-  is swapped to `resource enables capability`
-Topic claims about organizations are left as they are. Ids, excerpts, evidence, confidence and review fields are kept.
+- manual topic claims (`...TopicN applies_to resource:...`): a topic that is a rule (`policy:`) `constrains`
+  the system; a capability topic only `documents` it, marked INFERRED when no confidence is recorded
+Topic claims about organizations are left as they are. Ids, excerpts, evidence, recorded confidence and review fields are kept.
 Dry run by default; --apply writes the file (back it up first). Repeated triples are counted; the validator accepts them.
 """
 from __future__ import annotations
@@ -54,7 +54,8 @@ def relabel(claims: list[dict[str, Any]]) -> dict[str, int]:
         elif r == "applies_to" and TOPIC.search(_name(s)) and o.startswith("resource:") and s.startswith("policy:"):
             move(c, (s, "constrains", o), "topics")
         elif r == "applies_to" and TOPIC.search(_name(s)) and o.startswith("resource:") and s.startswith("capability:"):
-            move(c, (o, "enables", s), "topics")
+            move(c, (s, "documents", o), "topics")
+            c.setdefault("confidence", "INFERRED")
     return out
 
 

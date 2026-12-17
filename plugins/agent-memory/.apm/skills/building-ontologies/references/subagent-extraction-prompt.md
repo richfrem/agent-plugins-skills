@@ -40,6 +40,7 @@ Output JSON exactly like this:
       "relationship": "<one of the allowed relationships>",
       "object": "<type:Name>",
       "authority_role": "<one of the allowed roles>",
+      "confidence": "<EXTRACTED, INFERRED or AMBIGUOUS>",
       "cq_ids": ["CQ1"],
       "excerpt": "<verbatim quote>"
     }
@@ -79,7 +80,9 @@ CONTEXT FILES (read both first):
 
 14. Manuals, user guides, procedures and training pages. (a) A page or topic title is a source, not a concept: never mint a node named after the page (for example `capability:…Topic41ReturnsScreen` or `…Procedure`). The subject is the real system, capability or organization the page describes, and the page is the evidence. (b) Node types, beyond resource, policy, capability and initiative: `organization` (an office, team or business unit), `role` (a job such as approver), `entity` (a business object such as an invoice) and `domain` (a subject area). Use `resource` only for software that is deployed or run, or a named shared register people maintain. See domain-analysis.md. (c) Never mint a node for a password, key or token; mention the rule instead.
 
-15. Relationship labels for procedures. A procedure step is part of its procedure: record `step part_of procedure`, never `procedure requires step`. A rule, warning or restriction inside a procedure limits it: use `constrains`, never `applies_to`. `requires` is only for a real prerequisite that must exist or be done first. `applies_to` is the weakest label: use it only when no other label fits. A manual that only names a system or organization is scope, not a link. Mark the claim INFERRED unless the excerpt states the link. See relationship-labels.md.
+15. Relationship labels for procedures. A procedure step is part of its procedure: record `step part_of procedure`, never `procedure requires step`. A rule, warning or restriction inside a procedure limits it: use `constrains`, never `applies_to`. `requires` is only for a real prerequisite that must exist or be done first. `applies_to` is the weakest label: use it only when no other label fits. A manual that only names a system or organization is scope, not a link. See relationship-labels.md.
+
+16. "confidence" on every claim: EXTRACTED when the excerpt itself states the link between subject and object; INFERRED when you read the link in from context; AMBIGUOUS when a second reader could reasonably disagree (say why in "unsure"). It describes the link, not how sure you are that the quote is verbatim.
 
 When done, reply with only: the output path, the number of claims, and the number of "unsure" items.
 ```
@@ -116,5 +119,6 @@ Record each repeatable worker failure and the prompt change that fixed it.
 | 2026-12-06 | Wave of 27 Haiku workers: the same concept minted twice across files (PIIRedactionService in three spellings and two node types, AzureRMProvider/AzurermProvider, APIMKeyRotation/APIMKeyRotationJob); pasting the full prompt into each call was slow; the host capped concurrency at 20 | Added `render-prompt`, `twins` and `rename` subcommands to `ingest_claims.py`; orchestrator steps 2 and 4 use them and launch in waves of 20 |
 | 2026-12-06 | Application-repo pilot (ai-hub-tracking, 3 Haiku files): worker dropped Terraform backend, stack order and CI/CD facts because "no node in the list"; also generic nodes (AzureStorage), a troubleshooting symptom turned into depends_on, and a wrong requires edge from one sentence | Rule 3: node list is not a closed set, mint IaC, pipeline and identity nodes; rule 7: application-repo capture list (approach, not values); new rule 12 quality traps |
 | 2026-12-10 | Procedure manuals for one application: 547 steps linked `procedure requires step`, 116 rules linked `applies_to`, 155 manual topics linked `applies_to` a system | Rule 15 (step `part_of`, rule `constrains`, topic is scope); `audit_relationships.py` reports these after each merge |
+| 2026-12-17 | Review finding, not a worker failure: rule 15 told workers to mark claims INFERRED, but the output format had no `confidence` field, so the audit reported every claim as weak evidence | `confidence` added to the format and defined in rule 16; `audit_relationships.py` counts claims without one as `unmarked` |
 | 2026-12-17 | Review finding, not a worker failure: rules 3 and 5 described only Azure and platform sources, so business procedures, registers, wikis, tickets and service design outputs had no clear node type or authority | Rules 3, 5, 7, 11 and 14 made domain-neutral; rule 5 forbids `policy` for service design, prior analysis and tickets |
 | 2026-12-06 | Two files with the same short ID (`docs/README.md` and `README.md`) made `merge` fail with 'source already exists', silently dropping the second file's claims | `merge` now compares locators: a different file gets the full-path ID (`SRC-<P>-DOCS-README-MD`); the same file is still refused as a re-ingest. Check every `ok: false` in a wave, since a collision looks like a re-ingest |

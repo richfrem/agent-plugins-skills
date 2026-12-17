@@ -21,7 +21,7 @@ Two sources set the bar.
 - Direction reads subject to object as a sentence. A step belongs to a procedure, so `step part_of procedure`. Do not record it as `procedure requires step`.
 - `requires` means a real prerequisite (you cannot do A until B exists or is done). Decomposition, order and mere mention are not prerequisites.
 - `applies_to` is the weakest label. Use it only when no other label fits, and say in the edge sentence what it applies to and how.
-- A manual topic that only names a system is scope, not a relationship between the system and a capability. Record it as `part_of` the system's manual or as `documents`, and mark it INFERRED unless the excerpt says so.
+- A manual topic that only names a system is scope, not a relationship between the system and a capability. Record it as `documents`, and mark it INFERRED unless the excerpt says so. If the topic is really a rule ("Do not…", "Always…"), make it a `policy` and use `constrains`.
 - Confidence follows the excerpt. EXTRACTED means the excerpt states the link. INFERRED means we read it in. AMBIGUOUS means a second reader could disagree.
 - An inferred link is stronger when a second source agrees. Auto Ontology stores an inferred link only after a check passes (the join returns rows). Our equivalent is a second source or a lookup in `lookup_term.py`.
 - Certified or reviewed marks a human looked. It changes nothing about how the graph is queried. Never set it on our behalf.
@@ -48,12 +48,12 @@ These are the defaults in `scripts/audit_relationships.py` (`CONTRACT`). A pair 
 |---|---|---|
 | `step_as_requires` | `capability:XProcedure requires capability:XProcedureStepN` | `step part_of procedure` |
 | `rule_as_applies_to` | `policy:…RuleN applies_to capability:…Procedure` | `constrains` |
-| `topic_scope_as_applies_to` | `…TopicN applies_to resource/organization` | `part_of` the system's manual, or `documents` |
+| `topic_scope_as_applies_to` | `…TopicN applies_to resource/organization` | `documents`; `constrains` when the topic is a rule (`policy:`) |
 
 ## Other checks
 
 - **Reciprocal pairs.** Two systems that each `supplies_input` or `depends_on` the other are often two flows, so name each flow in the edge sentence, or one of them is reversed.
-- **Weak evidence.** If most claims of a label are not EXTRACTED, the label is being used as a guess. Fix the extraction prompt, not the claims one by one.
+- **Weak evidence.** If most claims of a label that carry a confidence are not EXTRACTED, the label is being used as a guess. Fix the extraction prompt, not the claims one by one. Claims with no confidence are reported as unmarked; that says nothing about their strength.
 - **Edge sentence.** A claim may carry an optional `description`: one plain sentence saying what the link means. The audit reports how many claims have one. Write it for the claims a reviewer will see first, such as capability groupings and links between organizations.
 - **Display names.** Auto Ontology tells the model to use CamelCase term names, but it stores a separate user-friendly label with spaces. Do the same: the id is for linking, the label is the source's own wording (see `suggest_titles.py`).
 - **Placeholders.** When Auto Ontology cannot name a term it stores a placeholder and marks its generation status `fallback`. Treat our name-only descriptions and `…ProcedureResultN` nodes the same way: they are placeholders that need a person.

@@ -396,3 +396,81 @@ def test_missing_pyyaml_raises_import_error(tmp_path: Path, monkeypatch) -> None
         assert "PyYAML" in str(exc)
     else:
         raise AssertionError("Expected ImportError when PyYAML is unavailable")
+
+
+# Build allowed-source records the way the loader returns them.
+def _sources(*records: dict) -> dict[str, dict]:
+    """Return `{source_id: record}` for the given source records."""
+    return {f"S{i}": {"id": f"S{i}", **rec} for i, rec in enumerate(records)}
+
+
+def test_source_categories_follow_area_settings() -> None:
+    """Manifest rules, explicit categories and kinds resolve as in the report viewer."""
+    srcs = _sources(
+        {"kind": "microsoft_learn", "locator": "https://learn.microsoft.com/x"},
+        {"kind": "wiki", "locator": "wiki/Platform-Docs/p"},
+        {"kind": "wiki", "locator": "wiki/other", "category": "ms_learn"},
+        {"kind": "procedure", "locator": "manuals/returns.pdf"},
+    )
+    viewer = {
+        "source_categories": [
+            {"id": "ms_learn", "label": "Microsoft Learn", "match": {"kind": ["microsoft_learn"]}},
+            {"id": "platform", "label": "Platform", "match": {"locator_contains": ["platform-docs"]}},
+        ],
+        "expected_categories": ["ms_learn", "platform", "tests"],
+    }
+    expected = qo._stamp_source_categories(srcs, viewer)
+    assert [s["source_category"] for s in srcs.values()] == ["ms_learn", "platform", "ms_learn", "procedure"]
+    asns = {"A": {"cq_ids": ["CQ1"], "evidence_refs": [{"source_id": s, "revision": "1"} for s in srcs]}}
+    gaps = qo._op_evidence_gaps({}, srcs, asns, expected)
+    assert gaps["gaps"] == ["tests"]
+    assert gaps["citation_counts"] == {"ms_learn": 2, "platform": 1, "tests": 0, "procedure": 1}
+
+
+def test_business_area_has_no_azure_categories_or_gaps() -> None:
+    """Without settings, a business area reports source kinds and invents no gaps."""
+    srcs = _sources(
+        {"kind": "procedure", "locator": "manuals/returns.pdf", "title": "Returns procedure"},
+        {"kind": "spreadsheet", "locator": "registers/returns.csv", "title": "Returns register"},
+    )
+    assert qo._stamp_source_categories(srcs, None) == []
+    assert [s["source_category"] for s in srcs.values()] == ["procedure", "spreadsheet"]
+
+
+def test_azure_area_keeps_builtin_categories() -> None:
+    """A landing-zone area without settings keeps the five built-in buckets, and a register is not a deployment."""
+    srcs = _sources(
+        {"kind": "microsoft_learn", "locator": "https://learn.microsoft.com/x"},
+        {"kind": "spreadsheet", "locator": "registers/apps.csv"},
+        {"kind": "doc", "locator": "exports/resources.csv"},
+    )
+    assert qo._stamp_source_categories(srcs, {}) == list(qo.SOURCE_CATEGORY_KEYS)
+    assert [s["source_category"] for s in srcs.values()] == ["microsoft_learn", "other_repos", "deployment_evidence"]
+
+
+def test_malformed_category_settings_are_ignored() -> None:
+    """Bad `viewer` values fall back to source kinds instead of failing the query."""
+    for viewer in ("x", {"source_categories": "x", "expected_categories": "y"}, {"source_categories": [1, {"label": "no id"}]}):
+        srcs = _sources({"kind": "procedure", "locator": "p"})
+        assert qo._stamp_source_categories(srcs, viewer) == []
+        assert srcs["S0"]["source_category"] == "procedure"
+
+
+def test_query_packet_reports_configured_categories(tmp_path: Path) -> None:
+    """End to end, the manifest settings reach query, compare-control and evidence-gaps output."""
+    manifest = _write_sample_area(tmp_path)
+    with manifest.open("a", encoding="utf-8") as fh:
+        fh.write(
+            "viewer:\n  source_categories:\n"
+            "    - {id: vendor, label: Vendor docs, match: {kind: [microsoft_learn]}}\n"
+            "  expected_categories: [vendor, field_tests]\n"
+        )
+    res = qo.query_knowledge_area("", manifest=manifest, concept_id="resource:AzureApplicationGateway")
+    assert res["source_categories"]["counts"]["vendor"] >= 1
+    assert res["source_categories"]["gaps"] == ["field_tests"]
+    assert "vendor" in {c["source_category"] for a in res["assertions"] for c in a["evidence"]}
+    cmp_res = qo.run_analysis("compare-control", query="resource:AzureApplicationGateway", manifest=manifest)
+    assert cmp_res["result"]["source_categories"]["gaps"] == ["field_tests"]
+    assert qo.run_analysis("evidence-gaps", manifest=manifest)["result"]["gaps"] == ["field_tests"]
+    none = qo.query_knowledge_area("nonexistent quantum toaster", manifest=manifest)
+    assert none["source_categories"]["gaps"] == ["vendor", "field_tests"]

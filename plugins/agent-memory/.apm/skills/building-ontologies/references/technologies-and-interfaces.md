@@ -24,6 +24,6 @@ Lessons from an earlier area. Read this before mining a platform list, a service
 
 ## Cleaning up after bulk changes
 
-- `audit_relationships.py` finds wrong labels; `relabel_claims.py --assertions <file> [--apply]` repairs the step, rule and topic patterns.
+- `audit_relationships.py` finds wrong labels; `relabel_claims.py --assertions <file> [--apply]` repairs the step, rule and topic patterns (a topic that only names a system becomes `documents`; a rule topic becomes `constrains`).
 - `purge_nodes.py --area-dir <area> [--apply]` drops scope-only manual topic or slide nodes and records them in `purge-ledger.json` so the change can be reversed.
-- Back the area up first; both tools are dry runs until `--apply`.
+- Back the area up first; both tools are dry runs until `--apply`. The other bulk scripts (`retype_nodes.py`, `apply_corrections.py`, `apply_domains.py`, `assign_kinds.py`, `import_aliases.py`, the `suggest_*` writers) are the reverse: they write unless you pass `--dry-run`.

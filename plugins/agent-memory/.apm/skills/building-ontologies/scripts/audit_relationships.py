@@ -16,7 +16,8 @@ Checks
   a procedure rule linked with `applies_to`, a manual topic linked to a system with `applies_to`),
   each with the label to use instead
 - reciprocal pairs: A `requires` B and B `requires` A
-- weak evidence: share of claims per label that are not EXTRACTED
+- weak evidence: per label, the share of claims marked INFERRED or AMBIGUOUS among those that carry a
+  confidence; claims with none are counted as `unmarked`, not as weak
 - edge sentences: claims that carry an optional `description` (what the link means in plain words)
 
 See references/relationship-labels.md for the label meanings per type pair.
@@ -81,7 +82,7 @@ def smell(claim: dict[str, Any]) -> tuple[str, str] | None:
     if label == "applies_to" and RULE_RE.search(s_name) and node_type(obj) == "capability":
         return ("rule_as_applies_to", "a procedure rule limits the procedure: use `constrains`")
     if label == "applies_to" and TOPIC_RE.search(s_name) and node_type(obj) in {"resource", "organization"}:
-        return ("topic_scope_as_applies_to", "a manual topic only says which system or organization it is about: use `part_of` the system's manual, or `documents`, and lower the confidence if the excerpt does not say so")
+        return ("topic_scope_as_applies_to", "a manual topic only says which system or organization it is about: use `documents`, marked INFERRED unless the excerpt states the link; a topic that is really a rule (`policy:`) uses `constrains`")
     return None
 
 
@@ -114,8 +115,10 @@ def audit(assertions: list[dict[str, Any]], overload: int = DEFAULT_OVERLOAD) ->
     weak: dict[str, dict[str, Any]] = {}
     for label in uses:
         group = [a for a in assertions if a["relationship"] == label]
-        loose = sum(1 for a in group if a.get("confidence") != "EXTRACTED")
-        weak[label] = {"claims": len(group), "not_extracted": loose, "share": round(loose / len(group), 2)}
+        marked = [a for a in group if a.get("confidence")]
+        loose = sum(1 for a in marked if a["confidence"] != "EXTRACTED")
+        share = round(loose / len(marked), 2) if marked else 0.0
+        weak[label] = {"claims": len(group), "unmarked": len(group) - len(marked), "not_extracted": loose, "share": share}
     return {
         "claims": len(assertions),
         "labels_used": dict(uses.most_common()),
@@ -151,9 +154,12 @@ def render(report: dict[str, Any]) -> str:
         lines += [f"  {a} <-> {b} ({label})" for a, b, label in report["reciprocal"][:10]]
     if report["rare_labels"]:
         lines.append("Labels used at most twice: " + ", ".join(report["rare_labels"]))
-    heavy = [(k, v) for k, v in report["weak_evidence"].items() if v["share"] >= 0.5 and v["claims"] >= 10]
+    heavy = [(k, v) for k, v in report["weak_evidence"].items() if v["share"] >= 0.5 and v["claims"] - v["unmarked"] >= 10]
     if heavy:
-        lines.append("Labels where half or more of the claims are not EXTRACTED: " + ", ".join(f"{k} ({v['not_extracted']}/{v['claims']})" for k, v in heavy))
+        lines.append("Labels where half or more of the marked claims are not EXTRACTED: " + ", ".join(f"{k} ({v['not_extracted']}/{v['claims'] - v['unmarked']})" for k, v in heavy))
+    unmarked = sum(v["unmarked"] for v in report["weak_evidence"].values())
+    if unmarked:
+        lines.append(f"Claims with no confidence recorded: {unmarked} of {report['claims']}")
     return "\n".join(lines)
 
 

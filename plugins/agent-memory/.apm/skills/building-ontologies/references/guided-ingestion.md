@@ -95,7 +95,7 @@ Resolve these yourself where you can, and ask only for what is missing:
 | Context lists | `scripts/ingest_claims.py context --manifest <manifest> --out-dir <scratch>` |
 | Id prefix | Short unique prefix per repo (`--id-prefix`); never reuse another repo's |
 | Export classification | `public`, `internal` or `restricted`; take it from the area's existing sources for the same org, confirm with the user |
-| Source category | Vendor docs, platform guidance, our skills, other repos, or deployment evidence; see `_classify_source_category` in `scripts/query_ontology.py` and confirm the repo is classified as intended |
+| Source category | Vendor docs, platform guidance, our skills, other repos, or deployment evidence; set the area's own with `viewer.source_categories` ([report-viewer.md](report-viewer.md#area-settings)) and confirm with a query that the source is classified as intended |
 
 ## Runbook
 
