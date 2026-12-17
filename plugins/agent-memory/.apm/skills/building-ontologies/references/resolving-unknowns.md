@@ -29,7 +29,7 @@ Run `scripts/audit_graph.py --manifest <area>/ontology-area.yaml`. Its "Thin sys
 - **Descriptions that only repeat the name**: look the term up and write what it is, who runs it and how it connects.
 - **Systems with one link**: usually fine; check each one whose parent is unclear, and any shared tool (Outlook, SharePoint, the sign-in service) linked to only one app.
 
-Also check ownership. A system in the inventory that belongs to an owner outside the ones allowed for this area stays only if an allowed owner's record lists it; see `scripts/filter_inventory_scope.py`. If a kept system still looks foreign (listed by an in-scope system but owned by someone else), ask the user.
+Also check ownership. A system in the inventory that belongs to an owner outside the ones allowed for this area stays only if an allowed owner's record lists it; run `scripts/filter_inventory_scope.py --area-dir <area> --inventory <app-inventory.json> --source-prefix <inventory-source-id-prefix> --allow-owner <CODE>` after every inventory ingest (`--dry-run` first; it writes `scope-filter.json`, and also keeps a system that a manual supports). If a kept system still looks foreign (listed by an in-scope system but owned by someone else), ask the user.
 
 ## Rules
 

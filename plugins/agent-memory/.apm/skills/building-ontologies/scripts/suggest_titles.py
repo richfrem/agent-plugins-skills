@@ -7,7 +7,8 @@ Reads node-kinds.json and concept_descriptions.json and writes titles.json
 ({node id: title}). The exporter shows the title instead of the id. Titles come from
 the real topic name in the description ("Procedure described in the Do Not Use ... topic"),
 else from the id with manual prefixes, "TopicNN", and "Procedure" removed and "StepN"
-shown as "step N". Topics whose title reads as a rule (Do not, Never, Always, Must,
+shown as "step N". Labels already in titles.json for nodes this script does not title
+(domains, roles, systems) are kept. Topics whose title reads as a rule (Do not, Never, Always, Must,
 Policy) are listed in --retype-out as a capability -> policy map for retype_nodes.py.
 """
 from __future__ import annotations
@@ -84,6 +85,11 @@ def build_titles(kinds: dict[str, str], descriptions: dict[str, str]) -> tuple[d
     return titles, retype
 
 
+def load_map(path: Path) -> dict[str, Any]:
+    """Return the JSON object in `path`, or an empty one when the file does not exist yet."""
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--area-dir", required=True, type=Path)
@@ -91,10 +97,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     kinds = json.loads((args.area_dir / "node-kinds.json").read_text(encoding="utf-8")).get("kinds", {})
-    raw = json.loads((args.area_dir / "concept_descriptions.json").read_text(encoding="utf-8"))
+    raw = load_map(args.area_dir / "concept_descriptions.json")
     titles, retype = build_titles(kinds, {k: v for k, v in raw.items() if isinstance(v, str)})
     if not args.dry_run:
-        (args.area_dir / "titles.json").write_text(json.dumps(titles, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        titles_path = args.area_dir / "titles.json"
+        titles_path.write_text(json.dumps({**load_map(titles_path), **titles}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         if args.retype_out:
             args.retype_out.write_text(json.dumps(retype, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({"titles": len(titles), "rule_like_topics": len(retype)}))

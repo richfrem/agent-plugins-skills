@@ -2,7 +2,7 @@
 
     python3 assign_kinds.py --area-dir <area> [--dry-run]
 
-Reads the concept ids in assertions.json and writes `node-kinds.json`:
+Reads the concept ids in the area's assertions file and writes `node-kinds.json`:
 
     {"schema_version": "1.0.0", "kinds": {"resource:OrderService": "application"}, "locked": ["resource:BCeID"]}
 
@@ -25,6 +25,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any
+
+from workflow_gate import area_path
 
 PLATFORM = re.compile(r"(Oracle|AEM|BCeID|SharePoint|Azure|Dynamics|PowerPlatform|Adobe|Citrix|OpenShift|Kubernetes|Windows|SQL|Network|Server|Database|Keycloak|Gateway)", re.I)
 INTERFACE = re.compile(r"(Interface|Integration|Feed|Connector|Exchange|Api|Endpoints?|RestModule|Services?|WebServices?|WS)$|^(Interface)", re.I)
@@ -68,8 +70,8 @@ def propose(node_id: str) -> str | None:
 
 # Concept ids that appear in claims.
 def concept_ids(assertions: list[dict[str, Any]]) -> set[str]:
-    """Return every subject and object id."""
-    return {n for a in assertions for n in (a["subject"], a["object"])}
+    """Return every subject and object id; a claim that states a `value` has no object."""
+    return {a[key] for a in assertions for key in ("subject", "object") if key in a}
 
 
 # Merge new proposals into the existing file, keeping locked entries.
@@ -93,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--area-dir", required=True, type=Path)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
-    assertions = json.loads((args.area_dir / "assertions.json").read_text(encoding="utf-8")).get("assertions", [])
+    assertions = json.loads(area_path(args.area_dir, "@assertions").read_text(encoding="utf-8")).get("assertions", [])
     path = args.area_dir / "node-kinds.json"
     current = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     doc, counts = assign(assertions, current)

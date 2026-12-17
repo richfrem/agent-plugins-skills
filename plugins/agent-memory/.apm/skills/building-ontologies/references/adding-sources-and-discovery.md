@@ -36,7 +36,7 @@ Adding a repository, PDF, or MCP endpoint to `sources.yaml` is only inventory. A
 2. Separate **where a value is stored** (schema) from **what it means** (procedure/owner) and **when it transitions** (application code).
 
 ### 5. Human / BAE override (Precedence #1)
-1. Generate a Word template for the domain: `python3 scripts/overrides.py create-docx --out <area>/overrides-bae.docx --domain <domain>`.
+1. Generate a Word template for the domain: `python3 scripts/overrides.py create-docx --out <area>/overrides-bae.docx --domain <domain>` (blank [Word](../assets/override-template.docx) and [JSON](../assets/override-template.json) templates are also in `assets/`).
    The sample row is `withdrawn`. The BAE replaces it with their own decision and name and sets the status to `active`; export rejects an active override that names an `ASN-EXAMPLE-` id or an unknown assertion.
 2. After the BAE edits the Word table, extract into `overrides.json`: `python3 scripts/overrides.py extract-docx --docx <area>/overrides-bae.docx --out <area>/overrides.json --domain <domain>`.
 3. Re-export the graph; active overrides automatically take #1 precedence on Concept Pages and resolve superseded conflicts.
@@ -51,7 +51,7 @@ When a user spots a single new service, portal banner, or doc page (for example 
    python3 scripts/ingest_claims.py verify --repo-root <scratch>/msl --extraction <scratch>/msl/<slug>.json
    python3 scripts/ingest_claims.py merge --manifest <area>/ontology-area.yaml --repo-root <scratch>/msl --extraction <scratch>/msl/<slug>.json --id-prefix MSL --classification public --kind microsoft_learn --revision <YYYY-MM-DD> --dry-run
    ```
-   Re-run without `--dry-run`, then run `validate_ontology.py`, `export_ontology_graph.py`, and spot-check with `query_ontology.py`.
+   Re-run without `--dry-run`, then run `workflow_gate.py finalize --manifest <area>/ontology-area.yaml` (see [small batches](interactive-guide.md#small-batches)) and spot-check with `query_ontology.py`.
 
 ### 7. Pre-analyzed code map / structured analysis JSON
 
@@ -122,10 +122,9 @@ Follow these steps every time a new source is onboarded into an existing knowled
 3. **Append to `sources.yaml`** with unique IDs (`^[A-Za-z][A-Za-z0-9_-]*$`). Never delete unrelated existing sources. Give every source a `summary:` (60-1200 characters, a dense digest of the whole file: what it defines, its key rules or components, what it depends on). The summary is a map so later readers need not reopen the file; it never replaces `evidence_refs`, which still need verbatim excerpts. For many files use [subagent-extraction-prompt.md](subagent-extraction-prompt.md) (one file per subagent) and merge with `scripts/ingest_claims.py`, which writes the summary and claims together and rejects non-verbatim quotes.
 4. **Append atomic claims to `assertions.json`** — one fact per assertion, one concrete node per concept (never umbrella nodes that bundle several services), each with `cq_ids`, `subject`, `relationship`, `object`/`value`, `evidence_refs: [{source_id, revision, excerpt}]`, `established_by`, and `authority_role`.
 5. **Update `ontology.yaml` only if needed** to add new canonical TBox entities, attributes, guards, or actions serving a competency question.
-6. **Validate and regenerate outputs at the recorded manifest paths:**
+6. **Classify, validate, audit and regenerate outputs at the recorded manifest paths:**
    ```bash
-   python3 scripts/validate_ontology.py <area>/ontology.yaml
-   python3 scripts/export_ontology_graph.py --manifest <area>/ontology-area.yaml
+   python3 scripts/workflow_gate.py finalize --manifest <area>/ontology-area.yaml --json
    ```
 7. **Report delta:** newly added concepts/edges, newly closed evidence-category gaps, newly surfaced contradictions, and remaining unresolved gaps.
 8. **Downstream plugin alignment:** check whether the consuming repo's plugins, skills and references need updating because of what was learned (see below).

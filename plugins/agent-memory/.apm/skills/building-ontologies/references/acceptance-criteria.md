@@ -29,6 +29,12 @@
   - `--require-review` exits `0` when all elements have a decision (including rejected) and omits the `promotion` field from `--json` output unless `--check-promotion` is passed.
 - `evals/evals.json` routes ontology requests to this skill and sends vector-database, graph-loading and skill-writing requests elsewhere. `evals/task-success.json` scenarios are static: they do not prove model behaviour until run against the intended models.
 
+## Validator flags and exit codes
+
+- `--json`: machine-readable report `{ok, review, errors, warnings}`, plus `promotion` only with `--check-promotion`; load errors also emit JSON.
+- `--strict-provenance`: missing `evidence` or `status` is an error, not a warning.
+- `--require-review` and `--check-promotion`: see [Contract](#contract).
+- Exit `0`: no errors (warnings may remain). Exit `1`: shape, semantic, review or promotion errors. Exit `2`: unreadable or non-UTF-8 file, missing PyYAML, YAML parse error or duplicate key.
 
 ## Report viewer
 

@@ -87,7 +87,8 @@ def smell(claim: dict[str, Any]) -> tuple[str, str] | None:
 
 
 def audit(assertions: list[dict[str, Any]], overload: int = DEFAULT_OVERLOAD) -> dict[str, Any]:
-    """Compute the relationship report from a list of claims."""
+    """Compute the relationship report from a list of claims; one that states a `value` is not an edge."""
+    assertions = [a for a in assertions if "object" in a]
     matrix = collections.Counter((node_type(a["subject"]), a["relationship"], node_type(a["object"])) for a in assertions)
     pairs_by_label: dict[str, set[tuple[str, str]]] = collections.defaultdict(set)
     for (s, label, o) in matrix:

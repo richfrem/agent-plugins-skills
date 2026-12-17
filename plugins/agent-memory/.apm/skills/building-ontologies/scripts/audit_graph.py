@@ -112,8 +112,9 @@ def groups_by_node(assertions: list[dict[str, Any]], sources: list[dict[str, Any
         for ref in claim.get("evidence_refs", []) or []:
             group = group_of.get(ref.get("source_id"))
             if group:
-                out[claim["subject"]].add(group)
-                out[claim["object"]].add(group)
+                for key in ("subject", "object"):
+                    if key in claim:
+                        out[claim[key]].add(group)
     return out
 
 
@@ -236,12 +237,13 @@ def weak_systems(assertions: list[dict[str, Any]], types: dict[str, str], labels
 def audit(paths: dict[str, Path]) -> dict[str, Any]:
     """Compute the audit report for an area."""
     graph = json.loads(paths["graph"].read_text(encoding="utf-8"))
-    assertions = json.loads(paths["assertions"].read_text(encoding="utf-8")).get("assertions", [])
+    claims = json.loads(paths["assertions"].read_text(encoding="utf-8")).get("assertions", [])
+    assertions = [c for c in claims if "object" in c]  # a claim that states a `value` links nothing
     sources = (yaml.safe_load(paths["sources"].read_text(encoding="utf-8")) or {}).get("sources", [])
     anchors = json.loads(paths["anchors"].read_text(encoding="utf-8")) if paths["anchors"].exists() else {}
     comps, types, adj = components(graph)
     main = set(comps[0]) if comps else set()
-    node_groups = groups_by_node(assertions, sources)
+    node_groups = groups_by_node(claims, sources)
     labels = {n["id"]: n for n in graph["nodes"]}
     islands = []
     for comp in comps[1:]:
@@ -304,7 +306,7 @@ def audit(paths: dict[str, Path]) -> dict[str, Any]:
         "near_duplicate_ids": duplicates,
         "alias_implied_links": alias_links,
         "domain_nodes": sum(1 for t in types.values() if t == "domain"),
-        "question_coverage": question_coverage(assertions),
+        "question_coverage": question_coverage(claims),
         "_islands": islands,
         "_comps": comps,
         "_adj": adj,
@@ -316,13 +318,13 @@ def apply_anchors(paths: dict[str, Path], report: dict[str, Any]) -> int:
     """Append scope claims linking anchors to island roots; return how many."""
     doc = json.loads(paths["assertions"].read_text(encoding="utf-8"))
     claims = doc["assertions"]
-    existing = {(c["subject"], c["relationship"], c["object"]) for c in claims}
+    existing = {(c["subject"], c["relationship"], c.get("object")) for c in claims}
     added = 0
     for isl in report["_islands"]:
         anchor, root = isl["anchor"], isl["root"]
         if not anchor or anchor == root or (root, "applies_to", anchor) in existing:
             continue
-        base = next((c for c in claims if root in (c["subject"], c["object"]) and c.get("evidence_refs")), None)
+        base = next((c for c in claims if root in (c["subject"], c.get("object")) and c.get("evidence_refs")), None)
         if not base:
             continue
         claims.append({

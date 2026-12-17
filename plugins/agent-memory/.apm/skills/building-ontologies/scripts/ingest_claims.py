@@ -69,10 +69,11 @@ from constants import (  # noqa: E402
 
 MAX_EXCERPT_CHARS = 180
 AFTER_MERGE_STEPS = [
-    "Run assign_kinds.py, suggest_titles.py, validate_ontology.py and export_ontology_graph.py.",
-    "Run audit_graph.py: check Islands, Orphans, Thin systems and Near-duplicate ids for the new nodes.",
+    "After an inventory source, first run filter_inventory_scope.py to drop systems of out-of-scope owners.",
+    "Run workflow_gate.py finalize --manifest <area>/ontology-area.yaml (kinds, titles, validate, audits, export); in a wave, record merge first.",
+    "Read both saved audit reports: check islands, orphans, weak_systems, near_duplicate_ids and smells for the new nodes.",
     "For each new organization or role with one link, run lookup_term.py in the manuals and link it to the procedures, systems or documents it takes part in.",
-    "Run filter_inventory_scope.py after an inventory source; drop systems of out-of-scope owners.",
+    "If you changed any claim, run finalize again (in a wave, record merge again first).",
     "Add a row to the catches table in references/domain-analysis.md for anything the audit found.",
 ]
 MIN_SUMMARY_CHARS = 60

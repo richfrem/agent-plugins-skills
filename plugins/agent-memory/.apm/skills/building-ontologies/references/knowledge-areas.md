@@ -16,7 +16,7 @@ When starting a new knowledge area, ask these one at a time, each with a recomme
 
 ## Workspace manifest
 
-Each knowledge area stores a small `ontology-area.yaml` manifest at its root with paths relative to the manifest so the folder can move cleanly with the repository:
+Each knowledge area stores a small `ontology-area.yaml` manifest at its root with paths relative to the manifest so the folder can move cleanly with the repository ([template](../assets/workspace-manifest-template.yaml)):
 
 ```yaml
 schema_version: 1

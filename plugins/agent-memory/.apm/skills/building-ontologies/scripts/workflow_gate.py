@@ -9,8 +9,10 @@ Purpose:
     Receipts prove order and file identity. They do not prove that a file's
     content is right or who approved it; read the files and ask the user.
 
+    `finalize` runs every step after a merge in one call, wave or no wave.
+
 Key Input Dependencies:
-    - Python standard library only.
+    - Python standard library; `finalize` also needs PyYAML and the scripts in FINALIZE_STEPS.
     - constants.py in this folder (the wave definitions).
 
 Usage:
@@ -20,6 +22,7 @@ Usage:
     python3 workflow_gate.py verify --area-dir <area>
     python3 workflow_gate.py init --area-dir <area> --mode docs --sources manual.md wiki.md --reconfirm
     python3 workflow_gate.py init --area-dir <area> --mode code --sources map.json --replace
+    python3 workflow_gate.py finalize --manifest <area>/ontology-area.yaml [--json] [--no-wave]
 
 Index:
     GateError                          refused operation (exit 1)
@@ -41,12 +44,19 @@ Index:
     record_step                        write one receipt
     verify_wave                        list every reason a wave is not complete
     blocked_reason                     point-of-action check used by merge and export
+    _finalize_wave                     decide whether finalize records receipts, or refuse
+    _run_script                        call one skill script in this process
+    finalize_area                      kinds, titles, validation, audits and export after a merge
+    _finalize_failure                  summary of a run that stopped early
     _format_status                     text summary of the status
     build_parser, main                 command line interface
 """
 
 import argparse
+import contextlib
 import hashlib
+import importlib
+import io
 import json
 import os
 import re
@@ -61,6 +71,7 @@ from constants import (
     EXIT_ERRORS,
     EXIT_OK,
     EXIT_UNREADABLE,
+    EXPORT_CLASSIFICATIONS,
     SECONDARY_AUTHORITY_ROLES,
     VERIFY_STEP,
     WAVE_ARCHIVE_DIR,
@@ -76,10 +87,22 @@ DEFAULT_AREA_PATHS = {
     "ontology": "ontology.yaml", "sources": "sources.yaml", "assertions": "assertions.json",
     "graph": "outputs/ontology.graph.json", "report": "outputs/ontology.html",
 }
+# Steps that `finalize` runs and, inside a wave, records.
+FINALIZE_STEPS = ("kinds_titles", "validate", "audit_graph", "audit_relationships", "export")
 
 
 class GateError(Exception):
     """The gate refuses the operation."""
+
+
+class FinalizeError(Exception):
+    """A finalize step failed; the steps after it did not run."""
+
+    # Keep the step and its details for the summary.
+    def __init__(self, step: str, details: Any) -> None:
+        """Remember which step failed and why."""
+        super().__init__(f"{step}: {details}")
+        self.step, self.details = step, details
 
 
 class StateError(Exception):
@@ -403,9 +426,105 @@ def blocked_reason(area: Path, step: str, verified_file: Path | None = None) -> 
     return None
 
 
+# Decide whether the closing steps belong to a wave that is ready for them.
+def _finalize_wave(area: Path, no_wave: bool) -> bool:
+    """Return True to record receipts; raise GateError when the area's wave is not ready to close."""
+    if no_wave or not (area / WAVE_STATE_FILE).is_file():
+        return False
+    state = load_state(area)
+    steps = mode_steps(state["mode"])
+    if not set(FINALIZE_STEPS) <= set(steps):
+        return False  # a cold start merges nothing, so it has no closing steps
+    report = evaluate(area, state)
+    if report["changed_sources"]:
+        raise GateError(f"pinned source changed: {', '.join(report['changed_sources'])}; agree scope again, then `init --reconfirm`")
+    needed = {dep for step in FINALIZE_STEPS for dep in steps[step]["requires"]} - set(FINALIZE_STEPS)
+    missing = [sid for sid in steps if sid in needed and sid not in report["passed"]]
+    if missing:
+        why = "; ".join(f"{sid} ({report['stale'].get(sid, 'no receipt')})" for sid in missing)
+        raise GateError(f"finalize needs these steps first: {why}. Record them, or pass --no-wave if this merge is not part of the wave")
+    return True
+
+
+# Run another script of this skill without starting a new process.
+def _run_script(step: str, module: str, *args: object) -> str:
+    """Return what `module`.main printed; raise FinalizeError when it fails."""
+    out, err = io.StringIO(), io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = importlib.import_module(module).main([str(a) for a in args])
+    except Exception as exc:  # a malformed area file must end as a reported step, not a traceback
+        raise FinalizeError(step, f"{module}.py: {type(exc).__name__}: {exc}") from exc
+    if code == EXIT_OK:
+        return out.getvalue()
+    details: Any = (err.getvalue() or out.getvalue()).strip()
+    with contextlib.suppress(json.JSONDecodeError):
+        details = json.loads(details)
+    raise FinalizeError(step, details)
+
+
+# Do everything that follows a merge in one call.
+def finalize_area(manifest: Path, export_flags: tuple[str, ...] = (), no_wave: bool = False) -> dict[str, Any]:
+    """Run the closing steps in order, stop at the first failure and return a compact summary."""
+    if not manifest.is_file():
+        raise StateError(f"no manifest at {manifest}")
+    area = manifest.parent
+    in_wave = _finalize_wave(area, no_wave)
+
+    # Receipts are written as each step passes, so a failed run keeps the steps before it.
+    def done(step: str, artifacts: list[Path], observation: str) -> None:
+        """Record `step` when a wave is active."""
+        if in_wave:
+            record_step(area, step, artifacts, f"finalize: {observation}")
+
+    # Save the full report; the summary only counts findings.
+    def audit(step: str, module: str) -> tuple[dict[str, Any], Path]:
+        """Run an audit and return its report and file."""
+        text = _run_script(step, module, "--manifest", manifest, "--json")
+        path = area / "scratch" / f"{step.replace('_', '-')}.json"
+        path.parent.mkdir(exist_ok=True)
+        _write_atomic(path, text)
+        return json.loads(text), path
+
+    _run_script("kinds_titles", "assign_kinds", "--area-dir", area)
+    _run_script("kinds_titles", "suggest_titles", "--area-dir", area)
+    done("kinds_titles", [area / "node-kinds.json", area / "titles.json"], "kinds and titles written")
+    ontology = area_path(area, "@ontology")
+    checked = json.loads(_run_script("validate", "validate_ontology", ontology, "--json"))
+    done("validate", [ontology], f"0 errors, {len(checked['warnings'])} warnings")
+    export_args = ("--manifest", manifest, *export_flags)
+    preview = json.loads(_run_script("preview_export", "export_ontology_graph", *export_args))
+    if not preview["out_json"]:
+        raise FinalizeError("preview_export", "the manifest has no `paths.graph`, so the audit would read nothing or an old graph")
+    graph, graph_file = audit("audit_graph", "audit_graph")
+    done("audit_graph", [graph_file], f"{graph['islands']} islands, {len(graph['near_duplicate_ids'])} near-duplicate ids; report saved")
+    labels, labels_file = audit("audit_relationships", "audit_relationships")
+    done("audit_relationships", [labels_file], f"{labels['smell_claims']} claims with a wrong-label smell; report saved")
+    final = json.loads(_run_script("export", "export_ontology_graph", *export_args, *(["--require-wave"] if in_wave else [])))
+    done("export", [area_path(area, "@graph"), area_path(area, "@report")], f"{final['nodes']} nodes, {final['edges']} edges")
+    return {
+        "ok": True, "validation_errors": 0, "validation_warnings": len(checked["warnings"]),
+        "islands": graph["islands"], "orphans": len(graph["orphans"]),
+        "near_duplicate_ids": len(graph["near_duplicate_ids"]), "smell_claims": labels["smell_claims"],
+        "nodes": final["nodes"], "edges": final["edges"], "wave_recorded": in_wave,
+        "reports": [stored_path(area, graph_file), stored_path(area, labels_file)],
+    }
+
+
+# Describe a failed run in the same shape as a good one.
+def _finalize_failure(exc: FinalizeError) -> dict[str, Any]:
+    """Return the summary for the step that stopped finalize."""
+    found = exc.details.get("errors", []) if isinstance(exc.details, dict) else []
+    return {
+        "ok": False, "failed_step": exc.step,
+        "validation_errors": len(found) if exc.step == "validate" else 0,
+        "details": found or exc.details,
+    }
+
+
 # Build the command line parser.
 def build_parser() -> argparse.ArgumentParser:
-    """Return the CLI parser with init, record, status and verify."""
+    """Return the CLI parser with init, record, status, verify and finalize."""
     parser = argparse.ArgumentParser(description="Plan a wave and gate its steps with receipts.")
     sub = parser.add_subparsers(dest="command", required=True)
     cmds = {name: sub.add_parser(name, help=text) for name, text in (
@@ -425,6 +544,13 @@ def build_parser() -> argparse.ArgumentParser:
     record.add_argument("--artifact", required=True, action="append", type=Path, help="observed file (repeatable)")
     record.add_argument("--observation", required=True, help="what was observed, in plain words")
     cmds["status"].add_argument("--json", action="store_true")
+    final = sub.add_parser("finalize", help="after a merge: kinds, titles, validation, audits and export in one call")
+    final.add_argument("--manifest", required=True, type=Path, help="the area's ontology-area.yaml")
+    final.add_argument("--json", action="store_true")
+    final.add_argument("--no-wave", action="store_true", help="this merge is not part of the area's wave; record no receipts")
+    final.add_argument("--max-classification", choices=sorted(EXPORT_CLASSIFICATIONS), help="passed to the export")
+    final.add_argument("--omit-restricted", action="store_true", help="passed to the export")
+    final.add_argument("--html-payload", choices=["full", "slim"], help="passed to the export")
     return parser
 
 
@@ -445,6 +571,17 @@ def main(argv: list[str] | None = None) -> int:
     """Run one subcommand; exit 0 ok, 1 refused or incomplete, 2 missing or unreadable state."""
     args = build_parser().parse_args(argv)
     try:
+        if args.command == "finalize":
+            flags = [x for name in ("max_classification", "html_payload") if getattr(args, name)
+                     for x in (f"--{name.replace('_', '-')}", getattr(args, name))]
+            flags += ["--omit-restricted"] if args.omit_restricted else []
+            try:
+                summary = finalize_area(args.manifest, tuple(flags), args.no_wave)
+            except FinalizeError as exc:
+                summary = _finalize_failure(exc)
+            text = "\n".join(f"{key}: {value}" for key, value in summary.items())
+            print(json.dumps(summary, indent=2) if args.json else text)
+            return EXIT_OK if summary["ok"] else EXIT_ERRORS
         if args.command == "verify":
             problems = verify_wave(args.area_dir)
             print(json.dumps({"ok": not problems, "problems": problems}, indent=2))

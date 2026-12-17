@@ -4,7 +4,7 @@ Front door for new and returning users. Use it when the request does not already
 
 ## Contents
 
-- [Intent menu](#intent-menu) • [What do you have?](#what-do-you-have) • [Where things live](#where-things-live) • [What next?](#what-next) • [Gated waves](#gated-waves)
+- [Intent menu](#intent-menu) • [What do you have?](#what-do-you-have) • [Where things live](#where-things-live) • [What next?](#what-next) • [Small batches](#small-batches) • [Gated waves](#gated-waves)
 
 ## Intent menu
 
@@ -95,6 +95,22 @@ python3 scripts/audit_relationships.py --manifest <area>/ontology-area.yaml --js
 
 Tell the user what you found in two lines, the one action you recommend and why, and ask whether to go ahead.
 
+## Small batches
+
+For up to 5 files finished in one session, such as a few manuals and a spreadsheet, skip the pilot, the fan-out and the wave:
+
+1. Confirm the competency questions, scope and classification with the user.
+2. Extract each file with the [standard prompt](subagent-extraction-prompt.md), then run `ingest_claims.py verify`.
+3. Have a fresh worker do the [claim review](claim-review-prompt.md) on every file. Fix what you agree with and verify again.
+4. Run `ingest_claims.py twins`, then `merge --dry-run` and read `new_nodes`, then `merge`.
+5. Run `python3 scripts/workflow_gate.py finalize --manifest <area>/ontology-area.yaml --json` and read both saved audit reports.
+
+Every evidence rule still applies: verbatim quotes, the right `authority_role`, no data rows in the ontology, and no review outcome set by you.
+
+**Use a gated wave instead** for more than 5 files, several repos, work that may span sessions, sources that may change meanwhile, or a code map that brings human decisions. Also use one for tickets, service design or prior analysis at any size: only the wave's `authority_gate` stops their claims being merged as `policy`.
+
+If the area has a wave from earlier work, `finalize` refuses, because the new claims changed its files. Pass `--no-wave` once you have checked that this merge is not part of that wave.
+
 ## Gated waves
 
 A wave is one bounded batch of work. `scripts/workflow_gate.py` keeps it in order and lets a new session resume it.
@@ -103,11 +119,13 @@ A wave is one bounded batch of work. `scripts/workflow_gate.py` keeps it in orde
 python3 scripts/workflow_gate.py init   --area-dir <area> --mode docs --sources <file> [<file> ...]
 python3 scripts/workflow_gate.py record --area-dir <area> --step scope --artifact <scope note> --observation "<what happened>"
 python3 scripts/workflow_gate.py status --area-dir <area>
+python3 scripts/workflow_gate.py finalize --manifest <area>/ontology-area.yaml --json
 python3 scripts/workflow_gate.py verify --area-dir <area>
 ```
 
 - Record a step right after you have checked its result. Bind the real output with `--artifact` (repeatable): the report, the extraction JSON, the merged files. `wave-checklist.md` lists each step and what it needs.
-- Add `--require-wave` to `ingest_claims.py merge` and to the final `export_ontology_graph.py`. They then refuse to write before their turn, and merge accepts only files bound by the `verify` receipt. Without the flag these scripts work as before, so an ad-hoc single-source merge needs no wave.
+- After `merge` (and `overrides` in `code` mode), `finalize` runs and records every step from `kinds_titles` to `export`. It saves the audits in `<area>/scratch/`; its receipts show that the audits ran, not that you read them. `--max-classification`, `--omit-restricted` and `--html-payload` are passed to the export. The single scripts still work if you need one step.
+- Add `--require-wave` to `ingest_claims.py merge`, and to `export_ontology_graph.py` if you run the final export yourself. They then refuse to write before their turn, and merge accepts only files bound by the `verify` receipt. Without the flag these scripts work as before, so an ad-hoc single-source merge needs no wave.
 - If `twins` leads to renames, or a correction changes `assertions.json`, the affected receipts go stale. Redo and record from the first stale step.
 - If a source changes mid-wave, work stops until the user agrees scope again. `init --reconfirm` then re-pins the sources, and every step must be recorded again.
 - `init --replace` archives the current wave in `waves/` and starts another. Ask first if the current one is unfinished.
