@@ -23,6 +23,8 @@ When `origin/main` moves or deletes folders, `git pull --ff-only` removes tracke
    ```
 
 ## 3. Stale Skills & Hooks Cleanup (Global & Project-Local)
+**Global files APM installed:** use `python scripts/install_pending.py --clean` (preview with `--dry-run`). It removes old skill names and files APM recorded, and keeps everything else. Use the steps below for hooks, project-local files and skills APM never recorded.
+
 When cleaning up old, moved, or unbacked skills/hooks in global harness folders (`~/.agents/skills/`, `~/.claude/skills/`, `~/.claude/settings.json`, `~/.gemini/`, `~/.copilot/`, `~/.codex/skills/`, Cowork) **or** project-local harness folders (`<repo>/.agents/`, `<repo>/.github/`, `<repo>/.claude/`, `<repo>/.codex/`, `<repo>/apm_modules/`):
 1. **APM-managed (skip if `apm` is not installed or no repos use APM)**:
    - Global: inventory with `apm deps list --global`.

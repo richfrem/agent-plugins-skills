@@ -165,7 +165,7 @@ Global (user-scope) support differs by harness (APM 0.35.0): `claude` supports e
 
 ### 4. Install only the skills you need
 
-Keep context small by installing named skills from one plugin. `--skill` is repeatable, and the selection is saved in the manifest. This uses the consumer script, which also backs up your global APM state first:
+Keep context small by installing named skills from one plugin. `--skill` is repeatable, and the selection is saved in the manifest. This uses the consumer script:
 
 ```bash
 python3 plugins/agent-extension-authoring/.apm/skills/packaging-with-apm/scripts/apm_consumer.py install --plugins dev-utils --checkout . --global --skill managing-adrs --skill bundling-context
@@ -202,15 +202,6 @@ apm install --global
 ```
 
 `apm install --global` re-reads every installed plugin from the clone. For a project install, run `apm install` in the project and commit the updated lockfile.
-
-### Roll back
-
-Every `apm_consumer.py install` backs up `~/.apm/apm.yml` and `apm.lock.yaml` first. To return to the previous state (uninstalls packages added since the backup, then restores and reinstalls):
-
-```bash
-python3 plugins/agent-extension-authoring/.apm/skills/packaging-with-apm/scripts/apm_consumer.py list-backups
-python3 plugins/agent-extension-authoring/.apm/skills/packaging-with-apm/scripts/apm_consumer.py rollback [--backup <id>]
-```
 
 ### Uninstall
 

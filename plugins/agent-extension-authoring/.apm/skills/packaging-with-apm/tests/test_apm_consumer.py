@@ -7,8 +7,8 @@ Purpose:
     replaced by a recorder):
     1. Unpinned installs are refused; pinned specs are built as owner/repo/plugins/<p>#<ref>
     2. dependency_key handles APM's string and dict (--skill) entry forms
-    3. set-ref rewrites refs on both entry forms for --source only, after a backup
-    4. rollback uninstalls packages added since the backup before restoring state
+    3. set-ref rewrites refs on both entry forms for --source only
+    4. several plugins are installed by one APM command
     5. --checkout installs from a local clone only when its copies are materialized
 
 Key Input Dependencies:
@@ -56,11 +56,10 @@ class TestApmConsumer(unittest.TestCase):
     def _write_manifest(self, deps: list) -> None:
         manifest = {"name": "global", "dependencies": {"apm": deps}}
         (consumer.apm_home() / "apm.yml").write_text(yaml.safe_dump(manifest))
-        (consumer.apm_home() / "apm.lock.yaml").write_text("lockfile_version: 1\n")
 
     def _args(self, **kw) -> argparse.Namespace:
         base = {"apm": "apm", "source": SRC, "targets": "claude,copilot,agy,codex", "is_global": True,
-                "skill": None, "allow_unpinned": False, "ref": None, "backup": None, "plugins": "dev-utils",
+                "skill": None, "allow_unpinned": False, "ref": None, "plugins": "dev-utils",
                 "checkout": None}
         base.update(kw)
         return argparse.Namespace(**base)
@@ -100,17 +99,21 @@ class TestApmConsumer(unittest.TestCase):
         self.assertEqual(deps[0], f"{SRC}/plugins/a#new")
         self.assertEqual(deps[1]["ref"], "new")
         self.assertEqual(deps[2], "other/repo/pkg#keep")
-        self.assertEqual(len(consumer.list_backups()), 1)
+        self.assertFalse((consumer.apm_home() / "backups").exists())
         self.assertEqual(self.calls[-1], ["install", "--global"])
 
-    def test_rollback_uninstalls_added_then_restores(self) -> None:
-        self._write_manifest([f"{SRC}/plugins/a#r1"])
-        consumer.backup_global()
-        self._write_manifest([f"{SRC}/plugins/a#r1", {"git": f"{SRC}/plugins/b", "ref": "r1", "skills": ["x"]}])
-        self.assertEqual(consumer.cmd_rollback(self._args()), 0)
-        self.assertEqual(self.calls, [["uninstall", f"{SRC}/plugins/b", "--global"], ["install", "--global"]])
-        restored = yaml.safe_load((consumer.apm_home() / "apm.yml").read_text())["dependencies"]["apm"]
-        self.assertEqual(restored, [f"{SRC}/plugins/a#r1"])
+    def test_several_plugins_use_one_command(self) -> None:
+        self.assertEqual(consumer.cmd_install(self._args(plugins="dev-utils, agent-memory", ref="r1")), 0)
+        self.assertEqual(self.calls, [["install", f"{SRC}/plugins/dev-utils#r1", f"{SRC}/plugins/agent-memory#r1",
+                                       "--target", "claude,copilot,agy,codex", "--global"]])
+
+    def test_empty_plugin_list_is_refused(self) -> None:
+        self.assertEqual(consumer.cmd_install(self._args(plugins=" , ", ref="r1")), 2)
+        self.assertEqual(self.calls, [])
+
+    def test_failed_install_is_reported(self) -> None:
+        consumer.run_apm = lambda apm, args, cwd=None: 3
+        self.assertEqual(consumer.cmd_install(self._args(ref="r1")), 1)
 
 
 if __name__ == "__main__":

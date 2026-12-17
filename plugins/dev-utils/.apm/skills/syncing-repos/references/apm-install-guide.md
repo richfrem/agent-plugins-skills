@@ -15,13 +15,9 @@ When a repo in `~/.config/syncing-repos/repos-manifest.json` has `"apm_install":
    - Use `apm_targets` (falling back to `default_apm_targets`, e.g., `claude,copilot,agy,codex`), joined with commas for `--target`.
 
 2. **Common installation patterns**:
-   - **Multi-plugin repo** (`plugins/*/apm.yml` exists): **install ONLY plugins whose folder changed since their recorded install** (`python scripts/sync_state.py pending`, or just run `python scripts/install_pending.py`). Never loop over every `plugins/*/apm.yml`: each plugin install takes 2-3 minutes on Windows, so reinstalling unchanged plugins wastes the user's time. Install every plugin only on a first run with no state, or when the user explicitly asks for a force-reinstall. Manual fallback for the pending plugins only (one folder at a time avoids root `.venv/` symlink-escape errors; always pass **absolute** paths, since a relative `owner/repo/...` path is read as GitHub shorthand and fails):
+   - **Multi-plugin repo** (`plugins/*/apm.yml` exists): **install ONLY plugins whose folder changed since their recorded install**, with `python scripts/install_pending.py`. It passes all pending global plugins that share targets to one `apm install`, because APM repeats its slow end-of-run processing on every run. Manual fallback: list every pending plugin in one command (from `sync_state.py pending`, never one command per plugin), always as **absolute** paths, since a relative `owner/repo/...` path is read as GitHub shorthand and fails:
      ```bash
-     (
-       for plugin in $PENDING_PLUGINS; do   # from sync_state.py pending, NOT a glob of all plugins
-         apm install "$REPO_PATH/plugins/$plugin" --global --target "$TARGETS" --force || exit 1
-       done
-     )
+     apm install "$REPO_PATH/plugins/<a>" "$REPO_PATH/plugins/<b>" --global --target "$TARGETS" --force
      ```
    - **Single-plugin in a multi-plugin repo** (Option `3b`):
      ```bash
@@ -49,6 +45,17 @@ When a repo in `~/.config/syncing-repos/repos-manifest.json` has `"apm_install":
    - If the repo restructured, renamed, or removed skills/hooks, review stale skill/hook entries and confirm any prune operation per [cleanup-guide.md](cleanup-guide.md).
    - When syncing an `apm_install: true` repo, check whether its `AGENTS.md` and `INSTALL.md` document this cycle and the repo's `apm_scope` / `apm_targets`; if missing or outdated, recommend those updates to the user.
 
+## Clean install (global)
+
+`python scripts/install_pending.py --clean` (preview with `--dry-run`) rebuilds **every** package in `~/.apm/apm.yml`, not just the tracked repos. Offer it when the user asks for a clean install, when old skill names remain, when installs have become slow, or when a plugin is reported as `OLD VERSION STILL INSTALLED`. It:
+
+1. Moves APM's lockfile and `apm_modules/` aside and installs everything in one run.
+2. Deletes files the old lockfile says APM deployed and the new one does not. It keeps files APM never recorded and files edited since, and lists the edited ones as `KEPT`.
+3. Deletes the old state, or puts it back if the install fails. No backup remains.
+4. Compares the installed skills with the source and reports any that are still old.
+
+Old versions can appear when a plugin also arrives as another package's GitHub dependency: the lockfile keeps that copy at an older commit. A clean install fetches it again, but only as new as what is pushed to GitHub.
+
 ## Sync state: per-plugin install tracking
 
 `~/.config/syncing-repos/sync-state.json` is generated (never hand-edit; deleting it just makes everything pending). For each repo it records `head_commit`, `last_updated_at` (when a sync saw HEAD move), `previous_commit` and `last_synced_at`. For each APM plugin it records `last_changed_commit` / `last_changed_at` (newest commit touching that folder), `installed_content_commit` / `installed_at`, and `needs_install` (true when the two commits differ or it was never installed).
@@ -58,7 +65,8 @@ When a repo in `~/.config/syncing-repos/repos-manifest.json` has `"apm_install":
 | `python scripts/sync_repos.py [--install] [--dry-run]` | Fast-forward all repos (dirty ones too; git refuses only if local edits would be overwritten, and that is reported), refresh state, optionally install what is pending |
 | `python scripts/sync_state.py status [--pending-only]` | Table of repos/plugins, last change, last install |
 | `python scripts/sync_state.py pending` | Tab-separated pending plugins for scripts |
-| `python scripts/install_pending.py [--repo NAME] [--dry-run] [--allow-first-run]` | `apm install` only pending plugins; success records the install, failure stays pending. Always `--dry-run` first. Skips repos with no `apm_scope` and plugins with no recorded install unless `--allow-first-run` |
+| `python scripts/install_pending.py [--repo NAME] [--dry-run] [--allow-first-run]` | Install pending plugins together; a plugin whose installed skills match is recorded, a failed or still-old one stays pending. Always `--dry-run` first. Skips repos with no `apm_scope` and plugins with no recorded install unless `--allow-first-run` |
+| `python scripts/install_pending.py --clean [--dry-run]` | Clean install of every global package; see above |
 | `python scripts/sync_state.py refresh [--remote]` | Recompute state; `--remote` also asks `gh api` for each plugin's newest origin commit |
 | `python scripts/sync_state.py mark-installed REPO [PLUGIN ...]` | Record an install done by hand |
 
