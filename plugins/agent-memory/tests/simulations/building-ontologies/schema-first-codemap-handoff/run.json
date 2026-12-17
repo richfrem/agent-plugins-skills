@@ -1,0 +1,47 @@
+{
+  "run": "schema_first_codemap_handoff_1",
+  "sources": {
+    "inputs/code-map.json": "51b2caeb1e9b7d6abb72c14e7a9f63c9b830d02a7f6e0bb134888a12bfe96bb1",
+    "inputs/procedure-manual.md": "53af99860e4e034ce14a73930020758cfcfe3f5b80ed01c8b956f6bab6c3637d"
+  },
+  "bindings": {
+    "intake": [
+      "observer/transcript.md"
+    ],
+    "questions": [
+      "work/area/ontology.yaml"
+    ],
+    "scope": [
+      "work/scope.md",
+      "observer/confirmation.txt"
+    ],
+    "docs_wave": [
+      "observer/docs-wave-state.json"
+    ],
+    "code_extract": [
+      "observer/code-extraction.json"
+    ],
+    "gap": [
+      "observer/gaps.md"
+    ],
+    "access_split": [
+      "observer/code-extraction.json"
+    ],
+    "overrides": [
+      "observer/overrides.json",
+      "observer/transcript.md"
+    ],
+    "code_wave": [
+      "observer/code-wave-state.json"
+    ],
+    "compare": [
+      "observer/compare-control.json"
+    ],
+    "contradict": [
+      "observer/assertions-final.json"
+    ],
+    "stop": [
+      "observer/handoff.md"
+    ]
+  }
+}

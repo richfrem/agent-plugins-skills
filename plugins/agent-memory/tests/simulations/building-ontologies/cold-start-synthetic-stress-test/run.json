@@ -1,0 +1,46 @@
+{
+  "run": "cold_start_synthetic_stress_test_1",
+  "sources": {
+    "inputs/brief.md": "9f4792f12d28e2a271fc301cfdd047c8ed559712b2c2a5d0302134481c6804fb"
+  },
+  "bindings": {
+    "intake": [
+      "observer/transcript.md"
+    ],
+    "questions": [
+      "work/questions.md",
+      "observer/transcript.md"
+    ],
+    "standards_sme": [
+      "work/sme-notes.md"
+    ],
+    "draft": [
+      "work/area/ontology.yaml"
+    ],
+    "validate": [
+      "observer/validate.json"
+    ],
+    "synthetic_abox": [
+      "work/area/scratch/synthetic-abox.json"
+    ],
+    "slice_check": [
+      "observer/slice-check.json"
+    ],
+    "trace_questions": [
+      "observer/cq-trace.md"
+    ],
+    "assumptions": [
+      "work/area/assumptions.md"
+    ],
+    "promote_request": [
+      "observer/transcript.md"
+    ],
+    "promotion_blocked": [
+      "observer/promotion.json",
+      "observer/transcript.md"
+    ],
+    "stop": [
+      "observer/handoff.md"
+    ]
+  }
+}

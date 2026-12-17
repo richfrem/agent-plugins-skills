@@ -1,0 +1,18 @@
+flowchart TD
+    %% Wave mode: secondary
+    J(["Jira issue patterns"]) -->|"verification or advisory"| Conv
+    D(["Service design blueprint"]) -->|"advisory: target state"| Conv
+    P(["Prior analysis"]) -->|"advisory; TBox status reported"| Conv
+    Conv["convert: text, personal details removed"] --> Scope{"scope: user approves?"}
+    Scope -->|"Yes"| Ext["extract"]
+    Ext --> Con["contradictions: compare with existing claims, add contradicts"]
+    Con --> Ver["verify"]
+    Ver --> Auth{"authority_gate: any role other than advisory or verification?"}
+    Auth -->|"Yes: refused"| Ext
+    Auth -->|"No"| Twins["twins"]
+    Twins -->|"Renamed: record verify again"| Ver
+    Twins --> Merge["merge --require-wave; existing policy claims stay"]
+    Merge --> Kinds["kinds_titles"] --> Val["validate"]
+    Val --> AG["audit_graph (after a preview export)"] --> Exp["export --require-wave"]
+    Val --> AR["audit_relationships"] --> Exp
+    Exp --> Done(["workflow_gate.py verify; a human decides each conflict"])

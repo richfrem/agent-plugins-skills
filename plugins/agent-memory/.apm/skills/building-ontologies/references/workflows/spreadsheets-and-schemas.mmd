@@ -1,0 +1,18 @@
+flowchart TD
+    %% Wave mode: spreadsheet
+    X(["Excel register, database schema or data dictionary"]) --> St["structure: headers, dropdowns, formulas, DDL as text"]
+    X -.->|"Data rows are never copied"| Rows[("Register or database")]
+    St --> Scope{"scope: user approves sheets and classification?"}
+    Scope -->|"Yes"| Row["row_check: read the text, confirm no data row"]
+    Scope -->|"Yes"| Abox["abox_source: point abox.source at the register"]
+    Abox -.-> Rows
+    Row -->|"Row found"| St
+    Row --> Ext["extract: configuration claims"]
+    Ext --> Ver["verify"] --> Twins["twins"]
+    Twins -->|"Renamed: record verify again"| Ver
+    Twins --> Merge["merge --require-wave"]
+    Abox --> Merge
+    Merge --> Kinds["kinds_titles"] --> Val["validate"]
+    Val --> AG["audit_graph (after a preview export)"] --> Exp["export --require-wave"]
+    Val --> AR["audit_relationships"] --> Exp
+    Exp --> Done(["workflow_gate.py verify"])

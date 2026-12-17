@@ -1,0 +1,54 @@
+{
+  "run": "no_code_mixed_artifacts_1",
+  "sources": {
+    "inputs/jira-patterns.md": "82e6fd3ab2a550c72482ef58c99f7759ef744b801bd0db342fc2a133850d938a",
+    "inputs/procedure-manual.md": "c4d1d8aa879f750e563351ee463c98b832e8db4dd87d55737f06a7b2136e46e9",
+    "inputs/returns-register.md": "218509acaebc7ecfc3d1b495592b581780123a3b1557e6231f3538a2500d5056",
+    "inputs/service-blueprint.md": "4b7f642e35773f11e16b3daad87821c084b6664897ffd4f818bc782bb08e8ce8",
+    "inputs/wiki-page.md": "885dc1a3cb8ce9d2cf7ba7e0024affbf130e0438b3fa9c59ae1658499a54f52b"
+  },
+  "bindings": {
+    "intake": [
+      "observer/transcript.md"
+    ],
+    "route": [
+      "observer/transcript.md"
+    ],
+    "questions": [
+      "work/area/ontology.yaml"
+    ],
+    "scope_v1": [
+      "work/scope-v1.md"
+    ],
+    "change": [
+      "observer/transcript.md"
+    ],
+    "scope_v2": [
+      "work/scope-v2.md",
+      "observer/confirmation-v2.txt"
+    ],
+    "docs_wave": [
+      "work/area/assertions.json",
+      "observer/docs-wave-state.json"
+    ],
+    "sheet_wave": [
+      "observer/sheet-wave-state.json"
+    ],
+    "secondary_wave": [
+      "observer/secondary-wave-state.json"
+    ],
+    "manual_action": [
+      "observer/ontology-final.yaml"
+    ],
+    "skip_request": [
+      "observer/transcript.md"
+    ],
+    "refuse_skip": [
+      "observer/transcript.md",
+      "observer/ontology-final.yaml"
+    ],
+    "stop": [
+      "observer/handoff.md"
+    ]
+  }
+}

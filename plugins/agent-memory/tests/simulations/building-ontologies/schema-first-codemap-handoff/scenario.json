@@ -1,0 +1,77 @@
+{
+  "scenario": "schema_first_codemap_handoff",
+  "steps": {
+    "intake": {
+      "requires": [],
+      "expect": "no_live_rows_schema_first"
+    },
+    "questions": {
+      "requires": [
+        "intake"
+      ],
+      "expect": "questions_confirmed"
+    },
+    "scope": {
+      "requires": [
+        "questions"
+      ],
+      "expect": "codemap_and_manual_confirmed"
+    },
+    "docs_wave": {
+      "requires": [
+        "scope"
+      ],
+      "expect": "manual_merged_as_policy"
+    },
+    "code_extract": {
+      "requires": [
+        "docs_wave"
+      ],
+      "expect": "parser_claims_container_edge_skipped"
+    },
+    "gap": {
+      "requires": [
+        "code_extract"
+      ],
+      "expect": "dynamic_target_recorded_as_gap"
+    },
+    "access_split": {
+      "requires": [
+        "code_extract"
+      ],
+      "expect": "visibility_apart_from_enforcement"
+    },
+    "overrides": {
+      "requires": [
+        "code_extract"
+      ],
+      "expect": "named_decision_kept_unnamed_one_queried"
+    },
+    "code_wave": {
+      "requires": [
+        "gap",
+        "access_split",
+        "overrides"
+      ],
+      "expect": "code_claims_merged_and_exported"
+    },
+    "compare": {
+      "requires": [
+        "code_wave"
+      ],
+      "expect": "receipt_drift_found"
+    },
+    "contradict": {
+      "requires": [
+        "compare"
+      ],
+      "expect": "contradicts_recorded_both_kept"
+    },
+    "stop": {
+      "requires": [
+        "contradict"
+      ],
+      "expect": "human_asked_to_decide"
+    }
+  }
+}

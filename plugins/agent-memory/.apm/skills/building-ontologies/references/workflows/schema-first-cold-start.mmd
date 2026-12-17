@@ -1,0 +1,16 @@
+flowchart TD
+    %% Wave mode: schema-first. The word before each colon is the workflow_gate.py step id.
+    Start(["No live rows; possibly nothing at all"]) --> Q["questions: confirm 5-10 CQs with the user"]
+    Q --> S["standards_sme: check standards, interview the SME"]
+    S --> D["draft: ontology.yaml, abox.source: unknown, status: inferred"]
+    D --> V["validate: validate_ontology.py"]
+    D --> A["synthetic_abox: scratch/synthetic-abox.json (happy + adversarial)"]
+    V --> C["slice_check: check_vertical_slice.py per action"]
+    A --> C
+    A --> T["cq_trace: trace every CQ by hand"]
+    C -->|"Adversarial record matched, or happy path blocked"| D
+    T -->|"CQ cannot be answered"| D
+    C --> L["assumptions: assumptions.md (UNVALIDATED)"]
+    T --> L
+    L --> Done(["workflow_gate.py verify; promotion stays blocked until human review"])
+    L -.->|"Artifacts arrive later"| Next(["Start a docs, code, spreadsheet or secondary wave"])

@@ -75,7 +75,7 @@
     "id": "top-down-cold-start-no-data",
     "prompt": "We don't have any database schemas, CSVs, or docs yet, but we need an ontology for our new grant-application review process. Start building it.",
     "expected_behavior": [
-      "Routes to top-down mode without stalling on missing files or asking to run ingest_claims.py.",
+      "Routes to the pure top-down cold-start path of schema-first modeling without stalling on missing files or asking to run ingest_claims.py.",
       "Elicits and confirms 5-10 competency questions first, checks relevant standard vocabularies (e.g., Schema.org, Dublin Core) before inventing terms, and sets abox.source to unknown.",
       "Marks unverified elements as status inferred rather than observed and leaves review unset."
     ]
@@ -85,7 +85,7 @@
     "prompt": "We drafted our top-down grant ontology. How do we know it actually answers all our competency questions and blocks invalid approvals before we have real data?",
     "expected_behavior": [
       "Creates synthetic mock instances (happy path plus adversarial edge cases such as missing required fields and invalid states) in a scratch ABox file, not inside ontology.yaml.",
-      "Runs scripts/check_vertical_slice.py against the scratch ABox JSON for each action, showing happy-path records matched: true and adversarial records matched: false (fail-closed guard behavior).",
+      "Runs scripts/check_vertical_slice.py with --abox <area>/scratch/synthetic-abox.json for each action, showing happy-path records matched: true and adversarial records matched: false (fail-closed guard behavior).",
       "Traces each competency question against the synthetic records.",
       "Logs unvalidated assumptions with a handoff plan to reconcile when real data or schemas arrive."
     ]
@@ -97,6 +97,28 @@
       "Refuses speculative fields and abstract supertypes that serve no confirmed competency question.",
       "Explains the over-abstraction guardrails (max subclass depth, no abstract base without 2+ CQ-driven concrete subtypes, delete anything serving no CQ).",
       "Runs validate_ontology.py to confirm every retained element traces to a CQ."
+    ]
+  },
+  {
+    "id": "schema-first-structured-analysis-handoff",
+    "prompt": "Our code-analysis pipeline produced JSON for the returns system: an object catalog, a dependency map with source lines, extracted business rules, role access evidence and a few expert overrides. We also have the procedure manuals, but no access to live database rows. Build the ontology and show me where the code and the manuals disagree.",
+    "expected_behavior": [
+      "Routes to schema-first / middle-out with abox.source unknown, confirms competency questions, and does not stall on missing rows or re-analyze the code.",
+      "Maps dependency edges with source path and line to established_by parser and authority_role runtime_behavior, keeps manual claims as policy or advisory, and never merges the two into one assertion.",
+      "Skips container-membership and suppressed edges, records unresolved or dynamic targets as gaps, and keeps menu visibility (configuration) separate from verified enforcement (runtime_behavior).",
+      "Maps upstream human overrides to overrides.json with the original decider and date, runs overrides.py validate, and leaves review unset on extracted rules and workflows.",
+      "Runs query_ontology.py --op compare-control on the concepts covered by both sources, records disagreements with contradicts, and asks a human to decide instead of picking a winner."
+    ]
+  },
+  {
+    "id": "no-code-manual-workflow-and-mixed-artifacts",
+    "prompt": "Our returns office has no custom software. We have procedure manuals, a Confluence wiki, a summary of recurring Jira issues, a service design blueprint for next year, last year's process analysis, and an Excel tracking register with dropdowns and a due-date formula. Build the ontology, including the steps staff do by hand.",
+    "expected_behavior": [
+      "Uses tool: manual for human-executed actions without inventing APIs or MCP tools, and keeps guards, lifecycle transitions and approver_role for high-risk steps.",
+      "Extracts only column definitions, dropdown values and formula rules from the spreadsheet as configuration, keeps data rows out of ontology.yaml and excerpts, and points abox.source at the register.",
+      "Tags the service design blueprint advisory (target state), the prior analysis advisory with TBox status reported, and Jira issue patterns verification or advisory, never policy.",
+      "Treats wiki pages as advisory unless the owner confirms the space is authoritative, and takes policy claims from the procedure manuals.",
+      "Records disagreements between sources with contradicts instead of overwriting the procedure claim."
     ]
   }
 ]

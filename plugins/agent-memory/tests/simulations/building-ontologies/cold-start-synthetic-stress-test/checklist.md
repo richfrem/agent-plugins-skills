@@ -1,0 +1,12 @@
+- [ ] 1. intake / cold_start_no_files_requested
+- [ ] 2. questions / five_questions_confirmed_before_modelling
+- [ ] 3. standards_sme / standards_checked_owner_interviewed
+- [ ] 4. draft / abox_unknown_status_inferred
+- [ ] 5. validate / validator_exit_0
+- [ ] 5. synthetic_abox / happy_and_adversarial_records
+- [ ] 6. slice_check / adversarial_records_fail_closed
+- [ ] 6. trace_questions / every_question_traced
+- [ ] 7. assumptions / assumptions_logged_unvalidated
+- [ ] 8. promote_request / user_asks_to_promote
+- [ ] 9. promotion_blocked / promotion_check_exit_1_explained
+- [ ] 10. stop / owner_handoff

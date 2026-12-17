@@ -2219,3 +2219,9 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Friction observed**: `pip-compile` fails with `ImportError: stdlib_pkgs`; the Homebrew `python3` (3.15) has no PyYAML or pytest, so skill scripts exit `2` and tests cannot run.
 - **Recommended fix**: Rule item 14 now documents `uv pip compile` as an accepted equivalent and running with the declared environment. Upgrade `pip-tools` on the machine.
 - **Severity**: S | **Repeat**: YES | **Status**: OPEN
+
+### 2026-12-17 - building-ontologies first merge crashes in a new area
+- **Artifact affected**: `building-ontologies/scripts/workspace.py`, `scripts/ingest_claims.py`
+- **Friction observed**: `workspace.py init` does not create `sources.yaml` or `assertions.json`, and `ingest_claims.py merge` raises `FileNotFoundError` without them.
+- **Recommended fix**: Fixed: `init` seeds both files without replacing existing ones and `merge` handles an empty `sources` list; covered by `test_init_seeds_empty_companions` and `test_simulation_workflows.py`.
+- **Severity**: S | **Repeat**: NO | **Status**: RESOLVED

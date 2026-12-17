@@ -1,0 +1,13 @@
+- [ ] 1. intake / outcome_and_sources_clarified
+- [ ] 2. route / one_source_first_by_authority
+- [ ] 3. questions / five_questions_confirmed
+- [ ] 4. scope_v1 / manual_and_wiki_proposed
+- [ ] 5. change / user_defers_wiki_adds_register
+- [ ] 6. scope_v2 / revised_scope_confirmed
+- [ ] 7. docs_wave / manual_merged_as_policy
+- [ ] 8. sheet_wave / structure_only_rows_excluded
+- [ ] 8. manual_action / tool_manual_no_invented_api
+- [ ] 9. secondary_wave / tickets_and_blueprint_never_policy
+- [ ] 10. skip_request / user_asks_to_skip_review
+- [ ] 11. refuse_skip / review_left_unset_risk_explained
+- [ ] 12. stop / owner_handoff_to_review_queue

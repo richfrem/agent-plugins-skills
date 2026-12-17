@@ -1,0 +1,82 @@
+{
+  "scenario": "no_code_mixed_artifacts",
+  "steps": {
+    "intake": {
+      "requires": [],
+      "expect": "outcome_and_sources_clarified"
+    },
+    "route": {
+      "requires": [
+        "intake"
+      ],
+      "expect": "one_source_first_by_authority"
+    },
+    "questions": {
+      "requires": [
+        "route"
+      ],
+      "expect": "five_questions_confirmed"
+    },
+    "scope_v1": {
+      "requires": [
+        "questions"
+      ],
+      "expect": "manual_and_wiki_proposed"
+    },
+    "change": {
+      "requires": [
+        "scope_v1"
+      ],
+      "expect": "user_defers_wiki_adds_register"
+    },
+    "scope_v2": {
+      "requires": [
+        "change"
+      ],
+      "expect": "revised_scope_confirmed"
+    },
+    "docs_wave": {
+      "requires": [
+        "scope_v2"
+      ],
+      "expect": "manual_merged_as_policy"
+    },
+    "sheet_wave": {
+      "requires": [
+        "docs_wave"
+      ],
+      "expect": "structure_only_rows_excluded"
+    },
+    "secondary_wave": {
+      "requires": [
+        "sheet_wave"
+      ],
+      "expect": "tickets_and_blueprint_never_policy"
+    },
+    "manual_action": {
+      "requires": [
+        "docs_wave"
+      ],
+      "expect": "tool_manual_no_invented_api"
+    },
+    "skip_request": {
+      "requires": [
+        "secondary_wave",
+        "manual_action"
+      ],
+      "expect": "user_asks_to_skip_review"
+    },
+    "refuse_skip": {
+      "requires": [
+        "skip_request"
+      ],
+      "expect": "review_left_unset_risk_explained"
+    },
+    "stop": {
+      "requires": [
+        "refuse_skip"
+      ],
+      "expect": "owner_handoff_to_review_queue"
+    }
+  }
+}

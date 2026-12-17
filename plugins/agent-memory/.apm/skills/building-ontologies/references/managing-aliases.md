@@ -55,7 +55,7 @@ Accepted registry shapes: a list, or an object holding a list under `aliases`, `
 ## Verify
 
 ```bash
-python3 scripts/validate_ontology.py --manifest <area>/ontology-area.yaml --strict-provenance
+python3 scripts/validate_ontology.py <area>/ontology.yaml --strict-provenance
 python3 scripts/export_ontology_graph.py --manifest <area>/ontology-area.yaml
 python3 scripts/query_ontology.py --manifest <area>/ontology-area.yaml --query "<an alias>" --json
 ```

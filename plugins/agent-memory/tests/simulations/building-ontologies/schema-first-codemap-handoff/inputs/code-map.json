@@ -1,0 +1,75 @@
+{
+  "analyzed_revision": "a1b2c3d",
+  "objects": [
+    {
+      "name": "approve_return",
+      "kind": "procedure",
+      "summary": "Sets a return to approved."
+    },
+    {
+      "name": "RETURNS",
+      "kind": "table",
+      "summary": "Stores return requests."
+    },
+    {
+      "name": "returns_pkg",
+      "kind": "package",
+      "summary": "Groups the returns procedures."
+    }
+  ],
+  "edges": [
+    {
+      "from": "approve_return",
+      "to": "RETURNS",
+      "type": "writes",
+      "source_path": "src/returns.sql",
+      "source_line": 42
+    },
+    {
+      "from": "returns_pkg",
+      "to": "approve_return",
+      "type": "contains",
+      "source_path": "src/returns.sql",
+      "source_line": 3
+    },
+    {
+      "from": "approve_return",
+      "to": null,
+      "type": "calls",
+      "unresolved": "dynamic statement",
+      "source_path": "src/returns.sql",
+      "source_line": 57
+    }
+  ],
+  "rules": [
+    {
+      "text": "approve_return does not check the receipt field",
+      "source_path": "src/returns.sql",
+      "source_line": 44
+    }
+  ],
+  "access": [
+    {
+      "role": "clerk",
+      "evidence": "menu_visible",
+      "target": "approve_return"
+    },
+    {
+      "role": "supervisor",
+      "evidence": "execute_granted",
+      "target": "approve_return"
+    }
+  ],
+  "overrides": [
+    {
+      "decision": "RETURNS is the source of truth for return status",
+      "decided_by": "Simulated Owner",
+      "decided_on": "2026-11-20"
+    },
+    {
+      "decision": "Ignore the clerk menu item",
+      "decided_by": null,
+      "decided_on": null
+    }
+  ]
+}

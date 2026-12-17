@@ -2,7 +2,7 @@
 # Every element must list the competency questions it serves in `serves`.
 # Instance data (ABox) is NOT stored here; point to it under `abox.source`.
 #
-# Pure top-down drafts (no data yet): use `status: inferred` (not `observed`) and cite SME interviews or external standards in `evidence`.
+# Data-less / cold-start drafts (only SME interviews or external standards to cite): use `status: inferred`, not `observed`.
 # Provenance on every element (including axioms):
 #   evidence: list of source citations (document and location). Placeholder
 #             citations like "<source> (<location>)" warn in drafts and fail `--check-promotion`.

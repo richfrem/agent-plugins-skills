@@ -85,7 +85,7 @@ def test_order_vertical_slice_and_block(tmp_path: Path) -> None:
     assert rc == 0
     res = {r["record_id"]: r for r in json.loads(out)["results"]}
     assert res["ORD-1001"]["matched"] is True
-    assert res["ORD-1001"]["result_label"] == "Matches the modeled shipping conditions"
+    assert res["ORD-1001"]["result_label"] == "Matches the modeled action conditions"
     assert res["ORD-1002"]["matched"] is False
     assert res["ORD-1002"]["failures"][0]["guard"] == "G-PAID-BEFORE-SHIP"
 

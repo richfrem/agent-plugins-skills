@@ -1,6 +1,6 @@
 # Guided Ingestion: From Nothing to a Source in the Ontology
 
-End-to-end guided runbook for requests like "ingest this repo / PDF / MCP source / schema into the ontology at <place>" or "start an ontology for X". It works whether or not a knowledge area exists yet, and it walks the user through each stage. Everything needed is here and in the linked references; the user should not have to paste a long prompt. Detail for each step lives in [adding-sources-and-discovery.md](adding-sources-and-discovery.md) and [subagent-extraction-prompt.md](subagent-extraction-prompt.md). The flowchart is [ontology-workflow.mmd](ontology-workflow.mmd).
+End-to-end guided runbook for requests like "ingest this repo / PDF / MCP source / schema into the ontology at <place>" or "start an ontology for X". It works whether or not a knowledge area exists yet, and it walks the user through each stage. Everything needed is here and in the linked references; the user should not have to paste a long prompt. Detail for each step lives in [adding-sources-and-discovery.md](adding-sources-and-discovery.md) and [subagent-extraction-prompt.md](subagent-extraction-prompt.md). The master flowchart is [ontology-workflow.mmd](ontology-workflow.mmd); each source type has its own below. If the user is unsure where to start, use [interactive-guide.md](interactive-guide.md).
 
 ## Contents
 
@@ -61,7 +61,25 @@ The stages and gates are the same for every source type; the unit of work, evide
 | PDF, Word, slide deck | Convert to text or Markdown into a scratch folder (for example with the `converting-pdf-for-agents` skill) and keep page or heading markers | One document, or one chapter for long ones | Document version or date, or SHA-256 prefix | `--revision <v> --kind pdf|manual|training`; set `"locator"` in the extraction to the original file name |
 | MCP knowledge source (Microsoft Learn and similar) | Fetch each page to a text file with its URL | One page | Retrieval date | `--revision <date> --kind microsoft_learn|mcp`; `"locator"` is the URL |
 | Database schema or data dictionary | Export DDL, dictionary or views to text; no live connection before the user agrees | One schema or table group | Export date | `--revision <date> --kind db_column`; follow `knowledge-areas.md` |
+| Pre-analyzed code map / structured analysis JSON (object catalog, typed dependency map, rule and workflow inventory, access evidence, human overrides) | None if it is text JSON; map it with the [generic contract](adding-sources-and-discovery.md#7-pre-analyzed-code-map--structured-analysis-json), do not re-analyze the code | One output file, or one object group for large files | Revision of the analyzed code, or the analysis run date | `--revision <v> --kind manifest` (`code_symbol` for per-object files); set `established_by` per claim |
+| Confluence or other wiki pages | Export each page to text or Markdown with its URL and version | One page | Page version or last-modified date | `--revision <v> --kind wiki`; `"locator"` is the page URL |
+| Jira or other ticket summaries and issue patterns | Export the query result or pattern summary to text; remove personal details | One pattern or issue group, not one ticket | Export or query date | `--revision <date> --kind ticket`; `"locator"` is the query or ticket key |
+| Spreadsheet or register | Write column names, allowed values/dropdowns and formulas to text (a CSV export drops formulas and dropdowns); leave data rows out | One sheet | File date or SHA-256 prefix | `--revision <v> --kind spreadsheet`; `"locator"` is the file and sheet name |
+| Service design output (journey map, blueprint, target-state UX deck) | Convert to text; keep board, slide or stage labels | One artifact | Version or date | `--revision <v> --kind service_design` |
+| Previous analysis or process analysis | Convert to text | One document, or one chapter for long ones | Document date or version | `--revision <v> --kind analysis` |
 | BAE or SME Word override | Not agent extraction | n/a | n/a | Use `scripts/overrides.py` (human decisions only); never `agent_proposed` |
+
+For the five business inputs above, which `authority_role` each may carry is set out in [Business-area inputs](adding-sources-and-discovery.md#8-business-area-inputs-without-a-codebase).
+
+Each group of sources has a focused flowchart and a gated wave mode (see [Gated waves](interactive-guide.md#gated-waves)):
+
+| Wave mode | Flowchart | Use for |
+|---|---|---|
+| `schema-first` | [schema-first-cold-start.mmd](workflows/schema-first-cold-start.mmd) | Nothing yet |
+| `docs` | [docs-manuals-wiki.mmd](workflows/docs-manuals-wiki.mmd) | Manuals, PDFs, wiki pages, document repos |
+| `code` | [code-and-codemap.mmd](workflows/code-and-codemap.mmd) | Code and IaC repos, pre-analyzed code maps |
+| `spreadsheet` | [spreadsheets-and-schemas.mmd](workflows/spreadsheets-and-schemas.mmd) | Registers, database schemas, data dictionaries |
+| `secondary` | [secondary-and-design-inputs.mmd](workflows/secondary-and-design-inputs.mmd) | Tickets, service design, prior analysis |
 
 The excerpt must be a verbatim quote of the converted text. Say so in the scoping report, because PDF-to-text conversion can change spacing and hyphenation; the gate normalises whitespace only.
 
@@ -81,26 +99,30 @@ Resolve these yourself where you can, and ask only for what is missing:
 
 ## Runbook
 
-1. **Scope first, then stop.** Report branch, commit, tree and file counts; propose in-scope folders, skip list, emphasis and classification; update the area's onboarding tracker to `SCOPED`. Wait for the user's go-ahead. One repo at a time.
+For anything beyond a single small file, start a wave with `scripts/workflow_gate.py init` and record each step as you finish it. The gate refuses steps out of order and lets a later session resume. Wave step ids are in brackets below; they are those of the `docs` mode, and `wave-checklist.md` lists the exact steps for the mode you chose.
+
+1. **Scope first, then stop** (`convert`, `scope`). For a repo, `scripts/discover_repo.py --repo-root <repo>` gives the branch, counts and high-signal files. Report branch, commit, tree and file counts; propose in-scope folders, skip list, emphasis and classification; update the area's onboarding tracker to `SCOPED`. Wait for the user's go-ahead. One repo at a time.
 2. **Branches.** New feature branches from a freshly pulled `main`: one for the area data, one for any skill change, one for any consuming-plugin edits. Never commit to `main`.
-3. **Pilot.** Run the extraction prompt on three representative files, verify, and fix the prompt (and its failure log) before fanning out.
-4. **Fan out.** One cheap subagent per file (or per unit for code, see below), in parallel batches, each writing JSON to a scratch folder and self-running `verify`. Re-run `context` after each merge batch.
-5. **Gate and merge.** `verify`, then `merge --dry-run` and read `new_nodes` for near-duplicates of existing IDs (rename in the JSON), then `merge`.
-6. **Validate, export, spot-check.** `validate_ontology.py`, `export_ontology_graph.py`, then `query_ontology.py` on the repo's main topics: source categories, gaps, summaries in citations. Record conflicts with `contradicts`; never delete the earlier assertion.
+3. **Pilot** (`pilot`). Run the extraction prompt on three representative files, verify, and fix the prompt (and its failure log) before fanning out.
+4. **Fan out** (`fan_out`). One cheap subagent per file (or per unit for code, see below), in parallel batches, each writing JSON to a scratch folder and self-running `verify`. Re-run `context` after each merge batch.
+5. **Gate and merge** (`verify`, `twins`, `merge`). Run `verify`, then `twins` (after a `rename`, run `verify` again), then `merge --dry-run` and read `new_nodes` for near-duplicates of existing IDs (rename in the JSON), then `merge --require-wave`.
+6. **Classify, validate, audit, export, spot-check** (`kinds_titles`, `validate`, `audit_graph`, `audit_relationships`, `export`). Run `assign_kinds.py` and `suggest_titles.py`, `validate_ontology.py`, a preview `export_ontology_graph.py`, `audit_graph.py` and `audit_relationships.py`, then the final export with `--require-wave`, then `query_ontology.py` on the repo's main topics: source categories, gaps, summaries in citations. Record conflicts with `contradicts`; never delete the earlier assertion.
 7. **Update the tracker** row with revision, counts, conflicts and skill improvements. Tell the user to reload the area's `ontology.html`. For a repository source, save its file baseline (`workspace.py check-freshness ... --update-state`) and add it to the area's refresh runbook; see [refreshing-knowledge.md](refreshing-knowledge.md).
 8. **Downstream plugin alignment** (see the section in the playbook): review the consuming repo's plugins and edit only what a verbatim-backed assertion supports.
-9. **Improve the skill** when a worker or script failed in a repeatable way: fix, add a test, add an `evolution-log.md` row, update the prompt's failure log.
+9. **Improve the skill** when a worker or script failed in a repeatable way: fix, add a test, add a row to the source repository's `evolution-log.md`, update the prompt's failure log.
 
 ## Rules that apply every time
 
 - Commit, push, open PRs and merge only when the user asks. When asked, write plain commit and PR descriptions without any AI or tool signature unless the user's instructions say otherwise.
-- Follow the repo's own rules before git steps (`AGENTS.md`, `.agent/rules/git-operations.md`): no stash, no `--no-verify`, never commit machine-local install state, run the pre-push audits.
+- Follow the repo's own rules before git steps (its `AGENTS.md` and any git rules it links to): no stash, no `--no-verify`, never commit machine-local install state, run the pre-push audits.
 - Never write `review.outcome`, overrides or human approvals; new assertions stay unreviewed.
 - Keep layers apart: vendor behaviour, platform policy, reusable modules, our skills, workload configuration, observed deployment. `policy` only when the source says the platform requires or denies it.
 - Do not edit competency questions without asking; propose changes instead.
 - Excerpts are verbatim (the script enforces it), claims atomic, one node per real product, locators repo-relative.
 
 ## Infrastructure-as-code and code repos
+
+For Terraform, workflow and config files, `scripts/ingest_claims.py pre-extract --repo-root <repo> --path <file>` writes deterministic first claims (through `scripts/extract_iac.py`) for a worker to extend.
 
 Terraform, Bicep, workflows and scripts carry little prose, so a file-per-worker run yields many weak claims. Use these settings:
 
@@ -116,7 +138,7 @@ After every wave of workers, and before launching the next, answer these yoursel
 
 1. Did every output pass `verify`, and did I read the claims rather than trust the worker's report?
 2. Which facts the user said matter (for example Terraform approach, OIDC, identity, CI/CD) were dropped or are thin? Query the area for them. A thin result means a missing source, not a finished one.
-3. Which failures repeated across files (twin nodes, generic names, wrong authority role, symptoms turned into dependencies)? Fix the prompt or add a script, add a test and an `evolution-log.md` row, then re-run one failing file with the new prompt to prove the fix.
+3. Which failures repeated across files (twin nodes, generic names, wrong authority role, symptoms turned into dependencies)? Fix the prompt or add a script, add a test and a row in the source repository's `evolution-log.md`, then re-run one failing file with the new prompt to prove the fix.
 4. Did anything need a hand edit in the JSON? If it will happen again, automate it.
 5. What did I learn that the next agent needs? Update the handoff file's state, decisions and next sources.
 

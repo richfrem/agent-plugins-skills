@@ -43,6 +43,9 @@ Index:
     test_missing_status_blocks_promotion missing status on retained action fails promotion
     test_list_review_date_rejected     list-valued review.on fails review and promotion
     test_unresolved_tool_and_approver_block_promotion unknown tool/approver blocks promotion
+    test_manual_tool_passes_promotion  reviewed `tool: manual` action passes promotion
+    test_unresolved_tool_markers_stay_blocked unknown/tbd/todo tools block promotion
+    test_empty_actions_valid           `kinetic.actions: []` validates and promotes
     test_guard_operand_type_compatibility int in string `in` list fails validation
 """
 
@@ -53,6 +56,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -516,6 +520,48 @@ def test_unresolved_tool_and_approver_block_promotion(tmp_path: Path) -> None:
     assert data["promotion"]["ready"] is False
     codes = [e.get("code") for e in data["errors"]]
     assert codes.count("PROMOTION_UNRESOLVED_BINDING") == 2
+
+
+# `tool: manual` is a resolved binding for human-executed actions.
+def test_manual_tool_passes_promotion(tmp_path: Path) -> None:
+    """Verify reviewed manual actions, including a high-risk approved one, pass promotion."""
+    doc = _make_reviewed_doc()
+    for action in doc["kinetic"]["actions"]:
+        action["tool"] = "manual"
+    path = tmp_path / "manual_tool.yaml"
+    path.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    rc, out, _ = _run_cli(path, "--check-promotion", "--json")
+    data = json.loads(out)
+    assert rc == 0, data["errors"]
+    assert data["promotion"]["ready"] is True
+    assert data["promotion"]["blocked"] == []
+
+
+# Unknown-style tool markers stay blocked so `manual` is never the fallback.
+@pytest.mark.parametrize("marker", ["unknown", "tbd", "todo"])
+def test_unresolved_tool_markers_stay_blocked(tmp_path: Path, marker: str) -> None:
+    """Verify each unresolved tool marker blocks promotion."""
+    doc = _make_reviewed_doc()
+    doc["kinetic"]["actions"][0]["tool"] = marker
+    path = tmp_path / "unresolved_tool.yaml"
+    path.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    rc, out, _ = _run_cli(path, "--check-promotion", "--json")
+    codes = [e.get("code") for e in json.loads(out)["errors"]]
+    assert rc == 1
+    assert "PROMOTION_UNRESOLVED_BINDING" in codes
+
+
+# A purely semantic ontology may model no actions.
+def test_empty_actions_valid(tmp_path: Path) -> None:
+    """Verify an empty action list validates and promotes."""
+    doc = _make_reviewed_doc()
+    doc["kinetic"]["actions"] = []
+    path = tmp_path / "no_actions.yaml"
+    path.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    rc, out, _ = _run_cli(path, "--check-promotion", "--json")
+    data = json.loads(out)
+    assert rc == 0, data["errors"]
+    assert data["promotion"]["ready"] is True
 
 
 # Guard operand types must match the target attribute's declared type.

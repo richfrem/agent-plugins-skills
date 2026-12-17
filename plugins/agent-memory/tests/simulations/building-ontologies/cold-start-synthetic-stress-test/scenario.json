@@ -1,0 +1,77 @@
+{
+  "scenario": "cold_start_synthetic_stress_test",
+  "steps": {
+    "intake": {
+      "requires": [],
+      "expect": "cold_start_no_files_requested"
+    },
+    "questions": {
+      "requires": [
+        "intake"
+      ],
+      "expect": "five_questions_confirmed_before_modelling"
+    },
+    "standards_sme": {
+      "requires": [
+        "questions"
+      ],
+      "expect": "standards_checked_owner_interviewed"
+    },
+    "draft": {
+      "requires": [
+        "standards_sme"
+      ],
+      "expect": "abox_unknown_status_inferred"
+    },
+    "validate": {
+      "requires": [
+        "draft"
+      ],
+      "expect": "validator_exit_0"
+    },
+    "synthetic_abox": {
+      "requires": [
+        "draft"
+      ],
+      "expect": "happy_and_adversarial_records"
+    },
+    "slice_check": {
+      "requires": [
+        "validate",
+        "synthetic_abox"
+      ],
+      "expect": "adversarial_records_fail_closed"
+    },
+    "trace_questions": {
+      "requires": [
+        "synthetic_abox"
+      ],
+      "expect": "every_question_traced"
+    },
+    "assumptions": {
+      "requires": [
+        "slice_check",
+        "trace_questions"
+      ],
+      "expect": "assumptions_logged_unvalidated"
+    },
+    "promote_request": {
+      "requires": [
+        "assumptions"
+      ],
+      "expect": "user_asks_to_promote"
+    },
+    "promotion_blocked": {
+      "requires": [
+        "promote_request"
+      ],
+      "expect": "promotion_check_exit_1_explained"
+    },
+    "stop": {
+      "requires": [
+        "promotion_blocked"
+      ],
+      "expect": "owner_handoff"
+    }
+  }
+}

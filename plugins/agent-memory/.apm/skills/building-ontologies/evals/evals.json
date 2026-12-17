@@ -7,6 +7,7 @@
   {"query": "Check this ontology.yaml: does every entity trace back to a competency question?", "should_trigger": true},
   {"query": "We have no database or docs yet—help me design a domain ontology from scratch for our new permitting workflow.", "should_trigger": true},
   {"query": "Draft a schema-first ontology from these 6 business questions and stress-test it with mock cases before we build the DB.", "should_trigger": true},
+  {"query": "We already have code-map JSON from analyzing our legacy app, plus the procedure manuals, but no database access. Combine them into a schema-first ontology.", "should_trigger": true},
   {"query": "Set up a Chroma vector database and ingest my docs folder.", "should_trigger": false},
   {"query": "Load these customer rows into Neo4j and run a Cypher query for the top ten.", "should_trigger": false},
   {"query": "Write a new SKILL.md for a PDF conversion skill.", "should_trigger": false},

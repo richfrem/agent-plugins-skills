@@ -38,6 +38,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -343,3 +345,16 @@ def test_alias_replacement_and_twin_gate_on_merge(tmp_path: Path) -> None:
     assert any("twin" in p.lower() for p in blocked["problems"])
     allowed = ic.merge_extraction(manifest, repo, twin_ext, "T", "public", dry_run=False, allow_twins=True)
     assert allowed["ok"]
+
+
+# Agents may propose claims, never human decisions.
+@pytest.mark.parametrize("field, value", [("authority_role", "human_override"), ("established_by", "human_authored")])
+def test_extraction_cannot_claim_a_human_decision(tmp_path: Path, field: str, value: str) -> None:
+    """verify rejects an extraction that marks a claim as decided by a person."""
+    (tmp_path / "a.md").write_text("Orders need payment.", encoding="utf-8")
+    claim = {"subject": "policy:Pay", "relationship": "constrains", "object": "entity:Order",
+             "authority_role": "policy", "cq_ids": ["CQ1"], "excerpt": "Orders need payment."}
+    extraction = {"path": "a.md", "summary": "A short invented file that says orders need payment before they are shipped.", "claims": [claim]}
+    assert ic.verify_extraction(extraction, tmp_path, {"CQ1"}) == []
+    claim[field] = value
+    assert any("human decision" in p for p in ic.verify_extraction(extraction, tmp_path, {"CQ1"}))

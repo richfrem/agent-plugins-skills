@@ -1,0 +1,18 @@
+flowchart TD
+    %% Wave mode: code
+    IaC(["Code or IaC repo: one unit per stack or module"]) --> Scope
+    Map(["Pre-analyzed code-map JSON"]) --> Scope
+    Scope{"scope: user approves units and revision?"} -->|"Yes"| Ext["extract: parser claims; unresolved targets become gaps"]
+    Ext --> Ver["verify"] --> Twins["twins"]
+    Twins -->|"Renamed: record verify again"| Ver
+    Twins --> Merge["merge --require-wave"]
+    Merge --> Ovr["overrides: upstream human decisions, overrides.py validate"]
+    Merge --> Kinds["kinds_titles"] --> Val["validate"]
+    Val --> AG["audit_graph (after a preview export)"]
+    Val --> AR["audit_relationships"]
+    AG --> Exp["export --require-wave"]
+    AR --> Exp
+    Ovr --> Exp
+    Exp --> Cmp["compare_control: runtime_behavior vs policy from the manuals"]
+    Cmp -->|"Drift: add contradicts, record again from merge"| Merge
+    Cmp -->|"No new drift"| Done(["workflow_gate.py verify; a human decides each conflict"])
