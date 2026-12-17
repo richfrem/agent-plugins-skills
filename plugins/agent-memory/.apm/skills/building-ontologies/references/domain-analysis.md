@@ -35,7 +35,7 @@ Assign kinds with `scripts/assign_kinds.py --area-dir <area>`. It reads ids only
 
 | Type | It is... | Test | Examples |
 |---|---|---|---|
-| `resource` | A system, application, interface, data store, screen or queue that is built, deployed or run | Is there evidence it is deployed software or infrastructure? | OrderService, a billing database, a work queue |
+| `resource` | A system, application, interface, data store, screen or queue that is built, deployed or run, or a shared register people maintain | Is there evidence it is deployed software, infrastructure or a named shared register? | OrderService, a billing database, a work queue |
 | `organization` | An office, branch, agency, team or program (a collective actor) | Does it have staff, a mandate and a location rather than a codebase? | Fulfilment team, Customer support |
 | `role` | A capacity a party holds in a context | Is it a title or a hat worn for a task, and does it need a context (case, office, dates)? | Approver, Warehouse operator, Customer |
 | `capability` | Something the business can do: a function, process or procedure | Is it a verb phrase an organization performs, independent of the application that implements it? | Initiate a file, Seal a file |

@@ -19,10 +19,10 @@ Usage:
     python3 ingest_claims.py set-summary --manifest <ontology-area.yaml> --repo-root <repo> --summary-file <file.json> --id-prefix PCTD
     python3 ingest_claims.py context --manifest <ontology-area.yaml> --out-dir <scratch>
     python3 ingest_claims.py render-prompt --repo-root <repo> --path <repo-relative file> --scratch-dir <dir> [--slug <slug>]
-    python3 ingest_claims.py twins --manifest <ontology-area.yaml> --extraction-dir <dir> [--json]
+    python3 ingest_claims.py twins --manifest <ontology-area.yaml> --extraction-dir <dir>
     python3 ingest_claims.py rename [--extraction-dir <dir>] [--assertions <area>/assertions.json] --map <rename-map.json>
     python3 ingest_claims.py pre-extract --repo-root <repo> --path <repo-relative file> [--cq CQ1] [--out <file.json>]
-    python3 ingest_claims.py merge --manifest <ontology-area.yaml> --repo-root <reference-repos/repo> --extraction <file.json> --id-prefix PCTD [--classification public] [--dry-run] [--json]
+    python3 ingest_claims.py merge --manifest <ontology-area.yaml> --repo-root <reference-repos/repo> --extraction <file.json> --id-prefix PCTD [--classification public] [--kind doc] [--revision <v>] [--allow-twins] [--require-wave] [--dry-run] [--json]
 
 Index:
     MAX_EXCERPT_CHARS                  verbatim excerpt length cap
@@ -62,6 +62,8 @@ from constants import (  # noqa: E402
     EXPORT_CLASSIFICATIONS,
     IDENTIFIER_PATTERN,
     MAX_SOURCE_SUMMARY_CHARS,
+    HUMAN_AUTHORITY_ROLE,
+    HUMAN_ESTABLISHED_BY,
     SOURCE_KINDS,
 )
 
@@ -131,6 +133,8 @@ def _check_claim(idx: int, claim: Any, body: str, known_cqs: set[str]) -> list[s
         problems.append(f"{where}: invalid authority_role {claim.get('authority_role')!r}")
     if "established_by" in claim and claim["established_by"] not in ESTABLISHED_BY_VALUES:
         problems.append(f"{where}: invalid established_by {claim.get('established_by')!r}")
+    if claim.get("authority_role") == HUMAN_AUTHORITY_ROLE or claim.get("established_by") == HUMAN_ESTABLISHED_BY:
+        problems.append(f"{where}: an extraction cannot record a human decision; use overrides.py or apply_corrections.py")
     if "confidence" in claim and claim["confidence"] not in CONFIDENCE_VALUES:
         problems.append(f"{where}: invalid confidence {claim.get('confidence')!r}")
     cqs = claim.get("cq_ids")
@@ -381,8 +385,15 @@ def merge_extraction(
         return result
     import yaml
 
-    with paths["sources"].open("a", encoding="utf-8") as handle:
-        handle.write(yaml.safe_dump([source], sort_keys=False, allow_unicode=True, width=1000))
+    if source_ids:
+        with paths["sources"].open("a", encoding="utf-8") as handle:
+            handle.write(yaml.safe_dump([source], sort_keys=False, allow_unicode=True, width=1000))
+    else:  # an empty list (`sources: []`) cannot be appended to as text
+        src_doc = yaml.safe_load(paths["sources"].read_text(encoding="utf-8"))
+        src_doc["sources"] = [source]
+        paths["sources"].write_text(
+            yaml.safe_dump(src_doc, sort_keys=False, allow_unicode=True, width=1000), encoding="utf-8"
+        )
     doc = json.loads(paths["assertions"].read_text(encoding="utf-8"))
     doc["assertions"].extend(assertions)
     paths["assertions"].write_text(json.dumps(doc, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
@@ -620,6 +631,7 @@ def _parser() -> argparse.ArgumentParser:
     merge.add_argument("--revision", default=None, help="revision for non-Git sources (date, version, hash)")
     merge.add_argument("--kind", default="doc", choices=sorted(SOURCE_KINDS))
     merge.add_argument("--allow-twins", action="store_true", help="skip exact-key twin node pre-merge check")
+    merge.add_argument("--require-wave", action="store_true", help="refuse unless the area's wave gate allows this merge")
     return parser
 
 
@@ -676,6 +688,13 @@ def main(argv: list[str] | None = None) -> int:
         if not re.match(IDENTIFIER_PATTERN, args.id_prefix):
             print("invalid --id-prefix", file=sys.stderr)
             return 2
+        if args.require_wave:
+            from workflow_gate import blocked_reason
+
+            reason = blocked_reason(args.manifest.resolve().parent, "merge", verified_file=args.extraction)
+            if reason:
+                print(f"merge blocked by wave gate: {reason}", file=sys.stderr)
+                return 1
         result = merge_extraction(
             args.manifest, args.repo_root, extraction, args.id_prefix,
             args.classification, args.dry_run, args.revision, args.kind, args.allow_twins,

@@ -1,0 +1,21 @@
+flowchart TD
+    %% Wave mode: docs
+    Start(["Manuals, PDFs, procedures, wiki pages"]) --> Conv["convert: text with page or heading markers"]
+    Conv --> Scope{"scope: user approves files and emphasis?"}
+    Scope -->|"Adjust"| Scope
+    Scope -->|"Yes"| Pilot["pilot: up to 3 files, fix the prompt first"]
+    Pilot --> Fan["fan_out: one worker per file"]
+    Fan --> Ver["verify: ingest_claims.py verify on every JSON"]
+    Ver -->|"Not verbatim"| Fan
+    Ver --> Twins["twins: ingest_claims.py twins"]
+    Twins -->|"Renamed: record verify again"| Ver
+    Twins --> Merge["merge: ingest_claims.py merge --require-wave"]
+    Merge --> Kinds["kinds_titles: assign_kinds.py, suggest_titles.py"]
+    Kinds --> Val["validate: validate_ontology.py"]
+    Val --> AG["audit_graph: preview export, then audit_graph.py"]
+    Val --> AR["audit_relationships: audit_relationships.py"]
+    AG -->|"Claims corrected"| Merge
+    AR -->|"Claims corrected"| Merge
+    AG --> Exp["export: final export --require-wave"]
+    AR --> Exp
+    Exp --> Done(["workflow_gate.py verify; open the Review queue with the expert"])

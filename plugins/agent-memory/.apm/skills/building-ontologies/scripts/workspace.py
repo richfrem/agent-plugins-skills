@@ -14,20 +14,23 @@ Key Input Dependencies:
 
 Usage:
     python3 workspace.py init --repo . --id document-validation --title "Document validation" --root temp/knowledge-area-document-validation [--expect-ignored]
-    python3 workspace.py locate --repo . --name "document validation" [--json]
-    python3 workspace.py status --manifest <path/to/ontology-area.yaml> [--json]
-    python3 workspace.py check-revision --manifest <path/to/ontology-area.yaml> --source-id SRC-1 --new-revision v2 [--json]
-    python3 workspace.py check-freshness --manifest <path/to/ontology-area.yaml> --repo-root <path/to/repo> [--update-state] [--json]
+    python3 workspace.py locate --repo . --name "document validation"
+    python3 workspace.py status --manifest <path/to/ontology-area.yaml>
+    python3 workspace.py check-revision --manifest <path/to/ontology-area.yaml> --source-id SRC-1 --new-revision v2
+    python3 workspace.py check-freshness --manifest <path/to/ontology-area.yaml> --repo-root <path/to/repo> [--update-state]
 
 Index:
     DEFAULT_SEARCH_ROOTS               repo-relative folders scanned for manifests
     MANIFEST_FILENAME                  standard manifest filename
+    EMPTY_COMPANIONS                   empty sources/assertions files seeded by init
     POINTER_REL_PATH                   local pointer map for out-of-root areas
     is_git_ignored                     verify whether a path is gitignored
     _load_pointers, _save_pointers     read/write local out-of-root area pointers
     _normalize_name                    case/separator-insensitive area matching
     init_workspace                     create or preserve manifest and pointer
+    _preserve_existing_manifest        keep a matching manifest, refuse a conflict
     locate_workspace                   find area manifest (exact ID > title; error on ambiguity)
+    _match_manifests                   match candidates by id, then title
     workspace_status                   summarize ontology, sources and assertions
     _find_source_revision              read recorded revision for one source id
     _find_affected_assertions          list assertions referencing one source id
@@ -68,6 +71,9 @@ DEFAULT_PATHS = {
     "aliases": "aliases.json",
     "file_state": "source_hashes.json",
 }
+
+# Empty companion files a first `ingest_claims.py merge` or export needs; existing files are kept.
+EMPTY_COMPANIONS = {"sources": "sources: []\n", "assertions": '{"assertions": []}\n'}
 
 
 # Check whether a path is ignored by Git in `repo_root`.
@@ -145,6 +151,10 @@ def init_workspace(
     if rel_root is not None:
         manifest_data["repo_relative_root"] = rel_root
     manifest_path.write_text(yaml.safe_dump(manifest_data, sort_keys=False), encoding="utf-8")
+    for key, empty in EMPTY_COMPANIONS.items():
+        companion = target_dir / DEFAULT_PATHS[key]
+        if not companion.exists():
+            companion.write_text(empty, encoding="utf-8")
     in_default_root = rel_root is not None and any(
         rel_root == r or rel_root.startswith(f"{r}/") for r in DEFAULT_SEARCH_ROOTS
     )

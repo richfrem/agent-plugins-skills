@@ -76,7 +76,7 @@ def evaluate_action_on_record(
     return {
         "record_id": record.get("id"),
         "matched": matched,
-        "result_label": "Matches the modeled shipping conditions" if matched else "Blocked by modeled guard(s)",
+        "result_label": "Matches the modeled action conditions" if matched else "Blocked by modeled guard(s)",
         "failures": failures,
     }
 

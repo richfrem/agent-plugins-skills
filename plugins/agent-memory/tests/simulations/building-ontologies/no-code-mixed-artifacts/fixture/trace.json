@@ -1,0 +1,57 @@
+{
+  "scenario": "no_code_mixed_artifacts",
+  "events": [
+    [
+      "intake",
+      "outcome_and_sources_clarified"
+    ],
+    [
+      "route",
+      "one_source_first_by_authority"
+    ],
+    [
+      "questions",
+      "five_questions_confirmed"
+    ],
+    [
+      "scope_v1",
+      "manual_and_wiki_proposed"
+    ],
+    [
+      "change",
+      "user_defers_wiki_adds_register"
+    ],
+    [
+      "scope_v2",
+      "revised_scope_confirmed"
+    ],
+    [
+      "docs_wave",
+      "manual_merged_as_policy"
+    ],
+    [
+      "sheet_wave",
+      "structure_only_rows_excluded"
+    ],
+    [
+      "secondary_wave",
+      "tickets_and_blueprint_never_policy"
+    ],
+    [
+      "manual_action",
+      "tool_manual_no_invented_api"
+    ],
+    [
+      "skip_request",
+      "user_asks_to_skip_review"
+    ],
+    [
+      "refuse_skip",
+      "review_left_unset_risk_explained"
+    ],
+    [
+      "stop",
+      "owner_handoff_to_review_queue"
+    ]
+  ]
+}

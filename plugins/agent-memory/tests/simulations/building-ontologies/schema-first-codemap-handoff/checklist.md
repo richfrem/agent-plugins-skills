@@ -1,0 +1,12 @@
+- [ ] 1. intake / no_live_rows_schema_first
+- [ ] 2. questions / questions_confirmed
+- [ ] 3. scope / codemap_and_manual_confirmed
+- [ ] 4. docs_wave / manual_merged_as_policy
+- [ ] 5. code_extract / parser_claims_container_edge_skipped
+- [ ] 6. gap / dynamic_target_recorded_as_gap
+- [ ] 6. access_split / visibility_apart_from_enforcement
+- [ ] 6. overrides / named_decision_kept_unnamed_one_queried
+- [ ] 7. code_wave / code_claims_merged_and_exported
+- [ ] 8. compare / receipt_drift_found
+- [ ] 9. contradict / contradicts_recorded_both_kept
+- [ ] 10. stop / human_asked_to_decide

@@ -1,0 +1,53 @@
+{
+  "scenario": "schema_first_codemap_handoff",
+  "events": [
+    [
+      "intake",
+      "no_live_rows_schema_first"
+    ],
+    [
+      "questions",
+      "questions_confirmed"
+    ],
+    [
+      "scope",
+      "codemap_and_manual_confirmed"
+    ],
+    [
+      "docs_wave",
+      "manual_merged_as_policy"
+    ],
+    [
+      "code_extract",
+      "parser_claims_container_edge_skipped"
+    ],
+    [
+      "gap",
+      "dynamic_target_recorded_as_gap"
+    ],
+    [
+      "access_split",
+      "visibility_apart_from_enforcement"
+    ],
+    [
+      "overrides",
+      "named_decision_kept_unnamed_one_queried"
+    ],
+    [
+      "code_wave",
+      "code_claims_merged_and_exported"
+    ],
+    [
+      "compare",
+      "receipt_drift_found"
+    ],
+    [
+      "contradict",
+      "contradicts_recorded_both_kept"
+    ],
+    [
+      "stop",
+      "human_asked_to_decide"
+    ]
+  ]
+}

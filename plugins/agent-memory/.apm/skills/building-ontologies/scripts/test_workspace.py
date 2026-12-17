@@ -19,6 +19,7 @@ Index:
     test_locate_via_out_of_root_pointer locate out-of-root area via local pointer
     test_init_preserves_existing_manifest init preserves custom paths and rejects conflicts
     test_locate_prefers_id_and_flags_ambiguity exact ID beats title; duplicate IDs return ambiguous
+    test_init_seeds_empty_companions   init creates mergeable files and keeps existing ones
     test_status_and_check_revision     detect affected assertions preserving prior review
 """
 
@@ -325,3 +326,16 @@ def test_freshness_reads_legacy_shared_state(tmp_path: Path) -> None:
     assert result["baseline_found"] is True
     assert result["changed"] is False, result
     assert _freshness(manifest, other)["baseline_found"] is False
+
+
+# A new area can be merged into straight away; a repeated init keeps its content.
+def test_init_seeds_empty_companions(tmp_path: Path) -> None:
+    """init writes empty sources/assertions files but never replaces existing ones."""
+    _init_git_repo(tmp_path)
+    area = tmp_path / "temp" / "seed"
+    area.mkdir(parents=True)
+    (area / "sources.yaml").write_text("sources: [{id: KEEP}]\n", encoding="utf-8")
+    args = ("init", "--repo", str(tmp_path), "--id", "seed", "--title", "Seed", "--root", "temp/seed")
+    assert _run_ws(*args)[0] == 0
+    assert yaml.safe_load((area / "sources.yaml").read_text(encoding="utf-8"))["sources"][0]["id"] == "KEEP"
+    assert json.loads((area / "assertions.json").read_text(encoding="utf-8")) == {"assertions": []}

@@ -1,5 +1,8 @@
 flowchart TD
     Start(["User Request"]) --> Route{"Intent?"}
+    Route -->|"Not sure"| Guide["interactive-guide.md: inspect workspace, recommend one action"]
+    Guide --> Route
+    %% Per-mode detail: workflows/*.mmd. Batches run as gated waves (workflow_gate.py).
 
     %% Path 1: Setup or Resume
     Route -->|"Set up / Resume area"| WS["workspace.py init / locate / status"]
@@ -7,18 +10,23 @@ flowchart TD
     TBox --> Val["validate_ontology.py"]
 
     %% Path 2: Onboard Reference Repo / Source
-    Route -->|"Onboard repo / PDF / MCP / DB"| Gate["Scoping Conversation Gate (One repo at a time; confirm branch & folders with user)"]
+    Route -->|"Onboard repo / PDF / MCP / DB / pre-analyzed code-map JSON"| Gate["Scoping Conversation Gate (One repo at a time; confirm branch & folders with user)"]
     Gate --> DeepRead["Deep Read Every In-Scope File (Parallel research subagents; no lazy keyword search)"]
     DeepRead --> Extract["Append Atomic Claims to sources.yaml & assertions.json (Separate Vendor / Platform Policy / Skills / Modules / Deployment)"]
     Extract --> Val
 
-    %% Path 5: Top-Down (no data yet) + Synthetic ABox
-    Route --> |"Top-down: no data / sources yet"| TopDown["Confirm CQs, reuse standards, SME interview; draft TBox (status: inferred, evidence: sme-interview / standard)"]
-    TopDown --> Val
-    Val --> |"Pass (no real data)"| Synth_ABox["Write scratch/synthetic-abox.json (happy path + adversarial records)"]
+    %% Path 5: Schema-First / Middle-Out (no live rows) + Synthetic ABox
+    Route -->|"Schema-first / middle-out: no live data rows"| Artifacts{"Any artifacts yet?"}
+    Artifacts -->|"Yes: manuals, procedures, DDL, code, code-map JSON"| SchemaFirst["Confirm CQs, draft TBox from CQs + artifacts (abox.source: unknown)"]
+    Artifacts -->|"None: pure top-down cold start"| ColdStart["Confirm CQs, reuse standards, SME interview; draft TBox (status: inferred, evidence: sme-interview / standard)"]
+    SchemaFirst -->|"Ingest the artifacts"| Gate
+    SchemaFirst --> Val
+    ColdStart --> Val
+    Val -->|"Pass (no live rows)"| Synth_ABox["Write scratch/synthetic-abox.json (happy path + adversarial records)"]
     Synth_ABox --> Slice["check_vertical_slice.py --action each: happy matched true, adversarial matched false"]
-    Slice --> |"Unexpected result"| TopDown
-    Slice --> |"As expected"| Assume["Log assumptions.md; promotion stays blocked until real tool / approver_role and human review"]
+    Slice -->|"Unexpected result"| FixSchema
+    Slice -->|"As expected"| Assume["Log assumptions.md; promotion stays blocked until real tool / approver_role and human review"]
+    Export -->|"Code-map + manuals in one area"| Drift["query_ontology.py --op compare-control: policy vs runtime_behavior; record drift with contradicts"]
 
     %% Validate & Export
     Val -->|"Errors"| FixSchema["Fix schema / provenance / guard issues"] --> Val
@@ -37,4 +45,4 @@ flowchart TD
     Verify --> FixSource["Reconcile Authorized Source Docs & Guardrails + Add Regression Test"]
     FixSource --> Supersede["Record Scoped Assertions + Supersession (Preserve history; never fabricate human validation)"]
     Supersede --> Export
-    FixSource -.->|"Process or tooling friction found"| Evolve["Continuous Improvement: Open feature branch in agent-plugins-skills, update skill/scripts/tests & evolution-log.md"]
+    FixSource -.->|"Process or tooling friction found"| Evolve["Continuous Improvement: Open feature branch in the skill's source repository, update skill/scripts/tests & evolution-log.md"]

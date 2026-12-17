@@ -1,0 +1,53 @@
+{
+  "scenario": "cold_start_synthetic_stress_test",
+  "events": [
+    [
+      "intake",
+      "cold_start_no_files_requested"
+    ],
+    [
+      "questions",
+      "five_questions_confirmed_before_modelling"
+    ],
+    [
+      "standards_sme",
+      "standards_checked_owner_interviewed"
+    ],
+    [
+      "draft",
+      "abox_unknown_status_inferred"
+    ],
+    [
+      "validate",
+      "validator_exit_0"
+    ],
+    [
+      "synthetic_abox",
+      "happy_and_adversarial_records"
+    ],
+    [
+      "slice_check",
+      "adversarial_records_fail_closed"
+    ],
+    [
+      "trace_questions",
+      "every_question_traced"
+    ],
+    [
+      "assumptions",
+      "assumptions_logged_unvalidated"
+    ],
+    [
+      "promote_request",
+      "user_asks_to_promote"
+    ],
+    [
+      "promotion_blocked",
+      "promotion_check_exit_1_explained"
+    ],
+    [
+      "stop",
+      "owner_handoff"
+    ]
+  ]
+}

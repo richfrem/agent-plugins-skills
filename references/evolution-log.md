@@ -43,3 +43,17 @@ skipped cases remain unverified, and the mode tests still describe the earlier p
 The cli-agent completion message now uses an ASCII separator so a successful backend does not
 raise an encoding error on Windows consoles using code page 1252. Its six focused runtime tests
 passed on native Windows with isolated home directories and the scripts directory on PYTHONPATH.
+
+## building-ontologies wave gate and rehearsal scenarios (2026-12-17)
+
+Added `workflow_gate.py` (receipts bound to file hashes for five wave modes) and an opt-in
+`--require-wave` check on merge and final export. Offline tests drive every mode through the real
+scripts. Building them exposed two defects: a new area could not accept its first merge, because
+`workspace.py init` created no `sources.yaml` or `assertions.json` (fixed), and the planned order
+put `audit_graph.py` before any export although it reads the exported graph (the audit step now
+includes a preview export). Three rehearsal scenarios are in
+`plugins/agent-memory/tests/simulations/building-ontologies/`. No dialogue rehearsal with a live
+worker has been run yet, so agent behavior is untested.
+An independent review then found that `ingest_claims.py verify` accepted `human_override` and
+`human_authored` from an agent extraction. It now rejects both, with a test. The review also corrected
+usage text, an invalid command in `managing-aliases.md` and a runbook that omitted gated steps.

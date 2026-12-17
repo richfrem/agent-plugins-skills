@@ -14,7 +14,7 @@ Key Input Dependencies:
     - ../assets/viewer-template.html (prebuilt offline D3 viewer).
 
 Usage:
-    python3 export_ontology_graph.py --manifest temp/area/ontology-area.yaml [--max-classification internal] [--omit-restricted]
+    python3 export_ontology_graph.py --manifest temp/area/ontology-area.yaml [--max-classification internal] [--omit-restricted] [--require-wave]
     python3 export_ontology_graph.py --ontology ontology.yaml [--sources sources.yaml] [--assertions assertions.json] --out-json graph.json --out-html report.html
 
 Index:
@@ -708,6 +708,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--html-payload", choices=["full", "slim"], default="full",
                         help="slim drops citations on non-direct edges from the HTML copy only")
     parser.add_argument("--omit-restricted", action="store_true", help="explicitly omit items above max-classification")
+    parser.add_argument("--require-wave", action="store_true",
+                        help="refuse unless the area's wave gate allows the final export (needs --manifest)")
     return parser
 
 
@@ -718,6 +720,13 @@ def main(argv: list[str] | None = None) -> int:
     if yaml is None:
         print("PyYAML is required: pip install -r requirements.txt", file=sys.stderr)
         return EXIT_UNREADABLE
+    if args.require_wave:
+        from workflow_gate import blocked_reason
+
+        reason = blocked_reason(Path(args.manifest).resolve().parent, "export") if args.manifest else "--manifest is required"
+        if reason:
+            print(f"export blocked by wave gate: {reason}", file=sys.stderr)
+            return EXIT_ERRORS
     try:
         io_paths = resolve_io_paths(args)
         if io_paths["ontology"] is None:

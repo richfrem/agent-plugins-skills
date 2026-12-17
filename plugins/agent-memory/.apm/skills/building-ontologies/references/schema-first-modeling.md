@@ -1,14 +1,18 @@
-# Top-Down Modeling: Data-Less & Middle-Out Construction
+# Schema-First / Middle-Out Modeling (TBox Without ABox)
 
-Use this workflow when building an ontology with **zero existing data, databases, or sample records** (pure top-down), or when combining confirmed competency questions with partial policy/domain docs before schemas arrive (middle-out).
+Use this workflow when there are **no live production rows** to model from (`abox.source: unknown`). Confirmed competency questions (CQs) set the scope; structural and behavioural artifacts (manuals, procedures, DDL/views, code, pre-analyzed code-map output) supply the evidence. **Pure top-down is the cold-start subset**: no artifacts exist yet, so only CQs, SME interviews and industry standards are available.
 
 ## 1. Mode Selection
 
 | Available Inputs | Mode | Path |
 |---|---|---|
-| CQs + domain expert / policy intent only | **Top-down** | Follow this file; set `abox.source: unknown`, `status: inferred` |
-| Repos, schemas, PDFs, or exports exist | **Bottom-up** | Follow [guided-ingestion.md](guided-ingestion.md) |
-| CQs + partial docs, data arrives later | **Middle-out** | Draft TBox here first, then ingest sources and reconcile |
+| CQs + artifacts (manuals, procedures, DDL/views, code, code-map output), no live rows | **Schema-first / middle-out** (primary no-data mode) | Draft the TBox here from the CQs, ingest the artifacts through [guided-ingestion.md](guided-ingestion.md), then reconcile the two |
+| CQs + SME interviews / standards only, zero artifacts | **Pure top-down** (cold-start subset) | Follow this file alone; every element is `status: inferred` |
+| Raw unstructured repos or docs are the starting point | **Bottom-up** | Follow [guided-ingestion.md](guided-ingestion.md) |
+
+In schema-first mode, an element that an artifact states directly is `status: observed` with that artifact cited; anything you concluded yourself stays `inferred`. No live rows is not a reason to stall, and it is not a reason to mark everything `inferred`.
+
+If an independent code-analysis pipeline has already produced structured output, ingest that output instead of re-reading the code: see [Pre-analyzed code map](adding-sources-and-discovery.md#7-pre-analyzed-code-map--structured-analysis-json).
 
 ## 2. Standards Reuse Before Inventing Terms
 
@@ -18,7 +22,7 @@ Before coining a new entity, attribute, or relationship, check established vocab
 
 ## 3. Data-Less SME Elicitation (One Question at a Time)
 
-When no documents exist, interview the domain owner in 4 short passes (each with a recommended default):
+When no documents exist (cold start), interview the domain owner in 4 short passes (each with a recommended default):
 1. **Entities & boundaries:** What are the core nouns, and what is each *not* (e.g., `Order` vs `Quote`)?
 2. **Lifecycles & transitions:** Which states does each core entity move through, and what is the `initial` state?
 3. **Rules & kinetic gates:** Which actions change state, what must hold *before* they run (`guard`), what must *always* hold (`invariant`), and who approves high-risk actions?
@@ -51,13 +55,13 @@ Because no real ABox exists yet, test the draft TBox against **synthetic instanc
      --abox <area>/scratch/synthetic-abox.json \
      --action <action_id>
    ```
-   Happy-path records must report `matched: true`; every adversarial record must report `matched: false` with the blocking guard in `failures`. Any other outcome means the guards or lifecycle are wrong: fix the TBox and re-run.
+   Happy-path records must report `matched: true`; every adversarial record must report `matched: false` with the blocking guard in `failures`. Expectations are per action: a happy-path record for one action may correctly be blocked for another. Read the JSON output, because the script exits `0` even when records are blocked (non-zero means it could not run). Any unexpected outcome means the guards, lifecycle or fixture are wrong: fix and re-run.
 4. Trace each competency question by hand against the same records (the script checks guards, not CQ answerability). Fix any missing attribute, ambiguous state, or unanswerable CQ.
-5. Record all unvalidated top-down assumptions in `<area>/assumptions.md` (`id`, `element`, `assumption`, `status: UNVALIDATED`, `how_to_verify_with_real_data`).
+5. Record all unvalidated assumptions in `<area>/assumptions.md` (`id`, `element`, `assumption`, `status: UNVALIDATED`, `how_to_verify_with_real_data`).
 
 ## 6b. Evidence and the Draft / Promotion Boundary
 
-- **`evidence` in a data-less draft:** replace the template's `<source> (<location>)` placeholders with real provenance, e.g. `["sme-interview:2026-12-17#order-cancellation"]` or `["standard:Schema.org#Order"]`. Pair with `status: inferred` (or `reported` if a secondary source says so), never `observed`.
+- **`evidence` in a data-less draft:** cite the artifact and location where one exists (e.g. `["returns-manual.pdf#page=14"]`). On a cold start, replace the template's `<source> (<location>)` placeholders with real provenance, e.g. `["sme-interview:2026-12-17#order-cancellation"]` or `["standard:Schema.org#Order"]`. Pair interview and standards citations with `status: inferred` (or `reported` if a secondary source says so), never `observed`.
 - **Draft is done when** base `scripts/validate_ontology.py` exits `0` and `scripts/check_vertical_slice.py` shows the expected matched/blocked results.
 - **Promotion stays blocked on purpose:** `--check-promotion` fails until real `tool` / `approver_role` bindings replace `unknown` and a human records `review` decisions. Do not fake either to get a pass.
 

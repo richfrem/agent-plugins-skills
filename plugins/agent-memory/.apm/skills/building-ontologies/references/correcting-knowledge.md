@@ -74,5 +74,5 @@ Reuse existing workspace, assertion, provenance, and review tooling (`scripts/wo
 Every conflict, stale claim, or evidence gap encountered during Q&A is a compounding signal, not a one-off annoyance:
 1. **Check for sibling drift:** When one reference has a stale assumption (e.g., subnet delegation = `none`), scan sibling skills, templates, and static checkers in the same plugin for the same assumption.
 2. **Promote recurring rules to deterministic checks:** If a verified requirement can be checked statically (for example, in `check_guardrails.py` or `validate_ontology.py`), add a deterministic rule + regression test so future edits cannot reintroduce the mistake.
-3. **Log the friction & fix:** Record the conflict, root cause, and fix in the plugin's `evolution-log.md` (and `map-debt.md` if any part is deferred or requires external platform confirmation).
+3. **Log the friction & fix:** Record the conflict, root cause, and fix in the skill's source repository: its `evolution-log.md` (and `map-debt.md` if any part is deferred or requires external platform confirmation).
 4. **Tighten evidence discipline:** If a gap stemmed from over-broad claims (e.g., treating a resource inventory as proof of subnet delegation), split the assertion into finer verifiable claims so future Q&A surfaces the exact gap immediately.

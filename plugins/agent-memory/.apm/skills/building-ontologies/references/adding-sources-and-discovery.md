@@ -53,6 +53,62 @@ When a user spots a single new service, portal banner, or doc page (for example 
    ```
    Re-run without `--dry-run`, then run `validate_ontology.py`, `export_ontology_graph.py`, and spot-check with `query_ontology.py`.
 
+### 7. Pre-analyzed code map / structured analysis JSON
+
+Use this when an independent code-analysis pipeline has already produced structured output: an object catalog, typed dependency map, business-rule or workflow inventory, access evidence, or human overrides. This skill depends only on the shape of those artifacts, never on the tool that made them. The consuming project owns any converter; keep tool-specific paths and field names out of this skill.
+
+**Mapping contract**
+
+| Upstream artifact | Becomes | `established_by` | `authority_role` |
+|---|---|---|---|
+| Catalog objects and node summaries | `resource:` / `entity:` nodes; summaries to `concept_descriptions.json`; alternate names to `aliases.json` | `parser` | `configuration` |
+| Typed dependency edges with `source_path` + `source_line` | One atomic `assertions.json` edge each | `parser` | `runtime_behavior` |
+| Extracted business rules and workflows | `policy:` / `capability:` nodes | `agent_proposed` | `runtime_behavior` when the rule is read from code; `policy` only when a governing document states it |
+| Menu, screen or UI visibility by role | `role:` nodes and edges | `parser` | `configuration` |
+| Verified runtime or database enforcement by role | `role:` nodes and edges | `parser` | `runtime_behavior` |
+| Human overrides and expert decisions | `overrides.json` (precedence #1) | n/a | `human_override` |
+
+**Rules**
+
+- **Edges:** skip structural container membership (a container merely holding its parts) and edges the upstream marked suppressed. Keep unresolved or dynamic targets as explicit gaps in the area's tracker; never guess a target node. An edge without a path and line is a gap too, not a `parser` fact.
+- **Static is not observed:** `runtime_behavior` here means what the code is written to do. Only a test or deployment observation is `verification`.
+- **Rules and workflows:** never auto-validate. Leave `review` unset even if the upstream pipeline marked its own output approved.
+- **Access:** being able to see a menu item is not permission to act. Never merge a visibility claim and an enforcement claim into one assertion; where only visibility is known, record enforcement as a gap.
+- **Overrides:** copy only decisions that name a person and a date (`decided_by`, `decided_on`); ask about the rest. Map `target_id` to a node in this area and `supersedes_assertion_ids` to this area's assertion IDs, then run `python3 scripts/overrides.py validate --overrides <area>/overrides.json`. Re-ingestion never overwrites an existing entry; if the upstream decision changed, show both to the user.
+
+**Procedure**
+
+1. Register the analysis output with the revision of the code it analyzed. If that revision is older than the current code, say so in the scoping report.
+2. Write extraction JSON per file and run `scripts/ingest_claims.py verify`, then `merge --dry-run`, then `merge`. Set `"established_by": "parser"` on each parser claim (the default is `agent_proposed`). `excerpt` must be verbatim from the file named in `path` (the analysis JSON); put the original `<source_path>:<source_line>` in the claim's `heading` so the code location survives.
+3. `concept_summaries` in the extraction fills `concept_descriptions.json` without replacing existing text. Add alternate names as described in [managing-aliases.md](managing-aliases.md). A catalog object that no claim mentions does not become a graph node; leave it out unless a CQ needs it.
+
+**Reconcile policy against code**
+
+Ingest the business manuals, procedures and training into the same area (`policy` / `advisory`), using the same canonical node IDs as the code claims, then export and compare each concept a CQ depends on:
+
+```bash
+python3 scripts/query_ontology.py --manifest <area>/ontology-area.yaml --op compare-control --id <type:Name> --json
+```
+
+`result.layers` puts `policy`, `runtime_behavior`, `configuration` and `advisory` claims side by side (with `verification` and `other`). The command groups claims; it does not judge them. `result.conflicts` lists only disagreements already recorded, so when the layers disagree, add a `contradicts` assertion that points at the other assertion (`assertion:<ID>`), re-export, and re-run. An empty layer is a finding too: a rule no code enforces, or behaviour no document describes. Take each drift to a human; do not pick the winner.
+
+### 8. Business-area inputs without a codebase
+
+A business area with no custom software is ingested the same way as any other. What differs is how much authority each input carries:
+
+| Input (`--kind`) | Revision | Allowed `authority_role` | Rule |
+|---|---|---|---|
+| Confluence / wiki page (`wiki`) | Page version or last-modified date | `policy` only if the owner confirms the space is authoritative; otherwise `advisory` | Record who confirmed the space. A draft, meeting note or personal page is always `advisory`. |
+| Jira summary or issue pattern (`ticket`) | Export or query date | `verification` for an observed failure or workaround; otherwise `advisory` | **Never `policy`.** A workaround shows what people do, not what the rule allows. |
+| Spreadsheet / register (`spreadsheet`) | File date or SHA-256 prefix | `configuration` | Take column definitions, allowed values/dropdowns and formula rules into the TBox and claims. Data rows stay in the ABox: point `abox.source` at the file. |
+| Service design output (`service_design`) | Version or date | `advisory` | Target or intended state. Never current-state `policy` or `runtime_behavior`. |
+| Previous or process analysis (`analysis`) | Document date or version | `advisory` | Secondary source. TBox elements resting on it are `status: reported`, never `observed`, until you re-check the primary authority and cite that instead. |
+
+- Where one of these disagrees with a verified `policy` or `runtime_behavior` claim, keep both and record `relationship: contradicts`. Never overwrite the verified claim.
+- `status` belongs to `ontology.yaml` elements. Claims in `assertions.json` have no `status`; `--kind analysis` on their source is what marks them secondary.
+- Steps people carry out by hand become actions with `tool: manual`; see [semantic-vs-kinetic.md](semantic-vs-kinetic.md#kinetic-layer).
+- Ticket exports and registers often hold personal information. Agree the `export_classification` with the user first, and never quote a data row or a person's details in an excerpt.
+
 ## Incremental construction loop
 
 Follow these steps every time a new source is onboarded into an existing knowledge area. The end-to-end process map is in [ontology-workflow.mmd](ontology-workflow.mmd).
