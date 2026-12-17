@@ -87,3 +87,13 @@ documentation. Corrected: Claude Code does not discover components in `.apm/`; c
 format; `plugin.json` component keys are paths and `dependencies` exists; `disallowed-tools` exists;
 an `agents/` folder inside a skill registers nothing; `dependencies` is not a skill frontmatter field.
 Marked the retired `agent-bridge` prompt export as historical and fixed paths left from before `.apm/`.
+
+## APM installs batched, clean install added, backups dropped (2026-12-17)
+
+One global `apm install` of a single plugin took 120 s on a long-used `~/.apm`, and 18 s with the same 15
+packages in an empty home; files were deployed in the first seconds and the rest was end-of-run processing.
+`packaging-with-apm` and `syncing-repos` ran one command per plugin, paying that cost each time. Both now pass
+all plugins to one command. `syncing-repos` gained `install_pending.py --clean`, which rebuilds the state and
+removes unmodified files the old lockfile recorded, and it flags skills still on an old version after an install.
+Automatic backups and rollback were removed: the state can be rebuilt from source. First real clean install:
+2 min 25 s, 527 old files removed. Which part of the old state causes the slowness is not known.
