@@ -12,6 +12,14 @@ flowchart TD
     DeepRead --> Extract["Append Atomic Claims to sources.yaml & assertions.json (Separate Vendor / Platform Policy / Skills / Modules / Deployment)"]
     Extract --> Val
 
+    %% Path 5: Top-Down (no data yet) + Synthetic ABox
+    Route --> |"Top-down: no data / sources yet"| TopDown["Confirm CQs, reuse standards, SME interview; draft TBox (status: inferred, evidence: sme-interview / standard)"]
+    TopDown --> Val
+    Val --> |"Pass (no real data)"| Synth_ABox["Write scratch/synthetic-abox.json (happy path + adversarial records)"]
+    Synth_ABox --> Slice["check_vertical_slice.py --action each: happy matched true, adversarial matched false"]
+    Slice --> |"Unexpected result"| TopDown
+    Slice --> |"As expected"| Assume["Log assumptions.md; promotion stays blocked until real tool / approver_role and human review"]
+
     %% Validate & Export
     Val -->|"Errors"| FixSchema["Fix schema / provenance / guard issues"] --> Val
     Val -->|"Pass"| Export["export_ontology_graph.py -> ontology.graph.json + offline D3 ontology.html"]

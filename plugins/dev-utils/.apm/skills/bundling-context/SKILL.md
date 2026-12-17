@@ -32,6 +32,12 @@ Generate a Markdown bundle from a file manifest:
 python3 scripts/bundle.py --manifest temp/bundles/file-manifest.json --bundle temp/bundles/payload.md
 ```
 
+### Default Safeguards & CLI Overrides
+- **Noise & generated-file exclusions:** Directory walks skip lockfiles (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `Cargo.lock`, `poetry.lock`), minified/bundle assets (`*.min.js`, `*.min.css`, `*.bundle.*`), and `vendor/` / `third_party/` dirs by default. Override with `--include-generated` (`--no-default-excludes`).
+- **Per-file cap:** Files exceeding `--max-file-tokens 25000` or `--max-file-bytes 100000` (pass `0` to disable) are skipped with an index note.
+- **Embedded base64 guard:** `data:<mime>;base64,...` payloads (>=500 chars) are stripped inline (`--base64-mode strip`, default) or skipped (`--base64-mode skip`); pass `--base64-mode keep` to retain.
+- **High-signal ordering:** Files are ordered by architectural signal (`prompt.md` → `SKILL.md`/`README.md` → `references/` & `docs/` → `evals/` → `scripts/` source → tests → `assets/`/`examples/` → other) so truncation hits low-signal assets last. Disable with `--no-signal-sort`.
+
 ## Execution Modes
 
 1. **Standard Bundle**: Custom file/folder selection for general context sharing.
