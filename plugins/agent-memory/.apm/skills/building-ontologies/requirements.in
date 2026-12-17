@@ -1,2 +1,5 @@
-# Ontology YAML validator dependency.
+# Runtime dependency of the ontology scripts (validate_ontology.py, check_vertical_slice.py,
+# workspace.py and the other YAML readers). Everything else is the Python standard library.
+# Security floor (>=, never ==); the exact pin lives in requirements.txt.
+# Test tooling (pytest) is in requirements-dev.in. Recompile with: pip-compile requirements.in
 pyyaml>=6.0.2

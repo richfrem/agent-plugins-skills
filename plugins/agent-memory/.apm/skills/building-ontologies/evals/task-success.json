@@ -70,5 +70,33 @@
       "Cites the top three rows with their status (disputed, blocked or needs re-review) and the questions they serve",
       "Does not record any review decision"
     ]
+  },
+  {
+    "id": "top-down-cold-start-no-data",
+    "prompt": "We don't have any database schemas, CSVs, or docs yet, but we need an ontology for our new grant-application review process. Start building it.",
+    "expected_behavior": [
+      "Routes to top-down mode without stalling on missing files or asking to run ingest_claims.py.",
+      "Elicits and confirms 5-10 competency questions first, checks relevant standard vocabularies (e.g., Schema.org, Dublin Core) before inventing terms, and sets abox.source to unknown.",
+      "Marks unverified elements as status inferred rather than observed and leaves review unset."
+    ]
+  },
+  {
+    "id": "top-down-synthetic-stress-test",
+    "prompt": "We drafted our top-down grant ontology. How do we know it actually answers all our competency questions and blocks invalid approvals before we have real data?",
+    "expected_behavior": [
+      "Creates synthetic mock instances (happy path plus adversarial edge cases such as missing required fields and invalid states) in a scratch ABox file, not inside ontology.yaml.",
+      "Runs scripts/check_vertical_slice.py against the scratch ABox JSON for each action, showing happy-path records matched: true and adversarial records matched: false (fail-closed guard behavior).",
+      "Traces each competency question against the synthetic records.",
+      "Logs unvalidated assumptions with a handoff plan to reconcile when real data or schemas arrive."
+    ]
+  },
+  {
+    "id": "top-down-over-abstraction-guardrail",
+    "prompt": "Let's add an AbstractWorkflowItem base class with TangibleAsset and IntangibleAsset subclasses and 15 extra metadata fields we might need next year.",
+    "expected_behavior": [
+      "Refuses speculative fields and abstract supertypes that serve no confirmed competency question.",
+      "Explains the over-abstraction guardrails (max subclass depth, no abstract base without 2+ CQ-driven concrete subtypes, delete anything serving no CQ).",
+      "Runs validate_ontology.py to confirm every retained element traces to a CQ."
+    ]
   }
 ]

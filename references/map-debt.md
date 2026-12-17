@@ -2201,3 +2201,21 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Friction observed**: A macOS dry-run placed an ignored `scratch/.env` in the protected list and its parent in the recursive removal list. Removal resolves final symlinks and recomputes candidates after confirmation. Git's quoted path output also misidentifies Unicode filenames.
 - **Recommended fix**: Fixed in `reconcile_tree.py` (NUL-delimited `-z` Git paths, protected-descendant & nested-`.git` parent guards, symlink-safe deletion without resolving targets) + regression test `test_protected_descendant_in_untracked_dir_is_preserved` in `test_reconcile_tree.py`.
 - **Severity**: H | **Repeat**: NO | **Status**: RESOLVED
+
+### 2026-12-17 - building-ontologies lacked a data-less (top-down) workflow
+- **Artifact affected**: `building-ontologies` (`SKILL.md`, `references/top-down-modeling.md`, `references/ontology-workflow.mmd`, `evals/`, `requirements-dev.in`)
+- **Friction observed**: no top-down / bottom-up / middle-out routing, no standards-reuse step, no synthetic ABox stress test, and `pytest` was never declared as a dependency.
+- **Recommended fix**: Fixed: added `references/top-down-modeling.md` (wired to `check_vertical_slice.py`), mode routing in `SKILL.md`, diagram branch, 3 task-success cases, and a `requirements-dev.in/.txt` tier.
+- **Severity**: M | **Repeat**: NO | **Status**: RESOLVED
+
+### 2026-12-17 - bundling-context bundles blow past LLM context limits
+- **Artifact affected**: `bundling-context/scripts/bundle.py`
+- **Friction observed**: bundling one skill produced ~449k tokens (one 213k-token HTML file with embedded base64, lockfiles, vendor files) and was truncated before `references/` and `evals/`.
+- **Recommended fix**: Fixed in `bundle.py`: default exclusions, per-file cap, base64 guard, high-signal ordering, with flags and `tests/test_bundle.py`. `bundle_zip.py` does not have these safeguards yet.
+- **Severity**: M | **Repeat**: NO | **Status**: RESOLVED (bundle_zip.py follow-up OPEN)
+
+### 2026-12-17 - pip-compile broken locally; default python3 lacks PyYAML/pytest
+- **Artifact affected**: local toolchain (`pip-tools` vs `pip`), `dependency-management.md`
+- **Friction observed**: `pip-compile` fails with `ImportError: stdlib_pkgs`; the Homebrew `python3` (3.15) has no PyYAML or pytest, so skill scripts exit `2` and tests cannot run.
+- **Recommended fix**: Rule item 14 now documents `uv pip compile` as an accepted equivalent and running with the declared environment. Upgrade `pip-tools` on the machine.
+- **Severity**: S | **Repeat**: YES | **Status**: OPEN
