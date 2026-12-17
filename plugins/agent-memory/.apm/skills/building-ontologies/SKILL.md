@@ -87,6 +87,7 @@ Routing and task-success cases are in `evals/evals.json` and `evals/task-success
 - [user-refinements.md](references/user-refinements.md): where each user correction goes; `scripts/apply_corrections.py add` records names, definitions, aliases and links deterministically as human-override claims.
 - [guided-ingestion.md](references/guided-ingestion.md): guided end-to-end runbook, with or without an existing area: stage check, user questions at each gate, scoping, branches, pilot, fan-out, rules, infrastructure-as-code settings.
 - [subagent-extraction-prompt.md](references/subagent-extraction-prompt.md): reusable one-file-per-subagent prompt (and summary-only backfill prompt) for cheap models; its output is gated by `scripts/ingest_claims.py` (`verify`, `merge`, `set-summary`, `context`), which rejects non-verbatim excerpts and stores a per-source `summary`.
+- [claim-review-prompt.md](references/claim-review-prompt.md): independent reviewer prompt, run between `verify` and `merge`, that checks whether each quote supports its claim (`ingest_claims.py render-prompt --review`).
 - [semantic-vs-kinetic.md](references/semantic-vs-kinetic.md): the two layers, what goes in each, synonym and source-of-truth rules.
 - [owl-shacl-patterns.md](references/owl-shacl-patterns.md): open-world axioms vs closed-world guards, missing-value rules, and OWL/SHACL export notes.
 - [acceptance-criteria.md](references/acceptance-criteria.md): what must hold before the skill's output is called done.

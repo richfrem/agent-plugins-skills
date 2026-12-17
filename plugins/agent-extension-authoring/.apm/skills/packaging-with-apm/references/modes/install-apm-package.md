@@ -47,7 +47,18 @@ Default targets are `claude,copilot,agy,codex`. Add `--skill <name>` (repeatable
 | Agents | `.claude/agents/`, `.github/agents/`, `.codex/agents/` | `~/.claude/agents/`, `~/.copilot/agents/`, `~/.codex/agents/` |
 | Manifest, lockfile, cache | `apm.yml`, `apm.lock.yaml`, `apm_modules/` | `~/.apm/` (Windows: `%USERPROFILE%\.apm\`) |
 
-A global install writes nothing into any repository; every repository uses the same user-level copies. Global installs give agy no hooks or agents. Plugins whose shared files come from a copy manifest are installed from their packed bundle (`apm install <bundle>.zip`), not the raw git path.
+A global install writes nothing into any repository; every repository uses the same user-level copies. Global installs give agy no hooks or agents; a project install gave agy no agents either (checked with `0.40.1`). Plugins whose shared files come from a copy manifest are installed from their packed bundle (`apm install <bundle>.zip`), not the raw git path.
+
+### How agents deploy
+
+Checked 2026-12-17 with a fixture install on APM `0.40.1`:
+
+- `.apm/agents/<name>.md` and `<name>.agent.md` both deploy: `.claude/agents/<name>.md`, `.github/agents/<name>.agent.md`, `.codex/agents/<name>.toml`.
+- `.apm/skills/<skill>/agents/*.md` travels inside the skill folder and is not registered as an agent for any target.
+- The Codex TOML loses `tools` (APM warns), so the agent has no tool limit there, and keeps `model` as written, including the literal `inherit`. Read the "lossy agent compilation" warnings after each install.
+- APM skips symlinked agent files when installing from Git, so commit real files.
+
+To decide between an agent and a role prompt inside a skill, use the `authoring-subagents` skill.
 
 ## Verification
 

@@ -68,5 +68,9 @@
     "prompt": "Test the plugin analyzer by running it against its own test fixtures.",
     "should_trigger": false,
     "note": "discriminator: self-audit vocabulary \u2014 internal regression, not external compliance check"
+  },
+  {
+    "prompt": "My plugin passes claude plugin validate but shows zero skills and agents. Check its folder structure.",
+    "should_trigger": true
   }
 ]

@@ -18,7 +18,7 @@ Usage:
     python3 ingest_claims.py verify --repo-root <reference-repos/repo> --extraction <file.json> [--json]
     python3 ingest_claims.py set-summary --manifest <ontology-area.yaml> --repo-root <repo> --summary-file <file.json> --id-prefix PCTD
     python3 ingest_claims.py context --manifest <ontology-area.yaml> --out-dir <scratch>
-    python3 ingest_claims.py render-prompt --repo-root <repo> --path <repo-relative file> --scratch-dir <dir> [--slug <slug>]
+    python3 ingest_claims.py render-prompt --repo-root <repo> --path <repo-relative file> --scratch-dir <dir> [--slug <slug>] [--review]
     python3 ingest_claims.py twins --manifest <ontology-area.yaml> --extraction-dir <dir>
     python3 ingest_claims.py rename [--extraction-dir <dir>] [--assertions <area>/assertions.json] --map <rename-map.json>
     python3 ingest_claims.py pre-extract --repo-root <repo> --path <repo-relative file> [--cq CQ1] [--out <file.json>]
@@ -78,6 +78,8 @@ AFTER_MERGE_STEPS = [
 MIN_SUMMARY_CHARS = 60
 CONTEXT_NODE_TYPES = frozenset({"resource", "policy", "capability", "initiative", "organization", "role", "domain"})
 PROMPT_REFERENCE = "references/subagent-extraction-prompt.md"
+REVIEW_PROMPT_REFERENCE = "references/claim-review-prompt.md"
+REVIEW_DIR = "reviews"
 PROMPT_BLOCK_PATTERN = r"## The prompt\n\n```text\n(.*?)\n```"
 TWIN_MIN_NAME_LENGTH = 8
 TWIN_LENGTH_SLACK = 6
@@ -458,19 +460,28 @@ def write_context(manifest: Path, out_dir: Path) -> dict[str, int]:
 
 
 # Render the reference worker prompt for one file.
-def render_prompt(repo_root: Path, path: str, scratch_dir: Path, slug: str | None = None) -> Path:
-    """Write `<scratch_dir>/prompts/<slug>.txt` from the prompt block and return its path."""
-    reference = Path(__file__).resolve().parent.parent / PROMPT_REFERENCE
+def render_prompt(repo_root: Path, path: str, scratch_dir: Path, slug: str | None = None,
+                  review: bool = False) -> Path:
+    """Write `<scratch_dir>/prompts/<slug>.txt` from the prompt block and return its path.
+
+    With `review`, render the claim review prompt to `<slug>.review.txt`; the extraction must exist.
+    """
+    reference = Path(__file__).resolve().parent.parent / (REVIEW_PROMPT_REFERENCE if review else PROMPT_REFERENCE)
     block = re.search(PROMPT_BLOCK_PATTERN, reference.read_text(encoding="utf-8"), re.S)
     if not block:
         raise ValueError(f"no prompt block found in {reference}")
     slug = slug or slugify(path).lower()
+    if review:
+        extraction = scratch_dir / f"{slug}.json"
+        if not extraction.is_file():
+            raise ValueError(f"no extraction to review at {extraction}")
+        (scratch_dir / REVIEW_DIR).mkdir(exist_ok=True)
     text = block.group(1).replace("python3 {{skill_dir}}", f"{sys.executable} {{{{skill_dir}}}}")
     values = {"repo_root": repo_root, "path": path, "scratch_dir": scratch_dir, "slug": slug,
               "skill_dir": Path(__file__).resolve().parent.parent}
     for key, value in values.items():
         text = text.replace("{{" + key + "}}", str(value))
-    out = scratch_dir / "prompts" / f"{slug}.txt"
+    out = scratch_dir / "prompts" / (f"{slug}.review.txt" if review else f"{slug}.txt")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8")
     return out
@@ -612,6 +623,7 @@ def _parser() -> argparse.ArgumentParser:
     rp.add_argument("--path", required=True)
     rp.add_argument("--scratch-dir", required=True, type=Path)
     rp.add_argument("--slug", default=None)
+    rp.add_argument("--review", action="store_true", help="render the claim review prompt for an existing extraction")
     tw = sub.add_parser("twins")
     tw.add_argument("--manifest", required=True, type=Path)
     tw.add_argument("--extraction-dir", required=True, type=Path)
@@ -648,7 +660,11 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(write_context(args.manifest, args.out_dir)))
         return 0
     if args.command == "render-prompt":
-        print(render_prompt(args.repo_root, args.path, args.scratch_dir, args.slug))
+        try:
+            print(render_prompt(args.repo_root, args.path, args.scratch_dir, args.slug, args.review))
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
         return 0
     if args.command == "twins":
         print(json.dumps({"twin_groups": find_twins(args.manifest, args.extraction_dir)}, indent=2))

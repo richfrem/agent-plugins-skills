@@ -21,7 +21,7 @@ Scaffolds sub-agent files and audits them against the authoring contract. Sub-ag
 2. **No pointer wrappers**: an agent that merely says "please run skill X" must not exist; however, a subagent that controls its own prompt and tool bounds may preload skills via `skills:`.
 3. **Explicit tool bounds** and denial rules; the definition is self-contained and never depends on a source checkout.
 4. **Model choices are not made here**: the `model` field defaults to `inherit`; model names and tiers belong to the `cli-agent` skill.
-5. Plugin agents are flat files at `plugins/<plugin>/.apm/agents/<name>.md` (and never symlinks or copies of a `SKILL.md`, **SF-12**); project agents live in `.claude/agents/<name>.md`.
+5. Plugin agents are flat files at `plugins/<plugin>/.apm/agents/<name>.md` (and never symlinks or copies of a `SKILL.md`, **SF-12**); project agents live in `.claude/agents/<name>.md`. An `agents/` folder inside a skill holds prompt files, not registered agents ([agent-placement.md](references/agent-placement.md)).
 6. Audits are read-only.
 
 ## Modes
@@ -41,7 +41,7 @@ python3 scripts/audit_sub_agent.py plugins/<plugin> --all --json
 
 ## Workflow
 
-1. Run the pre-design gate: does one of the three reasons apply? If not, create a skill instead.
+1. Run the pre-design gate: does one of the three reasons apply? If not, create a skill instead. Then choose registered agent or skill-bundled role prompt with [agent-placement.md](references/agent-placement.md).
 2. Scaffold, then write the system prompt in second person using [system-prompt-design.md](references/system-prompt-design.md); add 2-4 `<example>` trigger blocks.
 3. Validate and audit until zero errors; test at least three positive and three negative trigger prompts.
 4. Publish per [agent-discovery-and-publication.md](references/agent-discovery-and-publication.md). On failure follow [fallback-tree.md](references/fallback-tree.md).
@@ -57,6 +57,6 @@ Tests: `python3 -m pytest tests`. Check the mode's section in [acceptance-criter
 ## References
 
 - Modes: [create-sub-agent.md](references/modes/create-sub-agent.md) • [audit-sub-agent.md](references/modes/audit-sub-agent.md)
-- Detail: [skills-vs-agents-decision-framework.md](references/skills-vs-agents-decision-framework.md) • [system-prompt-design.md](references/system-prompt-design.md) • [agent-discovery-and-publication.md](references/agent-discovery-and-publication.md) • [agent-creation-prompt.md](references/agent-creation-prompt.md) • [complete-agent-examples.md](references/complete-agent-examples.md) • [sub-agents-spec.md](references/sub-agents-spec.md)
+- Detail: [agent-placement.md](references/agent-placement.md) • [skills-vs-agents-decision-framework.md](references/skills-vs-agents-decision-framework.md) • [system-prompt-design.md](references/system-prompt-design.md) • [agent-discovery-and-publication.md](references/agent-discovery-and-publication.md) • [agent-creation-prompt.md](references/agent-creation-prompt.md) • [complete-agent-examples.md](references/complete-agent-examples.md) • [sub-agents-spec.md](references/sub-agents-spec.md)
 - Gates: [acceptance-criteria.md](references/acceptance-criteria.md) • [fallback-tree.md](references/fallback-tree.md)
 - Template: [agent.md.jinja](assets/templates/agent.md.jinja)

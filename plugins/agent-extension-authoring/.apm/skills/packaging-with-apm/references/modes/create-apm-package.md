@@ -12,7 +12,7 @@ Scaffolds a greenfield APM-native package with source primitives isolated under 
 
 ## Critical Constraints
 
-1. **Source in .apm/**: Greenfield primitives (skills, agents, prompts, hooks, mcp) must be authored inside `.apm/`.
+1. **Source in .apm/**: Greenfield primitives (skills, agents, prompts, hooks, mcp) must be authored inside `.apm/`. Agents go in `.apm/agents/`, beside `.apm/skills/`: APM copies an `agents/` folder inside a skill as plain files and registers nothing from it.
 2. **Kebab-Case Naming**: Package names must be lowercase alphanumeric with hyphens.
 3. **No Overwrites**: Never overwrite existing directories without explicit user confirmation.
 4. **Mandatory Governance Docs**: Every generated package must include `docs/governance.md`.

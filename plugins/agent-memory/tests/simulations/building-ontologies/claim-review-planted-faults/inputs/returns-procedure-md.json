@@ -1,0 +1,108 @@
+{
+  "path": "returns-procedure.md",
+  "title": "Returns Procedure",
+  "summary": "Sets how returns clerks record returns, when a supervisor approves them, when refunds are issued and how damaged items are handled. The Finance System calculates refund amounts.",
+  "concept_summaries": {},
+  "claims": [
+    {
+      "heading": "Recording a return",
+      "subject": "policy:ReturnReasonCodeRequired",
+      "relationship": "constrains",
+      "object": "capability:RecordReturn",
+      "authority_role": "policy",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "excerpt": "Each return must have a reason code chosen from the approved list."
+    },
+    {
+      "heading": "Recording a return",
+      "subject": "policy:AllHighValueReturnsNeedSupervisorApproval",
+      "relationship": "constrains",
+      "object": "capability:ApproveReturn",
+      "authority_role": "policy",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "excerpt": "Returns worth more than 500 dollars must be approved by a supervisor"
+    },
+    {
+      "heading": "Refunds",
+      "subject": "capability:IssueRefund",
+      "relationship": "requires",
+      "object": "capability:InspectReturnedItem",
+      "authority_role": "policy",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "excerpt": "A refund is issued only after the item has been inspected."
+    },
+    {
+      "heading": "Refunds",
+      "subject": "resource:ReturnsRegister",
+      "relationship": "implements",
+      "object": "capability:CalculateRefundAmount",
+      "authority_role": "configuration",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "excerpt": "calculate refund amounts"
+    },
+    {
+      "heading": "Refunds",
+      "subject": "resource:ReturnsRegister",
+      "relationship": "depends_on",
+      "object": "resource:FinanceSystem",
+      "authority_role": "configuration",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "excerpt": "The Finance System receives approved returns from the Returns Register each night."
+    },
+    {
+      "heading": "Damaged items",
+      "subject": "policy:DamagedItemPhotographsMandatory",
+      "relationship": "constrains",
+      "object": "capability:SupplierClaim",
+      "authority_role": "policy",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "excerpt": "photograph damaged items to help the supplier claim"
+    },
+    {
+      "heading": "Damaged items",
+      "subject": "policy:NoRestockingOfDamagedItems",
+      "relationship": "constrains",
+      "object": "capability:RestockItem",
+      "authority_role": "policy",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "excerpt": "Damaged items must not be put back into stock."
+    },
+    {
+      "heading": "Damaged items",
+      "subject": "policy:SeparateShelfForDamagedItems",
+      "relationship": "constrains",
+      "object": "capability:StoreDamagedItem",
+      "authority_role": "policy",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "excerpt": "keeping damaged items on a separate shelf where space allows"
+    },
+    {
+      "heading": "Recording a return",
+      "subject": "capability:RecordReturn",
+      "relationship": "requires",
+      "object": "resource:FinanceSystem",
+      "authority_role": "policy",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "excerpt": "records every return in the Returns Register on the day it arrives"
+    }
+  ],
+  "unsure": []
+}

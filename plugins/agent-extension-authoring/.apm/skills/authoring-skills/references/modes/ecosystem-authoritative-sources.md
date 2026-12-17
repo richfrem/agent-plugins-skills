@@ -20,7 +20,7 @@ Official standards, structural specifications, and reference library for agent s
 
 ```bash
 # Query the canonical skill authoring contract
-cat plugins/agent-extension-authoring/references/skill-authoring-contract.json | head -n 30
+head -n 30 references/skill-authoring-contract.json
 ```
 
 ## Workflow
@@ -28,15 +28,15 @@ cat plugins/agent-extension-authoring/references/skill-authoring-contract.json |
 1. **Locate Standard**: Identify the target primitive (plugin, skill, hook, agent, rule).
 2. **Review Specifications**: Consult corresponding reference documents in `references/`.
 3. **Verify Compliance**: Apply canonical templates and constraints to new or modified primitives.
-4. **Audit**: Run `authoring-plugins` or `audit-skill` to verify compliance with ecosystem standards.
+4. **Audit**: Use the `authoring-plugins` skill or this skill's `audit` mode to verify compliance with ecosystem standards.
 
 ## Verification
 
 ```bash
 # Verify references directory index integrity
-ls -la plugins/agent-extension-authoring/references/
+ls -la references/
 # Check that contract json conforms to schema
-python3 -c "import json; json.load(open('plugins/agent-extension-authoring/references/skill-authoring-contract.json'))"
+python3 -c "import json; json.load(open('references/skill-authoring-contract.json'))"
 ```
 
 ## References
@@ -44,7 +44,7 @@ python3 -c "import json; json.load(open('plugins/agent-extension-authoring/refer
 - [skills-research.md](../skills-research.md) — Skill architecture and progressive disclosure.
 - [plugins.md](../plugins.md) — Plugin specification and layout standards.
 - [workflows.md](../workflows.md) — Deterministic multi-step execution workflows.
-- Sub-agent configuration and invocation boundaries: the `authoring-subagents` skill (its sub-agents-spec reference).
+- Sub-agent configuration and invocation boundaries: the `authoring-subagents` skill (its sub-agents-spec and agent-placement references).
 - Event-driven lifecycle hooks: the `authoring-instructions` skill (its hooks-spec reference).
 - [acceptance-criteria.md](../acceptance-criteria.md) — Ecosystem authoritative sources acceptance criteria.
 - [fallback-tree.md](../fallback-tree.md) — Fallback resolution for missing or conflicting specifications.

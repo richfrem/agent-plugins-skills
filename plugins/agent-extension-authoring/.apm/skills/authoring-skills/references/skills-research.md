@@ -2,7 +2,7 @@
 
 This document captures our accumulated knowledge and definitive specifications for **Skills**.
 
-**Source:** [Extend Claude with skills](https://code.claude.com/docs/en/skills)
+**Source:** [Extend Claude with skills](https://code.claude.com/docs/en/skills) and the [Agent Skills specification](https://agentskills.io/specification); placement and frontmatter rechecked 2026-12-17.
 
 ## Contents
 
@@ -25,13 +25,15 @@ Skills are modular capabilities that package procedural knowledge, context, and 
 ## Creation & Structure
 - Skills are individual directories named `<skill-name>`, housing at least one `SKILL.md` file.
 - The `SKILL.md` file contains YAML frontmatter configuring the skill and Markdown content acting as the prompt instructions.
-- Supporting files must be strictly organized into the official standard directories (`scripts/`, `references/`, or `assets/`) and referenced inside `SKILL.md`. Claude will read them only if needed.
+- Reference supporting files from `SKILL.md`; they are read only when needed. `scripts/`, `references/` and `assets/` are the recommended folders. The specification allows others; this repository's auditor allows a fixed list.
 
 ## Optional Directories
 Agent skills support three standard optional directories to keep the root clean:
 - **`scripts/`**: Contains executable code (Python, Bash, JS). Must be self-contained, handle edge cases gracefully, and include helpful error messages instead of failing silently.
 - **`references/`**: Contains additional documentation loaded on-demand (e.g., `REFERENCE.md`, `FORMS.md`, `domain.md`). Keep these small and focused to save context window space.
 - **`assets/`**: Contains static resources like templates, images (diagrams), and data files (lookup tables, schemas).
+
+A prompt that the skill hands to a worker goes in `references/<role>-prompt.md`. An `agents/` folder inside a skill is also only files: no harness registers agents from it, and APM copies it without deploying them.
 
 ## Resolution Precedence
 Skills are resolved automatically. Any nested `.claude/skills/` directory relative to the current working file is also discovered (useful in monorepos).
@@ -53,10 +55,14 @@ The frontmatter configures invocation rules, argument hints, tool allowances, an
 
 ### Claude Code Specific Properties
 - `argument-hint`: Visual hint for the autocomplete UI (e.g., `[issue-number]`).
-- `disable-model-invocation`: Boolean. If `true`, Claude *cannot* automatically decide to run this skill; it must be manually invoked by the user `/name`.
+- `when_to_use`: Extra trigger text. Claude Code cuts the combined `description` and `when_to_use` at 1,536 characters in its listing, so put the main use first.
+- `disallowed-tools`: Tools denied while the skill is active, for the rest of that turn. `allowed-tools` only skips permission prompts; it blocks nothing.
+- `model`, `effort`, `paths`, `arguments`, `shell`: See the source page. In this repository model choices belong to the `cli-agent` skill.
+- `disable-model-invocation`: Boolean. If `true`, Claude *cannot* automatically decide to run this skill; it must be manually invoked by the user `/name`. It also cannot be preloaded into a subagent.
 - `user-invocable`: Boolean. If `false`, the user *cannot* manually invoke the skill (hidden from `/` menu), meaning it acts as background system context for Claude.
-- `context`: If set to `fork`, the skill content executes identically to a *subagent* invocation with a clean state.
-- `agent`: The subagent type to use if `context: fork` (e.g., `Explore`, `Plan`).
+- `context`: If set to `fork`, the skill runs in a new subagent that does not see the conversation.
+- `agent`: The subagent type to use if `context: fork` (e.g., `Explore`, `Plan`, or a custom agent). Defaults to `general-purpose`.
+- `background`: With `context: fork`, `false` waits for the result in the same turn. The default runs it in the background with fewer tools.
 - `hooks`: Standard hook definitions scoped exclusively to this skill's lifecycle.
 
 ## Arguments & String Substitutions
@@ -64,6 +70,7 @@ The skill content (markdown) replaces strict interpolation variables before bein
 - `$ARGUMENTS`: All arguments passed. (Fallback: if missing, appended at the end as `ARGUMENTS: <value>`).
 - `$ARGUMENTS[N]` or `$N`: Positional zero-indexed parameter.
 - `${CLAUDE_SESSION_ID}`: Injects the active session ID.
+- `${CLAUDE_SKILL_DIR}`: The folder holding this `SKILL.md` (Claude Code only).
 
 ### Dynamic Context / Shell Execution
 You can use `!`command\`\` syntax to execute shell commands **before** Claude reads the instruction prompt.
@@ -71,7 +78,7 @@ You can use `!`command\`\` syntax to execute shell commands **before** Claude re
 This acts as a preprocessor, inserting the standard output directly into the markdown prior to AI inference.
 
 ## Integration with Subagents
-If you use `context: fork`, the `SKILL.md` body becomes the System Prompt task for a new subagent, defined by the `agent` property. This protects the main thread's context limit or isolates specific workflows (like exhaustive testing or background code exploration).
+If you use `context: fork`, the `SKILL.md` body becomes the task for a new subagent; its system prompt comes from the type named in `agent`. Use it only for skills with a concrete task, never for interviews: a subagent cannot ask the user questions. This protects the main thread's context limit or isolates specific workflows (like exhaustive testing or background code exploration).
 
 ## Packaging & Distribution (ZIP)
 When creating a skill for distribution (e.g. sharing across an enterprise):
@@ -79,7 +86,7 @@ When creating a skill for distribution (e.g. sharing across an enterprise):
 - Package it as a ZIP file where the **folder itself** is the root (not the loose files).
   - **Correct:** `my-skill.zip -> my-skill/SKILL.md`
   - **Incorrect:** `my-skill.zip -> SKILL.md`
-- **Dependencies:** `dependencies` can be added to the frontmatter (e.g. `python>=3.8, pandas>=1.5.0`) to define software packages required. Claude Code can install from standard endpoints like PyPI or npm. (Note: API Skills require pre-installed containers).
+- **Dependencies:** List required packages in `SKILL.md` and keep a requirements file in the skill. Claude Code documents no `dependencies` frontmatter field and ignores unknown fields.
 
 ## Best Practices & Authoring Guidelines
 - **Concise is Key:** The context window is a public good. Assume Claude is highly intelligent and only add context Claude doesn't already know. Challenge each piece of information: "Does Claude really need this explanation?"
@@ -124,7 +131,8 @@ The filesystem-based architecture of Skills naturally forces a 3-level "Progress
 
 ## Cross-Surface Constraints
 Skills run in different environments depending on the host surface. Always plan the execution requirements correctly:
-- **Claude.ai / API:** Sandboxed VM environments. No network access by default, and you cannot install packages at runtime. You must rely on pre-installed dependencies.
+- **Claude API:** Sandboxed, with no network access and no package installation at runtime; rely on pre-installed packages.
+- **claude.ai:** Sandboxed, but can install packages from npm and PyPI.
 - **Claude Code:** Runs securely but fully natively on the user's host machine. Full network access and filesystem access. Avoid installing global packages during runtime to protect the user's OS integrity.
 
 ## Enterprise Governance & Security
@@ -153,7 +161,7 @@ When referencing other files inside your skill (e.g. scripts or docs), use **rel
 
 
 ### Official Validation
-The open standard provides an official NPM-based CLI validator for skill structure. When authoring new skills, always manually run:
+The open standard provides the `skills-ref` reference library to validate skill structure. When authoring new skills, always manually run:
 ```bash
 skills-ref validate ./my-skill
 ```
@@ -178,13 +186,13 @@ At startup, the custom agent parses the YAML frontmatter of every discovered ski
 *Note: The `location` parameter is crucial for Filesystem-based agents so they know exactly what path to `cat` or `read`.*
 
 ## GitHub Ecosystem Integration
-The GitHub ecosystem leverages the Agent Skills open standard across multiple distinct surfaces. Because GitHub fully embraces the open format, the `agent-bridge` (`plugin_installer.py`) maps your standard plugin `skills/` directly into `.github/skills/` without requiring any translation or schema changes.
+The GitHub ecosystem leverages the Agent Skills open standard across multiple distinct surfaces. APM installs skills for Copilot into `.agents/skills/` without changing them.
 
 ### 1. Copilot Native Support (IDE & Chat)
 GitHub Copilot natively loads skills to improve its performance in specialized tasks during interactive conversational development (for Copilot coding agent, GitHub Copilot CLI, and VS Code Insiders).
 
-- **Project Skills:** `.github/skills/<skill-folder>/` or `.claude/skills/<skill-folder>/`
-- **Personal Skills:** `~/.copilot/skills/<skill-folder>/`
+- **Project Skills:** `.github/skills/<skill-folder>/`, `.claude/skills/<skill-folder>/` or `.agents/skills/<skill-folder>/`
+- **Personal Skills:** `~/.copilot/skills/<skill-folder>/` or `~/.agents/skills/<skill-folder>/`
 
 ### 2. Copilot in CI/CD (GitHub Actions)
 Agent Skills stored in the repository (`.github/skills`) can also be invoked autonomously during Continuous Integration and Deployment workflows. 
@@ -201,7 +209,7 @@ For platforms like **Antigravity** (Google Deepmind's agent framework), the open
 
 ### Skill Locations & Scopes
 - **Workspace Skills:** `<workspace-root>/.agents/skills/<skill-folder>/` (Great for project-specific workflows, testing tools).
-- **Global Skills:** `~/.gemini/antigravity/skills/<skill-folder>/` (Personal utilities, general-purpose routines to use across all workspaces).
+- **Global Skills:** `~/.gemini/antigravity-cli/skills/<skill-folder>/` (Personal utilities, general-purpose routines to use across all workspaces).
 
 ### Frontmatter Nuances
 - **`name`:** In Antigravity, the `name` field is technically *Optional*. If omitted, the agent simply defaults to the folder name.

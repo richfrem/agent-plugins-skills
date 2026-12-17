@@ -12,7 +12,7 @@ Active audit execution protocol validating skills, plugins, and workflows agains
 
 ## Constraints
 
-- **Directory schema**: Only allowed subdirectories (`scripts/`, `references/`, `assets/`, `evals/`, `tests/`).
+- **Directory schema**: Only allowed subdirectories (`scripts/`, `references/`, `assets/`, `examples/`, `templates/`, `evals/`, `tests/`, and `agents/` for prompt files only).
 - **Gerund naming**: Skills must use gerund form (`verb + -ing`); directory slug must match `name`.
 - **Third-person voice**: Descriptions must be written strictly in third-person without personal pronouns.
 - **Progressive disclosure**: `SKILL.md` target $\le 80$ lines (hard preview limit 100).

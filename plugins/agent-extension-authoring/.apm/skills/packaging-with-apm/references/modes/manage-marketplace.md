@@ -14,6 +14,7 @@ Guidelines for authoring, validating, and distributing plugin marketplace catalo
 ## Constraints
 
 - **Strict invariant**: Set `"strict": true` when plugin has its own `.claude-plugin/plugin.json`.
+- **Native layout only**: Claude Code does not read `.apm/`. An entry pointing at an `.apm/`-only plugin installs without error but with no skills or agents.
 - **Kebab-case naming**: Catalog name must be kebab-case; reserved names: `claude-code-marketplace`, `anthropic-plugins`.
 - **Clean manifests**: Never declare auto-discovered `skills`, `agents`, or `hooks` arrays in `plugin.json`.
 - **Author format**: Author must be an object `{"name": "...", "email": "..."}`.
@@ -28,8 +29,8 @@ python3 scripts/audit_marketplace_sources.py .
 ## Workflow
 
 1. **Scaffold Catalog**: Create `.claude-plugin/marketplace.json` at repository root with name and owner object.
-2. **Register Plugins**: Add entries using relative paths (`./plugins/<name>`) with `"strict": true`.
-3. **Verify Schemas**: Audit source path references and manifest conformance.
+2. **Register Plugins**: Add entries with `"strict": true`, pointing at builds that have `skills/` and `agents/` at their root, not at `.apm/` source folders.
+3. **Verify Schemas**: Audit source path references and manifest conformance, then confirm the component count of each plugin with `claude --plugin-dir <build> plugin details <name>`.
 4. **Distribute**: Publish catalog or configure team distribution channels.
 
 ## Verification

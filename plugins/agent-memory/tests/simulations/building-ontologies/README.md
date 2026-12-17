@@ -12,6 +12,8 @@ Maintainer-only material, kept outside `.apm/` so it is never installed with the
 | `fixture/trace.json` | Matches the contract, to test the replay tool | No |
 | `policy.json` (this folder) | Frozen scoring policy for paired trials | No |
 
+`claim-review-planted-faults/` is a different kind of rehearsal: a single-worker drill with `inputs/` (may be seen), `answer-key.json` (private) and `score_review.py`. It has no step contract.
+
 `fixture/trace.json` was written from the contract. **It is not a rehearsal result** and says nothing about how an agent behaves. Save observed traces in a private run folder, not here.
 
 Everything here is invented. Check that the scenarios and generated files still agree:

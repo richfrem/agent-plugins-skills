@@ -53,7 +53,7 @@ flowchart TD
 ### Question 2: Tool Sandboxing & Permission Constraints
 - **Question**: Does the task require hard restrictions on tool access (e.g. read-only auditing, forbidding Bash commands, denying filesystem write tools)?
 - **Decision**: **Must be a SUBAGENT.**
-- **Why**: A skill's `allowed-tools` field is merely a pre-approval grant that skips confirmation prompts; it **cannot** restrict Claude from using other tools. A subagent's `tools` frontmatter field is the only mechanism that enforces a true tool sandbox.
+- **Why**: A skill's `allowed-tools` field is merely a pre-approval grant that skips confirmation prompts; it **cannot** restrict Claude from using other tools. A subagent's `tools` field is the allowlist that does. In Claude Code a skill can also deny named tools with `disallowed-tools`, but only for the rest of that turn. Codex enforces neither: there the parent session's sandbox applies.
 
 ### Question 3: Context Window Conservation & Isolation
 - **Question**: Would executing this task flood the main conversation with dozens of search results, compile logs, git diffs, or transitory file readings that the operator will never reference again?
@@ -86,7 +86,7 @@ Recent analysis of Anthropic's platform specifications establishes three vital c
 
 ### Refinement 3: A Skill's `allowed-tools` is NOT a Sandbox
 - *Legacy Mistake*: Assuming declaring `allowed-tools: Read, Grep` in `SKILL.md` prevents Claude from editing files or running Bash.
-- *Anthropic Rule*: `allowed-tools` only pre-approves tools to reduce user prompts. It does not restrict tool availability. If you must guarantee that an agent cannot mutate files, you must author a subagent with `tools: Read, Grep, Glob`.
+- *Anthropic Rule*: `allowed-tools` only pre-approves tools to reduce user prompts. It does not restrict tool availability. `disallowed-tools` denies named tools for the current turn (Claude Code only). If you must guarantee that an agent cannot mutate files, you must author a subagent with `tools: Read, Grep, Glob`.
 
 ---
 
@@ -112,6 +112,12 @@ Anthropic officially endorses combining skills and subagents using the `skills:`
 This pattern is **not** a forbidden pointer-wrapper stub. A pointer-wrapper stub is an empty agent that does nothing except say *"Please run skill X"*. The valid Anthropic pattern is:
 1. **The Subagent**: Owns an adversarial or specialized system prompt ("You are a security auditor...") and enforces strict tool sandboxing (`tools: Read, Grep, Glob`).
 2. **The Preloaded Skills**: Preloads domain skills via `skills:` (e.g., `skills: enforcing-coding-conventions, assessing-sharepoint-sites`) so the sandboxed agent has access to domain checklists without duplicating markdown.
+
+---
+
+### A role prompt inside a skill
+
+A worker role needs no registered agent when only one skill uses it and it needs no enforced tool limit. Keep the prompt in that skill, as `references/<role>-prompt.md`, and have the skill pass it to a generic worker. Anthropic's `skill-creator` does this with its grader and comparator prompts. An `agents/` folder inside a skill registers nothing; registered agents live in the package's `.apm/agents/`.
 
 ---
 

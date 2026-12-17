@@ -81,7 +81,7 @@ not a verbatim copy. Consult the source for current platform requirements.
   Anthropic's recommendation. Do not describe it as an external loading limit.
 - Keep entry points concise while making required constraints and resource routing
   visible early. Add contents lists where length or branching warrants navigation.
-- Hub-and-spoke scripts, symlink registration, and local evaluation schemas remain
-  repository conventions; this source does not require those packaging choices.
-- Review `create-skill`, `audit-skill`, their references, and the auditor together
+- Self-contained skills and local evaluation schemas are repository conventions;
+  this source does not require those choices.
+- Review the `create` and `audit` modes, their references, and the auditor together
   before changing shared authoring or validation requirements.

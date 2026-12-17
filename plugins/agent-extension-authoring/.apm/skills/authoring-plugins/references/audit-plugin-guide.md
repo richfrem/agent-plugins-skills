@@ -128,6 +128,9 @@ python3 ../packaging-with-apm/scripts/apm_build_pipeline.py --plugin plugins/<pl
 4. **Portability**: No `/Users/` or `/home/` absolute paths. Use skill-relative paths or `${CLAUDE_PLUGIN_ROOT}`.
 5. **Harness-Neutral Hooks (**SF-11**)**: Hook scripts use `Path(__file__).resolve()` for sibling files and `context/` for runtime state, never `.claude/` or `.agents/`.
 6. **Naming**: kebab-case for plugins, skills, agents, commands, and scripts.
+7. **Agent placement**: agents that should be registered are in `.apm/agents/`. Flag a skill that refers by name to an agent found only in its own `agents/` folder.
+8. **Plugin agent fields**: Claude Code ignores `permissionMode`, `hooks`, `mcpServers` and `initialPrompt` in plugin agents; flag any that rely on them.
+9. **Real component count**: for a build in the native Claude Code layout, run `claude plugin details <name>`. `claude plugin validate` passes even when nothing loads.
 
 ---
 

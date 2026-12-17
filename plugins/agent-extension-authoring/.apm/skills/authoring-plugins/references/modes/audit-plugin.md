@@ -22,7 +22,7 @@ Requires Python 3.8+ and standard library modules.
 - **Self-contained skills**: shared files are not kept at the plugin root; every skill owns its scripts, references, assets, tests, and evals inside `.apm/skills/<skill>/`.
 - **Portability**: No hardcoded paths (`/Users/`, `/home/`); use skill-relative paths or `${CLAUDE_PLUGIN_ROOT}`.
 - **Manifest schemas**: `apm.yml` defines APM package metadata (`name`, `version`) and is sufficient for pure APM packages; when `.claude-plugin/plugin.json` is also present, its `author` field must be an object `{"name": "...", "email": "..."}` with no `skills`, `agents`, `hooks`, or `commands` arrays.
-- **Skill test/eval criteria**: Each skill should include at least one of `references/acceptance-criteria.md`, `tests/`, or `evals/`. `agents/` is permitted inside a skill alongside `references/`, `scripts/`, `assets/`, `examples/`, `templates/`, `evals/`, and `tests/`.
+- **Skill test/eval criteria**: Each skill should include at least one of `references/acceptance-criteria.md`, `tests/`, or `evals/`. `agents/` is permitted inside a skill, for prompt files only (it registers no agents), alongside `references/`, `scripts/`, `assets/`, `examples/`, `templates/`, `evals/`, and `tests/`.
 
 ## Quick start
 

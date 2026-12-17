@@ -1,5 +1,7 @@
 # Installation & Management (npx skills)
 
+> **Not used here.** This repository installs with APM: use the `packaging-with-apm` skill. `npx skills` is a third-party installer that handles skills, so do not count on it to deploy a plugin's agents or hooks.
+
 This document captures the high-level specifications for the `npx skills` CLI. For the authoritative, project-specific installation commands and logic, strictly refer to the root-level installation hub:
 
 > ### 👉 [INSTALL.md](https://github.com/richfrem/agent-plugins-skills/blob/main/INSTALL.md)

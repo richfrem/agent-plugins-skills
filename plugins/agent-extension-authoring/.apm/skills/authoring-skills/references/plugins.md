@@ -1,135 +1,74 @@
-# Plugins Research
+# Plugins Reference
 
-This document captures our accumulated knowledge and definitive specifications for **Plugins**.
-
-**Source:** [Create plugins](https://code.claude.com/docs/en/plugins)
+What a plugin holds, where each component goes, and which loader finds it. Checked 2026-12-17 against Claude Code `2.1.351`, APM `0.40.1` and the sources below.
 
 ## Contents
 
-- [Definition](#definition)
-- [Directory Structure](#directory-structure)
-- [Component Details](#component-details)
-- [Environment Variables & Caching](#environment-variables--caching)
-- [Installation Scopes](#installation-scopes)
-- [plugin.json Manifest Schema](#pluginjson-manifest-schema)
-- [Portability and Discovery](#portability-and-discovery)
-- [Development & Usage](#development--usage)
+- [Two layouts](#two-layouts) • [Components](#components) • [Manifest](#manifest) • [Paths and data](#paths-and-data) • [Portability](#portability) • [Local development](#local-development) • [Sources](#sources)
 
-## Definition
-Plugins let you extend Claude Code with custom functionality (skills, agents, hooks, and MCP/LSP servers) that can be shared across projects and teams. They use explicit namespaces (e.g., `/my-plugin:hello`) to avoid conflicts, support built-in versioning, and are packaged for marketplace distribution.
+## Two layouts
 
-## Directory Structure
-Plugins must follow a strict root-level structure:
-- `.claude-plugin/plugin.json`: The manifest (must only contain `plugin.json`).
-- `README.md`: Included as a best practice. It is highly recommended to contain a text-based file tree structure (using `├──` and `└──`) detailing the components inside the plugin and their purpose.
+| | APM source (this repository) | Claude Code native |
+|---|---|---|
+| Components live in | `.apm/skills/`, `.apm/agents/`, `.apm/hooks/` | `skills/`, `agents/`, `hooks/hooks.json` at the plugin root |
+| Found by | `apm install` | Claude Code's plugin loader (`/plugin install`, `--plugin-dir`) |
+| Manifest | `apm.yml` | `.claude-plugin/plugin.json` (optional) |
 
-```mermaid
-graph TD
-    A[my-plugin] --> B[.claude-plugin/]
-    B --> C[plugin.json]
-    A --> D[skills/]
-    D --> E[my-skill/]
-    E --> F[SKILL.md]
-    E --> G[references/]
-    E --> H[scripts/]
-    H --> I[execute.py]
-    A --> J[agents/]
-    A --> K[commands/]
-    A --> L[hooks.json]
-    A --> M[.mcp.json]
-    A --> N[.lsp.json]
-    A --> O[README.md]
-```
+**Claude Code does not look inside `.apm/`.** In a test, an `.apm/`-only plugin passed `claude plugin validate` and loaded, with 0 skills and 0 agents. Install such a plugin with APM. To offer it through a Claude Code marketplace, publish a build in the native layout, and check the count with `claude plugin details <name>`.
 
+## Components
 
-## Component Details
-- **Skills (`skills/` prefix):** Directories containing a `././SKILL.md` file. Commands are simple `.md` files in `commands/`. Always namespace (e.g., `/my-plugin:skill-name`).
-- **Agents (`agents/` prefix):** Markdown files outlining capabilities and defining specialized subagent behaviors.
-- **Hooks (`hooks.json`):** Event handlers (e.g., `PostToolUse`, `PreToolUse`) that automate shell scripts, prompt evaluation, or subagents.
-- **MCP Servers (`.mcp.json`):** Bundles Model Context Protocol servers to provide external tools seamlessly.
-- **LSP Servers (`.lsp.json`):** Language server configurations for real-time code intelligence (diagnostics, references).
+Native locations; under APM the same folders sit inside `.apm/` unless noted.
 
-## Environment Variables & Caching
-- **Plugin Cache:** Installed marketplace plugins are copied to a cache (`~/.claude/plugins/cache`).
-- **`plugins`:** Always use this environment variable inside `hooks.json`, `.mcp.json`, and scripts to reference the absolute path of your plugin (e.g. `"plugins/scripts/execute.py"`).
+- **Skills**: `skills/<name>/SKILL.md`, run as `/<plugin>:<name>`.
+- **Agents**: `agents/<name>.md`, beside `skills/`. An `agents/` folder inside a skill holds prompt files and registers nothing. Use the `authoring-subagents` skill to decide between the two.
+- **Commands**: `commands/<name>.md` is the older format. Write new ones as skills, with `disable-model-invocation: true` when only the user should start them.
+- **Hooks**: `hooks/hooks.json`, with a top-level `hooks` key.
+- **MCP servers**: `.mcp.json`. **LSP servers**: `.lsp.json`, a flat map of server name to config. Both at the plugin root.
+- **Not loaded**: a `CLAUDE.md` at the plugin root. Put instructions in a skill.
 
-## Installation Scopes
-`user` (global), `project` (team, `.claude/settings.json`), `local` (git-ignored), `managed` (read-only).
+Agents loaded from a plugin ignore `permissionMode`, `hooks`, `mcpServers` and `initialPrompt`. Ship hooks and servers as plugin components instead.
 
-## plugin.json Manifest Schema
+## Manifest
 
-The manifest lives at `.claude-plugin/plugin.json` (hyphen, not underscore).
+Only `name` is required: kebab-case, not starting with `claude-` or `anthropic-`.
 
-**Required (only `name` is truly required):**
-```json
-{
-  "name": "plugin-name"
-}
-```
-
-**Full recommended manifest:**
 ```json
 {
   "name": "plugin-name",
   "version": "0.1.0",
-  "description": "Brief explanation of plugin purpose",
-  "author": {
-    "name": "Author Name"
-  }
+  "description": "What the plugin does",
+  "author": { "name": "Author Name" }
 }
 ```
 
-**Optional metadata fields:** `homepage`, `repository`, `license`, `keywords`
+- `author` is an object: `name`, with optional `email` and `url`.
+- Other metadata: `homepage`, `repository`, `license`, `keywords`.
+- `dependencies` lists plugins that must be enabled for this one. Skills still never import code from another plugin.
+- Component keys hold **paths starting with `./`**, not lists of names. `skills` adds to the default scan; `agents` (files only, not folders) and `commands` replace it; `hooks` and `mcpServers` merge.
+- **Repository rule, stricter than Claude Code:** do not declare `skills`, `agents`, `hooks` or `commands` at all. The plugin auditors report them as errors.
 
-**Custom path overrides (supplements auto-discovery, does not replace it):**
-```json
-{
-  "commands": "./custom-commands",
-  "agents": ["./agents", "./specialized-agents"],
-  "hooks": "./config/hooks.json",
-  "mcpServers": "./.mcp.json"
-}
-```
+## Paths and data
 
-**Documentation arrays (ignored by runtime, kept for human readability):**
+- `${CLAUDE_PLUGIN_ROOT}`: install folder; changes with each update, so never store state there.
+- `${CLAUDE_PLUGIN_DATA}`: survives updates; use it for caches and installed dependencies.
+- Both are Claude Code only. For skills that run on several harnesses, use paths relative to the skill.
 
-The agent runtime auto-discovers skills from `skills/*/././SKILL.md`, agents from `agents/`,
-etc. These arrays are NOT read by Claude/Cowork, but are useful for humans browsing
-the manifest:
-```json
-{
-  "skills": ["skill-a", "skill-b"],
-  "agents": [],
-  "hooks": [],
-  "commands": [],
-  "scripts": ["scripts/my_tool.py"]
-}
+## Portability
 
-**No cross-plugin dependencies.** There is no `dependencies` field in the official spec.
-Plugins must be self-contained -- any script a plugin needs must be copied into its own
-`scripts/` directory. 
-```
+| Component | Claude Code | Copilot | Codex | Antigravity |
+|---|---|---|---|---|
+| Skills | yes | yes | yes | yes |
+| Agents (through APM) | yes | yes | yes, as TOML without `tools` | no |
 
-**Schema rules:**
-- `name` must be kebab-case (lowercase, hyphens, no spaces)
-- `version` is semver - start at `0.1.0`
-- `author` is an object with a `name` field, NOT a string
-- No `author.url` field (not in spec)
-- No `commands_dir` or `skills_dir` fields (auto-discovered)
+If something must work everywhere, make it a skill that does not depend on an agent being installed.
 
-## Portability and Discovery
+## Local development
 
-| Component | Universal Bridge (.agents) | Claude Code Native |
-|-----------|-------------------------------|-------------------|
-| `skills/` | Portable - installed everywhere | Discovered natively |
-| `agents/` | Included in bridge (.agents)  | Discovered natively |
-| `commands/`| Included in bridge (.agents)  | Discovered natively |
+- Load a native-layout plugin with `claude --plugin-dir ./my-plugin`; run `/reload-plugins` after a change.
+- Check it with `claude plugin validate ./my-plugin`, then `claude plugin details <name>` for the component count. A pass from `validate` alone does not show that anything loads.
 
-**Key rule:** If you want something universally installable across all agents
-(Claude, Gemini, Copilot, Antigravity, Cursor, etc.), it MUST be a skill.
-Agents and commands are Claude Code-only constructs.
+## Sources
 
-## Development & Usage
-- During local development, you load plugins using the `--plugin-dir` flag: `claude --plugin-dir ./my-first-plugin`.
-- Standalone `.claude/` configurations can be manually migrated to this plugin structure to enable sharing.
-
+- [Plugin components](https://code.claude.com/docs/en/plugins/components) and [manifest reference](https://code.claude.com/docs/en/plugins-reference)
+- [APM: create a package](https://microsoft.github.io/apm/producer/create-a-package/)

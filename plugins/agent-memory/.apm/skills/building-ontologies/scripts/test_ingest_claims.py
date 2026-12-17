@@ -25,6 +25,7 @@ Index:
     test_set_summary_backfills_existing_source  backfill adds a summary once
     test_blank_summary_flagged_by_validator  validator checks optional summary
     test_non_git_source_needs_revision  converted PDF text works with --revision, kind and locator
+    test_render_review_prompt            review prompt needs an extraction and writes outside the wave
     test_render_prompt_fills_fields      render-prompt writes a prompt with no unresolved placeholders
     test_twins_found_across_extractions  parallel workers minting the same concept twice are grouped
     test_rename_applies_map_and_drops_self_edges  canonical rename rewrites files and removes self-edges
@@ -221,6 +222,26 @@ def _write_extraction(folder: Path, name: str, subject: str, obj: str) -> None:
     payload = _extraction(subject=subject, object=obj)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{name}.json").write_text(json.dumps(payload), encoding="utf-8")
+
+
+def test_render_review_prompt(tmp_path: Path) -> None:
+    """`render-prompt --review` needs an extraction and keeps its output out of the wave's JSON files."""
+    (repo, _), scratch = _make_fixture(tmp_path), tmp_path / "scratch"
+    with pytest.raises(ValueError, match="no extraction to review"):
+        ic.render_prompt(repo, "docs/appgw.md", scratch, review=True)
+    extraction_prompt = ic.render_prompt(repo, "docs/appgw.md", scratch)
+    slug = extraction_prompt.stem
+    (scratch / f"{slug}.json").write_text("{}", encoding="utf-8")
+    out = ic.render_prompt(repo, "docs/appgw.md", scratch, review=True)
+    text = out.read_text(encoding="utf-8")
+    assert out != extraction_prompt and "{{" not in text
+    # The template joins with "/", so compare with one separator style.
+    assert (scratch / "reviews" / f"{slug}.json").as_posix() in text.replace(chr(92), "/")
+    assert "relationship-labels.md" in text and "read-only" in text
+    assert (scratch / "reviews").is_dir()
+    assert [p.name for p in scratch.glob("*.json")] == [f"{slug}.json"]
+    args = ["render-prompt", "--review", "--repo-root", str(repo), "--path", "docs/other.md", "--scratch-dir", str(scratch)]
+    assert ic.main(args) == 2
 
 
 def test_render_prompt_fills_fields(tmp_path: Path) -> None:

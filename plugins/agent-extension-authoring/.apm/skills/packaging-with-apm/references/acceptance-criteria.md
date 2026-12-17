@@ -8,6 +8,7 @@ Merged verbatim from the five retired APM skills; one section per mode.
 - [ ] Refuses to scaffold into an existing plugin directory (unless `--allow-hybrid` is set).
 - [ ] Creates a valid `apm.yml` with metadata and governance lane.
 - [ ] Creates the full `.apm/` source tree for primitives.
+- [ ] Places agents in `.apm/agents/`, never relying on an `agents/` folder inside a skill to register them.
 - [ ] Creates `docs/governance.md` matching the selected lane.
 - [ ] Creates a boilerplate `README.md` and `.gitignore`.
 - [ ] Runs `validate_apm_package.py` and reports results.
