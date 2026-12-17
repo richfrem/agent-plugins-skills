@@ -2243,3 +2243,15 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Friction observed**: `checkout_ready` looked for `materialize_copies.py` under `skills/`, so every current clone was refused.
 - **Recommended fix**: Fixed: path updated, with a test against this repository's layout. `authoring-skills/scripts/fix_descriptions.py` still has a hardcoded list of old paths (OPEN).
 - **Severity**: S | **Repeat**: NO | **Status**: RESOLVED
+
+### 2026-12-17 - Global APM install silently keeps an old copy of a plugin
+- **Artifact affected**: `agent-agentic-os/apm.yml` (GitHub dependency on `agent-orchestration`), `syncing-repos/scripts/install_pending.py`
+- **Friction observed**: with both plugins installed from a local clone, the lockfile also held the GitHub copy of `agent-orchestration` at an older commit, and the deployed `cli-agent` and `orchestrating-agent-work` were old although the install reported success.
+- **Recommended fix**: Detection and `--clean` added in `syncing-repos`. Open: the duplicate dependency remains, so the copy can go stale again after the next change to `agent-orchestration`.
+- **Severity**: M | **Repeat**: NO | **Status**: OPEN (detection RESOLVED)
+
+### 2026-12-17 - Two syncing-repos tests fail on main
+- **Artifact affected**: `syncing-repos/scripts/test_scan_installed_assets.py`, `test_show_manifest.py`
+- **Friction observed**: `test_scan_global_and_project_advisor` and `test_format_markdown_table_and_counts` fail. The second expects a repo with no `apm_scope` to count as global; the script counts it as local.
+- **Recommended fix**: Decide the intended default, then align the scripts and tests.
+- **Severity**: S | **Repeat**: NO | **Status**: OPEN

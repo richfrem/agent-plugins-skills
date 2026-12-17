@@ -1,6 +1,6 @@
 # Install APM Package (`install-apm-package`)
 
-Installs APM packages, including this repository's plugins, globally or into a project, pinned to a ref, with backup and rollback of the global state. Behaviour below was verified with APM `0.33.0`.
+Installs APM packages, including this repository's plugins, globally or into a project, pinned to a ref. Behaviour below was verified with APM `0.33.0`.
 
 ## Contents
 
@@ -29,15 +29,18 @@ Installs APM packages, including this repository's plugins, globally or into a p
 python3 scripts/apm_consumer.py install --plugins dev-utils --ref <tag-or-sha> --global
 ```
 
+To install several plugins, pass them together (`--plugins dev-utils,agent-memory`). The script puts them all in one `apm install`; APM repeats its slow end-of-run processing on every run, so never loop over plugins.
+
 Default targets are `claude,copilot,agy,codex`. Add `--skill <name>` (repeatable, one plugin) to install only some skills.
 
 ## Workflow
 
 1. **Preview**: `apm install <package>#<ref> --target claude --dry-run`.
-2. **Install**: `scripts/apm_consumer.py install ...` (global installs back up `~/.apm/apm.yml` and `apm.lock.yaml` first), or `apm install <package>#<ref> --target <targets>` in a project.
-3. **Move to a new release**: `scripts/apm_consumer.py set-ref --ref <new-ref>` rewrites every global install from this repository and reinstalls (after a backup).
-4. **Roll back**: `scripts/apm_consumer.py rollback [--backup <id>]` uninstalls packages added since the backup, restores both files, and reinstalls. Restoring the files alone would leave orphaned skills.
-5. **Remove**: `apm uninstall <package> [--global]`. It keeps untracked files and stops (keeping its records) if a user file sits inside a package's skill folder.
+2. **Install**: `scripts/apm_consumer.py install ...`, or `apm install <package>#<ref> --target <targets>` in a project.
+3. **Move to a new release**: `scripts/apm_consumer.py set-ref --ref <new-ref>` rewrites every global install from this repository and reinstalls.
+4. **Undo**: no backups are kept. Run `set-ref` with the previous ref, or check out the previous commit in the clone and install again; `apm uninstall` anything you added.
+5. **Slow installs or old content**: the `syncing-repos` skill has a clean install (`install_pending.py --clean`) that rebuilds the global APM state and removes old files APM deployed.
+6. **Remove**: `apm uninstall <package> [--global]`. It keeps untracked files and stops (keeping its records) if a user file sits inside a package's skill folder.
 
 ## Where Files Land
 
@@ -64,7 +67,7 @@ To decide between an agent and a role prompt inside a skill, use the `authoring-
 
 ```bash
 apm install --frozen          # project: reproduce exactly from the lockfile
-python3 scripts/apm_consumer.py list-backups
+apm deps list --global        # global: what is installed
 ```
 
 In Claude Code the installed skills appear in the skills list; in Copilot CLI use `/skills list`. Tests: `tests/test_apm_consumer.py` in this skill.

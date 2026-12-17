@@ -2,14 +2,14 @@
 name: packaging-with-apm
 plugin: agent-extension-authoring
 description: >-
-  Packages, installs and distributes agent extensions with APM (Agent Package Manager). Use when the user wants to create a new APM package, convert or migrate an existing plugin to APM and check it installs cleanly, compile a package into AGENTS.md, CLAUDE.md or GEMINI.md, install, update, pin or roll back packages globally or per project, or create a plugin marketplace catalog (marketplace.json). Not for authoring a single skill, plugin, sub-agent or rule (use the authoring-* skills).
+  Packages, installs and distributes agent extensions with APM (Agent Package Manager). Use when the user wants to create a new APM package, convert or migrate an existing plugin to APM and check it installs cleanly, compile a package into AGENTS.md, CLAUDE.md or GEMINI.md, install, update or pin packages globally or per project, or create a plugin marketplace catalog (marketplace.json). Not for authoring a single skill, plugin, sub-agent or rule (use the authoring-* skills).
 argument-hint: "[create|convert|compile|install|marketplace] [target]"
 allowed-tools: Bash, Read, Write, Glob
 ---
 
 # Packaging with APM (`packaging-with-apm`)
 
-Packages agent extensions for [APM](https://github.com/microsoft/apm) without changing their source layout, installs them with backup and rollback, and publishes marketplace catalogs. Behaviour below was verified with APM `0.33.0`.
+Packages agent extensions for [APM](https://github.com/microsoft/apm) without changing their source layout, installs them in one APM command, and publishes marketplace catalogs. Behaviour below was verified with APM `0.33.0`.
 
 ## Contents
 
@@ -32,7 +32,7 @@ Pick the mode from the request, then read its reference before running anything.
 | `create` | New APM-native package from scratch | `scripts/scaffold_apm.py` | [create-apm-package.md](references/modes/create-apm-package.md) |
 | `convert` | Existing plugin to APM, or an install check | `scripts/apm_build_pipeline.py` | [convert-plugin-to-apm.md](references/modes/convert-plugin-to-apm.md) |
 | `compile` | Single-file context hosts (Codex, Gemini, OpenCode) | `apm compile` | [compile-apm-package.md](references/modes/compile-apm-package.md) |
-| `install` | Install, update, roll back, remove | `scripts/apm_consumer.py` | [install-apm-package.md](references/modes/install-apm-package.md) |
+| `install` | Install, update, remove | `scripts/apm_consumer.py` | [install-apm-package.md](references/modes/install-apm-package.md) |
 | `marketplace` | Marketplace catalog and Gemini extension | `scripts/audit_marketplace_sources.py` | [manage-marketplace.md](references/modes/manage-marketplace.md) |
 
 If the target harness supports native skill directories, prefer `install` over `compile`.
@@ -66,7 +66,7 @@ python3 scripts/apm_consumer.py install --plugins <name> --ref <tag-or-sha> --gl
 ```bash
 python3 scripts/validate_apm_package.py --path ./<package-name>   # create
 apm compile --validate                                            # compile
-python3 scripts/apm_consumer.py list-backups                      # install
+apm deps list --global                                            # install
 python3 scripts/audit_marketplace_sources.py .                    # marketplace
 ```
 

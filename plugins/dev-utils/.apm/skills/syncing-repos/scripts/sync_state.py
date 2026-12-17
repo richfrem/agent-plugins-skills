@@ -79,19 +79,20 @@ def _norm(path: Path) -> bytes:
 
 
 def content_matches_installed(repo_path: str, rel: str, scope: str,
-                              home: Path | None = None) -> bool | None:
+                              home: Path | None = None, skills_only: bool = False) -> bool | None:
     """Do the plugin's source skills match what is really installed? True/False, None if it cannot be told.
 
     Git history only says the folder changed; it cannot see installs done by hand between syncs. This compares every
     source file under `<plugin>/.apm/skills/*` with the installed skill (global: ~/.claude/skills; local: the repo's
     .claude/.github/.agents skills). Line endings and extra installed-only files (generated reports) are ignored;
-    a missing or different source file means the plugin is out of date.
+    a missing or different source file means the plugin is out of date. skills_only compares the skills even when the
+    plugin also has agents or hooks: enough to prove a plugin is stale, never enough to prove it is current.
     """
     base = Path(repo_path) / (rel if rel != "." else "") / ".apm" / "skills"
     if not base.is_dir():
         return None
     # Agents, hooks, instructions etc. deploy to harness-specific places we cannot compare: never auto-clear those.
-    if any((base.parent / d).is_dir() and any(p.is_file() for p in (base.parent / d).rglob("*")) for d in OTHER_APM_DIRS):
+    if not skills_only and any((base.parent / d).is_dir() and any(p.is_file() for p in (base.parent / d).rglob("*")) for d in OTHER_APM_DIRS):
         return None
     roots = [(home or Path.home()) / ".claude" / "skills"] if scope == "global" else \
         [Path(repo_path) / d / "skills" for d in (".claude", ".github", ".agents")]
