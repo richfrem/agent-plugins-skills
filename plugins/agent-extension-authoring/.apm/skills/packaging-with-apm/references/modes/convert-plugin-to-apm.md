@@ -100,7 +100,7 @@ In APM-native packages, primitives belong inside `.apm/` (`type: full`). Root du
 
 - **Track A (Modal Consolidation)**:
   ```bash
-  python3 plugins/agent-extension-authoring/skills/authoring-skills/scripts/audit_skill.py <skill-path> --mode source
+  python3 plugins/agent-extension-authoring/.apm/skills/authoring-skills/scripts/audit_skill.py <skill-path> --mode source
   pytest <skill-or-plugin-tests> -v
   ```
 - **Track B (Overlay Pipeline)**:

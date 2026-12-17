@@ -72,6 +72,14 @@ class TestApmConsumer(unittest.TestCase):
         self.assertEqual(self.calls[0][:2], ["install", f"{SRC}/plugins/dev-utils#abc123"])
         self.assertIn("--global", self.calls[0])
 
+    def test_checkout_tool_path_matches_repository(self) -> None:
+        """checkout_ready finds materialize_copies.py in a clone with the current layout."""
+        tool = Path(consumer.__file__).resolve().with_name("materialize_copies.py")
+        root = tool.parents[6]
+        if not (root / "plugins").is_dir():
+            self.skipTest("not running from the source repository")
+        self.assertTrue(consumer.checkout_ready(root))
+
     def test_checkout_install_requires_materialized_clone(self) -> None:
         clone = Path(self.tmp.name) / "clone"
         (clone / "plugins" / "dev-utils").mkdir(parents=True)

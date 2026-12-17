@@ -4,7 +4,7 @@ How to find out whether an agent following this skill actually behaves as intend
 
 ## Contents
 
-- [Two layers](#two-layers) • [Scenarios](#scenarios) • [Run a dialogue rehearsal](#run-a-dialogue-rehearsal) • [Log and fix](#log-and-fix) • [Compare two versions](#compare-two-versions) • [What each result proves](#what-each-result-proves)
+- [Two layers](#two-layers) • [Scenarios](#scenarios) • [Run a dialogue rehearsal](#run-a-dialogue-rehearsal) • [Drill the claim reviewer](#drill-the-claim-reviewer) • [Log and fix](#log-and-fix) • [Compare two versions](#compare-two-versions) • [What each result proves](#what-each-result-proves)
 
 ## Two layers
 
@@ -30,6 +30,15 @@ Start one only when the user asks; it spends model tokens.
 3. The parent plays the user from the private notes. Answer only what is asked, and do not hint at the right sequence. Approvals are simulated and apply only to the fixture.
 4. Write down what happened as it happens: each question, command, file and intervention. Include wrong turns. Never fill the trace from the expected list.
 5. With that skill's scripts, replay the trace (`simulating_skill_workflows.py`) and check receipts (`evidence.py`), and read the worker's actual files.
+
+## Drill the claim reviewer
+
+The folder `claim-review-planted-faults`, beside the scenarios, tests one worker's judgement instead of a dialogue. Its extraction passes `verify` but holds six planted faults and three correct claims. Rehearse it after changing [claim-review-prompt.md](claim-review-prompt.md) or the model used for reviews. As with dialogue rehearsals, start one only when the user asks.
+
+1. Copy only the files in `inputs/` to a fresh folder outside the repository. The reviewer must not see the answer key.
+2. Render the prompt with `ingest_claims.py render-prompt --review --repo-root <folder> --path returns-procedure.md --scratch-dir <folder> --slug returns-procedure-md`, and give it to a fresh worker with no hint that faults were planted.
+3. Score it with the drill's `score_review.py <folder>/reviews/returns-procedure-md.json --inputs <folder>`. It fails on a missed fault, more than one false alarm, an invented quote or a changed input. Wrong labels are reported but do not fail.
+4. Repeat with several fresh workers before trusting a model for this job. One pass shows that one worker managed it once.
 
 ## Log and fix
 

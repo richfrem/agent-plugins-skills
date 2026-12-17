@@ -15,7 +15,9 @@ Always author your agents in the plugin source tree:
 When you run `apm install`, the agent is installed into:
 - `.github/agents/` (for GitHub/Copilot discovery)
 - `.claude/agents/` (for Claude Code discovery)
-- `.codex/agents/` (for Codex discovery)
+- `.codex/agents/` (for Codex discovery, converted to TOML without `tools`)
+
+Antigravity receives no agents, and an `agents/` folder inside a skill is never registered. See [agent-placement.md](agent-placement.md).
 
 ### 3. The Discovery Exception (The Publication)
 By default, these runtime directories should be in `.gitignore`. However, if you want a repository to **host its own agents publicly** on GitHub, you must implement the **Discovery Exception**:

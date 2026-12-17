@@ -19,7 +19,7 @@ Purpose:
     12. Folder structure: Only SKILL.md in root; evals/evals.json required; no loose files; allowed dirs only.
 
 Usage:
-    python3 plugins/agent-extension-authoring/scripts/audit_template_compliance.py [path] [--json] [--verbose]
+    python3 scripts/audit_template_compliance.py [path] [--json] [--verbose]
 """
 import argparse
 import json

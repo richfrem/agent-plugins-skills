@@ -11,7 +11,8 @@ Across modern AI developer tooling (Claude Code, Antigravity, Cursor, Codex, Gem
 2. **Default to Skills**:
    - Prefer skills for reusable procedural capabilities, including instructions without executable code. Follow [skills-vs-agents-decision-framework.md](skills-vs-agents-decision-framework.md) for the 5-question decision tree.
    - Use `authoring-subagents` only when context isolation, a sandboxed tool set, or an adversarial persona is required; multi-turn conversational wizards, solution architecture interviews, and interactive testing belong in skills in the main thread.
-   - Use `create-stateful-skill` only when cross-session state or continuous counters are required.
+   - A worker role used by one skill, with no enforced tool limit, is a prompt file in that skill (`references/<role>-prompt.md`), not a registered agent.
+   - Use the `stateful` mode only when cross-session state or continuous counters are required.
 
 ## Self-Contained APM Architecture
 

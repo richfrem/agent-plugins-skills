@@ -58,5 +58,9 @@
   {
     "prompt": "Build a multi-turn wizard that interviews the user and writes a requirements document.",
     "should_trigger": false
+  },
+  {
+    "prompt": "Should this reviewer role be a registered sub-agent in the plugin's agents folder or a prompt file bundled in the skill?",
+    "should_trigger": true
   }
 ]

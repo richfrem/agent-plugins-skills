@@ -19,7 +19,7 @@ Scaffolds skills from templates, audits them against `references/skill-authoring
 
 1. **Self-contained**: a skill's scripts, references and assets live inside it; no plugin-root hub, symlinks or copy manifest. Other skills are referred to by name.
 2. **Lean router**: `SKILL.md` is 100 lines or fewer; detail goes to `references/` linked directly from it, and long references open with a contents list.
-3. **Interactive work is a skill**: multi-turn wizards, interview flows and stateful procedures belong in skills playing out in the main thread ([skills-vs-agents-decision-framework.md](references/skills-vs-agents-decision-framework.md)); subagents are strictly for context isolation, tool sandboxing, or adversarial review.
+3. **Interactive work is a skill**: multi-turn wizards, interview flows and stateful procedures belong in skills playing out in the main thread ([skills-vs-agents-decision-framework.md](references/skills-vs-agents-decision-framework.md)); subagents are strictly for context isolation, tool sandboxing, or adversarial review. A worker prompt only this skill uses goes in `references/<role>-prompt.md`; `agents/` inside a skill registers nothing.
 4. **Gerund names**, directory name equals frontmatter `name`, third-person description that says what and when.
 5. Audits are read-only; run both `--mode source` and `--mode installed` before declaring a skill compliant.
 6. Model names and tiers belong to the `cli-agent` skill.

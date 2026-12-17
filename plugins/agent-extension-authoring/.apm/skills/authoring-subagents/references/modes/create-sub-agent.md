@@ -32,7 +32,7 @@ python3 scripts/validate_agent.py /path/to/plugin/.apm/agents/<agent-name>.md
 
 ## Workflow
 
-1. **Pre-Design Gate**: Run the 5-question diagnostic interview in [skills-vs-agents-decision-framework.md](../skills-vs-agents-decision-framework.md). Verify the task genuinely requires context isolation, sandboxed tool restrictions, or an independent/adversarial review stance. If the capability requires interactive back-and-forth (`AskUserQuestion`) or is a procedural workflow, author it as a skill instead.
+1. **Pre-Design Gate**: Run the 5-question diagnostic interview in [skills-vs-agents-decision-framework.md](../skills-vs-agents-decision-framework.md). Verify the task genuinely requires context isolation, sandboxed tool restrictions, or an independent/adversarial review stance. If the capability requires interactive back-and-forth (`AskUserQuestion`) or is a procedural workflow, author it as a skill instead. If only one skill uses the role and it needs no enforced tool limit, bundle a role prompt in that skill: see [agent-placement.md](../agent-placement.md).
 2. **Contract & Frontmatter**: Specify `name` (3–50 chars), `model` (optional, default `inherit`; model names and tiers are owned by the `cli-agent` skill), `color`,
    tool allowances (`tools`), and description with 2–4 `<example>` few-shot blocks. Optional: preload shared skills via `skills:`.
 3. **System Prompt Formulation**: Author in second person ("You are..."). Structure with core responsibilities,
@@ -52,6 +52,7 @@ Ensure validation reports zero errors before publishing. Review [acceptance crit
 
 ## References
 
+- [agent-placement.md](../agent-placement.md) — Registered agent or skill-bundled role prompt, and what each harness receives.
 - [skills-vs-agents-decision-framework.md](../skills-vs-agents-decision-framework.md) — The 5-question diagnostic decision tree, tool sandboxing vs. pre-approval, and Anthropic refinements.
 - [system-prompt-design.md](../system-prompt-design.md) — System prompt structure, second-person persona formulation, and boundary enforcement.
 - [agent-discovery-and-publication.md](../agent-discovery-and-publication.md) — Trigger configuration, platform visibility, and manifest registration.

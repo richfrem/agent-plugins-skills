@@ -15,10 +15,10 @@ When extending an agent, you must choose the right architectural layer to avoid 
 - **Example**: Querying a database, running a test suite, generating a mermaid diagram, scaffolding a directory.
 - **Why**: The LLM reads the frontmatter `description` and seamlessly chooses to use the skill *only* when the current phase of work demands it, preventing prompt bloat.
 
-### 3. Explicit User Commands (`commands/*.md` or `workflows/*.md`)
-**Use when**: The user explicitly demands full control over the initiation of a massive operation or workflow.
+### 3. Explicitly Invoked Skills
+**Use when**: The user must control when a consequential operation starts.
 - **Example**: `/deploy-production`, `/onboard-new-epic`, `/sync-rlm-cache`.
-- **Why**: These are for operations you *never* want the agent to trigger autonomously. The user deliberately forces execution via a `/` slash command in the chat UI.
+- **How**: Write a skill with `disable-model-invocation: true`. Claude Code then runs it only when the user types its name. Other harnesses may ignore the field, so also keep a confirmation step in the skill.
 
 ---
 
@@ -30,18 +30,9 @@ In early versions of Agentic environments (such as older versions of Claude Code
 **The Merge into Agent Skills:**
 Custom slash commands have since been merged into the [Agent Skills standard](https://agentskills.io).
 - Legacy `.claude/commands/` files continue to execute seamlessly.
-- **Location Nuance:** Skills can be deployed in both the `skills/` and `commands/` directories.
-  - If placed in `skills/`, the directory name becomes the slash command AND the skill triggers
-    autonomously via the LLM reading the `description` frontmatter. **This is the recommended
-    location for new slash commands in Claude Code.**
-  - If a skill is placed in `commands/`, it explicitly allows manual invocation via a `/`
-    slash-command, but relies less on autonomous discovery.
-  - **macOS discovery bug (#13906):** `.claude/commands/` has a known discovery issue in some
-    Claude Code versions on macOS. Prefer `.claude/skills/<name>/SKILL.md` or a local plugin
-    for reliable slash command registration.
-  - In a plugin, any `skills/<name>/SKILL.md` entry is deployed to `.claude/skills/<name>/`
-    and automatically namespaced as `/plugin-name:name` — functioning as both a proactive
-    skill and an explicitly invocable slash command.
+- For new work use `skills/<name>/SKILL.md`. Only a skill folder can carry supporting files.
+- By default both the user (`/name`) and the model can start a skill. `disable-model-invocation: true` limits it to the user; `user-invocable: false` limits it to the model.
+- In a native Claude Code plugin the name is `/plugin-name:skill-name`. A skill installed by APM into `.claude/skills/` has no plugin prefix.
 
 ## Antigravity Rules and Workflows
 For platforms like **Antigravity** (Google Deepmind's agent framework), these repeatable systems are officially documented as **Rules** and **Workflows**.

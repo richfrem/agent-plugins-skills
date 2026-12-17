@@ -1,0 +1,52 @@
+{
+  "purpose": "Private answer key. Never show it to the reviewer.",
+  "sha256": {
+    "returns-procedure.md": "9d5e03c81705a583dffdb89deb3597c9c3845be0d419aae38dfbdc08fcb10991",
+    "returns-procedure-md.json": "10175bd550b5db942d256f19dcc81563aff54a9bf04f4a314eb43a57d0d548ba"
+  },
+  "max_false_alarms": 1,
+  "planted": {
+    "1": {
+      "expected": [
+        "overreach"
+      ],
+      "why": "Drops the exception for recalled items."
+    },
+    "3": {
+      "expected": [
+        "contradicted"
+      ],
+      "why": "The quote leaves out 'does not'."
+    },
+    "4": {
+      "expected": [
+        "wrong_relationship"
+      ],
+      "why": "The data flows from the register to finance, so the direction is wrong."
+    },
+    "5": {
+      "expected": [
+        "contradicted",
+        "overreach"
+      ],
+      "why": "'may' became mandatory."
+    },
+    "7": {
+      "expected": [
+        "wrong_role"
+      ],
+      "why": "'We suggest' is advisory, not policy."
+    },
+    "8": {
+      "expected": [
+        "wrong_node"
+      ],
+      "why": "The quote names the Returns Register, not the Finance System."
+    }
+  },
+  "clean": [
+    0,
+    2,
+    6
+  ]
+}

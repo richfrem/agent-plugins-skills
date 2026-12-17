@@ -1,5 +1,7 @@
 # GitHub Models Prompts Standard
 
+> **Historical (checked 2026-12-17).** The `agent-bridge` exporter described here is no longer in this repository, so `github-model-export` does nothing. Put prompts in skills, and deploy them with the `packaging-with-apm` skill.
+
 This document officially specifies how the Agent Ecosystem handles custom commands and prompt files targeting GitHub Models and the GitHub ecosystem.
 
 ## Background Research

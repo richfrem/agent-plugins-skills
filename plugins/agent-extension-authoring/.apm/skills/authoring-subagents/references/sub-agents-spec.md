@@ -2,7 +2,7 @@
 
 This document captures our accumulated knowledge and definitive specifications for **Sub-agents**.
 
-**Source:** [Create custom subagents](https://code.claude.com/docs/en/sub-agents)
+**Source:** [Create custom subagents](https://code.claude.com/docs/en/sub-agents), rechecked 2026-12-17. Claude Code behaviour only; for other harnesses see [agent-placement.md](agent-placement.md).
 
 ## Definition
 Subagents are specialized AI assistants that run in their own context window with customized system prompts, restricted tools, and independent permissions. They prevent the main conversation from drowning in exploratory actions and enforce operational boundaries.
@@ -10,8 +10,8 @@ Subagents are specialized AI assistants that run in their own context window wit
 ## Creation & Structure
 - Subagents are defined in Markdown files with YAML frontmatter.
 - The markdown body acts as the *System Prompt* for that agent.
-- During execution, the main Claude agent spawns subagents utilizing the `Task` tool.
-- Subagents *cannot* spawn other subagents.
+- During execution, the main Claude agent spawns subagents with the `Agent` tool (named `Task` before version 2.1.63; `Task(...)` still works as an alias).
+- Subagents can spawn subagents, by default up to three layers below the main conversation (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`; `1` turns nesting off). To stop one agent spawning, leave `Agent` out of its `tools` or add it to `disallowedTools`.
 
 ## Core Configuration (YAML Frontmatter)
 The frontmatter defines the metadata and bounds of the subagent:
@@ -25,17 +25,20 @@ The frontmatter defines the metadata and bounds of the subagent:
 - `memory`: Persistent memory scope (`user`, `project`, `local`) forming a `$MEMORY_DIR/MEMORY.md` directory across sessions.
 - `hooks`: Component-scoped Hooks (see the hooks mode of the `authoring-instructions` skill) running explicitly for this agent's lifecycle (e.g., `PreToolUse`, `SubagentStop`).
 
+Agents loaded from a plugin ignore `hooks`, `mcpServers`, `permissionMode` and `initialPrompt`.
+
 ## Placement: Plugin agents vs local agents
 
 **Plugin agents** (in an installed plugin) live as **flat `.md` files** inside the plugin's `agents/` directory:
 ```
-plugins/<plugin-name>/agents/<agent-name>.md   ✓ correct
-plugins/<plugin-name>/agents/<agent-name>/AGENT.md  ✗ wrong — no subdirectory
+plugins/<plugin-name>/.apm/agents/<agent-name>.md   ✓ APM source in this repository
+plugins/<plugin-name>/agents/<agent-name>.md        ✓ legacy Claude plugin layout
+plugins/<plugin-name>/agents/<agent-name>/AGENT.md  ✗ wrong, not the skill layout
 ```
 
 This is the **opposite** of how skills are structured. Skills require a subdirectory + `SKILL.md` filename (`skills/<name>/SKILL.md`), but agents are flat files.
 
-**Local project agents** live in `.claude/agents/<agent-name>.md` (also flat).
+**Local project agents** live in `.claude/agents/<agent-name>.md` (flat here by convention; Claude Code also scans subfolders).
 
 Confirmed by inspecting Anthropic's official plugin examples: `feature-dev`, `code-simplifier`, `hookify`, `agent-sdk-dev` all use flat `.md` agent files.
 
@@ -49,11 +52,13 @@ tools: ["Read", "Glob", "Grep"]   # array form (also valid)
 
 ## Scope & Precedence
 When multiple subagents share the same name, they resolve in an ordered priority:
-1. **CLI Flag** (`--agents '{...json...}'`)
-2. **Project** (`.claude/agents/`)
-3. **User Local** (`~/.claude/agents/`)
-4. **Plugin** (flat `.md` files in the enabled plugin's `agents/` directory).
+1. **Managed settings** (organization-wide)
+2. **CLI Flag** (`--agents '{...json...}'`)
+3. **Project** (`.claude/agents/`)
+4. **User** (`~/.claude/agents/`)
+5. **Plugin** (flat `.md` files in the enabled plugin's `agents/` directory).
 
 ## Foreground vs. Background execution
-- **Foreground:** Subagent blocks the main conversation, passing through interactive permission and `AskUserQuestion` prompts.
-- **Background:** Placed in the background (concurrent). Auto-denies unapproved tool permissions and fails if it attempts to use `AskUserQuestion`. MCP tools are forbidden in background agents.
+- **Foreground:** Blocks the main conversation and passes permission prompts through.
+- **Background:** Runs concurrently with a smaller built-in tool set but keeps MCP tools. Its permission prompts appear in the main session, naming the subagent.
+- `AskUserQuestion` is removed from every subagent, foreground or background, so interviews stay in the main thread.

@@ -8,6 +8,7 @@ Comprehensive reference guide for authoring, configuring, and packaging APM-nati
 - [APM Package Manifest (`apm.yml`)](#apm-package-manifest-apmyml)
 - [Claude Code Manifest (`.claude-plugin/plugin.json`)](#claude-code-manifest-claude-pluginpluginjson)
 - [APM-Native Directory Layout (`.apm/`)](#apm-native-directory-layout-apm)
+- [Which Loader Finds What](#which-loader-finds-what)
 - [Self-Contained Skill Architecture](#self-contained-skill-architecture)
 - [Marketplace Integration](#marketplace-integration)
 - [Plugin Architecture Invariants](#plugin-architecture-invariants)
@@ -57,7 +58,7 @@ Every plugin's `.claude-plugin/plugin.json` must adhere to the minimal metadata 
   "description": "<description>",
   "author": {
     "name": "richfrem",
-    "email": "connect.richfrem@gmail.com"
+    "email": "<contact-email>"
   },
   "repository": "https://github.com/richfrem/agent-plugins-skills",
   "license": "MIT",
@@ -68,7 +69,7 @@ Every plugin's `.claude-plugin/plugin.json` must adhere to the minimal metadata 
 ```
 
 ### Invariants:
-- Never include `skills`, `agents`, `hooks`, or `commands` arrays (these are auto-discovered).
+- Never include `skills`, `agents`, `hooks`, or `commands` (repository rule: APM discovers them in `.apm/`).
 - `author` must always be an object with `name` and optional `email`, never a string.
 - No duplicate top-level keys.
 - Legacy manifests (`plugin.yaml`, `__init__.py`, `symlinks.json`, `gemini-extension.json`, `.agents/ownership/`) are retired and prohibited.
@@ -105,6 +106,21 @@ plugins/<plugin-name>/
 
 - **Rules (`rules/`)**: Source governance rules are **not** deployed by APM (**SF-9**). Setup copies needed rules into `.agent/rules/`, and `AGENTS.md` lists them there.
 - **No Duplicate Primitive Directories**: Never create root `skills/`, `agents/`, or `hooks/` alongside `.apm/`.
+
+---
+
+## Which Loader Finds What
+
+Checked 2026-12-17 with Claude Code `2.1.351` and APM `0.40.1`.
+
+| Loader | Looks in | An `.apm/`-only plugin |
+|---|---|---|
+| `apm install` | `.apm/skills/`, `.apm/agents/`, `.apm/hooks/` | Installs everything the target harness supports |
+| Claude Code (`/plugin install`, `--plugin-dir`) | `skills/`, `agents/`, `hooks/` at the plugin root | Loads and passes `claude plugin validate`, with **0 skills and 0 agents** |
+
+- Install these plugins with APM. Do not list their source folders in a Claude Code marketplace; publish a build in the native layout and check it with `claude plugin details <name>`.
+- An `agents/` folder inside a skill is copied with the skill and never registered by either loader.
+- Antigravity receives no agents, and Codex receives them without `tools`. A skill must still work when its agent is missing.
 
 ---
 

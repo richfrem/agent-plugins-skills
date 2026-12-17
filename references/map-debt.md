@@ -2225,3 +2225,21 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Friction observed**: `workspace.py init` does not create `sources.yaml` or `assertions.json`, and `ingest_claims.py merge` raises `FileNotFoundError` without them.
 - **Recommended fix**: Fixed: `init` seeds both files without replacing existing ones and `merge` handles an empty `sources` list; covered by `test_init_seeds_empty_companions` and `test_simulation_workflows.py`.
 - **Severity**: S | **Repeat**: NO | **Status**: RESOLVED
+
+### 2026-12-17 - Agent validators require `model`, but `model: inherit` is written literally for Codex
+- **Artifact affected**: `authoring-subagents/scripts/validate_agent.py`, `scripts/audit_sub_agent.py`, all agents with `model: inherit`
+- **Friction observed**: APM 0.40.1 writes `model = "inherit"` into `.codex/agents/*.toml` and warns. Codex and Claude Code both inherit when the key is absent, yet both scripts report a missing `model` as an error. Whether Codex rejects the literal was not tested.
+- **Recommended fix**: Test one deployed agent in Codex; if it fails, make `model` optional in both scripts and remove `model: inherit` from the agents.
+- **Severity**: S | **Repeat**: NO | **Status**: OPEN
+
+### 2026-12-17 - Claude Code's own plugin loader finds nothing in `.apm/`
+- **Artifact affected**: `authoring-plugins`, `authoring-skills/references/plugins.md`, `packaging-with-apm/references/modes/manage-marketplace.md`
+- **Friction observed**: the guides said components were auto-discovered and told authors to list plugin source folders in a marketplace. In a test (Claude Code 2.1.351) an `.apm/`-only plugin validated and loaded with 0 skills and 0 agents.
+- **Recommended fix**: Fixed in the guides: install with APM, or publish a native-layout build and check `claude plugin details`. Open: a tested way to produce that build. `apm pack` 0.40.1 makes a bundle only from dependencies, and refused a local path dependency.
+- **Severity**: M | **Repeat**: NO | **Status**: OPEN (guides RESOLVED)
+
+### 2026-12-17 - `apm_consumer.py --checkout` used the pre-`.apm` path
+- **Artifact affected**: `packaging-with-apm/scripts/apm_consumer.py`
+- **Friction observed**: `checkout_ready` looked for `materialize_copies.py` under `skills/`, so every current clone was refused.
+- **Recommended fix**: Fixed: path updated, with a test against this repository's layout. `authoring-skills/scripts/fix_descriptions.py` still has a hardcoded list of old paths (OPEN).
+- **Severity**: S | **Repeat**: NO | **Status**: RESOLVED

@@ -386,7 +386,7 @@ APM recognizes three layouts — pick the one that matches what you are shipping
 
 | Layout | When to Use | Structure |
 | :--- | :--- | :--- |
-| **Single Skill (Hybrid)** | One focused capability. | `SKILL.md` at repo root; optional `agents/`, `assets/`, `scripts/` alongside. Add `apm.yml` for dependency management. |
+| **Single Skill (Hybrid)** | One focused capability. | `SKILL.md` at repo root; optional `agents/`, `assets/`, `scripts/` alongside, copied as files of the skill (`agents/` here registers no agents). Add `apm.yml` for dependency management. |
 | **Multiple Primitives** | A collection of skills, agents, prompts. | `.apm/` directory with `skills/`, `agents/`, `instructions/` subdirs. APM hoists each primitive individually. |
 | **Claude Plugin** | Already have a `plugin.json`. | APM can consume `plugin.json` directly without restructuring. |
 

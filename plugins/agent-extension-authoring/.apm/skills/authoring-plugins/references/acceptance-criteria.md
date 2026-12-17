@@ -6,6 +6,7 @@
 
 ## 1. Directory Structure
 - **[PASSED]**: Generates `.apm/skills/`, `.claude-plugin/plugin.json`, `apm.yml`, `README.md`, and (when `--with-hooks` is set) `.apm/hooks/hooks.json`.
+- **[PASSED]**: Agents meant to be registered are in `.apm/agents/`, and the user is told to install with APM, not Claude Code's plugin loader.
 - **[FAILED]**: Fails to create `.apm/skills/` or puts shared scripts at the plugin root.
 
 ## 2. Configuration Files

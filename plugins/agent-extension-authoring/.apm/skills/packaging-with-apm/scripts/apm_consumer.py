@@ -25,7 +25,7 @@ Usage:
 Exit codes: 0 success, 1 APM command failed, 2 usage error (e.g. unpinned install).
 
 Key Input Dependencies:
-    - APM CLI on PATH or via --apm (pinned in plugins/agent-extension-authoring/skills/packaging-with-apm/requirements-dev.in)
+    - APM CLI on PATH or via --apm (pinned in plugins/agent-extension-authoring/.apm/skills/packaging-with-apm/requirements-dev.in)
     - ~/.apm/apm.yml and ~/.apm/apm.lock.yaml (global APM state; created by APM)
     - ~/.apm/backups/<id>/ (created by this script)
     - PyYAML
@@ -124,7 +124,7 @@ def list_backups() -> list[Path]:
 # A local clone is usable only when every copy-manifest file is materialized and current.
 def checkout_ready(checkout: Path) -> bool:
     """Run materialize_copies.py --check in the clone; True when copies are in sync."""
-    tool = checkout / "plugins/agent-extension-authoring/skills/packaging-with-apm/scripts/materialize_copies.py"
+    tool = checkout / "plugins/agent-extension-authoring/.apm/skills/packaging-with-apm/scripts/materialize_copies.py"
     if not tool.is_file():
         print(f"{checkout} has no materialize_copies.py; is it a clone of {DEFAULT_SOURCE}?")
         return False

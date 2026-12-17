@@ -250,5 +250,9 @@
   {
     "prompt": "Write a Python script to parse JSON files.",
     "should_trigger": false
+  },
+  {
+    "prompt": "My skill hands work to a reviewer worker. Set up the skill folder so it carries that prompt file.",
+    "should_trigger": true
   }
 ]

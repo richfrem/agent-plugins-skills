@@ -36,7 +36,7 @@ Key Input Dependencies:
     - <plugin>/.claude-plugin/plugin.json or <plugin>/plugin.yaml (metadata; optional)
     - symlinks.json at the repo root (copy-manifest entries with strategy "copy"; optional)
     - APM CLI on PATH or via --apm (test deploy stage only; pinned in
-      plugins/agent-extension-authoring/skills/packaging-with-apm/requirements-dev.in)
+      plugins/agent-extension-authoring/.apm/skills/packaging-with-apm/requirements-dev.in)
     - PyYAML
 
 Function Index:

@@ -34,7 +34,7 @@ Templates are in [assets/templates/skill-layout.md](../../assets/templates/skill
 
 ## Workflow
 
-1. Verify capability structure via [skills-vs-agents-decision-framework.md](../skills-vs-agents-decision-framework.md). If the task requires tool sandboxing or context isolation, author a subagent via `authoring-subagents`; interactive workflows and operator steering belong in skills in the main thread. Choose the variant and observable task-success contract before extensive authoring.
+1. Verify capability structure via [skills-vs-agents-decision-framework.md](../skills-vs-agents-decision-framework.md). If the task requires tool sandboxing or context isolation, author a subagent via `authoring-subagents`; interactive workflows and operator steering belong in skills in the main thread. If only this skill uses the worker and it needs no enforced tool limit, keep its prompt in `references/<role>-prompt.md` instead. Choose the variant and observable task-success contract before extensive authoring.
 2. Generate; review the JSON receipt (`status: generated`, `links: []`; an executable script is written inside the skill).
 3. Nothing to register or link; the skill is self-contained.
 4. Replace generic steps with necessary task knowledge, constraints, default commands,

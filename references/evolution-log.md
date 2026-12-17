@@ -57,3 +57,33 @@ worker has been run yet, so agent behavior is untested.
 An independent review then found that `ingest_claims.py verify` accepted `human_override` and
 `human_authored` from an agent extraction. It now rejects both, with a test. The review also corrected
 usage text, an invalid command in `managing-aliases.md` and a runbook that omitted gated steps.
+
+## Agent placement guidance (2026-12-17)
+
+`authoring-subagents` gained `references/agent-placement.md` (registered agent in `.apm/agents/` or role
+prompt inside a skill), and `packaging-with-apm` now states how agents deploy. A fixture install with APM
+0.40.1 showed that an `agents/` folder inside a skill is copied but never registered, that Antigravity
+gets no agents, and that the Codex output drops `tools` and keeps `model = "inherit"` literally.
+`sub-agents-spec.md` was corrected: nested spawning is allowed, the tool is named `Agent`, background
+agents keep MCP tools, and `AskUserQuestion` is unavailable to every subagent.
+
+## building-ontologies independent claim review (2026-12-17)
+
+`ingest_claims.py verify` proves a quote exists, not that it supports the claim. Added
+`references/claim-review-prompt.md` and `ingest_claims.py render-prompt --review`, run by a fresh worker
+between `verify` and `merge`. It is a prompt bundled in the skill, not a registered agent, because one
+skill uses it and Antigravity receives no agents. It is recommended, not gated.
+
+First live trials (Haiku): on a real rule file with five planted faults, all five were caught, plus a
+dropped exception nobody had planted. Contradictions were labelled `wrong_relationship`, so a
+`contradicted` verdict was added; a second run then labelled all five correctly. The trial became a
+repeatable drill, `tests/simulations/building-ontologies/claim-review-planted-faults/`, with a scorer.
+Three fresh Haiku trials of the drill each caught 6 of 6 faults with no false alarms; one label was wrong.
+
+## Plugin and skill authoring guidance realigned (2026-12-17)
+
+`authoring-plugins` and `authoring-skills` were checked against current Claude Code, Agent Skills and APM
+documentation. Corrected: Claude Code does not discover components in `.apm/`; commands are the older
+format; `plugin.json` component keys are paths and `dependencies` exists; `disallowed-tools` exists;
+an `agents/` folder inside a skill registers nothing; `dependencies` is not a skill frontmatter field.
+Marked the retired `agent-bridge` prompt export as historical and fixed paths left from before `.apm/`.
