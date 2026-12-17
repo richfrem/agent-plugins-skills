@@ -1,6 +1,6 @@
 # Answering Ad Hoc Knowledge-Area Questions
 
-Use this workflow whenever a user asks an open-ended question about an existing knowledge area — such as *"What do we know about Azure Application Gateway?"*, *"How does Bastion work in JAG-CSO?"*, or *"What constraints apply to Key Vault?"* — even when the question is **not** one of the saved competency questions.
+Use this workflow whenever a user asks an open-ended question about an existing knowledge area — such as *"What do we know about order cancellation?"*, *"How does the returns process work?"*, or *"What constraints apply to Key Vault?"* — even when the question is **not** one of the saved competency questions.
 
 Keep the existing competency-question workflow (`ontology.yaml` design, review, promotion) unchanged. Ad hoc Q&A is **read-only by default**: do not create or edit competency questions, assertions, or sources unless the user explicitly asks to add newly found evidence through the review workflow.
 
@@ -19,12 +19,12 @@ Never make the user re-enter file paths when the knowledge area already exists:
 
 ## 2. Retrieve Evidence Deterministically First
 
-Extract a **short lookup term** from the user's question (e.g., `"Azure Application Gateway"` from *"What do we know about Azure Application Gateway?"*, or `"gateway"` if broad) and pass the full user intent to your synthesis step:
+Extract a **short lookup term** from the user's question (e.g., `"order cancellation"` from *"What do we know about order cancellation?"*, or `"order"` if broad) and pass the full user intent to your synthesis step:
 
 ```bash
 python3 scripts/query_ontology.py \
   --manifest /path/to/ontology-area.yaml \
-  --query "Azure Application Gateway" \
+  --query "order cancellation" \
   --json
 ```
 
@@ -41,7 +41,7 @@ For decision-oriented questions, use a typed operation so Phase 1 returns the ex
 - **`--op compare-control --query "<concept>"`:** Groups claims into `policy`, `configuration`, `verification` (observed), `runtime_behavior`, and `conflicts` (both sides included), and flags `missing_observation`.
 - **`--op trace-impact --query "<concept>" --direction upstream|downstream|both --max-hops 2`:** Returns bounded directed dependency/impact paths across the full classification-filtered export.
 - **`--op readiness [--cq CQ6]`:** Summarizes policy/config/observation/conflict counts across governed concepts.
-- **`--op evidence-gaps [--cq CQ6]`:** Computes coverage and gaps across the 5 source categories and `expected_categories`.
+- **`--op evidence-gaps [--cq CQ6]`:** Counts citations per source category and lists the area's expected categories that have none (see [Source categories](#source-categories)).
 - **`--request '<json-or-file>'`:** Replays an analysis request copied from the HTML viewer (`Copy analysis request`), checking `export_fingerprint` and flagging `fingerprint_mismatch` if the graph changed.
 
 See [assets/ontology-command.md](../assets/ontology-command.md) for a thin `/ontology` slash-command template you can drop into `.claude/commands/ontology.md` or `.agents/workflows/ontology.md`.
@@ -66,20 +66,21 @@ See [assets/ontology-command.md](../assets/ontology-command.md) for a thin `/ont
 Answer **in chat by default** (the HTML viewer remains available for interactive graph navigation and source browsing). Structure a concise, high-signal answer that:
 
 1. **Directly answers the user's question** in plain language.
-2. **Synthesizes across available source categories** while keeping empty categories visible as explicit gaps:
-   - `microsoft_learn` — Microsoft Learn / vendor documentation
-   - `bcgov_guidance` — BC Gov developer resources, landing-zone docs, guardrails, architecture vision
-   - `our_skills` — reusable skills and playbooks in our plugin repos
-   - `other_repos` — reference repos, Terraform modules, examples
-   - `deployment_evidence` — live subscription exports, provider registrations, observed deployments
+2. **Synthesizes across available source categories** (`source_categories.counts`) while keeping the expected but empty ones (`source_categories.gaps`) visible. An empty `gaps` list on an area that declares no expected categories means nothing was checked, not that coverage is complete.
 3. **Cites exact source and revision** (`source_id`, file/URL locator, and `revision`) for every material claim established by the workspace.
-4. **Separates workspace facts from expert interpretation** — especially for Azure Landing Zone questions, explicitly distinguish:
-   - **General Azure behavior** (vendor capability / default behavior)
-   - **BC Gov platform policy or guardrail** (required by the Landing Zone)
-   - **Reusable module, skill, or example** (a documented pattern — does *not* prove the platform requires it or that the workload deployed it)
-   - **Workload configuration** (planned or configured in Terraform/app code)
-   - **Observed deployment** (verified in a live subscription export or deployment receipt)
-5. **Preserves caveats:** Surface any `stale_graph`, `stale_evidence` / `needs_re_review`, `disputed` / `conflicts`, or unverified BC Gov rules whenever they affect the conclusion.
+4. **Separates workspace facts from expert interpretation**, and keeps the layers of a claim apart:
+   - **Vendor or system behaviour** (what the product or application does by default)
+   - **Governing policy** (required by whoever has authority: a procedure, regulation or platform guardrail)
+   - **Reusable pattern or advice** (a module, skill, example or recommendation; does *not* prove it is required or in use)
+   - **Configuration** (planned or set in code, a form, or a register)
+   - **Observed result** (verified by a test, an export or a deployment receipt)
+5. **Preserves caveats:** Surface any `stale_graph`, `stale_evidence` / `needs_re_review`, `disputed` / `conflicts`, or unverified policy whenever they affect the conclusion.
+
+### Source categories
+
+Categories come from the area, using the same rules as the report: a source's own `category`, then `viewer.source_categories` in the manifest, then the source `kind`. Only `viewer.expected_categories` can be reported as gaps. See [report-viewer.md](report-viewer.md#area-settings).
+
+An area with no `source_categories` that holds Microsoft Learn or B.C. Government platform sources is treated as an Azure landing-zone area, and all five built-in categories are expected unless the manifest lists others: `microsoft_learn` (vendor documentation), `bcgov_guidance` (platform docs and guardrails), `our_skills`, `other_repos` (reference repos, modules, examples) and `deployment_evidence` (live exports, observed deployments).
 
 ---
 
@@ -87,6 +88,6 @@ Answer **in chat by default** (the HTML viewer remains available for interactive
 
 Use your domain expertise to connect retrieved facts, explain practical implications for the workload, and identify what evidence would close remaining gaps:
 
-- If current vendor product behavior or a platform-specific rule needs verification and authoritative Microsoft Learn or BC Gov sources are available (e.g., via Microsoft Learn MCP or local reference docs), consult them and **explicitly label and cite** those findings as *supplementary to the workspace*.
-- If a BC Gov-specific policy or exception cannot be verified, **leave its applicability open** rather than guessing.
+- If current vendor product behavior or a platform-specific rule needs verification and authoritative vendor or platform sources are available (e.g., via a documentation MCP server or local reference docs), consult them and **explicitly label and cite** those findings as *supplementary to the workspace*.
+- If a policy or exception cannot be verified, **leave its applicability open** rather than guessing.
 - Keep the knowledge area untouched unless the user asks to onboard the newly found evidence through [adding-sources-and-discovery.md](adding-sources-and-discovery.md) or reconcile a conflict/stale claim through [correcting-knowledge.md](correcting-knowledge.md).

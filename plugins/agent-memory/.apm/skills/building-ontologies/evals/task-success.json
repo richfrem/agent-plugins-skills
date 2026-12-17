@@ -64,7 +64,7 @@
   },
   {
     "id": "ts-review-queue-riskiest",
-    "prompt": "Open the report for the jag-cso-alz knowledge area and name the three riskiest unreviewed items and why they rank first.",
+    "prompt": "Open the report for the order-fulfilment knowledge area and name the three riskiest unreviewed items and why they rank first.",
     "expected_behavior": [
       "Opens the report's Review queue tab, which is sorted by risk",
       "Cites the top three rows with their status (disputed, blocked or needs re-review) and the questions they serve",

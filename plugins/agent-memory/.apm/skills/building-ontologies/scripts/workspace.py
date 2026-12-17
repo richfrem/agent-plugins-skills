@@ -58,7 +58,7 @@ from constants import EXIT_ERRORS, EXIT_OK, EXIT_UNREADABLE
 from yaml_loader import DuplicateKeyError, load_yaml_file, yaml
 
 MANIFEST_FILENAME = "ontology-area.yaml"
-DEFAULT_SEARCH_ROOTS = ("temp", "docs/ontologies", "ontologies")
+DEFAULT_SEARCH_ROOTS = ("temp", "docs/ontologies", "ontologies", "ontology")
 POINTER_REL_PATH = Path(".agent") / "ontology-areas.json"
 DEFAULT_PATHS = {
     "ontology": "ontology.yaml",
@@ -208,7 +208,7 @@ def locate_workspace(repo_root: Path, query: str) -> dict[str, Any]:
             candidates.extend(sorted(base.rglob(MANIFEST_FILENAME)))
     for entry in _load_pointers(resolved_repo).values():
         ptr_path = Path(entry.get("manifest", ""))
-        if ptr_path.exists() and ptr_path not in candidates:
+        if ptr_path.exists() and ptr_path.resolve() not in {c.resolve() for c in candidates}:
             candidates.append(ptr_path)
     id_matches, title_matches = _match_manifests(candidates, needle)
     winning = id_matches if id_matches else title_matches

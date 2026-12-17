@@ -8,7 +8,9 @@ flowchart TD
     Abox -.-> Rows
     Row -->|"Row found"| St
     Row --> Ext["extract: configuration claims"]
-    Ext --> Ver["verify"] --> Twins["twins"]
+    Ext --> Ver["verify"] --> Rev["claim review (recommended): fresh worker checks quotes support claims"]
+    Rev -->|"Claims corrected: record verify again"| Ver
+    Rev --> Twins["twins"]
     Twins -->|"Renamed: record verify again"| Ver
     Twins --> Merge["merge --require-wave"]
     Abox --> Merge

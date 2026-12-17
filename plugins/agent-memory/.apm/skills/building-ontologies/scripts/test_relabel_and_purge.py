@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from audit_relationships import off_contract, smell
 from purge_nodes import find_drops, main as purge_main
 from relabel_claims import relabel
 
@@ -31,8 +32,23 @@ def test_relabel_steps_rules_topics() -> None:
     assert claims[1]["relationship"] == "requires"
     assert claims[2]["relationship"] == "constrains"
     assert claims[3]["relationship"] == "constrains"
-    assert claims[4] == _c("resource:CCD", "enables", "capability:SomeTopic6")
+    assert claims[4] == {**_c("capability:SomeTopic6", "documents", "resource:CCD"), "confidence": "INFERRED"}
     assert claims[5]["relationship"] == "applies_to"
+
+
+# A confidence someone already recorded is not downgraded by the relabel.
+def test_relabel_topic_keeps_recorded_confidence() -> None:
+    claims = [{**_c("capability:SomeTopic6", "applies_to", "resource:CCD"), "confidence": "EXTRACTED"}]
+    relabel(claims)
+    assert claims[0]["relationship"] == "documents" and claims[0]["confidence"] == "EXTRACTED"
+
+
+# The repaired claims must not trip the audit that asked for the repair.
+def test_relabelled_topics_pass_the_audit() -> None:
+    claims = [_c("capability:SomeTopic6", "applies_to", "resource:CCD"), _c("policy:SomeTopic5", "applies_to", "resource:CCD")]
+    assert all(smell(c) for c in claims)
+    relabel(claims)
+    assert not any(smell(c) or off_contract(c) for c in claims)
 
 
 # Only scope-only nodes are dropped; human corrections and nodes with content stay.

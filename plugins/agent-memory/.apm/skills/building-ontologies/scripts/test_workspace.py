@@ -113,6 +113,24 @@ def test_locate_via_out_of_root_pointer(tmp_path: Path) -> None:
     assert Path(found["manifest"]) == external / "ontology-area.yaml"
 
 
+# The committed folder the guide recommends is found in a fresh clone, where no local pointer exists.
+def test_locate_committed_ontology_folder_without_pointer(tmp_path: Path) -> None:
+    """Locate an area under `ontology/` with no pointer, and once only when an older pointer exists."""
+    _init_git_repo(tmp_path)
+    rc, data = _run_ws("init", "--repo", str(tmp_path), "--id", "returns", "--title", "Returns", "--root", "ontology")
+    assert rc == 0 and data["pointer_registered"] is False
+    pointer = tmp_path / ".agent" / "ontology-areas.json"
+    assert not pointer.exists()
+    rc_loc, found = _run_ws("locate", "--repo", str(tmp_path), "--name", "Returns")
+    assert rc_loc == 0 and Path(found["manifest"]) == Path(data["manifest"])
+
+    pointer.parent.mkdir(exist_ok=True)
+    manifest = tmp_path / "ontology" / ".." / "ontology" / "ontology-area.yaml"
+    pointer.write_text(json.dumps({"returns": {"title": "Returns", "manifest": str(manifest)}}), encoding="utf-8")
+    rc_both, _ = _run_ws("locate", "--repo", str(tmp_path), "--name", "Returns")
+    assert rc_both == 0
+
+
 # Re-running init preserves custom paths when matching and errors on conflict.
 def test_init_preserves_existing_manifest(tmp_path: Path) -> None:
     """Ensure init does not overwrite custom paths and refuses conflicting id/title."""

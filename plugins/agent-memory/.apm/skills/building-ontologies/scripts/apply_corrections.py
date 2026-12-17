@@ -1,8 +1,8 @@
 """Apply human corrections (facts you know that no source says) to a knowledge area.
 
     python3 apply_corrections.py --area-dir <area> [--file corrections.json] [--dry-run]
-    python3 apply_corrections.py --area-dir <area> add --node resource:JAS --statement "JAS is the JUSTIN Administration System, a module of JUSTIN." \
-        --full-name "JUSTIN Administration System" --rel part_of:resource:JUSTIN --by "R. Fremont"
+    python3 apply_corrections.py --area-dir <area> add --node resource:OPS --statement "OPS is the Order Payment Service, a module of OrderService." \
+        --full-name "Order Payment Service" --rel part_of:resource:OrderService --by "A. Reviewer"
 
 `add` writes the entry to corrections.json (next COR-nnn id) and applies it in one step.
 Add `--rename-from OLD_ID` to rename a node first; the old name becomes an alias.
@@ -10,13 +10,13 @@ Add `--rename-from OLD_ID` to rename a node first; the old name becomes an alias
 `corrections.json` is the one place a person records a fact:
 
     {"schema_version": "1.0.0", "corrections": [{
-      "id": "COR-001", "node": "resource:JAS",
-      "statement": "JAS is the JUSTIN Administration System, a module of JUSTIN.",
-      "full_name": "JUSTIN Administration System",
+      "id": "COR-001", "node": "resource:OPS",
+      "statement": "OPS is the Order Payment Service, a module of OrderService.",
+      "full_name": "Order Payment Service",
       "description": "optional definition shown in the viewer",
       "aliases": ["optional other names"],
-      "relationships": [{"relationship": "part_of", "object": "resource:JUSTIN"}],
-      "provided_by": "R. Fremont", "date": "2026-12-10"}]}
+      "relationships": [{"relationship": "part_of", "object": "resource:OrderService"}],
+      "provided_by": "A. Reviewer", "date": "2026-12-10"}]}
 
 The script updates `aliases.json` (full_name and aliases, exact), and
 `concept_descriptions.json` (description). Relationships become claims with
@@ -186,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
     add.add_argument("--full-name")
     add.add_argument("--description")
     add.add_argument("--alias", action="append", help="repeatable")
-    add.add_argument("--rel", action="append", metavar="REL:type:Name", help="for example part_of:resource:JUSTIN; repeatable")
+    add.add_argument("--rel", action="append", metavar="REL:type:Name", help="for example part_of:resource:OrderService; repeatable")
     add.add_argument("--rename-from", metavar="OLD_ID", help="first rename OLD_ID to --node (keeps claims, old name becomes an alias)")
     add.add_argument("--by", default="user")
     add.add_argument("--date")

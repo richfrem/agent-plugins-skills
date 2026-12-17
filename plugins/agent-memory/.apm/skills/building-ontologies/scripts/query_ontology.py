@@ -15,14 +15,14 @@ Key Input Dependencies:
 
 Usage:
     python3 scripts/query_ontology.py --manifest /path/to/ontology-area.yaml --query "Azure Application Gateway" --json
-    python3 scripts/query_ontology.py --repo /path/to/repo --area jag-cso-alz --query "gateway" --json
+    python3 scripts/query_ontology.py --repo /path/to/repo --area order-fulfilment --query "gateway" --json
     python3 scripts/query_ontology.py --repo /path/to/repo --query "Bastion" --json
 
 Index:
     _normalize_text                    CamelCase-aware lowercase token normalization
     _query_tokens                      extract meaningful search tokens from a query
     _discover_repo_manifests           find all unique area manifests in a repository
-    _resolve_named_area                match --area across workspace roots and ontology/
+    _resolve_named_area                match --area across workspace roots and pointers
     resolve_manifest                   resolve manifest via --manifest or --repo/--area
     _load_area_paths                   resolve graph/ontology/sources/assertions paths
     _check_graph_staleness             compare graph mtime against source input files
@@ -32,7 +32,10 @@ Index:
     _load_allowed_companions           load sources/assertions strictly within graph scope
     _extract_synonym_terms             extract normalized alias strings from synonym entries
     _collect_ontology_aliases          gather canonical synonyms from ontology.yaml
-    _classify_source_category          bucket a source into 5 domain evidence categories
+    _classify_source_category          bucket a source into the built-in Azure landing-zone categories
+    _area_source_category              bucket a source by the area manifest rules, then its kind
+    _uses_builtin_categories           decide whether an unconfigured area is an Azure landing-zone area
+    _stamp_source_categories           set each source category and return the expected categories
     _index_node_evidence_text          collect allowed assertion text per concept node
     _score_concept_node                compute deterministic tier and score for one node
     _node_aliases                      merge ontology and graph aliases for one node
@@ -95,7 +98,6 @@ from workspace import (
 )
 from yaml_loader import DuplicateKeyError, load_yaml_file, yaml
 
-EXTRA_DISCOVERY_ROOTS = ("ontology",)
 DEPLOYMENT_LOCATOR_HINTS = ("az provider", "subscription", ".csv")
 DEPLOYMENT_TITLE_HINTS = ("resource export", "deployed", "live_az", "live spoke")
 BCGOV_LOCATOR_HINTS = (
@@ -138,7 +140,7 @@ def _discover_repo_manifests(repo_root: Path) -> list[dict[str, str]]:
                 "title": str(entry.get("title", "")),
                 "manifest": str(mpath.resolve()),
             })
-    for rel_root in (*DEFAULT_SEARCH_ROOTS, *EXTRA_DISCOVERY_ROOTS):
+    for rel_root in DEFAULT_SEARCH_ROOTS:
         base = resolved / rel_root
         if not base.exists():
             continue
@@ -159,12 +161,12 @@ def _discover_repo_manifests(repo_root: Path) -> list[dict[str, str]]:
     return sorted(found, key=lambda item: (item["id"], item["manifest"]))
 
 
-# Match a named area against `locate_workspace` and `EXTRA_DISCOVERY_ROOTS` manifests.
+# Match a named area with `locate_workspace`, then by looser name matching.
 def _resolve_named_area(
     repo: Path,
     area: str,
 ) -> tuple[Path | None, dict[str, Any] | None]:
-    """Resolve `--area` by ID or title across workspace roots, pointers, and `ontology/`."""
+    """Resolve `--area` by ID or title across workspace roots and pointers."""
     loc = locate_workspace(repo, area)
     if (loc.get("found") or loc.get("ok")) and loc.get("manifest"):
         return Path(loc["manifest"]).resolve(), None
@@ -444,7 +446,7 @@ def _is_microsoft_learn_url(raw: str) -> bool:
     return parsed.scheme in ("http", "https") and (parsed.hostname or "").lower() == "learn.microsoft.com"
 
 
-# Classify a source record into one of the 5 domain evidence buckets.
+# Classify a source record into one of the built-in Azure landing-zone buckets.
 def _classify_source_category(src: dict[str, Any] | None) -> str:
     """Bucket a source into microsoft_learn, bcgov_guidance, our_skills, deployment_evidence, or other_repos."""
     if not src:
@@ -460,11 +462,49 @@ def _classify_source_category(src: dict[str, Any] | None) -> str:
         return "microsoft_learn"
     if kind == "skill" or "/skills/" in loc or "/.apm/skills/" in loc:
         return "our_skills"
-    if any(h in loc for h in DEPLOYMENT_LOCATOR_HINTS) or any(h in title for h in DEPLOYMENT_TITLE_HINTS):
+    if (kind != "spreadsheet" and any(h in loc for h in DEPLOYMENT_LOCATOR_HINTS)) or any(h in title for h in DEPLOYMENT_TITLE_HINTS):
         return "deployment_evidence"
     if any(h in loc for h in BCGOV_LOCATOR_HINTS) or "bc gov" in title:
         return "bcgov_guidance"
     return "other_repos"
+
+
+# Classify a source the way the report viewer does (categoryOf in scripts/viewer/src/inspector.js).
+def _area_source_category(src: dict[str, Any], rules: list[dict[str, Any]]) -> str:
+    """Return the explicit `category`, else the first matching manifest rule, else the source kind."""
+    if src.get("category"):
+        return str(src["category"])
+    kind, loc = str(src.get("kind") or ""), str(src.get("locator") or "").lower()
+    for rule in rules:
+        match = rule.get("match") if isinstance(rule.get("match"), dict) else {}
+        if kind in (match.get("kind") or []) or any(str(s).lower() in loc for s in match.get("locator_contains") or []):
+            return str(rule["id"])
+    return kind or "other"
+
+
+# Decide whether an area without category settings gets the built-in buckets.
+def _uses_builtin_categories(allowed_sources: dict[str, dict[str, Any]], expected: list[str]) -> bool:
+    """Return True for an Azure landing-zone area: a built-in category is named, or a source is vendor or platform guidance."""
+    if expected:
+        return set(expected) <= set(SOURCE_CATEGORY_KEYS)
+    return any(
+        src.get("category") in SOURCE_CATEGORY_KEYS
+        or _classify_source_category(src) in ("microsoft_learn", "bcgov_guidance")
+        for src in allowed_sources.values()
+    )
+
+
+# Resolve every source's category once, from the area's own settings where it has them.
+def _stamp_source_categories(allowed_sources: dict[str, dict[str, Any]], viewer: Any) -> list[str]:
+    """Set `source_category` on each source in place; return the categories whose absence is a gap."""
+    cfg = viewer if isinstance(viewer, dict) else {}
+    raw_rules, raw_expected = cfg.get("source_categories"), cfg.get("expected_categories")
+    rules = [r for r in raw_rules if isinstance(r, dict) and r.get("id")] if isinstance(raw_rules, list) else []
+    expected = [str(c) for c in raw_expected] if isinstance(raw_expected, list) else []
+    builtin = not rules and _uses_builtin_categories(allowed_sources, expected)
+    for src in allowed_sources.values():
+        src["source_category"] = _classify_source_category(src) if builtin else _area_source_category(src, rules)
+    return expected or (list(SOURCE_CATEGORY_KEYS) if builtin else [])
 
 
 # Index allowed evidence excerpts and relationship verbs per concept node.
@@ -661,7 +701,7 @@ def _resolve_citation(
         "source_id": sid,
         "source_title": src.get("title") or src.get("label") or sid,
         "source_kind": src.get("kind"),
-        "source_category": _classify_source_category(src),
+        "source_category": src.get("source_category") or _classify_source_category(src),
         "locator": src.get("locator"),
         "revision": cited_rev or current_rev,
         "current_source_revision": current_rev,
@@ -727,15 +767,15 @@ def _index_conflicts_by_assertion(graph: dict[str, Any]) -> dict[str, list[dict[
     return conflicts
 
 
-# Count citations across the 5 domain evidence categories and list missing gaps.
-def _summarize_source_categories(assertions: list[dict[str, Any]]) -> dict[str, Any]:
-    """Return `{counts, gaps}` across `SOURCE_CATEGORY_KEYS`."""
-    cat_counts = {k: 0 for k in SOURCE_CATEGORY_KEYS}
+# Count citations per evidence category and list the expected ones that are missing.
+def _summarize_source_categories(assertions: list[dict[str, Any]], expected: list[str]) -> dict[str, Any]:
+    """Return `{counts, gaps}` for the `expected` categories plus any others cited."""
+    cat_counts = {k: 0 for k in expected}
     for asn in assertions:
         for ev in asn["evidence"]:
             cat = ev["source_category"]
             cat_counts[cat] = cat_counts.get(cat, 0) + 1
-    return {"counts": cat_counts, "gaps": [k for k in SOURCE_CATEGORY_KEYS if cat_counts[k] == 0]}
+    return {"counts": cat_counts, "gaps": [k for k in expected if cat_counts[k] == 0]}
 
 
 # Gather bounded relationships, assertions, related concepts, and category gaps for one concept.
@@ -745,6 +785,7 @@ def _collect_concept_details(
     allowed_sources: dict[str, dict[str, Any]],
     allowed_assertions: dict[str, dict[str, Any]],
     limits: tuple[int, int, int],
+    expected: list[str],
 ) -> dict[str, Any]:
     """Return `{relationships, assertions, related_nodes, source_categories, flags}`."""
     max_rels, max_asns, max_rel_nodes = limits
@@ -808,7 +849,7 @@ def _collect_concept_details(
         "relationships": relationships[:max_rels],
         "assertions": assertions[:max_asns],
         "related_nodes": related[:max_rel_nodes],
-        "source_categories": _summarize_source_categories(assertions),
+        "source_categories": _summarize_source_categories(assertions, expected),
         "flags": {
             "has_conflicts": any(a["disputed"] or a["conflicts"] for a in assertions),
             "has_stale_evidence": any(a["needs_re_review"] or a["stale_evidence"] for a in assertions),
@@ -930,6 +971,7 @@ def query_knowledge_area(
 
     staleness = _check_graph_staleness(paths["graph"], paths)
     max_cls, allowed_sources, allowed_assertions = _load_allowed_companions(graph, paths)
+    expected = _stamp_source_categories(allowed_sources, mdoc.get("viewer"))
     export_meta = _build_export_metadata(mdoc, mpath, paths["graph"], graph, max_cls, staleness)
     exact_aliases, weak_aliases = _collect_all_aliases(paths)
     if concept_id:
@@ -948,7 +990,7 @@ def query_knowledge_area(
             "relationships": [],
             "assertions": [],
             "related_nodes": [],
-            "source_categories": {"counts": {k: 0 for k in SOURCE_CATEGORY_KEYS}, "gaps": list(SOURCE_CATEGORY_KEYS)},
+            "source_categories": _summarize_source_categories([], expected),
             "flags": {"has_conflicts": False, "has_stale_evidence": False, "stale_graph": staleness[1]},
         }
 
@@ -957,7 +999,7 @@ def query_knowledge_area(
     is_exact = top["match_tier_rank"] in (MATCH_TIER_EXACT_CANONICAL, MATCH_TIER_EXACT_ALIAS)
     status = QUERY_STATUS_MATCHED if (is_exact and same_tier == 1) or len(hits) == 1 else QUERY_STATUS_AMBIGUOUS
     details = _collect_concept_details(
-        top["id"], graph, allowed_sources, allowed_assertions, (max_relationships, max_assertions, max_related)
+        top["id"], graph, allowed_sources, allowed_assertions, (max_relationships, max_assertions, max_related), expected
     )
     details["flags"]["stale_graph"] = staleness[1]
     details["flags"]["has_human_override"] = bool(top.get("has_human_override"))
@@ -1005,9 +1047,10 @@ def _op_compare_control(
     graph: dict[str, Any],
     allowed_sources: dict[str, dict[str, Any]],
     allowed_assertions: dict[str, dict[str, Any]],
+    expected: list[str],
 ) -> dict[str, Any]:
     """Group all claims for `concept_id` by authority layer and attach conflict details."""
-    details = _collect_concept_details(concept_id, graph, allowed_sources, allowed_assertions, (500, 1000, 100))
+    details = _collect_concept_details(concept_id, graph, allowed_sources, allowed_assertions, (500, 1000, 100), expected)
     layers: dict[str, list[dict[str, Any]]] = {
         "policy": [], "configuration": [], "verification": [], "runtime_behavior": [], "advisory": [], "other": []
     }
@@ -1099,12 +1142,12 @@ def _op_evidence_gaps(
     graph: dict[str, Any],
     allowed_sources: dict[str, dict[str, Any]],
     allowed_assertions: dict[str, dict[str, Any]],
+    expected: list[str],
     cq: str | None = None,
-    expected_categories: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Summarize distinct source/revision coverage across the 5 domain evidence buckets."""
-    counts = {k: 0 for k in SOURCE_CATEGORY_KEYS}
-    seen_revs: dict[str, set[tuple[str, str]]] = {k: set() for k in SOURCE_CATEGORY_KEYS}
+    """Summarize distinct source/revision coverage for the `expected` categories plus any others cited."""
+    counts = {k: 0 for k in expected}
+    seen_revs: dict[str, set[tuple[str, str]]] = {k: set() for k in expected}
     for key, asn in allowed_assertions.items():
         if key.startswith("assertion:"):
             continue
@@ -1113,10 +1156,10 @@ def _op_evidence_gaps(
         for ref in asn.get("evidence_refs", []):
             sid = str(ref.get("source_id", ""))
             rev = str(ref.get("revision", ""))
-            cat = _classify_source_category(allowed_sources.get(sid))
+            src = allowed_sources.get(sid, {})
+            cat = str(src.get("source_category") or _classify_source_category(src))
             counts[cat] = counts.get(cat, 0) + 1
-            seen_revs[cat].add((sid, rev))
-    expected = expected_categories or list(SOURCE_CATEGORY_KEYS)
+            seen_revs.setdefault(cat, set()).add((sid, rev))
     gaps = [k for k in expected if counts.get(k, 0) == 0]
     return {
         "cq": cq or "ALL",
@@ -1189,10 +1232,10 @@ def run_analysis(
     max_cls, allowed_sources, allowed_assertions = _load_allowed_companions(graph, paths)
     export_meta = _build_export_metadata(mdoc, mpath, paths["graph"], graph, max_cls, staleness)
     fp_mismatch = bool(expected_fingerprint and export_meta.get("export_fingerprint") and expected_fingerprint != export_meta["export_fingerprint"])
-    expected_cats = (mdoc.get("viewer") or {}).get("expected_categories") if isinstance(mdoc.get("viewer"), dict) else None
+    expected = _stamp_source_categories(allowed_sources, mdoc.get("viewer"))
 
     if op == "evidence-gaps":
-        data = _op_evidence_gaps(graph, allowed_sources, allowed_assertions, cq=cq, expected_categories=expected_cats)
+        data = _op_evidence_gaps(graph, allowed_sources, allowed_assertions, expected, cq=cq)
         return {"ok": True, "op": op, "fingerprint_mismatch": fp_mismatch, "export_metadata": export_meta, "result": data}
     if op == "readiness":
         data = _op_readiness(graph, allowed_sources, allowed_assertions, cq=cq)
@@ -1207,7 +1250,7 @@ def run_analysis(
         return {"ok": True, "op": op, "status": QUERY_STATUS_NO_MATCH, "query": query or (concept_id or ""), "fingerprint_mismatch": fp_mismatch, "export_metadata": export_meta}
     cid = hits[0]["id"]
     if op == "compare-control":
-        data = _op_compare_control(cid, graph, allowed_sources, allowed_assertions)
+        data = _op_compare_control(cid, graph, allowed_sources, allowed_assertions, expected)
     elif op == "trace-impact":
         data = _op_trace_impact(cid, graph, direction=direction, max_hops=max_hops, relations=relations, allowed_assertions=allowed_assertions)
     else:

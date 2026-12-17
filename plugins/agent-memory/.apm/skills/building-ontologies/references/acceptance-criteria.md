@@ -47,4 +47,4 @@
 
 ## Not covered
 
-- Exporting to OWL or SHACL, running a reasoner, verifying cryptographic review freshness, enforcing live runtime approvals, and populating or querying a graph are outside this skill.
+- Exporting to OWL or SHACL, running a reasoner, verifying cryptographic review freshness, enforcing live runtime approvals, and loading or querying an external graph database (for example Neo4j) are outside this skill. Exporting and querying the area's own `ontology.graph.json` is in scope.

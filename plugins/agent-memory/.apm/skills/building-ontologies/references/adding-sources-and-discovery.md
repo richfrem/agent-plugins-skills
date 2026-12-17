@@ -27,7 +27,7 @@ Adding a repository, PDF, or MCP endpoint to `sources.yaml` is only inventory. A
 4. If an older PDF/deck disagrees with live code or policy, record both claims and link them with `relationship: contradicts`.
 
 ### 3. MCP knowledge source (e.g., Microsoft Learn MCP, SharePoint MCP, internal API MCP)
-1. Query the MCP server through its sanctioned read-only tool for the specific concept or gap (e.g., filling an empty **Microsoft Learn** bucket on a Concept Page).
+1. Query the MCP server through its sanctioned read-only tool for the specific concept or gap (e.g., filling an empty vendor-documentation category on a Concept Page).
 2. Register the retrieved document in `sources.yaml` with `kind: microsoft_learn` (or `kind: mcp` / `kind: sharepoint`), the canonical `https://...` URL as `locator` (so the HTML viewer renders a clickable link), and the retrieval date or page `ms.date` (`YYYY-MM-DD`) as `revision`.
 3. Never fabricate MCP responses or citations; if a source is unreachable, leave the gap explicit and record an `unresolved_note`.
 
@@ -153,7 +153,7 @@ The ontology is only useful if the skills that guide people agree with it. After
 - **Shared constraints across repos** (same policy enforced by Terraform module, skill rule, and CI workflow).
 - **Version or config drift** (workload pins an older module/action tag than the reference repo).
 - **Capability vs. adoption gaps** (module supports a feature, vision calls for it, workload doesn't configure it yet—or lacks live deployment proof).
-- **Source-category gaps** (e.g., Concept Page shows **Our Skills** evidence but zero **Microsoft Learn** or **BC Gov Guidance** citations).
+- **Source-category gaps** (e.g., Concept Page shows **Our Skills** evidence but zero vendor or platform-guidance citations).
 
 ## Revising an existing source
 

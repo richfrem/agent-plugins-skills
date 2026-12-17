@@ -60,6 +60,8 @@ viewer:
 
 A source may also carry `category: <slug>` in `sources.yaml`. Without either, the source kind is used.
 
+`query_ontology.py` follows the same settings, so Q&A and the report name the same categories and gaps. One exception: an area with no `source_categories` that holds vendor or platform guidance for an Azure landing zone keeps the built-in buckets described in [answering-knowledge-questions.md](answering-knowledge-questions.md#source-categories).
+
 ### Per-area perspectives and labels
 
 The Perspective chips are presets for "Types shown". The viewer ships neutral defaults and hides any perspective whose type families hold no concept in the loaded area. An area describes itself in its own words:

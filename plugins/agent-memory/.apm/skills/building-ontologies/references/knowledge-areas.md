@@ -6,11 +6,13 @@
 
 ## First-run interview
 
-When starting a new knowledge area, ask three things once:
+When starting a new knowledge area, ask these one at a time, each with a recommended default, and skip any the user has already answered. This is the Stage A interview in [guided-ingestion.md](guided-ingestion.md#guiding-the-user):
 
 1. **What decisions should this area support?** Capture the 5–10 competency questions first.
 2. **What sources do you have for those questions?** Offer concrete categories: procedures, manuals, training materials, SharePoint pages and PDFs, code, APIs, database schemas or reports, and agent skills. Record what exists, where it lives, and which sources are authoritative. Register sources for later even if the agent cannot read them today.
 3. **Where should this area live?** Ask once for the root folder and use it as the default home for ontology YAML, source inventory, assertions, review log, graph JSON, and HTML report (allowing explicit overrides). If the user chooses a Git-ignored path such as `temp/knowledge-area-<id>`, verify it with `git check-ignore` before writing and record the root as repo-relative.
+4. **What export classification applies by default?** `public`, `internal` or `restricted`, and whether any source is restricted.
+5. **Who reviews and approves assertions?** A person always sets the `review` outcome; you never do.
 
 ## Workspace manifest
 
@@ -35,7 +37,7 @@ paths:
 
 Because an entire knowledge-area directory may be Git-ignored, `git ls-files` will not find it. `scripts/workspace.py` locates areas by ID or title across:
 
-1. Configured knowledge-area roots in the repository (`temp/`, `docs/ontologies/`, `ontologies/`), scanning filesystem paths directly so ignored directories are found.
+1. Configured knowledge-area roots in the repository (`temp/`, `docs/ontologies/`, `ontologies/`, `ontology/`), scanning filesystem paths directly so ignored directories are found.
 2. A local pointer file (`.agent/ontology-areas.json`, gitignored/local) mapping `area_id -> manifest_path` for areas stored outside the default roots. The pointer stores only the area ID, title, and path so fresh sessions can resume by name without rescanning the machine.
 
 ## Continuing an existing area

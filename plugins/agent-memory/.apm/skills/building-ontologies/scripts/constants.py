@@ -177,6 +177,7 @@ AUTHORITY_ROLE_PRIORITY = {
     "advisory": 5,
 }
 
+# Built-in buckets for Azure landing-zone areas only; other areas set viewer.source_categories in the manifest.
 SOURCE_CATEGORY_KEYS = (
     "microsoft_learn",
     "bcgov_guidance",

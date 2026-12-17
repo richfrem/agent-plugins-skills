@@ -45,6 +45,7 @@ def test_audit_report() -> None:
     report = audit(claims)
     assert [r["label"] for r in report["overloaded_labels"]] == ["applies_to"]
     assert report["with_edge_sentence"] == len(types) - 2
-    assert report["weak_evidence"]["applies_to"] == {"claims": 14, "not_extracted": 14, "share": 1.0}
+    assert report["weak_evidence"]["applies_to"] == {"claims": 14, "unmarked": 6, "not_extracted": 8, "share": 1.0}
+    assert report["weak_evidence"]["requires"] == {"claims": 2, "unmarked": 2, "not_extracted": 0, "share": 0.0}
     assert report["reciprocal"] == [["capability:X", "capability:Y", "requires"]]
     assert audit(claims, overload=99)["overloaded_labels"] == []
