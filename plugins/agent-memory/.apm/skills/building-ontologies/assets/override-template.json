@@ -7,13 +7,13 @@
       "decided_on": "2026-12-06",
       "domain": "example-domain",
       "id": "OVR-001",
-      "rationale": "Confirmed with platform architect; supersedes older manual reference.",
-      "statement": "In our TEST landing zone, Bastion Standard with jumpbox automation is mandatory for private endpoint access.",
+      "rationale": "Confirmed with the returns supervisor; supersedes the older manual.",
+      "statement": "Returns over the approval limit need a supervisor sign-off before the refund is issued.",
       "status": "withdrawn",
       "supersedes_assertion_ids": [
         "ASN-EXAMPLE-001"
       ],
-      "target_id": "resource:AzureBastion"
+      "target_id": "resource:ReturnsRegister"
     }
   ]
 }

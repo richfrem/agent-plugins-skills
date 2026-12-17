@@ -80,7 +80,7 @@ Answer **in chat by default** (the HTML viewer remains available for interactive
 
 Categories come from the area, using the same rules as the report: a source's own `category`, then `viewer.source_categories` in the manifest, then the source `kind`. Only `viewer.expected_categories` can be reported as gaps. See [report-viewer.md](report-viewer.md#area-settings).
 
-An area with no `source_categories` that holds Microsoft Learn or B.C. Government platform sources is treated as an Azure landing-zone area, and all five built-in categories are expected unless the manifest lists others: `microsoft_learn` (vendor documentation), `bcgov_guidance` (platform docs and guardrails), `our_skills`, `other_repos` (reference repos, modules, examples) and `deployment_evidence` (live exports, observed deployments).
+The skill ships no categories of its own. An area that declares none reports its source kinds and no gaps.
 
 ---
 

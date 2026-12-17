@@ -10,8 +10,8 @@ Key Input Dependencies:
     - constants.py and validate_ontology.py in this folder.
 
 Usage:
-    python3 overrides.py create-docx --out assets/override-template.docx --domain jag-cso-alz
-    python3 overrides.py extract-docx --docx edited.docx --out overrides.json [--domain jag-cso-alz]
+    python3 overrides.py create-docx --out assets/override-template.docx --domain order-fulfilment
+    python3 overrides.py extract-docx --docx edited.docx --out overrides.json [--domain order-fulfilment]
     python3 overrides.py validate --overrides overrides.json
 
 Index:
@@ -129,10 +129,10 @@ def create_docx_template(
         (
             "OVR-001",
             domain,
-            "resource:AzureBastion",
+            "resource:ReturnsRegister",
             "ASN-EXAMPLE-001",
-            "In our TEST landing zone, Bastion Standard with jumpbox automation is mandatory for private endpoint access.",
-            "Confirmed with platform architect; supersedes older manual reference.",
+            "Returns over the approval limit need a supervisor sign-off before the refund is issued.",
+            "Confirmed with the returns supervisor; supersedes the older manual.",
             SAMPLE_OVERRIDE_AUTHOR,
             "2026-12-06",
             SAMPLE_OVERRIDE_STATUS,

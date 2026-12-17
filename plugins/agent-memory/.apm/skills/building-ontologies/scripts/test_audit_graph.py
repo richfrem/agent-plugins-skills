@@ -11,62 +11,62 @@ from audit_graph import question_coverage, group_mentions, satellite_evidence, s
 
 # A detached system's evidence names the connected systems it belongs with, and procedure results are flagged.
 def test_satellite_evidence_reads_sources() -> None:
-    types = {"resource:CEIS": "resource", "resource:IKey": "resource", "resource:DailyListProcedureResult2": "resource"}
-    labels = {"resource:CEIS": {"aliases": []}}
+    types = {"resource:SHOP": "resource", "resource:IKey": "resource", "resource:DailyListProcedureResult2": "resource"}
+    labels = {"resource:SHOP": {"aliases": []}}
     claims = [
         {"subject": "capability:Sign", "object": "resource:IKey",
-         "evidence_refs": [{"source_id": "S1", "excerpt": "Plug the iKey into your PC before signing in CEIS"}]},
+         "evidence_refs": [{"source_id": "S1", "excerpt": "Plug the iKey into your PC before signing in SHOP"}]},
         {"subject": "capability:List", "object": "resource:DailyListProcedureResult2", "evidence_refs": []},
     ]
     islands = [["capability:Sign", "resource:IKey"], ["capability:List", "resource:DailyListProcedureResult2"]]
     types.update({"capability:Sign": "capability", "capability:List": "capability"})
-    found = {r["system"]: r for r in satellite_evidence(claims, islands, types, labels, ["resource:CEIS"])}
-    assert found["resource:IKey"]["mentioned_systems"] == ["resource:CEIS (1)"]
+    found = {r["system"]: r for r in satellite_evidence(claims, islands, types, labels, ["resource:SHOP"])}
+    assert found["resource:IKey"]["mentioned_systems"] == ["resource:SHOP (1)"]
     assert found["resource:DailyListProcedureResult2"]["procedure_result"] is True
 
 
 # An island that holds a system is still cut off; its name points at the parent system.
 def test_system_island_links_use_name_and_alias_prefix() -> None:
-    types = {"resource:CSO": "resource", "resource:CSOFilingAssistant": "resource",
+    types = {"resource:OSP": "resource", "resource:OSPFilingAssistant": "resource",
              "resource:AmazonWebServices": "resource", "resource:Other": "resource"}
-    labels = {"resource:CSOFilingAssistant": {"aliases": []}, "resource:AmazonWebServices": {"aliases": []},
-              "resource:Other": {"aliases": ["CSO-FA: Other"]}}
-    islands = [["resource:CSOFilingAssistant", "resource:AmazonWebServices"], ["resource:Other"]]
-    found = {r["system"]: r["likely_parents"] for r in system_island_links(islands, types, labels, ["resource:CSO"])}
-    assert found == {"resource:CSOFilingAssistant": ["resource:CSO"], "resource:Other": ["resource:CSO"]}
+    labels = {"resource:OSPFilingAssistant": {"aliases": []}, "resource:AmazonWebServices": {"aliases": []},
+              "resource:Other": {"aliases": ["OSP-FA: Other"]}}
+    islands = [["resource:OSPFilingAssistant", "resource:AmazonWebServices"], ["resource:Other"]]
+    found = {r["system"]: r["likely_parents"] for r in system_island_links(islands, types, labels, ["resource:OSP"])}
+    assert found == {"resource:OSPFilingAssistant": ["resource:OSP"], "resource:Other": ["resource:OSP"]}
 
 
 # A manual's candidate anchors come from what its evidence says, not its file name.
 def test_group_mentions_reads_excerpts() -> None:
     sources = [{"id": "S1", "locator": "inputs/manuals/HowToSign/out"}]
     claims = [{"subject": "capability:SignForm", "object": "resource:IKey",
-               "evidence_refs": [{"source_id": "S1", "excerpt": "Open the form in CEIS and sign"}]}]
+               "evidence_refs": [{"source_id": "S1", "excerpt": "Open the form in SHOP and sign"}]}]
     text = group_mentions(claims, sources)["howtosign"]
-    assert "ceis" in text and "ikey" in text
+    assert "shop" in text and "ikey" in text
 
 
 # Thin systems: a lone link, a screen with no parent, a description that repeats the name.
 def test_weak_systems_flags_thin_nodes() -> None:
-    types = {n: "resource" for n in ("resource:CEIS", "resource:WebCATS", "resource:InboxScreen", "resource:CSO")}
+    types = {n: "resource" for n in ("resource:SHOP", "resource:WebRMA", "resource:InboxScreen", "resource:OSP")}
     claims = [
-        {"subject": "resource:WebCATS", "relationship": "supplies_input", "object": "resource:CSO"},
-        {"subject": "resource:InboxScreen", "relationship": "enables", "object": "resource:CEIS"},
-        {"subject": "resource:CEIS", "relationship": "supplies_input", "object": "resource:CSO"},
+        {"subject": "resource:WebRMA", "relationship": "supplies_input", "object": "resource:OSP"},
+        {"subject": "resource:InboxScreen", "relationship": "enables", "object": "resource:SHOP"},
+        {"subject": "resource:SHOP", "relationship": "supplies_input", "object": "resource:OSP"},
     ]
-    labels = {"resource:WebCATS": {"description": "WebCATS (Court of Appeal case management) (WebCATS)", "aliases": ["WebCATS (Court of Appeal case management)"]},
-              "resource:CSO": {"description": "Provincial court services portal for the public and lawyers", "aliases": []}}
+    labels = {"resource:WebRMA": {"description": "WebRMA (returns case management) (WebRMA)", "aliases": ["WebRMA (returns case management)"]},
+              "resource:OSP": {"description": "Self-service portal for customers and staff", "aliases": []}}
     out = weak_systems(claims, types, labels)
     assert out["ui_without_parent"] == ["resource:InboxScreen"]
-    assert out["name_only_description"] == ["resource:WebCATS"]
-    assert ["resource:WebCATS", "resource:CSO"] in out["single_link"]
-    claims.append({"subject": "resource:InboxScreen", "relationship": "part_of", "object": "resource:CEIS"})
+    assert out["name_only_description"] == ["resource:WebRMA"]
+    assert ["resource:WebRMA", "resource:OSP"] in out["single_link"]
+    claims.append({"subject": "resource:InboxScreen", "relationship": "part_of", "object": "resource:SHOP"})
     assert weak_systems(claims, types, labels)["ui_without_parent"] == []
 
 def test_source_group_shapes() -> None:
-    assert source_group("inputs/manuals/CCD-UserGuide/out") == "ccd-userguide"
-    assert source_group("CEIS/inputs/manuals/JASPER-training-document") == "jasper-training-document"
-    assert source_group("ceis-manual.pdf") == "ceis-manual"
-    assert source_group("app-capability-inventories/data/app-inventory.json#ceis") == "ceis"
+    assert source_group("inputs/manuals/WMS-UserGuide/out") == "wms-userguide"
+    assert source_group("SHOP/inputs/manuals/PICKER-training-document") == "picker-training-document"
+    assert source_group("shop-manual.pdf") == "shop-manual"
+    assert source_group("app-capability-inventories/data/app-inventory.json#shop") == "shop"
     assert source_group("") == "unknown"
 
 

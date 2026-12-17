@@ -54,13 +54,13 @@ Optional, in `ontology-area.yaml`:
 viewer:
   source_categories:
     - {id: ms_learn, label: Microsoft Learn, match: {kind: [microsoft_learn]}}
-    - {id: platform, label: Platform guidance, match: {locator_contains: [public-cloud-techdocs]}}
+    - {id: platform, label: Platform guidance, match: {locator_contains: [platform-docs]}}
   expected_categories: [ms_learn, platform]   # missing ones show as one "Evidence gaps" line
 ```
 
 A source may also carry `category: <slug>` in `sources.yaml`. Without either, the source kind is used.
 
-`query_ontology.py` follows the same settings, so Q&A and the report name the same categories and gaps. One exception: an area with no `source_categories` that holds vendor or platform guidance for an Azure landing zone keeps the built-in buckets described in [answering-knowledge-questions.md](answering-knowledge-questions.md#source-categories).
+`query_ontology.py` follows the same settings, so Q&A and the report name the same categories and gaps.
 
 ### Per-area perspectives and labels
 
@@ -74,7 +74,7 @@ viewer:
   provenance_label: "Evidence and claims"   # optional; the always-last sources view
   family_labels:                     # optional; renames a type in the chips and the list
     schema: "Data models"
-    area: "Landing zone domains"
+    area: "Subject areas"
 ```
 
 - `families` must be type families the viewer knows (`resource`, `application`, `platform`, `interface`, `capability`, `workflow`, `step`, `function`, `topic`, `policy`, `rule`, `legal`, `access`, `actor`, `schema`, `initiative`, `area`). Unknown families are ignored; a perspective with none left is dropped; `concepts` and `provenance` are reserved keys.

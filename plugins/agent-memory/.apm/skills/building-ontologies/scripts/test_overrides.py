@@ -59,13 +59,13 @@ def test_docx_roundtrip_and_domain_merge(tmp_path: Path) -> None:
     }), encoding="utf-8")
 
     docx_path = tmp_path / "bae-overrides.docx"
-    rc_c, _, err_c = _run(OVERRIDES_CLI, "create-docx", "--out", str(docx_path), "--domain", "jag-cso-alz")
+    rc_c, _, err_c = _run(OVERRIDES_CLI, "create-docx", "--out", str(docx_path), "--domain", "order-fulfilment")
     assert rc_c == 0, err_c
     assert docx_path.exists()
 
     rc_e, out_e, err_e = _run(
         OVERRIDES_CLI, "extract-docx", "--docx", str(docx_path),
-        "--out", str(out_json), "--domain", "jag-cso-alz",
+        "--out", str(out_json), "--domain", "order-fulfilment",
     )
     assert rc_e == 0, err_e
     assert json.loads(out_e)["count"] == 2

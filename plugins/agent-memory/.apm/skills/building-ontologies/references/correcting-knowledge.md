@@ -26,7 +26,7 @@ Check each distinct claim type against its primary authority — never collapse 
 | Claim Type | Primary Authority | What It Does **Not** Prove |
 |---|---|---|
 | **Vendor / product behavior** | Current official vendor docs (e.g. Microsoft Learn) with effective date and scope | That the platform or workload uses that mode |
-| **Platform policy / guardrail** | Authoritative policy definitions, assignments, or platform docs (e.g. BC Gov `public-cloud-techdocs`, Azure Policy) | That a local skill pattern is platform-mandated |
+| **Platform policy / guardrail** | Authoritative policy definitions, assignments, or platform docs (for example the platform team's published guardrails) | That a local skill pattern is platform-mandated |
 | **Skill / module pattern** | Owned skill references, templates, and static guardrail scripts | That the platform requires it or the workload deployed it |
 | **Workload configuration** | Committed Terraform / IaC / app config | That the live subscription matches |
 | **Observed deployment** | Live subscription/subnet/resource exports or `az` inspection receipts | Uninspected properties (e.g., a resource list showing an AppGW + WAF policy does **not** prove subnet delegation, private-only frontend, or WAF association) |
@@ -74,5 +74,5 @@ Reuse existing workspace, assertion, provenance, and review tooling (`scripts/wo
 Every conflict, stale claim, or evidence gap encountered during Q&A is a compounding signal, not a one-off annoyance:
 1. **Check for sibling drift:** When one reference has a stale assumption (e.g., subnet delegation = `none`), scan sibling skills, templates, and static checkers in the same plugin for the same assumption.
 2. **Promote recurring rules to deterministic checks:** If a verified requirement can be checked statically (for example, in `check_guardrails.py` or `validate_ontology.py`), add a deterministic rule + regression test so future edits cannot reintroduce the mistake.
-3. **Log the friction & fix:** Record the conflict, root cause, and fix in the skill's source repository: its `evolution-log.md` (and `map-debt.md` if any part is deferred or requires external platform confirmation).
+3. **Log the friction & fix:** Record the conflict, root cause, and fix in the skill's source repository: its `evolution-log.md` (and `map-debt.md` if any part is deferred or requires external platform confirmation). Describe the general cause; never name the project, its systems or its area.
 4. **Tighten evidence discipline:** If a gap stemmed from over-broad claims (e.g., treating a resource inventory as proof of subnet delegation), split the assertion into finer verifiable claims so future Q&A surfaces the exact gap immediately.

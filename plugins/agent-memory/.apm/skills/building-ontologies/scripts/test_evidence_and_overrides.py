@@ -101,7 +101,9 @@ def test_export_rejects_unknown_superseded_id(tmp_path: Path) -> None:
 
 
 def test_source_category_field_wins() -> None:
-    """An explicit known `category` beats the locator and title guesses."""
-    src = {"kind": "test", "locator": "runs/1", "title": "Tunnel check", "category": "deployment_evidence"}
-    assert qo._classify_source_category(src) == "deployment_evidence"
-    assert qo._classify_source_category({**src, "category": "not-a-bucket"}) == "other_repos"
+    """An explicit `category` beats the manifest rules and the source kind."""
+    src = {"kind": "test", "locator": "runs/1", "category": "field_tests"}
+    rules = [{"id": "tests", "match": {"kind": ["test"]}}]
+    assert qo._area_source_category(src, rules) == "field_tests"
+    assert qo._area_source_category({"kind": "test", "locator": "runs/1"}, rules) == "tests"
+    assert qo._area_source_category({"kind": "doc", "locator": "a.md"}, rules) == "doc"

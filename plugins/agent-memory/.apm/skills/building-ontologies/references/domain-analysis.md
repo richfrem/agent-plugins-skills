@@ -71,7 +71,7 @@ Each item is a mistake a person caught after an agent pass. Treat it as a standi
 |---|---|---|
 | `OrderPortalViewer` looked like a portal; the source says "Order Portal Viewer (OPV)" | Extraction cut the name at the bracket and dropped the last word | Compare each node name with its evidence excerpt. If the excerpt has a longer name, a bracketed acronym or a "+" list, fix the name and keep the acronym as an alias |
 | An office-like or team-like name typed as an application, or the reverse | Typed from the label, not the evidence | Read the excerpt before choosing between `resource` and `organization`. "Depends on", "deployed", "screen" point to a system; "staff", "office", "team" point to an organization |
-| `JAS` had no full name | Acronym left unexpanded | Expand every acronym of 2 to 5 letters from a source or the user. If unknown, list it as unresolved. Record module-of-system links with `part_of` |
+| `OPS` had no full name | Acronym left unexpanded | Expand every acronym of 2 to 5 letters from a source or the user. If unknown, list it as unresolved. Record module-of-system links with `part_of` |
 | Application named by what it is for, not what it is called (`ReturnsApplication` for the Returns Self-Service Portal) | Name coined by the extractor | Use the official product name from the source or the user. Keep the coined name as an alias |
 | `eCatalog` shown as "E Catalog" | Camel-case splitting broke a mixed-case acronym | Check labels for mixed-case acronyms; the viewer keeps them whole |
 | Technology and business systems mixed in one "resource" group | One class for everything built or run | Give each resource a kind: application, tool or platform, interface |

@@ -67,8 +67,7 @@ def test_type_scale_only() -> None:
 
 def test_viewer_is_domain_neutral() -> None:
     src = _js().lower()
-    for s in ("bastion", "key vault", "public-cloud-techdocs", "azure-lz-terraform-modules",
-              "action-deployer-vm-bastion-alz", "guardrails", "bc gov"):
+    for s in ("bastion", "key vault", "landing zone", "guardrails", "techdocs", "terraform"):
         assert s not in src, s
 
 

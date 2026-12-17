@@ -14,7 +14,7 @@ def test_propose_by_name() -> None:
     assert propose("capability:HowToProcessPORProcedure") == "workflow"
     assert propose("capability:HowToProcessPORProcedureStep3") == "step"
     assert propose("capability:SupremeCourtDataEntryTopic25Initiating") == "manual_topic"
-    assert propose("resource:CEIS") == "application"
+    assert propose("resource:SHOP") == "application"
     assert propose("resource:BCeID") == "platform"
     assert propose("resource:CCOFCASInterface") == "interface"
     assert propose("policy:CentralDivorceProcedureRule2") == "rule"
@@ -24,9 +24,9 @@ def test_propose_by_name() -> None:
 
 # A locked entry keeps its kind and is not overwritten.
 def test_locked_kind_is_kept() -> None:
-    claims = [{"subject": "resource:Oracle", "object": "resource:CEIS"}]
+    claims = [{"subject": "resource:Oracle", "object": "resource:SHOP"}]
     doc, counts = assign(claims, {"kinds": {"resource:Oracle": "application"}, "locked": ["resource:Oracle"]})
-    assert doc["kinds"]["resource:Oracle"] == "application" and doc["kinds"]["resource:CEIS"] == "application"
+    assert doc["kinds"]["resource:Oracle"] == "application" and doc["kinds"]["resource:SHOP"] == "application"
     assert counts["application"] == 2
 
 
@@ -36,7 +36,7 @@ def test_technology_and_interface_names() -> None:
     assert propose("resource:JBoss") == "platform"
     assert propose("resource:SystinetWebServices") == "platform"
     assert propose("resource:ObjectRepository") == "platform"
-    assert propose("resource:CEISWS") == "interface"
+    assert propose("resource:SHOPWS") == "interface"
     assert propose("resource:CRRPSERVICE") == "interface"
-    assert propose("resource:CCDORDSRestModule") == "interface"
-    assert propose("resource:CourtRecordsViewer") == "application"
+    assert propose("resource:WMSORDSRestModule") == "interface"
+    assert propose("resource:OrderRecordsViewer") == "application"
