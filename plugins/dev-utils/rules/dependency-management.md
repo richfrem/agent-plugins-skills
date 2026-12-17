@@ -28,6 +28,9 @@ All dependencies MUST be declared in tiered requirements and compiled/locked det
 12. **Reproducible CI** — CI installs with `apm install --frozen`, which refuses when the lockfile and `apm.yml` disagree.
 13. **The APM CLI is a pinned dev dependency** — `apm-cli==<version>` in the `packaging-with-apm` skill's `requirements-dev.in` (the skill documents the install step), compiled with `pip-compile`; upgrade it only after re-verifying APM behaviour.
 14. **Skill Python dependencies are not installed by APM** — a skill with third-party imports keeps its own requirements file inside the skill (or documents the install step); plugin-root `requirements.txt` files are not deployed with skills.
+    - **Runtime vs test tiers:** runtime imports go in the skill's `requirements.in` (compiled to `requirements.txt`); test-only tooling such as `pytest` goes in `requirements-dev.in` with `-c requirements.txt` so dev tools never move a runtime pin, compiled to `requirements-dev.txt`. Commit each `.in` with its `.txt`.
+    - **Run with the declared environment:** run a skill's scripts and tests with an interpreter that has its requirements installed; a bare system `python3` may lack `PyYAML` or `pytest` (exit `2` "PyYAML is required" is an environment problem, not a skill defect).
+    - **Compiler:** `pip-compile` is preferred; if it fails on the local `pip` version, `uv pip compile --output-file <txt> <in>` is an accepted equivalent, and the generated header records which tool was used.
 
 ## 🔍 Vulnerability Scanning Tools (Third-Party, Pinned)
 
