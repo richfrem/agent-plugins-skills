@@ -5,7 +5,7 @@ description: "Builds operational domain ontologies that tie documents, knowledge
 
 # Building Ontologies
 
-Produces one ontology file that every system shares: the RAG corpus, the knowledge graph, the MCP tools and the skills. It stops the same thing having different names in each system, guards actions that change state, and supports setting up and resuming named knowledge areas.
+Produces one ontology file that the RAG corpus, knowledge graph, MCP tools and skills all share, so a thing has one name everywhere and actions that change state are guarded. Named knowledge areas can be set up, resumed and queried.
 
 ## Contents
 
@@ -13,33 +13,38 @@ Produces one ontology file that every system shares: the RAG corpus, the knowled
 
 ## Constraints
 
-1. **Competency questions first.** Collect 5-10 operational questions or decisions the ontology must answer before modelling anything. Every entity, attribute, relationship, metric and action carries `serves: [CQ ids]`. Anything that serves no question is deleted, not kept "for later".
-2. **TBox and ABox stay apart.** The ontology file holds the schema only: definitions, relationships, rules, actions. Instance data (real customers, orders, rows) lives elsewhere and is referenced by `abox.source`. Never embed instances in the file.
-3. **Semantic layer** names the world: canonical entities, `(system, term)` scoped synonyms, one `source_of_truth` per attribute, typed directed relationships, lifecycle states, metric definitions.
-4. **Kinetic layer** names what may change it: each action maps to one MCP tool, one API, or `tool: manual` for a step a person performs (updating a register, signing a form), lists closed-world same-entity `kind: guard` preconditions, a post-condition state transition and a human approval gate. `kinetic.actions: []` is valid for a purely semantic or reference ontology that models no state changes.
-5. **Open-world meaning vs closed-world checks.** `axioms` (subclass, equivalence, disjointness) define meaning and allow inference. `guards` and `invariants` are strict pass/fail checks where missing data fails closed: value checks (`in`, `not_in`, `pattern`, `min`, `max`) require `min_count >= 1`, and explicit absence uses `max_count: 0`. Never use an axiom as a gate.
-6. **You draft, a person validates.** Every element (including axioms) carries `evidence` and `status` (`observed`, `reported` or `inferred`). The `review` field (`validated`, `corrected` or `rejected`, with `by` and `on`) is set only after a human expert decides; never set it yourself. Review records are application data whose freshness the CLI cannot yet verify.
-7. Never invent a source of truth, tool name or approver. Ask the user, or record `unknown` and stop before any action is marked executable.
-8. **Keep this skill domain-neutral.** Knowledge areas built with it are only uses of it. Never put a real project, client, system, repository, person or area-specific detail in this skill, its scripts, defaults, tests, templates, failure logs or evolution log. Use the invented order-fulfilment and returns examples, and describe a lesson by its general cause. Area facts and settings belong in that area's own files.
+1. **Competency questions first.** Confirm 5-10 questions or decisions before modelling. Every entity, attribute, relationship, metric and action carries `serves: [CQ ids]`; delete what serves none.
+2. **TBox and ABox stay apart.** The file holds definitions, relationships, rules and actions only. Instance data (real customers, orders, rows) is referenced by `abox.source`, never embedded.
+3. **Semantic layer** names the world: canonical entities, `(system, term)` scoped synonyms, one `source_of_truth` per attribute, typed directed relationships, lifecycle states, metrics.
+4. **Kinetic layer** names what may change it. Each action maps to one MCP tool, one API or `tool: manual`, with closed-world same-entity `kind: guard` preconditions, a state transition and a human approval gate. `kinetic.actions: []` is valid when nothing changes state.
+5. **Axioms are never gates.** `axioms` are open-world meaning. `guards` and `invariants` are strict checks where missing data fails closed: value checks need `min_count >= 1`; explicit absence uses `max_count: 0`.
+6. **You draft, a person validates.** Every element carries `evidence` and `status` (`observed`, `reported`, `inferred`). Never set `review` yourself; record only what a human expert decided (`validated`, `corrected` or `rejected`, with `by` and `on`). The CLI cannot verify review freshness.
+7. **Never invent** a source of truth, tool name or approver. Ask, or record `unknown` and stop before any action is marked executable.
+8. **Keep this skill domain-neutral.** Never put a real project, client, system, repository, person or area detail in the skill, its scripts, defaults, tests, templates or logs. Use the invented order-fulfilment and returns examples and describe a lesson by its general cause. Area facts belong in that area's own files.
 
 ## Workflow
 
-1. **Set up or resume the knowledge area** (see [knowledge-areas.md](references/knowledge-areas.md)):
-   - *Not sure where to start, or returning to an area:* Follow [interactive-guide.md](references/interactive-guide.md): a short intent menu, a plain-English source picker, and checks that recommend the single best next action. New to ontologies: offer [ontology-primer.md](references/ontology-primer.md).
-   - *Route by mode:* **Schema-first / middle-out** (no live data rows; CQs plus manuals, procedures, DDL/views, code or pre-analyzed code-map output → follow [schema-first-modeling.md](references/schema-first-modeling.md)), its cold-start subset **pure top-down** (zero artifacts; CQs, SME interviews and standards only → same file), or **Bottom-up** (starting from raw repos or docs → follow [guided-ingestion.md](references/guided-ingestion.md)). Never stall if `abox.source` is `unknown`.
-   - *First run:* Run the Stage A interview in [guided-ingestion.md](references/guided-ingestion.md), one question per message and skipping anything already answered. It covers (a) 5-10 competency questions, (b) available sources across procedures, manuals, training, SharePoint/PDFs, code, APIs, database schemas/exports, and skills (or 'none yet' for pure top-down cold start), registering unreadable sources for later, (c) where the area lives, (d) the export classification and (e) who reviews. Verify Git-ignored roots with `git check-ignore` and initialize `ontology-area.yaml` via `scripts/workspace.py init`.
-   - *Continue ("continue the ontology for X"):* Run `scripts/workspace.py locate` and `status` to reopen the manifest (including inside Git-ignored roots or via local pointer), summarize pending work without re-asking for paths, and run `check-revision` when revised sources arrive so earlier evidence and reviews are preserved while changed claims are flagged.
-   - *Guided ingestion ("ingest this repo, PDF, MCP source or schema into the ontology at <place>", "start an ontology for X"):* Follow [guided-ingestion.md](references/guided-ingestion.md): work out which stage applies (no area yet, no questions yet, first source, add a repo, refresh), guide the user through each gate, run batches as gated waves with `scripts/workflow_gate.py` (`init`, `record`, `status`, `verify`) and `--require-wave` on merge and final export, scope first and wait for approval, then pilot, one cheap subagent per file (or per unit for infrastructure code), verified merge, plugin alignment review, and skill improvements. Never commit, push or merge unless asked.
-   - *Refresh ("is this current?", "refresh / update the ontology"):* Follow [refreshing-knowledge.md](references/refreshing-knowledge.md): detect read-only, report changed, unchanged and unknown sources, agree scope, then re-extract and regenerate. Regenerating alone does not make knowledge newer.
-   - *Answer ad hoc questions ("What do we know about X?"):* Keep Q&A read-only (do not edit competency questions). Resolve the target area via `--manifest` or `--repo [--area]`, run `scripts/query_ontology.py --query "<short term>" --json` first, and synthesize a concise chat answer citing exact sources/revisions, separating workspace facts from domain interpretation, and surfacing category gaps, conflicts, or stale citations. See [answering-knowledge-questions.md](references/answering-knowledge-questions.md).
-   - *Correct conflicts, stale claims, or gaps ("fix / reconcile X"):* When Q&A surfaces a contradiction or stale source, verify against primary authority, fix authorized source docs/guardrails (with a regression test), record separate scoped assertions preserving prior conflict history (never fabricating human validation), regenerate graph/HTML, and re-verify via the same Q&A query. See [correcting-knowledge.md](references/correcting-knowledge.md).
-2. Copy [assets/ontology-template.yaml](assets/ontology-template.yaml) to the area's ontology path and fill the semantic layer from the confirmed questions only. See [semantic-vs-kinetic.md](references/semantic-vs-kinetic.md). For databases, start from schema/data dictionary/views before any live connection.
-3. List the actions the questions imply, including steps people do by hand (`tool: manual`); if there are none, leave `kinetic.actions: []` and skip step 3b's action runs. For each, write same-entity guards, the state transition and the approval gate. See [owl-shacl-patterns.md](references/owl-shacl-patterns.md).
-3b. **Synthetic stress-test (when no live data rows exist):** Write a scratch synthetic ABox (happy path + adversarial edge cases) in `<area>/scratch/synthetic-abox.json`, trace every CQ against it, run `scripts/check_vertical_slice.py --ontology <area>/ontology.yaml --abox <area>/scratch/synthetic-abox.json --action <id>` per action (happy path `matched: true`, adversarial `matched: false`), and log unvalidated `status: inferred` assumptions for future data arrival. See [schema-first-modeling.md](references/schema-first-modeling.md).
-4. Run the validator and fix every error before showing the file as done.
-5. Report the questions that no element serves and the elements that serve none; ask the user which to drop or add.
-5b. **Discover the area's perspectives and domains** (see [domain-analysis.md](references/domain-analysis.md#discover-perspectives-and-domains-for-this-area)): run `scripts/suggest_perspectives.py`, read the area's questions and largest groups of concepts, propose domains and report perspectives in the area's own words, and have the owner confirm them. Never reuse another area's list.
-6. Hand the draft to the expert as specific confirm, correct or reject questions, riskiest first. Open the report's Review queue and take the expert through it riskiest first; record their decisions in `review` as the user relays them. Use `--require-review` to verify every element has a recorded decision, and `--check-promotion` before promoting: isolated rejected items may be omitted, but any retained item depending on an excluded or unreviewed item—or carrying missing/placeholder evidence or unresolved bindings—blocks promotion.
+| Request | Follow |
+|---|---|
+| Not sure, or returning to an area | [interactive-guide.md](references/interactive-guide.md): intent menu, source picker, one recommended next action. New to ontologies: offer the [primer](references/ontology-primer.md) |
+| New area | Stage A interview in [guided-ingestion.md](references/guided-ingestion.md#guiding-the-user), one question per message, skipping what is answered; then `workspace.py init` ([knowledge-areas.md](references/knowledge-areas.md)) |
+| "Continue the ontology for X" | `workspace.py locate`, then `status`; summarize pending work without re-asking for paths. Run `check-revision` when revised sources arrive |
+| No live data: manuals, schema, code map, or nothing yet | [schema-first-modeling.md](references/schema-first-modeling.md). Never stall on `abox.source: unknown` |
+| Ingest a repo, document, MCP source or schema | [guided-ingestion.md](references/guided-ingestion.md): scope and wait for approval, then extract, verify, review, merge, finalize. Up to 5 files: [small batch](references/interactive-guide.md#small-batches); otherwise a [gated wave](references/interactive-guide.md#gated-waves) |
+| "Is this current?", "refresh" | [refreshing-knowledge.md](references/refreshing-knowledge.md): detect read-only, agree scope, re-extract. Regenerating alone adds no new knowledge |
+| "What do we know about X?" | [answering-knowledge-questions.md](references/answering-knowledge-questions.md): run `query_ontology.py` first. Read-only: cite sources and revisions, separate area facts from interpretation, surface gaps and conflicts |
+| "Fix / reconcile X" | [correcting-knowledge.md](references/correcting-knowledge.md): check the primary authority, keep conflict history, re-verify with the same query |
+
+Never commit, push or merge unless asked. To build or extend the model:
+
+1. Copy [ontology-template.yaml](assets/ontology-template.yaml) to the area and fill the semantic layer from confirmed questions only ([semantic-vs-kinetic.md](references/semantic-vs-kinetic.md)). For databases, start from the schema or data dictionary, not a live connection.
+2. List the actions the questions imply, including manual steps, with guards, transition and approval ([owl-shacl-patterns.md](references/owl-shacl-patterns.md)).
+3. With no live rows, stress-test each action on a scratch synthetic ABox using `check_vertical_slice.py` (happy path matches, adversarial cases do not), trace every question, and log unvalidated assumptions ([schema-first-modeling.md](references/schema-first-modeling.md)).
+4. Run `validate_ontology.py` and fix every error before showing the file as done.
+5. **After every merge of claims**, run `workflow_gate.py finalize --manifest <area>/ontology-area.yaml`: kinds, titles, validation, audits and export in one call. Then do the `next_steps` that `merge` printed. A merge is finished only when you can explain every new island, orphan and one-link person or organization.
+6. Report questions nothing serves and elements that serve none; ask which to drop or add.
+7. Discover this area's own perspectives and domains with `suggest_perspectives.py`, and have the owner confirm them ([domain-analysis.md](references/domain-analysis.md#discover-perspectives-and-domains-for-this-area)). Never reuse another area's list.
+8. Take the expert through the report's Review queue, riskiest first, with specific confirm, correct or reject questions, and record their decisions. Check with `--require-review`; run `--check-promotion` before promoting.
 
 ## Quick start
 
@@ -47,53 +52,26 @@ Produces one ontology file that every system shares: the RAG corpus, the knowled
 pip install -r requirements.txt
 python3 scripts/workspace.py init --repo . --id order-fulfilment --title "Order fulfilment" --root temp/knowledge-area-order-fulfilment --expect-ignored
 cp assets/ontology-template.yaml temp/knowledge-area-order-fulfilment/ontology.yaml
-python3 scripts/validate_ontology.py temp/knowledge-area-order-fulfilment/ontology.yaml
-python3 scripts/export_ontology_graph.py --manifest temp/knowledge-area-order-fulfilment/ontology-area.yaml
+python3 scripts/workflow_gate.py finalize --manifest temp/knowledge-area-order-fulfilment/ontology-area.yaml
 python3 scripts/query_ontology.py --manifest temp/knowledge-area-order-fulfilment/ontology-area.yaml --query "Order" --json
 ```
 
 ## Verification
 
-Flags on `scripts/validate_ontology.py`:
-- `--json`: machine-readable report (`{ok, review, errors, warnings}`, plus `promotion` only when `--check-promotion` is passed; exit `2` load errors also emit JSON).
-- `--strict-provenance`: missing `evidence` or `status` is an error, not a warning.
-- `--require-review`: every reviewable element must have a recorded `review` outcome (including `rejected`).
-- `--check-promotion`: promotion gate—omits isolated `rejected` items, fails if any item is unreviewed, if any retained item has missing/invalid `status`, missing/placeholder evidence, or unresolved `tool`/`approver_role`, or if any retained item depends directly or transitively on an excluded/blocked item.
-
-Exit codes: `0` no errors (warnings may remain), `1` shape/semantic/review/promotion errors, `2` file read/UTF-8, missing PyYAML, or YAML parse/duplicate-key error.
-
-Routing and task-success cases are in `evals/evals.json` and `evals/task-success.json`. Run the tests with `pip install -r requirements-dev.txt && python3 -m pytest scripts -q`.
+`python3 scripts/validate_ontology.py <area>/ontology.yaml` exits `0` with no errors, `1` with errors and `2` when the file cannot be loaded. Flags and completion criteria: [acceptance-criteria.md](references/acceptance-criteria.md). Maintainers: `pip install -r requirements-dev.txt && python3 -m pytest scripts -q`; routing and task cases are in `evals/`.
 
 ## References
 
-- [ontology-workflow.mmd](references/ontology-workflow.mmd): end-to-end Mermaid workflow diagram covering workspace setup/resume, pre-mining scoping gate, deep-read source onboarding, validation/export, read-only Q&A, conflict correction, and continuous skill improvement.
-- [interactive-guide.md](references/interactive-guide.md): intent menu, source-type picker, where files live, "what next?" advisor and gated waves.
-- [ontology-primer.md](references/ontology-primer.md): plain-language introduction for non-specialists, with external reading.
-- Per-source flowcharts: [cold start](references/workflows/schema-first-cold-start.mmd), [manuals and wiki](references/workflows/docs-manuals-wiki.mmd), [code and code maps](references/workflows/code-and-codemap.mmd), [spreadsheets and schemas](references/workflows/spreadsheets-and-schemas.mmd), [tickets, design and prior analysis](references/workflows/secondary-and-design-inputs.mmd).
-- [simulation-rehearsals.md](references/simulation-rehearsals.md): for maintainers; offline pipeline tests, dialogue rehearsals and version comparison.
-- [knowledge-areas.md](references/knowledge-areas.md): first-run interview, workspace manifest, Git-ignored discovery, continuation workflow, and modeling from database schemas.
-- [schema-first-modeling.md](references/schema-first-modeling.md): schema-first / middle-out workflow without live data, pure top-down cold start, standards reuse, SME elicitation, naming/gloss rules, over-abstraction guardrails, synthetic ABox stress-testing, draft vs promotion boundary, and real-data handoff.
-- [answering-knowledge-questions.md](references/answering-knowledge-questions.md): deterministic retrieval (`scripts/query_ontology.py`, including `--op` and `--request`) and read-only evidence synthesis for ad hoc user questions ("What do we know about X?") without modifying competency questions; `/ontology` template in [assets/ontology-command.md](assets/ontology-command.md).
-- [refreshing-knowledge.md](references/refreshing-knowledge.md): detecting changed sources by type, per-repository file baselines and the refresh procedure; per-area [refresh-runbook-template.md](assets/refresh-runbook-template.md).
-- [correcting-knowledge.md](references/correcting-knowledge.md): 5-step correction, source maintenance, and continuous improvement workflow when Q&A uncovers stale claims, conflicting guidance, or missing evidence.
-- [adding-sources-and-discovery.md](references/adding-sources-and-discovery.md): step-by-step playbook to onboard a Git repo, PDF/manual, MCP knowledge source (e.g. Microsoft Learn), DB schema, pre-analyzed code-map JSON, wiki, ticket export, spreadsheet, service design output, prior analysis, or BAE Word override and incrementally grow the graph and ontology, then review the consuming repo's plugins for needed updates.
-- [managing-aliases.md](references/managing-aliases.md): creating and managing `aliases.json` (acronyms, full and legacy names), importing a name registry with `scripts/import_aliases.py`, and [assets/aliases-template.json](assets/aliases-template.json).
-- [domain-analysis.md](references/domain-analysis.md): deciding what class each concept is (resource, organization, role, capability, entity, domain, policy, initiative), discovering the area's own perspectives and domains with `scripts/suggest_perspectives.py` and applying confirmed domains with `scripts/apply_domains.py`, the sector and jurisdiction domain-decomposition review (prompt in [assets/domain-review-prompt.md](assets/domain-review-prompt.md)), re-running it after each ingest wave, and applying an approved `{old: new}` map with `scripts/retype_nodes.py` (merges need `--allow-merge`; writes `retype-ledger.json`). Fill missing summaries with `scripts/suggest_descriptions.py`. Template: [assets/domain-model-template.md](assets/domain-model-template.md). Plain Palantir-style classes (things, actions, rules, goals) and kinds via `scripts/assign_kinds.py` are described there.
-- [technologies-and-interfaces.md](references/technologies-and-interfaces.md): mining platforms, databases, web services and REST modules as concepts, setting kinds (and `locked`), the 5 to 10 competency-question limit, and `relabel_claims.py` and `purge_nodes.py` for cleaning up after bulk changes.
-- [relationship-labels.md](references/relationship-labels.md): what a good edge label looks like, the label contract per node-type pair, and `scripts/audit_relationships.py --manifest <ontology-area.yaml>` (type-pair matrix, catch-all labels, wrong-label smells such as a step linked with `requires`, off-contract pairs, reciprocal pairs, weak evidence). Run it after every merge.
-- [resolving-unknowns.md](references/resolving-unknowns.md): look a term up before asking the user; `scripts/lookup_term.py --area-dir <area> --term "<term>"` shows what the ontology and the source documents say, then decide from the text and record it.
-- Scope: `scripts/filter_inventory_scope.py --area-dir <area> --inventory <app-inventory.json> --source-prefix <inventory-source-id-prefix> --allow-owner <CODE>` drops inventory-only systems from owners outside the allowed list unless an allowed owner's record lists them or a manual supports them (`--dry-run` first; writes `scope-filter.json`). Run it after every inventory ingest.
-- After every merge: `ingest_claims.py merge` prints `next_steps`; do them (kinds, titles, validate, export, `audit_graph.py`, link each one-link organization or role via `lookup_term.py`, catches row). A merge is not finished until the audit shows no new islands, orphans or one-link people and organizations you can explain.
-- Titles: `scripts/suggest_titles.py --area-dir <area> [--retype-out map.json]` writes `titles.json` so the viewer shows "Do Not Use Browser X in the Warehouse" instead of the squashed id (it reads the real topic name from the description, drops `TopicNN` and `Procedure`, shows `StepN` as "step N"). Topics whose title reads as a rule (Do not, Never, Always, Must, Policy) are listed in `--retype-out` as a capability-to-policy map for `retype_nodes.py`. Run it after `assign_kinds.py`, before export.
-- [user-refinements.md](references/user-refinements.md): where each user correction goes; `scripts/apply_corrections.py add` records names, definitions, aliases and links deterministically as human-override claims.
-- [guided-ingestion.md](references/guided-ingestion.md): guided end-to-end runbook, with or without an existing area: stage check, user questions at each gate, scoping, branches, pilot, fan-out, rules, infrastructure-as-code settings.
-- [subagent-extraction-prompt.md](references/subagent-extraction-prompt.md): reusable one-file-per-subagent prompt (and summary-only backfill prompt) for cheap models; its output is gated by `scripts/ingest_claims.py` (`verify`, `merge`, `set-summary`, `context`), which rejects non-verbatim excerpts and stores a per-source `summary`.
-- [claim-review-prompt.md](references/claim-review-prompt.md): independent reviewer prompt, run between `verify` and `merge`, that checks whether each quote supports its claim (`ingest_claims.py render-prompt --review`).
-- [semantic-vs-kinetic.md](references/semantic-vs-kinetic.md): the two layers, what goes in each, synonym and source-of-truth rules.
-- [owl-shacl-patterns.md](references/owl-shacl-patterns.md): open-world axioms vs closed-world guards, missing-value rules, and OWL/SHACL export notes.
-- [acceptance-criteria.md](references/acceptance-criteria.md): what must hold before the skill's output is called done.
-- [assets/ontology-template.yaml](assets/ontology-template.yaml): working ontology template for an invented example domain. Complete worked areas: [order-fulfilment](assets/examples/order-fulfilment/ontology.yaml) and [forms-signature-trace](assets/examples/forms-signature-trace/ontology-area.yaml).
-- [assets/workspace-manifest-template.yaml](assets/workspace-manifest-template.yaml): relative-path knowledge-area manifest template.
-- [assets/override-template.docx](assets/override-template.docx) & [assets/override-template.json](assets/override-template.json): BAE/SME Word & JSON override templates (`scripts/overrides.py create-docx | extract-docx | validate`); active human overrides take #1 precedence in exported JSON and HTML.
-- [report-viewer.md](references/report-viewer.md): the report's four tabs (Overview, Explore graph, Review queue, Concept details), the reviewer workflow, design rules, rebuild and verify.
-- [assets/viewer-template.html](assets/viewer-template.html): prebuilt offline report in the B.C. Design System style (rebuilt from `scripts/viewer/` using skill-root `package.json` + `package-lock.json`; zero Node/CDN at runtime).
+- [adding-sources-and-discovery.md](references/adding-sources-and-discovery.md): playbook per source type, human overrides, downstream plugin review.
+- [subagent-extraction-prompt.md](references/subagent-extraction-prompt.md) and [claim-review-prompt.md](references/claim-review-prompt.md): worker and independent reviewer prompts.
+- [user-refinements.md](references/user-refinements.md): where each user correction goes (`apply_corrections.py`).
+- [resolving-unknowns.md](references/resolving-unknowns.md): look a term up before asking (`lookup_term.py`); inventory ownership filter.
+- [managing-aliases.md](references/managing-aliases.md): acronyms, legacy names and name registries (`import_aliases.py`).
+- [domain-analysis.md](references/domain-analysis.md): concept classes, kinds, titles, domains, retyping, catches from review.
+- [technologies-and-interfaces.md](references/technologies-and-interfaces.md): platforms and services as concepts; bulk clean-up (`relabel_claims.py`, `purge_nodes.py`).
+- [relationship-labels.md](references/relationship-labels.md): label contract and wrong-label smells.
+- [report-viewer.md](references/report-viewer.md): the offline HTML report, reviewer workflow, area settings, rebuild.
+- [ontology-workflow.mmd](references/ontology-workflow.mmd): whole workflow. Per source: [cold start](references/workflows/schema-first-cold-start.mmd), [manuals and wiki](references/workflows/docs-manuals-wiki.mmd), [code and code maps](references/workflows/code-and-codemap.mmd), [spreadsheets and schemas](references/workflows/spreadsheets-and-schemas.mmd), [tickets, design and prior analysis](references/workflows/secondary-and-design-inputs.mmd).
+- Worked areas: [order-fulfilment](assets/examples/order-fulfilment/ontology.yaml), [forms-signature-trace](assets/examples/forms-signature-trace/ontology-area.yaml). `/ontology` command: [ontology-command.md](assets/ontology-command.md).
+- Templates: [area manifest](assets/workspace-manifest-template.yaml), [aliases](assets/aliases-template.json), [domain model](assets/domain-model-template.md), [domain review prompt](assets/domain-review-prompt.md), [refresh runbook](assets/refresh-runbook-template.md), [override Word](assets/override-template.docx) and [JSON](assets/override-template.json).
+- [simulation-rehearsals.md](references/simulation-rehearsals.md): for maintainers; rehearsals and version comparison.
