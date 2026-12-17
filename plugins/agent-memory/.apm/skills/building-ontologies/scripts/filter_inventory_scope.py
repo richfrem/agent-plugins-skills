@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Remove systems that belong to owners (ministries or business units) outside the area's scope.
+"""Remove systems that belong to owners (business units, divisions or organizations) outside the area's scope.
 
-The application inventory lists every ministry. Our "mentioned by other records" lines pull in
+The application inventory may list every owner. "Mentioned by other records" lines pull in
 systems that only share an acronym or a name with a system in scope. This tool looks each
-inventory-derived system up in the inventory, reads its ministry code, and drops the ones outside
+inventory-derived system up in the inventory, reads its owner code, and drops the ones outside
 the allowed list, together with their claims, aliases and descriptions.
 
 A system is dropped only when ALL its evidence comes from inventory sources, it is outside the allowed
-ministries, and no allowed-ministry record lists it as a data partner, dependency or shared component.
+owners, and no allowed-owner record lists it as a data partner, dependency or shared component.
 A system that a manual or other document also supports is kept and reported for a person to decide.
 
     python3 filter_inventory_scope.py --area-dir <area> --inventory <app-inventory.json> \
-        --source-prefix <inventory-source-id-prefix> --allow-ministry <CODE> [--allow-ministry <CODE> ...] [--dry-run]
+        --source-prefix <inventory-source-id-prefix> --allow-owner <CODE> [--allow-owner <CODE> ...] [--dry-run]
 
-Writes `scope-filter.json` (the allowed ministries and every dropped node) next to the area files.
+Writes `scope-filter.json` (the allowed owners and every dropped node) next to the area files.
 Extraction files under `extractions/` are cleaned too, so a later merge does not bring them back.
 """
 from __future__ import annotations
@@ -25,18 +25,25 @@ import sys
 from pathlib import Path
 from typing import Any
 
-# Lower-case letters and digits only, so "CF-SWEB" and "CFSWEB" compare equal.
+# Lower-case letters and digits only, so "AB-WEB" and "ABWEB" compare equal.
 def squash(text: str) -> str:
     """Return the text reduced to lower-case letters and digits."""
     return re.sub(r"[^a-z0-9]", "", text.lower())
 
 
-# Every spelling an inventory record can be known by, mapped to its ministry codes.
-def ministry_index(apps: list[dict[str, Any]]) -> dict[str, set[str]]:
-    """Return {squashed name or acronym: {ministry codes}}."""
+# The owner code of an inventory record; `ministryCode` is the older field name.
+def _owner_code(app: dict[str, Any]) -> str:
+    """Return `organization.ownerCode`, else the older `ministryCode`, else "?"."""
+    org = app.get("organization") or {}
+    return str(org.get("ownerCode") or org.get("ministryCode") or "?")
+
+
+# Every spelling an inventory record can be known by, mapped to its owner codes.
+def owner_index(apps: list[dict[str, Any]]) -> dict[str, set[str]]:
+    """Return {squashed name or acronym: {owner codes}}."""
     index: dict[str, set[str]] = {}
     for app in apps:
-        code = (app.get("organization") or {}).get("ministryCode") or "?"
+        code = _owner_code(app)
         names = [app.get("name"), app.get("acronym"), app.get("serviceName")]
         if app.get("acronym") and app.get("name"):
             names.append(f"{app['acronym']} - {app['name']}")
@@ -60,12 +67,12 @@ def node_support(claims: list[dict[str, Any]]) -> dict[str, set[str]]:
     return support
 
 
-# Names that AG/PSSG records themselves list as data partners or dependencies.
+# Names that allowed owners' records themselves list as data partners or dependencies.
 def listed_by_allowed(apps: list[dict[str, Any]], allowed: set[str]) -> set[str]:
-    """Return squashed names found in the integration lists of apps from allowed ministries."""
+    """Return squashed names found in the integration lists of apps from allowed owners."""
     listed: set[str] = set()
     for app in apps:
-        if ((app.get("organization") or {}).get("ministryCode") or "?").upper() not in allowed:
+        if _owner_code(app).upper() not in allowed:
             continue
         integ = app.get("integrations") or {}
         for key in ("getsDataFrom", "givesDataTo", "applicationDependencies", "internalDependencies",
@@ -128,16 +135,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--area-dir", required=True, type=Path)
     parser.add_argument("--inventory", required=True, type=Path)
     parser.add_argument("--source-prefix", required=True, help="start of the source ids extracted from the inventory")
-    parser.add_argument("--allow-ministry", action="append", required=True)
+    parser.add_argument("--allow-owner", "--allow-ministry", dest="allow_owner", action="append", required=True,
+                        help="owner code to keep; repeatable (--allow-ministry is the old name)")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-    allowed = {m.upper() for m in args.allow_ministry}
+    allowed = {m.upper() for m in args.allow_owner}
     area = args.area_dir
     apps = load(args.inventory)
     apps = apps.get("applications", apps) if isinstance(apps, dict) else apps
-    index = ministry_index(apps)
+    index = owner_index(apps)
 
     doc = load(area / "assertions.json")
     claims = doc.get("assertions", doc) if isinstance(doc, dict) else doc
@@ -154,7 +162,7 @@ def main(argv: list[str] | None = None) -> int:
     drop, review = classify(support, labels, allowed_up, {k: {c.upper() for c in v} for k, v in index.items()}, listed, args.source_prefix)
     gone = set(drop)
     kept_claims = [c for c in claims if c["subject"] not in gone and c["object"] not in gone]
-    print(f"Allowed ministries: {', '.join(sorted(allowed))}")
+    print(f"Allowed owners: {', '.join(sorted(allowed))}")
     print(f"Dropping {len(drop)} systems and {len(claims) - len(kept_claims)} claims")
     for node, codes in sorted(drop.items()):
         print(f"  drop  {node}  [{codes}]")
@@ -179,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
         if len(after) != len(before):
             data["claims"] = after
             save(path, data)
-    scope = {"allowed_ministries": sorted(allowed), "dropped": drop, "kept_for_review": review}
+    scope = {"allowed_owners": sorted(allowed), "dropped": drop, "kept_for_review": review}
     save(area / "scope-filter.json", scope)
     print(f"Wrote {area / 'scope-filter.json'}")
     return 0

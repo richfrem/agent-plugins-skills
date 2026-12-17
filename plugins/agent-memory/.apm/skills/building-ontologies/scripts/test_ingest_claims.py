@@ -329,7 +329,7 @@ def test_pre_extract_terraform_and_verify(tmp_path: Path) -> None:
     tf = repo / "infra" / "main.tf"
     tf.write_text(
         'resource "azurerm_application_gateway" "appgw" {\n'
-        '  name = "jag-appgw"\n'
+        '  name = "demo-appgw"\n'
         '}\n',
         encoding="utf-8",
     )

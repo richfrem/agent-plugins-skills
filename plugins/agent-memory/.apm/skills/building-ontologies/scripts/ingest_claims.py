@@ -72,7 +72,7 @@ AFTER_MERGE_STEPS = [
     "Run assign_kinds.py, suggest_titles.py, validate_ontology.py and export_ontology_graph.py.",
     "Run audit_graph.py: check Islands, Orphans, Thin systems and Near-duplicate ids for the new nodes.",
     "For each new organization or role with one link, run lookup_term.py in the manuals and link it to the procedures, systems or documents it takes part in.",
-    "Run filter_inventory_scope.py after an inventory source; drop other-ministry noise.",
+    "Run filter_inventory_scope.py after an inventory source; drop systems of out-of-scope owners.",
     "Add a row to the catches table in references/domain-analysis.md for anything the audit found.",
 ]
 MIN_SUMMARY_CHARS = 60

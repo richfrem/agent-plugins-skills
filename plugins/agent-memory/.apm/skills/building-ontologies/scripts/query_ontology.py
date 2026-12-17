@@ -14,9 +14,9 @@ Key Input Dependencies:
       `assertions.json`, and `ontology.yaml` referenced by `ontology-area.yaml`).
 
 Usage:
-    python3 scripts/query_ontology.py --manifest /path/to/ontology-area.yaml --query "Azure Application Gateway" --json
-    python3 scripts/query_ontology.py --repo /path/to/repo --area order-fulfilment --query "gateway" --json
-    python3 scripts/query_ontology.py --repo /path/to/repo --query "Bastion" --json
+    python3 scripts/query_ontology.py --manifest /path/to/ontology-area.yaml --query "Order" --json
+    python3 scripts/query_ontology.py --repo /path/to/repo --area order-fulfilment --query "shipment" --json
+    python3 scripts/query_ontology.py --repo /path/to/repo --query "returns" --json
 
 Index:
     _normalize_text                    CamelCase-aware lowercase token normalization
@@ -32,9 +32,7 @@ Index:
     _load_allowed_companions           load sources/assertions strictly within graph scope
     _extract_synonym_terms             extract normalized alias strings from synonym entries
     _collect_ontology_aliases          gather canonical synonyms from ontology.yaml
-    _classify_source_category          bucket a source into the built-in Azure landing-zone categories
     _area_source_category              bucket a source by the area manifest rules, then its kind
-    _uses_builtin_categories           decide whether an unconfigured area is an Azure landing-zone area
     _stamp_source_categories           set each source category and return the expected categories
     _index_node_evidence_text          collect allowed assertion text per concept node
     _score_concept_node                compute deterministic tier and score for one node
@@ -61,7 +59,6 @@ from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
 
 from constants import (
     AUTHORITY_ROLE_PRIORITY,
@@ -87,7 +84,6 @@ from constants import (
     QUERY_STATUS_MISSING_INPUTS,
     QUERY_STATUS_NO_MATCH,
     QUERY_STOP_WORDS,
-    SOURCE_CATEGORY_KEYS,
 )
 from workspace import (
     DEFAULT_PATHS,
@@ -97,16 +93,6 @@ from workspace import (
     locate_workspace,
 )
 from yaml_loader import DuplicateKeyError, load_yaml_file, yaml
-
-DEPLOYMENT_LOCATOR_HINTS = ("az provider", "subscription", ".csv")
-DEPLOYMENT_TITLE_HINTS = ("resource export", "deployed", "live_az", "live spoke")
-BCGOV_LOCATOR_HINTS = (
-    "public-cloud-techdocs",
-    "azure-lz-terraform-modules",
-    "action-deployer-vm-bastion-alz",
-    "guardrails",
-    "bcgov-ai-front-door",
-)
 
 
 # Normalize CamelCase and punctuation into lowercase space-separated words.
@@ -436,39 +422,6 @@ def _collect_all_aliases(paths: dict[str, Path]) -> tuple[dict[str, list[str]], 
     return exact, area_weak
 
 
-# Return True if `raw` is an http(s) URL hosted on learn.microsoft.com.
-def _is_microsoft_learn_url(raw: str) -> bool:
-    """Parse URL and check exact hostname to avoid substring spoofing."""
-    try:
-        parsed = urlparse(raw.strip())
-    except ValueError:
-        return False
-    return parsed.scheme in ("http", "https") and (parsed.hostname or "").lower() == "learn.microsoft.com"
-
-
-# Classify a source record into one of the built-in Azure landing-zone buckets.
-def _classify_source_category(src: dict[str, Any] | None) -> str:
-    """Bucket a source into microsoft_learn, bcgov_guidance, our_skills, deployment_evidence, or other_repos."""
-    if not src:
-        return "other_repos"
-    explicit = str(src.get("category", ""))
-    if explicit in SOURCE_CATEGORY_KEYS:
-        return explicit
-    kind = str(src.get("kind", "")).lower()
-    raw_loc = str(src.get("locator", ""))
-    loc = raw_loc.lower()
-    title = str(src.get("title", src.get("label", ""))).lower()
-    if kind == "microsoft_learn" or _is_microsoft_learn_url(raw_loc):
-        return "microsoft_learn"
-    if kind == "skill" or "/skills/" in loc or "/.apm/skills/" in loc:
-        return "our_skills"
-    if (kind != "spreadsheet" and any(h in loc for h in DEPLOYMENT_LOCATOR_HINTS)) or any(h in title for h in DEPLOYMENT_TITLE_HINTS):
-        return "deployment_evidence"
-    if any(h in loc for h in BCGOV_LOCATOR_HINTS) or "bc gov" in title:
-        return "bcgov_guidance"
-    return "other_repos"
-
-
 # Classify a source the way the report viewer does (categoryOf in scripts/viewer/src/inspector.js).
 def _area_source_category(src: dict[str, Any], rules: list[dict[str, Any]]) -> str:
     """Return the explicit `category`, else the first matching manifest rule, else the source kind."""
@@ -482,18 +435,6 @@ def _area_source_category(src: dict[str, Any], rules: list[dict[str, Any]]) -> s
     return kind or "other"
 
 
-# Decide whether an area without category settings gets the built-in buckets.
-def _uses_builtin_categories(allowed_sources: dict[str, dict[str, Any]], expected: list[str]) -> bool:
-    """Return True for an Azure landing-zone area: a built-in category is named, or a source is vendor or platform guidance."""
-    if expected:
-        return set(expected) <= set(SOURCE_CATEGORY_KEYS)
-    return any(
-        src.get("category") in SOURCE_CATEGORY_KEYS
-        or _classify_source_category(src) in ("microsoft_learn", "bcgov_guidance")
-        for src in allowed_sources.values()
-    )
-
-
 # Resolve every source's category once, from the area's own settings where it has them.
 def _stamp_source_categories(allowed_sources: dict[str, dict[str, Any]], viewer: Any) -> list[str]:
     """Set `source_category` on each source in place; return the categories whose absence is a gap."""
@@ -501,10 +442,9 @@ def _stamp_source_categories(allowed_sources: dict[str, dict[str, Any]], viewer:
     raw_rules, raw_expected = cfg.get("source_categories"), cfg.get("expected_categories")
     rules = [r for r in raw_rules if isinstance(r, dict) and r.get("id")] if isinstance(raw_rules, list) else []
     expected = [str(c) for c in raw_expected] if isinstance(raw_expected, list) else []
-    builtin = not rules and _uses_builtin_categories(allowed_sources, expected)
     for src in allowed_sources.values():
-        src["source_category"] = _classify_source_category(src) if builtin else _area_source_category(src, rules)
-    return expected or (list(SOURCE_CATEGORY_KEYS) if builtin else [])
+        src["source_category"] = _area_source_category(src, rules)
+    return expected
 
 
 # Index allowed evidence excerpts and relationship verbs per concept node.
@@ -701,7 +641,7 @@ def _resolve_citation(
         "source_id": sid,
         "source_title": src.get("title") or src.get("label") or sid,
         "source_kind": src.get("kind"),
-        "source_category": src.get("source_category") or _classify_source_category(src),
+        "source_category": src.get("source_category") or src.get("kind") or "other",
         "locator": src.get("locator"),
         "revision": cited_rev or current_rev,
         "current_source_revision": current_rev,
@@ -1157,7 +1097,7 @@ def _op_evidence_gaps(
             sid = str(ref.get("source_id", ""))
             rev = str(ref.get("revision", ""))
             src = allowed_sources.get(sid, {})
-            cat = str(src.get("source_category") or _classify_source_category(src))
+            cat = str(src.get("source_category") or src.get("kind") or "other")
             counts[cat] = counts.get(cat, 0) + 1
             seen_revs.setdefault(cat, set()).add((sid, rev))
     gaps = [k for k in expected if counts.get(k, 0) == 0]
@@ -1266,7 +1206,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--repo", help="Repository root for automatic knowledge-area discovery")
     parser.add_argument("--area", help="Knowledge area id or title (used with --repo)")
     parser.add_argument("--query", default="", help="Short concept/keyword query extracted from the user question")
-    parser.add_argument("--id", dest="concept_id", default=None, help="Exact concept node ID (e.g. resource:AzureApplicationGateway)")
+    parser.add_argument("--id", dest="concept_id", default=None, help="Exact concept node ID (e.g. resource:OrderService)")
     parser.add_argument("--op", default="query", choices=["query", "compare-control", "trace-impact", "evidence-gaps", "readiness"], help="Analysis operation")
     parser.add_argument("--cq", help="Optional competency question ID filter (e.g. CQ6)")
     parser.add_argument("--direction", default="both", choices=["upstream", "downstream", "both"], help="Traversal direction for trace-impact")

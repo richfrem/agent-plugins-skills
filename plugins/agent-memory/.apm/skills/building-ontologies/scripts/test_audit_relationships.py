@@ -22,8 +22,8 @@ def test_step_as_requires_is_a_smell_but_a_real_prerequisite_is_not() -> None:
 # A procedure rule limits its procedure; a manual topic only names the system it is about.
 def test_rule_and_topic_smells() -> None:
     assert smell(claim("policy:FileProcedureRule2", "applies_to", "capability:FileProcedure"))[0] == "rule_as_applies_to"
-    assert smell(claim("capability:CCDOperationsTopic4X", "applies_to", "resource:CCD"))[0] == "topic_scope_as_applies_to"
-    assert smell(claim("role:Judge", "applies_to", "domain:CriminalLaw")) is None
+    assert smell(claim("capability:WMSOperationsTopic4X", "applies_to", "resource:WMS"))[0] == "topic_scope_as_applies_to"
+    assert smell(claim("role:Approver", "applies_to", "domain:CustomerReturns")) is None
 
 
 # part_of joins like with like; a policy constrains, so a capability cannot.
@@ -32,8 +32,8 @@ def test_off_contract_pairs() -> None:
     assert not off_contract(claim("role:Clerk", "part_of", "organization:Registry"))
     assert off_contract(claim("capability:A", "part_of", "resource:B"))
     assert off_contract(claim("capability:A", "constrains", "capability:B"))
-    assert off_contract(claim("capability:A", "requires", "organization:Court"))
-    assert not off_contract(claim("capability:A", "applies_to", "organization:Court"))
+    assert off_contract(claim("capability:A", "requires", "organization:Warehouse"))
+    assert not off_contract(claim("capability:A", "applies_to", "organization:Warehouse"))
 
 
 # A label used over many type pairs is reported as a catch-all; the report counts edge sentences and weak evidence.

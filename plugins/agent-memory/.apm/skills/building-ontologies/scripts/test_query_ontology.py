@@ -41,7 +41,7 @@ import workspace as ws
 def _write_sample_area(
     root: Path,
     *,
-    area_id: str = "sample-alz",
+    area_id: str = "sample-area",
     max_classification: str = "internal",
     omit_restricted: bool = True,
     include_restricted_secret: bool = False,
@@ -51,7 +51,7 @@ def _write_sample_area(
     (area_dir / "outputs").mkdir(parents=True, exist_ok=True)
     manifest = area_dir / "ontology-area.yaml"
     manifest.write_text(
-        f"schema_version: 1\nid: {area_id}\ntitle: Sample ALZ Area\ngit_ignored: false\n"
+        f"schema_version: 1\nid: {area_id}\ntitle: Sample Area\ngit_ignored: false\n"
         "paths:\n  ontology: ontology.yaml\n  sources: sources.yaml\n"
         "  assertions: assertions.json\n  graph: outputs/ontology.graph.json\n",
         encoding="utf-8",
@@ -66,7 +66,7 @@ def _write_sample_area(
                 {
                     "id": "Workload",
                     "definition": "Managed application workload.",
-                    "synonyms": [{"system": "azure", "term": "LandingZoneApp"}],
+                    "synonyms": [{"system": "azure", "term": "HostedApp"}],
                     "serves": ["CQ1"],
                     "evidence": ["doc:arch"],
                     "status": "observed",
@@ -90,18 +90,18 @@ def _write_sample_area(
             "export_classification": "public",
         },
         {
-            "id": "SRC-BCGOV-NET",
-            "title": "BC Gov Landing Zone Networking Guardrails",
+            "id": "SRC-PLATFORM-NET",
+            "title": "Platform Networking Guardrails",
             "kind": "doc",
-            "locator": "public-cloud-techdocs/azure/networking.md",
+            "locator": "platform-docs/networking.md",
             "revision": "rev-2",
             "export_classification": "internal",
         },
         {
             "id": "SRC-SKILL-WAF",
-            "title": "jag-azure-platform WAF skill",
+            "title": "platform-skills WAF skill",
             "kind": "skill",
-            "locator": "plugins/jag-azure-platform/skills/waf/SKILL.md",
+            "locator": "plugins/platform-skills/skills/waf/SKILL.md",
             "revision": "v1",
             "export_classification": "internal",
         },
@@ -144,7 +144,7 @@ def _write_sample_area(
             "cq_ids": ["CQ1"],
             "evidence_refs": [
                 {
-                    "source_id": "SRC-BCGOV-NET",
+                    "source_id": "SRC-PLATFORM-NET",
                     "revision": "rev-1",
                     "excerpt": "Application Gateway must use hub-peered subnet and WAF_v2.",
                 }
@@ -228,7 +228,7 @@ def test_deterministic_ranking_tiers(tmp_path: Path) -> None:
     assert "resource:MicrosoftAzure" in related_ids
     assert "resource:MicrosoftAzure" not in candidate_ids
 
-    alias = qo.query_knowledge_area("LandingZoneApp", manifest=manifest)
+    alias = qo.query_knowledge_area("HostedApp", manifest=manifest)
     assert alias["status"] == "matched"
     assert alias["matched_concept"]["id"] == "entity:Workload"
     assert alias["matched_concept"]["match_tier"] == "exact_alias"
@@ -259,7 +259,7 @@ def test_no_match_returns_structured(tmp_path: Path) -> None:
     assert res["status"] == "no_match"
     assert res["matched_concept"] is None
     assert res["candidates"] == []
-    assert len(res["source_categories"]["gaps"]) == 5
+    assert res["source_categories"] == {"counts": {}, "gaps": []}
 
 
 def test_missing_inputs_and_stale_graph(tmp_path: Path) -> None:
@@ -427,25 +427,14 @@ def test_source_categories_follow_area_settings() -> None:
     assert gaps["citation_counts"] == {"ms_learn": 2, "platform": 1, "tests": 0, "procedure": 1}
 
 
-def test_business_area_has_no_azure_categories_or_gaps() -> None:
-    """Without settings, a business area reports source kinds and invents no gaps."""
+def test_area_without_settings_reports_kinds_and_no_gaps() -> None:
+    """Without settings, an area reports source kinds and invents no gaps."""
     srcs = _sources(
         {"kind": "procedure", "locator": "manuals/returns.pdf", "title": "Returns procedure"},
         {"kind": "spreadsheet", "locator": "registers/returns.csv", "title": "Returns register"},
     )
     assert qo._stamp_source_categories(srcs, None) == []
     assert [s["source_category"] for s in srcs.values()] == ["procedure", "spreadsheet"]
-
-
-def test_azure_area_keeps_builtin_categories() -> None:
-    """A landing-zone area without settings keeps the five built-in buckets, and a register is not a deployment."""
-    srcs = _sources(
-        {"kind": "microsoft_learn", "locator": "https://learn.microsoft.com/x"},
-        {"kind": "spreadsheet", "locator": "registers/apps.csv"},
-        {"kind": "doc", "locator": "exports/resources.csv"},
-    )
-    assert qo._stamp_source_categories(srcs, {}) == list(qo.SOURCE_CATEGORY_KEYS)
-    assert [s["source_category"] for s in srcs.values()] == ["microsoft_learn", "other_repos", "deployment_evidence"]
 
 
 def test_malformed_category_settings_are_ignored() -> None:

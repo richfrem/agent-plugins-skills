@@ -12,4 +12,4 @@ A person knows things the sources do not say. Record each edit in one place with
 
 Corrections win over mined claims. Never set `review.outcome`; that is the expert's decision. After any edit, validate with `--strict-provenance`, re-export, and run the graph audit if the edit adds links.
 
-**Every catch is also a lesson.** When a user spots a mistake, fix it with the command above, then decide whether it is a one-off or a gap. If it could happen again on another node or area, add a row to "Catches from user review" in [domain-analysis.md](domain-analysis.md) with its cause and a standing check, and say so in your reply.
+**Every catch is also a lesson.** When a user spots a mistake, fix it with the command above, then decide whether it is a one-off or a gap. If it could happen again on another node or area, add a row to "Catches from user review" in [domain-analysis.md](domain-analysis.md) with its cause and a standing check, and say so in your reply. Write the row with invented names; the real ones stay in the area.

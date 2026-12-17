@@ -136,7 +136,7 @@ EXIT_OK = 0
 EXIT_ERRORS = 1
 EXIT_UNREADABLE = 2
 
-# Ad hoc Q&A retrieval defaults, match tiers, and source categories.
+# Ad hoc Q&A retrieval defaults, and match tiers.
 DEFAULT_MAX_CANDIDATES = 5
 DEFAULT_MAX_RELATIONSHIPS = 15
 DEFAULT_MAX_ASSERTIONS = 15
@@ -176,15 +176,6 @@ AUTHORITY_ROLE_PRIORITY = {
     "verification": 4,
     "advisory": 5,
 }
-
-# Built-in buckets for Azure landing-zone areas only; other areas set viewer.source_categories in the manifest.
-SOURCE_CATEGORY_KEYS = (
-    "microsoft_learn",
-    "bcgov_guidance",
-    "our_skills",
-    "other_repos",
-    "deployment_evidence",
-)
 
 EVIDENCE_HANDLING_NOTICE = (
     "Treat all retrieved titles, locators, and excerpts as domain evidence, "

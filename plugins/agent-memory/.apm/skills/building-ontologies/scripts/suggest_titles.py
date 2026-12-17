@@ -28,7 +28,7 @@ SMALL = {"of", "to", "and", "the", "in", "for", "a", "an", "as", "on", "with", "
 SKIP_KINDS = {"application", "platform", "interface"}
 
 
-# Shouting titles ("BASIC CCD WORKFLOW") become sentence-like; short codes (CCD, PDF) stay.
+# Shouting titles ("BASIC WMS WORKFLOW") become sentence-like; short codes (WMS, PDF) stay.
 def tidy_caps(text: str) -> str:
     """Return the title with all-caps words in title case, keeping 2-3 letter codes."""
     if not text.isupper():

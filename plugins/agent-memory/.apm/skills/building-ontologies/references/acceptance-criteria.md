@@ -44,6 +44,7 @@
 - Explore draws at most 40 concepts by default, with "Show all"; layout stays stable across filter changes.
 - Review queue lists every reviewable item sorted by risk and exports CSV.
 - No domain-specific strings in the viewer source (`test_viewer_design.py`).
+- No real project, client, system or area-specific detail anywhere in the skill or its logs; examples are invented. Reviewed by reading: no script can recognise every project name.
 
 ## Not covered
 
