@@ -43,8 +43,6 @@ For local planning, backlog status, and current task handoffs, consult `docs/pla
    Install or update packages globally (B16: prefer global-only installs so project copies do not shadow them) with `apm install <pkg> --global --target claude,copilot,codex,agy`. Never edit installed skill copies by hand.
    Before working with the Agentic OS, read the [Agentic OS Skill Map](plugins/agent-agentic-os/.apm/skills/running-control-plane/references/agentic-os-skill-map.md) (the three skills, their modes and how they relate) and [Two Improvement Paths](plugins/agent-agentic-os/.apm/skills/improving-skills-in-lab/references/two-improvement-paths.md) (control plane vs improvement lab).
 
----
-
 ## Known Consumers & Compatibility Duty
 
 Project Sanctuary (`richfrem/Project_Sanctuary`) consumes `orchestrating-agent-work`, `cli-agent` and `evaluating-agent-outcomes` through thin adapters, and its agents are responsible for keeping skills correct in both repositories (their Protocol 133). When you move, rename or change the interface of a capability in these skills, keep a compatibility shim or update every caller in the same change, grep this repository for the old name and path (root `README.md`, `architecture.md`, plugin READMEs, other skills' `references/`), add an `evolution-log.md` entry, and expect consumers to need an `apm update --global` plus verification of installed copies. Generic behavior belongs here; project policy stays in the consumer.
@@ -93,6 +91,7 @@ Detailed domain rules and behavioral invariants are maintained as modular docume
 - [State Transition Guidance](.agent/rules/state-transition-guidance-compliance.md): Strict compliance with transition guidance templates.
 - [Self-Evolution Policy](.agent/rules/self-evolution-policy.md): 3-Layer filesystem memory and self-healing friction tiers.
 - [Config-Driven Constants](.agent/rules/config-driven-constants-over-hardcoding.md): Prohibition of string literals and SQL parameterization rules.
+- [Domain-Neutral Skills](.agent/rules/domain-neutral-skills.md): No details of the projects a skill was used on in skills, tests or logs.
 
 ### Development & Operational Standards
 - [Test-Driven Development](.agent/rules/test-driven-development.md): Red-Green-Refactor cycles and test isolation invariants.
