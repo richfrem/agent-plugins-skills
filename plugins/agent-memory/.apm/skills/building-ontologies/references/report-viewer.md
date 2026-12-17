@@ -22,7 +22,7 @@ The address bar keeps the state (`#view=explore&concept=...&lens=...`), so a lin
 ## Reviewer workflow
 
 1. Open Overview. Read the banner: it states the blocking counts.
-2. Open the Review queue and take the expert through it riskiest first (SKILL.md step 6).
+2. Open the Review queue and take the expert through it riskiest first (the expert review step in the [workflow](../SKILL.md#workflow)).
 3. Use Inspect to read the claim, its source excerpt and the source summary, then record the decision in `review` through the normal route. The report never records decisions.
 
 ## Design rules
