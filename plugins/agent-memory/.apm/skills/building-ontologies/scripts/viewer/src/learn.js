@@ -3,6 +3,7 @@ import { state, writeHash } from "./state.js";
 import { el, safeHref, announce } from "./util.js";
 import { svgEl, introText, exampleBlock, howBlock } from "./intro.js";
 import { LEARN } from "./intro_text.js";
+import { analogyBlock } from "./analogy.js";
 import { parseFlowchart, layoutFlowchart, mediaKey, textLines } from "./flowchart.js";
 import { forceSimulation, forceLink, forceManyBody, forceCollide, forceX, forceY } from "d3-force";
 import { select as d3select } from "d3-selection";
@@ -502,7 +503,7 @@ function furtherReading(graph) {
 }
 
 // Landing strip: what this is, how to read it, and one entry card per sub-menu.
-function landing(doc, select) {
+function landing(doc, select, graph) {
   // Shown in full on first arrival; once the reader picks a topic it folds to a one-line "About this guide" bar.
   const sec = el("section", { class: "lx-landing", "aria-labelledby": "lx-landing-h" });
   const bar = el("button", { type: "button", class: "lx-menu-toggle lx-landing-toggle", "aria-expanded": "true", "aria-controls": "lx-landing-body" });
@@ -531,6 +532,8 @@ function landing(doc, select) {
   }
   lead.appendChild(document.createTextNode(LEARN.landingPurpose));
   sec.appendChild(lead);
+  const an = analogyBlock(graph);
+  if (an) sec.appendChild(an);
   const ol = el("ol", { class: "lx-steps" });
   LEARN.landingSteps.forEach((t) => ol.appendChild(el("li", null, t)));
   sec.appendChild(ol);
@@ -591,7 +594,7 @@ export function renderLearn(graph, ctx) {
       main.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
     }
   };
-  intro = landing(doc, select);
+  intro = landing(doc, select, graph);
   root.appendChild(intro);
   if (/[#&]node=/.test(location.hash)) intro.collapse(); // arrived on a specific topic: skip the intro
   layout.appendChild(rail(doc, select));

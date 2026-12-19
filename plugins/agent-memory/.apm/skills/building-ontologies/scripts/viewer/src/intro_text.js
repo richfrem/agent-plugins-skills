@@ -2,7 +2,7 @@
 // An area can override any string or link through `viewer.intro` in ontology-area.yaml.
 
 export const INTRO = {
-  // Optional framing on the first page. Override any field via viewer.intro.analogy, or set it to false to hide.
+  // Optional analogy in the Learn guide's intro. Override any field via viewer.intro.analogy, or set it to false to hide.
   analogy: {
     title: "Like the blind men and the elephant",
     lead: "In the old story, each person touches one part of an elephant and is sure they know what it is.",
@@ -13,7 +13,6 @@ export const INTRO = {
       ["Tail", "\"It's a rope.\""],
     ],
     point: "Teams and systems are the same: each sees its own part and takes it for the whole. An ontology is the shared picture that puts the parts together, ties each one to evidence, and shows where two views contradict each other.",
-    link: "Learn what an ontology is",
     alt: "An elephant inside a shared circle. Four blindfolded people each touch one part and name it: trunk, a snake; tusk, a spear; leg, a tree; tail, a rope. The circle around them is labelled Shared map plus evidence.",
   },
   howTitle: "How this report was built",
