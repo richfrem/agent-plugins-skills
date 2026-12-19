@@ -79,11 +79,12 @@ def test_first_page_has_one_h1_and_safe_links() -> None:
         assert section in text
 
 
-# The optional first-page analogy is defined in the text defaults, rendered by the overview, and can be hidden.
-def test_first_page_analogy_is_optional() -> None:
+# The optional analogy is defined in the text defaults, shown in the Learn guide's intro, and can be hidden.
+def test_guide_analogy_is_optional() -> None:
     src = Path(__file__).resolve().parent / "viewer" / "src"
     text = (src / "intro_text.js").read_text(encoding="utf-8")
-    overview = (src / "overview.js").read_text(encoding="utf-8")
+    analogy = (src / "analogy.js").read_text(encoding="utf-8")
+    learn = (src / "learn.js").read_text(encoding="utf-8")
     assert "analogy: {" in text and "elephant" in text
-    assert "function analogyBlock(" in overview and "if (!a || !a.title) return null;" in overview
-    assert overview.count('el("h1"') == 1
+    assert "if (!a || !a.title) return null;" in analogy and "analogyBlock(graph)" in learn
+    assert "analogyBlock" not in (src / "overview.js").read_text(encoding="utf-8")
