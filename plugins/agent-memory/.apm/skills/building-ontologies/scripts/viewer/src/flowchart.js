@@ -115,6 +115,8 @@ export function layoutFlowchart({ dir: given = "LR", nodes, edges, autoFlip = tr
   const colSize = cols.map((c) => (dir === "LR" ? Math.max(...c.map((n) => n.w)) : Math.max(...c.map((n) => n.h))));
   const boxes = new Map();
   let along = PAD;
+  // LR: the gap must hold the longest link label on the run after the bend (the bend sits near the source).
+  const lrGap = Math.max(COL_GAP, ...edges.map((e) => (e.label || "").length * LABEL_CHAR_W + 56));
   const extent = (col) => col.reduce((a, n) => a + (dir === "LR" ? n.h : n.w), 0) + ROW_GAP * (col.length - 1);
   const widest = Math.max(...cols.map(extent));
   cols.forEach((col, ci) => {
@@ -126,7 +128,7 @@ export function layoutFlowchart({ dir: given = "LR", nodes, edges, autoFlip = tr
       boxes.set(n.id, { ...n, ...box });
       across += (dir === "LR" ? n.h : n.w) + ROW_GAP;
     });
-    along += colSize[ci] + (dir === "LR" ? COL_GAP : COL_GAP_TD);
+    along += colSize[ci] + (dir === "LR" ? lrGap : COL_GAP_TD);
   });
   const clip = (box, from) => {
     const dx = from.x - (box.x + box.w / 2);
@@ -157,9 +159,9 @@ export function layoutFlowchart({ dir: given = "LR", nodes, edges, autoFlip = tr
       const lr = dir === "LR";
       const s1 = lr ? { x: a.x + a.w, y: a.y + a.h / 2 } : { x: a.x + a.w / 2, y: a.y + a.h };
       const s2 = lr ? { x: b.x, y: b.y + b.h / 2 } : { x: b.x + b.w / 2, y: b.y };
-      const mid = lr ? (s1.x + s2.x) / 2 : (s1.y + s2.y) / 2;
+      const mid = lr ? s1.x + 20 : (s1.y + s2.y) / 2;
       const pts = lr ? [s1, { x: mid, y: s1.y }, { x: mid, y: s2.y }, s2] : [s1, { x: s1.x, y: mid }, { x: s2.x, y: mid }, s2];
-      const at = (t) => (lr ? { x: mid + (s2.x - mid) * t, y: s2.y - 9 } : { x: s2.x + 8 + (e.label || "").length * 3.4, y: s1.y + (s2.y - s1.y) * (0.35 + 0.3 * t) });
+      const at = (t) => (lr ? { x: mid + 8 + (s2.x - mid - 16) * (0.5 + (t - 0.5) * 0.2), y: s2.y - 9 } : { x: s2.x + 8 + (e.label || "").length * 3.4, y: s1.y + (s2.y - s1.y) * (0.35 + 0.3 * t) });
       return { id: e.id || `e${i}`, source: e.source, target: e.target, label: e.label, note: e.note, span, pts, at, elbow: true };
     }
     const at = (t) => (c
