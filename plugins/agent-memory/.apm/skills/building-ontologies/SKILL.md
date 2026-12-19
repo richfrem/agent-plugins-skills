@@ -31,6 +31,7 @@ Produces one ontology file that the RAG corpus, knowledge graph, MCP tools and s
 | "Continue the ontology for X" | `workspace.py locate`, then `status`; summarize pending work without re-asking for paths. Run `check-revision` when revised sources arrive |
 | No live data: manuals, schema, code map, or nothing yet | [schema-first-modeling.md](references/schema-first-modeling.md). Never stall on `abox.source: unknown` |
 | Ingest a repo, document, MCP source or schema | [guided-ingestion.md](references/guided-ingestion.md): scope and wait for approval, then extract, verify, review, merge, finalize. Up to 5 files: [small batch](references/interactive-guide.md#small-batches); otherwise a [gated wave](references/interactive-guide.md#gated-waves) |
+| Import a verified producer handoff | `structured_handoff.py validate`, then `import`; the producer never writes area companion files directly |
 | "Is this current?", "refresh" | [refreshing-knowledge.md](references/refreshing-knowledge.md): detect read-only, agree scope, re-extract. Regenerating alone adds no new knowledge |
 | "What do we know about X?" | [answering-knowledge-questions.md](references/answering-knowledge-questions.md): run `query_ontology.py` first. Read-only: cite sources and revisions, separate area facts from interpretation, surface gaps and conflicts |
 | "Fix / reconcile X" | [correcting-knowledge.md](references/correcting-knowledge.md): check the primary authority, keep conflict history, re-verify with the same query |
@@ -54,6 +55,8 @@ python3 scripts/workspace.py init --repo . --id order-fulfilment --title "Order 
 cp assets/ontology-template.yaml temp/knowledge-area-order-fulfilment/ontology.yaml
 python3 scripts/workflow_gate.py finalize --manifest temp/knowledge-area-order-fulfilment/ontology-area.yaml
 python3 scripts/query_ontology.py --manifest temp/knowledge-area-order-fulfilment/ontology-area.yaml --query "Order" --json
+python3 scripts/structured_handoff.py validate --manifest <area>/ontology-area.yaml --bundle handoff.json
+python3 scripts/structured_handoff.py import --manifest <area>/ontology-area.yaml --bundle handoff.json
 ```
 
 ## Verification
@@ -63,6 +66,7 @@ python3 scripts/query_ontology.py --manifest temp/knowledge-area-order-fulfilmen
 ## References
 
 - [adding-sources-and-discovery.md](references/adding-sources-and-discovery.md): playbook per source type, human overrides, downstream plugin review.
+- [structured handoff schema](assets/structured-handoff.schema.json): validated producer contract for parser and specialist inputs.
 - [subagent-extraction-prompt.md](references/subagent-extraction-prompt.md) and [claim-review-prompt.md](references/claim-review-prompt.md): worker and independent reviewer prompts.
 - [user-refinements.md](references/user-refinements.md): where each user correction goes (`apply_corrections.py`).
 - [resolving-unknowns.md](references/resolving-unknowns.md): look a term up before asking (`lookup_term.py`); inventory ownership filter.

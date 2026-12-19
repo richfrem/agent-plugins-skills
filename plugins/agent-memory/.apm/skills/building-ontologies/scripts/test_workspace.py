@@ -357,3 +357,18 @@ def test_init_seeds_empty_companions(tmp_path: Path) -> None:
     assert _run_ws(*args)[0] == 0
     assert yaml.safe_load((area / "sources.yaml").read_text(encoding="utf-8"))["sources"][0]["id"] == "KEEP"
     assert json.loads((area / "assertions.json").read_text(encoding="utf-8")) == {"assertions": []}
+
+
+def test_analysis_ontology_root_is_discoverable(tmp_path: Path) -> None:
+    """A repository-relative analysis/ontology area locates without a local pointer."""
+    _init_git_repo(tmp_path)
+    args = (
+        "init", "--repo", str(tmp_path), "--id", "demo", "--title", "Demo",
+        "--root", "analysis/ontology/demo",
+    )
+    assert _run_ws(*args)[0] == 0
+    pointer = tmp_path / ".agent" / "ontology-areas.json"
+    assert not pointer.exists()
+    code, payload = _run_ws("locate", "--repo", str(tmp_path), "--name", "demo")
+    assert code == 0, payload
+    assert payload["found"] is True

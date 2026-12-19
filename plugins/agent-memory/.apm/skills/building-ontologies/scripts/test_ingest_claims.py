@@ -94,6 +94,18 @@ def test_verbatim_excerpt_passes(tmp_path: Path) -> None:
     assert ic.verify_extraction(_extraction(), repo, {"CQ1"}) == []
 
 
+def test_area_context_accepts_scoped_competency_question_ids(tmp_path: Path) -> None:
+    """Project-specific CQ identifiers remain valid extraction context."""
+    _repo, manifest = _make_fixture(tmp_path)
+    ontology = manifest.parent / "ontology.yaml"
+    ontology.write_text(
+        yaml.safe_dump({"competency_questions": [{"id": "CQ-JUSTIN-003", "question": "q"}]}),
+        encoding="utf-8",
+    )
+    _paths, cqs, _nodes, _sources = ic._area_context(manifest)
+    assert cqs == {"CQ-JUSTIN-003"}
+
+
 def test_paraphrase_rejected(tmp_path: Path) -> None:
     """Paraphrase, over-long quote, bad relationship and bad node ID all fail."""
     repo, _ = _make_fixture(tmp_path)
