@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
+import { flowchartSvgMarkup, mediaKey } from "./src/flowchart.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const skillRoot = path.resolve(__dirname, "..", "..");
@@ -51,7 +52,18 @@ ${script}
 </html>
 `;
 
-const body = shell.replace("__BC_LOGO_DATA_URI__", dataUri("icons/bc-logo.png", "image/png"));
+// Mermaid media in the bundled learning seed, pre-rendered to inline SVG so the page needs no renderer or network.
+// Diagrams an area adds through an override are laid out by the same code (src/flowchart.js) at view time.
+const seed = JSON.parse(fs.readFileSync(path.join(skillRoot, "assets", "learning-nodes.seed.json"), "utf8"));
+const seen = new Set();
+const prerendered = (seed.nodes || []).flatMap((n) => n.media || []).filter((m) => m.kind === "mermaid" && m.mermaid).map((m) => {
+  const key = mediaKey(m.mermaid);
+  if (seen.has(key)) return "";
+  seen.add(key);
+  return flowchartSvgMarkup(m.mermaid, { alt: m.alt, key });
+}).join("");
+const learningMedia = `<template id="learning-media">${prerendered}</template>`;
+const body = shell.replace("__BC_LOGO_DATA_URI__", dataUri("icons/bc-logo.png", "image/png")) + learningMedia;
 const html = page(
   `${embeddedCss}\n${viewerCss}`, body,
   `<script id="ontology-graph-data" type="application/json">__ONTOLOGY_GRAPH_JSON__</script>\n<script>${jsBundle}</script>`,
@@ -62,4 +74,4 @@ fs.writeFileSync(outHtml, html, "utf8");
 // Readable copy (no embedded fonts or script) so the design checker and tests can scan the source.
 fs.mkdirSync(distDir, { recursive: true });
 fs.writeFileSync(path.join(distDir, "shell.html"), page(`${tokensCss(false)}\n${viewerCss}`, shell.replace("__BC_LOGO_DATA_URI__", "./icons/bc-logo.png"), ""), "utf8");
-console.log(`Built ${outHtml} (${Buffer.byteLength(html, "utf8")} bytes)`);
+console.log(`Built ${outHtml} (${Buffer.byteLength(html, "utf8")} bytes, ${seen.size} pre-rendered diagram(s))`);

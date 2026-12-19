@@ -44,7 +44,8 @@
 - Graph uses colour plus shape; state rings are dashed or doubled, never colour alone.
 - Visible focus ring on every interactive element; tabs follow the WAI-ARIA tabs pattern; every graph action is reachable from the list.
 - Lands on Overview, which states promotion status with counts.
-- First page opens with a plain-language introduction with two diagrams and at least three learn-more links.
+- "Learn ontologies" (`#view=learn&node=<id>`) is a split pane: a rail of collapsible sub-menus, one learning node at a time, and a clickable meta-ontology map with a text list of the same links. Nodes come from `assets/learning-nodes.seed.json` in every export (`overview.learning`); the area's worked example sits under the Area proof node. At least three learn-more links stay one click away.
+- Mermaid media in the seed is pre-rendered to inline SVG at build time; area diagrams are laid out offline by the same code. Images need `alt`, and only data URIs or relative paths are shown.
 - Exactly one `h1`.
 - Example claims show readable quotes, never code.
 - Explore draws at most 40 concepts by default, with "Show all"; layout stays stable across filter changes.

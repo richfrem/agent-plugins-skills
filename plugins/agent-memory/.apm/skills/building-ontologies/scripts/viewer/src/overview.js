@@ -3,10 +3,10 @@ import { state, call } from "./state.js";
 import { el, plural, copyAnalysisRequest, shortLabel, displayLabel } from "./util.js";
 import { switchTab } from "./tabs.js";
 import { inspectNode } from "./inspector.js";
-import { primerSection } from "./intro.js";
+import { renderLearn } from "./learn.js";
 
-// First page. Order: what this report is (hero), what an ontology is (introduction), where this one stands,
-// key findings, the questions it answers, then supporting detail. Counts come from `summary.counts`.
+// First page. Order: what this report is (hero), where this one stands and key findings. The learning
+// material and the worked example live in the "Learn ontologies" view (learn.js). Counts come from `summary.counts`.
 
 const pct = (n, d) => (d ? Math.round((1000 * n) / d) / 10 : 0);
 const num = (n) => Number(n || 0).toLocaleString("en-CA");
@@ -33,7 +33,7 @@ function conflictTargetId(id) {
 }
 
 // Hero: what this report is, in one breath, with the four numbers that size it.
-function hero(graph, primer) {
+function hero(graph) {
   const o = graph.ontology || {};
   const ov = graph.overview || {};
   const c = graph.summary.counts || {};
@@ -52,7 +52,7 @@ function hero(graph, primer) {
   sec.appendChild(stats);
   const acts = el("div", { class: "actions" });
   const start = el("button", { class: "btn btn-primary", type: "button" }, "What is an ontology?");
-  start.addEventListener("click", () => { primer.showIntro(); switchTab("learn"); });
+  start.addEventListener("click", () => { state.learnNode = "ontology"; renderLearn(graph, { openInGraph }); switchTab("learn"); });
   const explore = el("button", { class: "btn btn-outline", type: "button" }, "Explore the graph");
   explore.addEventListener("click", () => switchTab("explore"));
   const review = el("button", { class: "btn btn-outline", type: "button" }, "Open the review queue");
@@ -295,18 +295,15 @@ function userQaSection(graph) {
 export function renderOverview() {
   const graph = state.graph;
   const overviewRoot = document.getElementById("view-overview");
-  const learnRoot = document.getElementById("view-learn");
   const questionsRoot = document.getElementById("view-questions");
   overviewRoot.textContent = "";
-  learnRoot.textContent = "";
   questionsRoot.textContent = "";
 
-  const primer = primerSection(graph, { openInGraph });
-  overviewRoot.appendChild(hero(graph, primer));
+  overviewRoot.appendChild(hero(graph));
   overviewRoot.appendChild(standing(graph));
   overviewRoot.appendChild(executiveSummarySection(graph));
 
-  learnRoot.appendChild(primer);
+  renderLearn(graph, { openInGraph });
 
   questionsRoot.appendChild(el("h2", null, "Questions this ontology answers"));
   const qa = userQaSection(graph);

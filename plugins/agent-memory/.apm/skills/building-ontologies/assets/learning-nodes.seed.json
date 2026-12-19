@@ -1,0 +1,845 @@
+{
+  "schema_version": "2.1.0",
+  "meta_resource": true,
+  "menus": [
+    {
+      "id": "stack",
+      "label": "The 5-Layer Stack",
+      "order": 1,
+      "parent_id": null,
+      "description": "Meaning, hierarchy, instances, metrics, and serving."
+    },
+    {
+      "id": "stack-meaning",
+      "label": "Meaning & Graph",
+      "order": 2,
+      "parent_id": "stack",
+      "description": "Ontology, taxonomy, and knowledge graph."
+    },
+    {
+      "id": "stack-metrics",
+      "label": "Metrics & Serving",
+      "order": 3,
+      "parent_id": "stack",
+      "description": "Semantic model and semantic layer."
+    },
+    {
+      "id": "agents",
+      "label": "LLMs & Guardrails",
+      "order": 4,
+      "parent_id": null,
+      "description": "Why contracts beat guessing and where ontologies still fail."
+    },
+    {
+      "id": "reality",
+      "label": "Real-World Nuance",
+      "order": 5,
+      "parent_id": null,
+      "description": "Partial completeness, gap inference, soft rules, and governance."
+    },
+    {
+      "id": "errors",
+      "label": "Common Errors",
+      "order": 6,
+      "parent_id": null,
+      "description": "Five ways ontology work goes wrong, and how to spot and fix each."
+    },
+    {
+      "id": "area-proof",
+      "label": "Area Proof (Optional)",
+      "order": 7,
+      "parent_id": null,
+      "description": "How the current area's concepts and claims plug into the meta-model."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "ontology",
+      "title": "Ontology",
+      "menu_id": "stack-meaning",
+      "parent_id": "stack",
+      "maturity": "core",
+      "question": "What kinds of things exist, how do they connect, and what follows from the rules?",
+      "definition": "An ontology is a written agreement about the things your work deals with and how they relate. For example: a customer places an order, and an order must have at least one item. Once that is written down, people and computer tools can use the same words and mean the same thing.",
+      "analogy": "A city's building plans plus its traffic laws: what may be built, what connects to what, and which moves are not allowed.",
+      "key_terms": [
+        "Class",
+        "Bridge role",
+        "Rule / constraint",
+        "Entailment",
+        "TBox",
+        "Disjointness"
+      ],
+      "worked_example": {
+        "scenario": "GraduateTA bridges Student and Employee; ontology rules propagate role implications and flag same-section self-grading.",
+        "takeaway": "Connects allowed types and derives consequences rather than acting as a flat glossary.",
+        "counterexample": "Treating a raw table column name as proof of identity."
+      },
+      "llm_contract": {
+        "prevents": [
+          "Hallucinated join paths",
+          "Conflating cross-system IDs like S-1042 and E-7731"
+        ],
+        "still_fails_on": [
+          "Missing source records",
+          "Ambiguous user phrasing before grounding"
+        ]
+      },
+      "governance": {
+        "owner_role": "Domain Architect",
+        "version": "2.1.0",
+        "last_changed": "2026-12-19",
+        "change_summary": "Plain-language definition for newcomers, with an everyday example.",
+        "history": [
+          {
+            "owner_role": "Domain Architect",
+            "version": "2.0.0",
+            "last_changed": "2026-12-19",
+            "change_summary": "Added LLM contract, bridge-role entailment, and meta-graph hooks."
+          }
+        ]
+      },
+      "media": [
+        {
+          "kind": "mermaid",
+          "mermaid": "flowchart LR\n  Ontology[Ontology: allowed kinds of things and their rules] -->|checks facts in| KG[Knowledge graph: the actual records]\n  Ontology -->|gives meaning to| SM[Semantic model: how numbers are calculated]",
+          "alt": "The ontology checks the facts in the knowledge graph and gives meaning to the semantic model's calculations",
+          "caption": "Allowed structure above; verified facts and governed metrics below.",
+          "repaired_from": "Earlier primer diagram (removed an unlinked orphan node)"
+        }
+      ],
+      "pitfalls": [
+        "Confusing open-world axioms with closed-world action gates."
+      ]
+    },
+    {
+      "id": "taxonomy",
+      "title": "Taxonomy",
+      "menu_id": "stack-meaning",
+      "parent_id": "ontology",
+      "maturity": "core",
+      "question": "What are the different kinds of things?",
+      "definition": "A taxonomy sorts things into groups, from general to specific. A cat is a mammal, and a mammal is an animal. It tells you what kind of thing something is, but not how it connects to anything else.",
+      "analogy": "Folders inside folders on a computer.",
+      "key_terms": [
+        "Hierarchy",
+        "is-a",
+        "Subtype",
+        "Depth limit"
+      ],
+      "worked_example": {
+        "scenario": "Person -> Student / Employee.",
+        "takeaway": "Organizes categories cleanly but cannot express multi-role bridges or cross-entity rules alone.",
+        "counterexample": "Forcing GraduateTA into a single tree branch."
+      },
+      "governance": {
+        "owner_role": "Domain Architect",
+        "version": "2.1.0",
+        "last_changed": "2026-12-19",
+        "change_summary": "Plain-language definition for newcomers, with an everyday example."
+      }
+    },
+    {
+      "id": "knowledge-graph",
+      "title": "Knowledge Graph",
+      "menu_id": "stack-meaning",
+      "parent_id": "ontology",
+      "maturity": "core",
+      "question": "What is true about the particular things?",
+      "definition": "A knowledge graph holds the real information: actual customers, actual orders, actual documents, and how each one links to the others. If the ontology says customers place orders, the knowledge graph shows that Sam placed order 1042 last Tuesday.",
+      "analogy": "Matched things (people, sections, courses), not raw text strings.",
+      "key_terms": [
+        "ABox",
+        "Triple",
+        "Entity resolution",
+        "Provenance"
+      ],
+      "worked_example": {
+        "scenario": "Student 1042 enrolled in Section 2; Instructor 17 teaches Section 2; Section 2 offering of Statistics.",
+        "takeaway": "Stores concrete facts and lets agents traverse verified links.",
+        "counterexample": "String-matching names across unlinked tables."
+      },
+      "governance": {
+        "owner_role": "Domain Architect",
+        "version": "2.1.0",
+        "last_changed": "2026-12-19",
+        "change_summary": "Plain-language definition for newcomers, with an everyday example."
+      }
+    },
+    {
+      "id": "semantic-model",
+      "title": "Semantic Model",
+      "menu_id": "stack-metrics",
+      "parent_id": "stack",
+      "maturity": "core",
+      "question": "What do the business numbers mean?",
+      "definition": "A semantic model writes down how each important number is worked out. For \"orders this month\", it says which orders count, which don't, and which dates to use. That way two reports showing the same number always agree.",
+      "analogy": "Standardized recipe card for a metric.",
+      "key_terms": [
+        "Metric",
+        "Grain",
+        "COUNT DISTINCT",
+        "Filter predicate"
+      ],
+      "worked_example": {
+        "scenario": "Enrolled students counts distinct student_id where status = 'enrolled' for the target term, excluding dropped and waitlist rows.",
+        "takeaway": "Prevents ad-hoc SQL drift.",
+        "counterexample": "Summing raw enrollment rows directly."
+      },
+      "governance": {
+        "owner_role": "Domain Architect",
+        "version": "2.1.0",
+        "last_changed": "2026-12-19",
+        "change_summary": "Plain-language definition for newcomers, with an everyday example."
+      }
+    },
+    {
+      "id": "semantic-layer",
+      "title": "Semantic Layer",
+      "menu_id": "stack-metrics",
+      "parent_id": "semantic-model",
+      "maturity": "core",
+      "question": "Who gets those numbers, and how?",
+      "definition": "A semantic layer is the one place that dashboards, reports and AI tools go to get those numbers. Because they all ask the same place, nobody ends up with their own slightly different version.",
+      "analogy": "Single tap feeding both the bar and the kitchen.",
+      "key_terms": [
+        "Serving boundary",
+        "Governance",
+        "Metric parity",
+        "Access control"
+      ],
+      "worked_example": {
+        "scenario": "Dashboard and AI agent both receive 1,240 enrolled students from one governed source.",
+        "takeaway": "Eliminates report-vs-agent number discrepancies.",
+        "counterexample": "Letting an agent invent a separate SQL query."
+      },
+      "governance": {
+        "owner_role": "Domain Architect",
+        "version": "2.1.0",
+        "last_changed": "2026-12-19",
+        "change_summary": "Plain-language definition for newcomers, with an everyday example."
+      }
+    },
+    {
+      "id": "llm-guardrails",
+      "title": "How Ontologies Guide LLMs",
+      "menu_id": "agents",
+      "parent_id": null,
+      "maturity": "evolved",
+      "question": "How does an ontology make an AI model's answers more accurate, and where does that stop?",
+      "definition": "An ontology gives a language model a fixed list of names, the connections it may follow, and the rules it must check before acting, so it looks things up instead of guessing. It only helps when the model is actually made to query it and the content has been reviewed.",
+      "analogy": "A satellite navigator that knows the one-way streets, instead of a driver guessing turns from memory.",
+      "key_terms": [
+        "Canonical vocabulary",
+        "Entity resolution",
+        "Valid traversal",
+        "Layer precedence",
+        "Closed-world gate",
+        "Provenance / citation"
+      ],
+      "worked_example": {
+        "scenario": "Resolving stu_id S-1042 and emp_id E-7731 to one person before answering HR/registrar questions.",
+        "takeaway": "Cuts structural hallucinations sharply while preserving citations.",
+        "counterexample": "Assuming a plausible-sounding join is valid."
+      },
+      "llm_contract": {
+        "prevents": [
+          "Canonical vocabulary: synonyms and look-alike IDs resolve to one named thing, so the model stops mixing up two records or inventing a third.",
+          "Valid traversal: only relationships the ontology defines can be followed, which blocks made-up join paths.",
+          "Layer separation: each statement is tagged policy, configuration, runtime behaviour, verification or advisory; a reviewed human override ranks first, so the model cannot let a guess outrank a rule.",
+          "Closed-world gates: before any write or state change, required facts must be present and checked; missing means stop, not assume.",
+          "Auditable answers: every claim carries its source citation, and conflicting sources are shown as conflicts rather than silently merged."
+        ],
+        "still_fails_on": [
+          "Questions the model answers without querying the ontology at all.",
+          "Content nobody has reviewed: a wrong rule is enforced as confidently as a right one.",
+          "Facts missing from the records, and vague questions asked before the terms are resolved."
+        ]
+      },
+      "media": [
+        {
+          "kind": "mermaid",
+          "mermaid": "flowchart TD\n  Q[User question] -->|names resolved by| V[Canonical vocabulary]\n  V -->|paths limited by| T[Allowed relationships]\n  T -->|ranked by| L[Layer precedence: human override first]\n  L -->|write checked by| G[Closed-world gate]\n  G -->|answer cites| C[Sources and conflicts]",
+          "alt": "A question flows through vocabulary, allowed relationships, layer precedence and a closed-world gate before a cited answer",
+          "caption": "Each step narrows what the model may say or do; skipping the query skips every step."
+        }
+      ],
+      "pitfalls": [
+        "Assuming the model consulted the ontology when no tool call or retrieval forced it to.",
+        "Treating advisory or unreviewed statements as rules."
+      ],
+      "governance": {
+        "owner_role": "Domain Architect",
+        "version": "2.1.0",
+        "last_changed": "2026-12-19",
+        "change_summary": "Explicit guardrail steps, layer precedence and honest limits."
+      }
+    },
+    {
+      "id": "normative-reality",
+      "title": "Soft Rules, Gaps & Neural Reality",
+      "menu_id": "reality",
+      "parent_id": null,
+      "maturity": "evolved",
+      "question": "How do partial models, missing data, and human variance behave in real life?",
+      "definition": "Captures incomplete coverage, abductive gap/conflict leads, governance versioning, and the spectrum from hard invariants to guidelines and actual practice.",
+      "analogy": "A neural-like web of weighted signals anchored by named owners and tripwires.",
+      "key_terms": [
+        "Partial completeness",
+        "Gap inference",
+        "Modality spectrum",
+        "Version log",
+        "Box's law"
+      ],
+      "worked_example": {
+        "scenario": "An active employee ID missing a student record flags a gap hypothesis for review; a policy waiver records why practice diverged from procedure.",
+        "takeaway": "Useful models expose uncertainty and change history instead of pretending to be 100% rigid.",
+        "counterexample": "Treating an informal workaround as a permanent axiom."
+      },
+      "epistemic_profile": {
+        "supports_partial_completeness": true,
+        "epistemic_tags": [
+          "asserted",
+          "entailed",
+          "gap_inferred",
+          "conflict_flagged",
+          "override"
+        ],
+        "norm_spectrum": [
+          "invariant",
+          "policy",
+          "procedure",
+          "guideline",
+          "principle",
+          "observed_variance"
+        ],
+        "variance_notes": "Human interpretation, overrides, and drift require explicit metadata."
+      },
+      "governance": {
+        "owner_role": "Data Governance Lead",
+        "version": "2.0.0",
+        "last_changed": "2026-12-19",
+        "change_summary": "Captured soft rules, gap inference, and versioning."
+      }
+    },
+    {
+      "id": "area-worked-example",
+      "title": "Area proof",
+      "menu_id": "area-proof",
+      "parent_id": null,
+      "maturity": "area_specific",
+      "question": "How does a real concept in this report connect to claims and sources?",
+      "definition": "Shows one concept from this report with its neighbouring concepts and verbatim source quotes, as proof that the meta-model holds for real claims. The concept comes from the area's own data, not from this learning resource.",
+      "analogy": "Lab bench showing the blueprint in action.",
+      "key_terms": [
+        "Direct edge",
+        "Excerpt",
+        "Source revision",
+        "Review state"
+      ],
+      "worked_example": {
+        "scenario": "The report's featured concept links to the systems, rules and records it depends on, each link backed by a quoted source with its revision and review state.",
+        "takeaway": "Evidence-backed claim cards stay available here without blocking the learning flow.",
+        "counterexample": "Forcing every reader to scroll past the claim cards before reaching the primer."
+      }
+    },
+    {
+      "id": "textbook-vs-reality",
+      "title": "Textbook vs. Reality",
+      "menu_id": "reality",
+      "parent_id": "normative-reality",
+      "maturity": "evolved",
+      "question": "Textbooks make ontologies sound black and white. Why is real work so much greyer?",
+      "definition": "Textbooks describe ontologies as clean, fixed rules: every thing fits one box, and every rule is either true or false. Real work is rarely like that. People interpret rules differently. Much of what guides them is a guideline or a habit, not a hard rule. Some things nobody has written down, some things people were never trained on, and some \"rules\" are really goals the team is still working towards. A useful ontology keeps the hard rules clear and also records how firm everything else is.",
+      "analogy": "A street map shows the roads, but locals know which shortcuts are fine, which signs everyone ignores, and which road is closed half the year. You need both to get around.",
+      "key_terms": [
+        "Hard rule vs. guideline",
+        "Interpretation",
+        "Knowledge gap",
+        "Aspiration",
+        "Weighting",
+        "Attention (from neural nets)",
+        "Overlapping roles"
+      ],
+      "worked_example": {
+        "scenario": "A guide says a request \"must\" be answered in 10 days. In practice, staff treat it as a target. Experienced staff know complex cases take longer, new staff were never told, and the goal is to get to 10 days for most requests next year.",
+        "takeaway": "Record it as it really is: a target, not a hard rule, with the usual exceptions, the training gap, and the goal written down. An AI tool can then say \"usually 10 days\" instead of promising it.",
+        "counterexample": "Writing \"must answer in 10 days\" as a hard rule because the guide says \"must\". The model then calls most real cases a violation."
+      },
+      "llm_contract": {
+        "prevents": [
+          "Stating a guideline or a goal as if it were a hard rule.",
+          "Forcing a person or thing into one category when it really belongs to two (a student who is also an employee).",
+          "Hiding that two sources disagree, or that nobody knows the answer yet."
+        ],
+        "still_fails_on": [
+          "Habits and exceptions nobody has written down.",
+          "How much weight to give a guideline in a case nobody has seen before. A person still has to decide."
+        ]
+      },
+      "epistemic_profile": {
+        "supports_partial_completeness": true,
+        "epistemic_tags": [
+          "asserted",
+          "conflict_flagged",
+          "override"
+        ],
+        "norm_spectrum": [
+          "invariant",
+          "policy",
+          "guideline",
+          "principle",
+          "observed_variance"
+        ],
+        "variance_notes": "Borrow an idea from neural networks: instead of a rule being simply on or off, give it a weight. A transformer's \"attention\" decides which words matter most for this sentence; in the same way, the situation in front of you decides which rules and guidelines weigh most. Keep the hard rules as hard rules, and say which kind of knowledge answered each question."
+      },
+      "governance": {
+        "owner_role": "Ontology maintainer",
+        "version": "2.2.0",
+        "last_changed": "2026-12-19",
+        "change_summary": "Reframed around black-and-white textbook rules versus interpretation, guidelines, gaps and aspirations; added the weighting / attention idea.",
+        "history": [
+          {
+            "owner_role": "Ontology maintainer",
+            "version": "2.1.0",
+            "last_changed": "2026-12-19",
+            "change_summary": "Added textbook-versus-reality contrast."
+          }
+        ]
+      },
+      "media": [
+        {
+          "kind": "image",
+          "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2MDAgMjMwIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCI+CjxyZWN0IHdpZHRoPSI2MDAiIGhlaWdodD0iMjMwIiBmaWxsPSIjRkZGRkZGIi8+Cjx0ZXh0IHg9IjE1MCIgeT0iMjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIiBmaWxsPSIjMjUyNDIzIj5UZXh0Ym9vazogZGlzam9pbnQgY2xhc3NlczwvdGV4dD4KPGNpcmNsZSBjeD0iODgiIGN5PSIxMjAiIHI9IjU0IiBmaWxsPSJub25lIiBzdHJva2U9IiMwMTMzNjYiIHN0cm9rZS13aWR0aD0iMiIvPgo8Y2lyY2xlIGN4PSIyMTIiIGN5PSIxMjAiIHI9IjU0IiBmaWxsPSJub25lIiBzdHJva2U9IiM2MDVFNUMiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iNiA0Ii8+Cjx0ZXh0IHg9Ijg4IiB5PSIxMjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMyNTI0MjMiPlN0dWRlbnQ8L3RleHQ+Cjx0ZXh0IHg9IjIxMiIgeT0iMTI1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMjUyNDIzIj5FbXBsb3llZTwvdGV4dD4KPHRleHQgeD0iMTUwIiB5PSIyMTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM2MDVFNUMiPk5vIG1lbWJlciBpbiBib3RoPC90ZXh0Pgo8bGluZSB4MT0iMzAwIiB5MT0iNDAiIHgyPSIzMDAiIHkyPSIyMTAiIHN0cm9rZT0iIzlGOUQ5QyIvPgo8dGV4dCB4PSI0NTAiIHk9IjI2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXdlaWdodD0iYm9sZCIgZmlsbD0iIzI1MjQyMyI+UmVhbGl0eTogb3ZlcmxhcHBpbmcgcm9sZXM8L3RleHQ+CjxjaXJjbGUgY3g9IjQxMCIgY3k9IjEyMCIgcj0iNjIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAxMzM2NiIgc3Ryb2tlLXdpZHRoPSIyIi8+CjxjaXJjbGUgY3g9IjQ5MCIgY3k9IjEyMCIgcj0iNjIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzYwNUU1QyIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtZGFzaGFycmF5PSI2IDQiLz4KPHRleHQgeD0iMzgwIiB5PSIxMjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMyNTI0MjMiPlN0dWRlbnQ8L3RleHQ+Cjx0ZXh0IHg9IjUyMiIgeT0iMTI1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMjUyNDIzIj5FbXBsb3llZTwvdGV4dD4KPHRleHQgeD0iNDUwIiB5PSIxMjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIiBmaWxsPSIjMDEzMzY2Ij5UQTwvdGV4dD4KPHRleHQgeD0iNDUwIiB5PSIyMTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM2MDVFNUMiPk9uZSBwZXJzb24sIHR3byByb2xlczwvdGV4dD4KPC9zdmc+",
+          "alt": "Left: two separate circles, Student and Employee, with no member in both. Right: the same two circles overlapping, with TA in the overlap.",
+          "caption": "Separate on paper, overlapping in practice: one person can be both.",
+          "repaired_from": "Original diagram for this seed; not redrawn from an earlier image."
+        },
+        {
+          "kind": "mermaid",
+          "mermaid": "flowchart LR\n  Case[The case in front of you] -->|always applies| Law[Hard rule]\n  Case -->|usually followed| Guide[Guideline or habit]\n  Case -->|people read it differently| Interp[Interpretation]\n  Case -->|nobody wrote it down| Gap[Knowledge or training gap]\n  Case -->|what we want to be true| Goal[Aspiration]",
+          "alt": "One case connects to five kinds of guidance: hard rule, guideline, interpretation, knowledge gap and aspiration, each with a different strength",
+          "caption": "Like attention in a neural network, the case decides how much each kind of guidance should count."
+        }
+      ],
+      "pitfalls": [
+        "Turning every guideline into a hard rule so the model looks tidy.",
+        "Throwing out the hard rules because real life has exceptions.",
+        "Treating a goal the team is working towards as how things work today."
+      ]
+    },
+    {
+      "id": "normative-spectrum",
+      "title": "The Normative Spectrum",
+      "menu_id": "reality",
+      "parent_id": "normative-reality",
+      "maturity": "evolved",
+      "question": "How hard is this rule, and who may override it?",
+      "definition": "Orders norms from invariants that must always hold, through policies, procedures, guidelines and principles, to observed variance in what people actually do, and records for each level who enforces it and who may grant an exception.",
+      "analogy": "Building code, house rules, a recipe, a tip, a value, and what the cook actually did.",
+      "key_terms": [
+        "Invariant",
+        "Policy",
+        "Procedure",
+        "Guideline",
+        "Principle",
+        "Observed variance",
+        "Override authority"
+      ],
+      "worked_example": {
+        "scenario": "Every order needs an owner (invariant); refunds over a limit need a lead's approval (policy); the refund steps (procedure); prefer store credit (guideline); treat customers fairly (principle); staff often skip the credit offer (observed variance).",
+        "takeaway": "Only the hard end of the spectrum may block an action; the soft end informs and is measured.",
+        "counterexample": "Enforcing a guideline as a gate, or ignoring an invariant because practice drifted."
+      },
+      "epistemic_profile": {
+        "supports_partial_completeness": true,
+        "epistemic_tags": [
+          "asserted",
+          "override"
+        ],
+        "norm_spectrum": [
+          "invariant",
+          "policy",
+          "procedure",
+          "guideline",
+          "principle",
+          "observed_variance"
+        ],
+        "variance_notes": "Enforcement weakens and override authority widens from left to right."
+      },
+      "governance": {
+        "owner_role": "Ontology maintainer",
+        "version": "2.1.0",
+        "last_changed": "2026-12-19",
+        "change_summary": "Added the normative spectrum with enforcement and override authority."
+      },
+      "media": [
+        {
+          "kind": "mermaid",
+          "mermaid": "flowchart LR\n  INV[Invariant: always blocks] -->|softens to| POL[Policy: owner may waive]\n  POL -->|softens to| PROC[Procedure: steps]\n  PROC -->|softens to| GUI[Guideline: advice]\n  GUI -->|softens to| PRIN[Principle: value]\n  PRIN -->|measured as| OBS[Observed variance]",
+          "alt": "Six norm levels in a row from invariant to observed variance, each softer than the last.",
+          "caption": "Enforcement is strongest on the left; what people actually do is measured on the right."
+        }
+      ],
+      "pitfalls": [
+        "Marking a rule low risk to avoid approval."
+      ]
+    },
+    {
+      "id": "gap-inference",
+      "title": "Gap & Conflict Inference",
+      "menu_id": "reality",
+      "parent_id": "normative-reality",
+      "maturity": "evolved",
+      "question": "What does a missing link or a contradiction suggest, and how sure are we?",
+      "definition": "Uses abductive reasoning on what the graph lacks or disputes to propose hypotheses, tagged gap_inferred or conflict_flagged, that a person must confirm before they become facts.",
+      "analogy": "A detective noticing the dog that did not bark.",
+      "key_terms": [
+        "Abduction",
+        "Hypothesis",
+        "gap_inferred",
+        "conflict_flagged",
+        "Review queue"
+      ],
+      "worked_example": {
+        "scenario": "An employee record has no matching student record although the person teaches a section; the graph raises a gap hypothesis that a student link is missing, and flags a conflict where two sources give different start dates.",
+        "takeaway": "Gaps and conflicts become review items, never silent facts.",
+        "counterexample": "Filling the missing link automatically because it is probably true."
+      },
+      "epistemic_profile": {
+        "supports_partial_completeness": true,
+        "epistemic_tags": [
+          "gap_inferred",
+          "conflict_flagged"
+        ],
+        "norm_spectrum": [
+          "observed_variance"
+        ],
+        "variance_notes": "A hypothesis carries its evidence and its uncertainty until reviewed."
+      },
+      "governance": {
+        "owner_role": "Ontology maintainer",
+        "version": "2.1.0",
+        "last_changed": "2026-12-19",
+        "change_summary": "Added abductive gap and conflict inference."
+      },
+      "media": [
+        {
+          "kind": "mermaid",
+          "mermaid": "flowchart LR\n  MISS[Missing link or conflict] -->|suggests| HYP[Hypothesis]\n  HYP -->|tagged| TAG[gap_inferred or conflict_flagged]\n  TAG -->|goes to| REV[Expert review]\n  REV -->|confirms or rejects| FACT[Fact or dropped]",
+          "alt": "A missing link or conflict suggests a hypothesis, which is tagged and sent to expert review before it becomes a fact.",
+          "caption": "Inference proposes; people decide."
+        }
+      ],
+      "pitfalls": [
+        "Promoting a hypothesis without review."
+      ]
+    },
+    {
+      "id": "governance-drift",
+      "title": "Governance & Drift",
+      "menu_id": "reality",
+      "parent_id": "normative-reality",
+      "maturity": "evolved",
+      "question": "Who owns this definition, what changed, and was it true at the time?",
+      "definition": "Keeps an owner, a version and a change history (governance.history) for each element, and reads facts within the time window they held, so drift between sources, rules and practice is visible instead of overwritten.",
+      "analogy": "A building's permit file: every change stamped, dated and signed.",
+      "key_terms": [
+        "Owner",
+        "Version",
+        "governance.history",
+        "Lineage",
+        "Valid time"
+      ],
+      "worked_example": {
+        "scenario": "A refund limit rose from one amount to another in a new policy version; claims from before the change keep the old limit and the old version, and later claims cite the new one.",
+        "takeaway": "History explains today's answer and keeps yesterday's answer reproducible.",
+        "counterexample": "Editing the definition in place so earlier decisions can no longer be explained."
+      },
+      "epistemic_profile": {
+        "supports_partial_completeness": true,
+        "epistemic_tags": [
+          "asserted",
+          "override"
+        ],
+        "norm_spectrum": [
+          "policy",
+          "procedure"
+        ],
+        "variance_notes": "Drift is a finding to review, not an error to hide."
+      },
+      "governance": {
+        "owner_role": "Ontology maintainer",
+        "version": "2.1.0",
+        "last_changed": "2026-12-19",
+        "change_summary": "Added governance history and time-windowed lineage."
+      },
+      "media": [
+        {
+          "kind": "mermaid",
+          "mermaid": "flowchart LR\n  V1[Version 1: owner A] -->|superseded by| V2[Version 2: owner A]\n  V2 -->|superseded by| V3[Version 3: owner B]\n  V3 -->|kept in| HIST[governance.history]",
+          "alt": "Three versions of one definition, each superseding the last, all kept in the governance history.",
+          "caption": "Nothing is overwritten; each version stays with its owner and date."
+        }
+      ],
+      "pitfalls": [
+        "Losing the earlier owner when a definition is reassigned."
+      ]
+    },
+    {
+      "id": "meta-ontology-evolution",
+      "title": "How This Model Evolves",
+      "menu_id": "reality",
+      "parent_id": "normative-reality",
+      "maturity": "evolved",
+      "question": "How do lessons from audits and reviews change this learning model and an area's own wording?",
+      "definition": "Routes generic lessons from audits, reviews and failed answers back into this bundled seed, and area-specific wording into the area's override file, each change validated, versioned and kept in governance.history.",
+      "analogy": "A field guide revised after every expedition, with an appendix for each region.",
+      "key_terms": [
+        "Seed",
+        "Area override",
+        "Validation",
+        "Patch",
+        "Version"
+      ],
+      "worked_example": {
+        "scenario": "A review finds that readers confuse guards with axioms; the generic explanation is patched into the seed with a new version, while an area adds its own example in its override file.",
+        "takeaway": "Generic lessons improve every report; local wording stays local.",
+        "counterexample": "Writing one area's systems and names into the shared seed."
+      },
+      "epistemic_profile": {
+        "supports_partial_completeness": true,
+        "epistemic_tags": [
+          "asserted",
+          "override"
+        ],
+        "norm_spectrum": [
+          "procedure",
+          "guideline"
+        ],
+        "variance_notes": "The seed and each override evolve on their own version lines."
+      },
+      "governance": {
+        "owner_role": "Ontology maintainer",
+        "version": "2.1.0",
+        "last_changed": "2026-12-19",
+        "change_summary": "Added the feedback loop from audits into the seed and area overrides."
+      },
+      "media": [
+        {
+          "kind": "mermaid",
+          "mermaid": "flowchart LR\n  AUD[Audit or review finding] -->|generic| SEED[Seed patch]\n  AUD -->|area specific| OVR[Area override]\n  SEED -->|validated| CHK[generate_learning_nodes --check]\n  OVR -->|merged by id| EXP[Export]\n  CHK -->|bundled in| EXP",
+          "alt": "An audit finding is routed either into a seed patch or an area override; both are validated or merged and appear in the export.",
+          "caption": "Lessons flow back into the model: generic ones to the seed, local ones to the area."
+        }
+      ],
+      "pitfalls": [
+        "Skipping validation after a patch."
+      ]
+    },
+    {
+      "id": "common-ontology-errors",
+      "title": "Common Ontology Errors",
+      "menu_id": "errors",
+      "parent_id": null,
+      "maturity": "core",
+      "question": "What usually goes wrong when teams build an ontology?",
+      "definition": "Most ontologies that fail aren't wrong. They fail because they try to cover too much, stop at a list of names, are never compared with a real case, sit unused, or have nobody looking after them. You can spot each of these early, and each one has a fix.",
+      "analogy": "A city map that took years to draw, but shows none of the real streets, and nobody updates it when a road closes.",
+      "key_terms": [
+        "Scope",
+        "Middle-out",
+        "Real-case check",
+        "Steward",
+        "Retrieval path"
+      ],
+      "worked_example": {
+        "scenario": "A team spends a year describing every department. What they end up with is a long list of category names. Nobody checks it with the people who do the work, and no AI tool or report ever looks at it.",
+        "takeaway": "Start small. Pick one real question, describe just enough to answer it, check it against a few real cases, make a tool use it, and put someone in charge of it.",
+        "counterexample": "Deciding the project failed because ontologies don't work. The idea was fine; it was never tested against reality or put to use."
+      },
+      "anti_patterns": [
+        {
+          "name": "Trying to cover everything",
+          "symptom": "Months go by and there is still nothing anyone can use.",
+          "fix": "Pick the few questions people need answered now. Describe only what those need, then add more later."
+        },
+        {
+          "name": "Just a list of names",
+          "symptom": "You have a tidy tree of categories, but nothing says how they connect or what rules apply.",
+          "fix": "Add the links between things and the rules they follow, so answers can be checked."
+        },
+        {
+          "name": "Never compared with real cases",
+          "symptom": "Starting from the structure is fine, and a model of how systems and processes fit together is useful on its own. The trouble starts when nobody ever holds it up against a real example, so small mistakes stay hidden.",
+          "fix": "Now and then, walk through one real case with the people who do the work, or compare the model with a system's setup or a document. When records are available, note where they come from (abox.source), but they are not required."
+        },
+        {
+          "name": "Nobody uses it",
+          "symptom": "It's written down, but no AI tool, search or report actually reads it.",
+          "fix": "Give tools a way to look things up in it, and make them do that before they answer."
+        },
+        {
+          "name": "Nobody owns it",
+          "symptom": "No one is responsible for keeping definitions right, so they slowly go out of date.",
+          "fix": "Name a person to look after it, review it regularly, and record who approved each change."
+        }
+      ],
+      "governance": {
+        "owner_role": "Domain Architect",
+        "version": "1.0.0",
+        "last_changed": "2026-12-19",
+        "change_summary": "New topic: five common failure modes."
+      },
+      "media": [
+        {
+          "kind": "mermaid",
+          "mermaid": "flowchart LR\n  O[Ontology effort] -->|too big| S[Trying to cover everything]\n  O -->|too shallow| T[Just a list of names]\n  O -->|never compared| A[Never compared with real cases]\n  O -->|no one reads it| U[Nobody uses it]\n  O -->|no owner| M[Nobody owns it]",
+          "alt": "An ontology effort branching into five failure modes",
+          "caption": "Any one of these is enough to stall the work."
+        }
+      ],
+      "pitfalls": [
+        "Fixing one failure mode while ignoring the others, for example adding an owner to a model nobody queries."
+      ]
+    }
+  ],
+  "meta_edges": [
+    {
+      "id": "e1",
+      "source": "taxonomy",
+      "target": "ontology",
+      "relation": "bridges",
+      "strength": "structural",
+      "note": "Hierarchy is a subset of ontology."
+    },
+    {
+      "id": "e2",
+      "source": "ontology",
+      "target": "knowledge-graph",
+      "relation": "validates",
+      "strength": "contractual",
+      "note": "Permitted classes and links constrain instances."
+    },
+    {
+      "id": "e3",
+      "source": "ontology",
+      "target": "semantic-model",
+      "relation": "serves",
+      "strength": "contractual",
+      "note": "Entity definitions anchor metric grain."
+    },
+    {
+      "id": "e4",
+      "source": "semantic-model",
+      "target": "semantic-layer",
+      "relation": "feeds",
+      "strength": "structural",
+      "note": "Definitions feed governed delivery."
+    },
+    {
+      "id": "e5",
+      "source": "ontology",
+      "target": "llm-guardrails",
+      "relation": "governs",
+      "strength": "contractual",
+      "note": "Constrains agent traversal and resolution."
+    },
+    {
+      "id": "e6",
+      "source": "normative-reality",
+      "target": "ontology",
+      "relation": "contrasts_with",
+      "strength": "empirical",
+      "note": "Surfaces soft rules, overrides, and gaps."
+    },
+    {
+      "id": "e7",
+      "source": "area-worked-example",
+      "target": "knowledge-graph",
+      "relation": "serves",
+      "strength": "empirical",
+      "note": "Grounds the meta-model in area assertions."
+    },
+    {
+      "id": "e8",
+      "source": "textbook-vs-reality",
+      "target": "ontology",
+      "relation": "contrasts_with",
+      "strength": "empirical",
+      "note": "Strict rules meet overlapping real cases."
+    },
+    {
+      "id": "e9",
+      "source": "normative-spectrum",
+      "target": "normative-reality",
+      "relation": "bridges",
+      "strength": "structural",
+      "note": "Orders soft rules from hard to observed."
+    },
+    {
+      "id": "e10",
+      "source": "knowledge-graph",
+      "target": "gap-inference",
+      "relation": "feeds",
+      "strength": "empirical",
+      "note": "Missing and disputed links become hypotheses."
+    },
+    {
+      "id": "e11",
+      "source": "governance-drift",
+      "target": "ontology",
+      "relation": "governs",
+      "strength": "contractual",
+      "note": "Owners and versions for every definition."
+    },
+    {
+      "id": "e12",
+      "source": "governance-drift",
+      "target": "meta-ontology-evolution",
+      "relation": "feeds",
+      "strength": "advisory",
+      "note": "History shows what to revise."
+    },
+    {
+      "id": "e13",
+      "source": "meta-ontology-evolution",
+      "target": "ontology",
+      "relation": "governs",
+      "strength": "advisory",
+      "note": "Lessons update the shared seed and area overrides."
+    },
+    {
+      "id": "e14",
+      "source": "normative-spectrum",
+      "target": "llm-guardrails",
+      "relation": "governs",
+      "strength": "contractual",
+      "note": "Only hard norms may block an agent's action."
+    },
+    {
+      "id": "e15",
+      "source": "ontology",
+      "target": "common-ontology-errors",
+      "relation": "degrades_to",
+      "strength": "advisory",
+      "note": "What an ontology turns into when scope, real-world checks, use or ownership are missing."
+    },
+    {
+      "id": "e16",
+      "source": "governance-drift",
+      "target": "common-ontology-errors",
+      "relation": "governs",
+      "strength": "advisory",
+      "note": "Unowned models drift until they fail."
+    },
+    {
+      "id": "e17",
+      "source": "common-ontology-errors",
+      "target": "llm-guardrails",
+      "relation": "degrades_to",
+      "strength": "advisory",
+      "note": "An unused or unreviewed ontology gives the model no protection."
+    }
+  ]
+}

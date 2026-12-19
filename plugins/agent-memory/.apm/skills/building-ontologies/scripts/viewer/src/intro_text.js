@@ -1,33 +1,7 @@
-// Plain-language copy for the report's first page. Domain neutral: area-specific words come from the data.
+// Plain-language copy for the "Learn ontologies" view. Domain neutral: area-specific words come from the data.
 // An area can override any string or link through `viewer.intro` in ontology-area.yaml.
 
 export const INTRO = {
-  primerTitle: "New to ontologies? Start here",
-  primerLead: "A two-minute introduction: what an ontology is, why it matters, how this report was built, and a real example from it.",
-  hide: "Hide the introduction",
-  show: "Show the introduction",
-  hiddenNote: "The introduction is hidden.",
-  steps: ["What it is", "Why it matters", "How it works", "An example", "Learn more"],
-
-  whatTitle: "What is an ontology?",
-  whatShort: "An ontology is a shared map of the things in a subject area, what each thing means, and how the things relate to each other.",
-  whatBody: [
-    "It works like a dictionary and a diagram combined. The dictionary part gives each concept one agreed name and definition. The diagram part records how concepts connect, such as requires, depends on or constrains.",
-    "Every connection is stored as a short sentence with three parts: a subject, a relationship and an object. Because the map has this simple, regular shape, both people and software, including AI assistants, can follow it and ask it questions.",
-  ],
-  whatFigure: "A tiny ontology for a library. Boxes are concepts and arrows are relationships. This report uses the same idea for its own subject, at a much larger scale.",
-  tripleLabels: ["Subject", "Relationship", "Object"],
-  tripleExample: ["Book", "written by", "Author"],
-
-  whyTitle: "Why it matters",
-  whyLead: "Knowledge about a complex system is usually spread across documents, code, configuration and people's heads. An ontology pulls it into one place that you can check.",
-  why: [
-    { icon: "vocabulary", title: "One shared vocabulary", text: "Teams, documents and AI assistants use the same names for the same things, so fewer decisions rest on a misunderstanding." },
-    { icon: "trace", title: "Answers you can trace", text: "Every link points to the source and the exact quote it came from, so you can check a statement instead of trusting it." },
-    { icon: "conflict", title: "Gaps and conflicts show up", text: "When two sources disagree, or a question has no evidence, the report flags it for an expert to decide." },
-    { icon: "reuse", title: "Reusable for new questions", text: "New questions are answered from the map instead of re-reading every source, and the map is updated when a source changes." },
-  ],
-
   howTitle: "How this report was built",
   howLead: "Software proposes and people decide. Nothing is treated as confirmed until an expert has reviewed it.",
   how: [
@@ -49,8 +23,6 @@ export const INTRO = {
   exampleInspect: "See everything about this concept",
   exampleGraph: "Show it in the graph",
 
-  learnTitle: "Learn more",
-  learnLead: "These open in a new tab and need an internet connection. The first two are the best place to start.",
   glossaryTitle: "Words used in this report",
   glossary: [
     ["Concept", "A thing that matters in the subject area, such as a system, rule, team or capability."],
@@ -71,3 +43,52 @@ export const LEARN_MORE = [
   { title: "Ontology core concepts", publisher: "Palantir Foundry documentation", note: "Compares an ontology with familiar tables: object types, properties, links and actions.", href: "https://www.palantir.com/docs/foundry/ontology/core-concepts" },
   { title: "Web Ontology Language (OWL)", publisher: "W3C", note: "The international standard for writing ontologies. Technical.", href: "https://www.w3.org/OWL/" },
 ];
+
+// Labels for the "Learn ontologies" view (learn.js). The learning content itself is data: `overview.learning`.
+export const LEARN = {
+  title: "Learn ontologies",
+  railLabel: "Learning topics",
+  open: "Open",
+  showing: "Showing",
+  about: "About this guide",
+  legend: "Topic groups",
+  landingTerm: "ontology",
+  landingPurposeLead: "An ",
+  landingPurpose: " is a shared list of the things a team talks about, how those things connect, and the rules they follow. These topics explain what it is, how it differs from its neighbours, and how it keeps AI answers accurate.",
+  landingSteps: ["Pick a topic on the left, or a card below.", "Read the plain definition and example first; formal terms are listed under Key terms.", "Use the map to see how the topic connects to the others; select a box to open it."],
+  landingCards: "Start here",
+  antiPatterns: "Common errors",
+  symptom: "How you'll notice",
+  fix: "What to do",
+  mapTitle: "How these ideas connect",
+  mapCaption: "Drag a box to move it, select a box to open its topic, and point at a line to read the link. Highlighted links touch the topic you are reading.",
+  mapList: "List the links as text",
+  definition: "What it is",
+  analogy: "Think of it as",
+  keyTerms: "Key terms",
+  example: "Worked example",
+  exampleCase: "The situation",
+  takeaway: "Takeaway",
+  counterexample: "Easy mistake",
+  prevents: "What it prevents in AI assistants",
+  stillFails: "Where it still fails",
+  epistemicTitle: "How certain and how strict",
+  partialYes: "Useful while incomplete: a partial model still guards what it covers.",
+  partialNo: "Needs full coverage before it is useful.",
+  tagsTitle: "Kinds of knowledge it holds",
+  spectrumTitle: "From hard rule to observed practice",
+  spectrum: ["invariant", "policy", "procedure", "guideline", "principle", "observed_variance"],
+  notCovered: "not covered",
+  governanceTitle: "Who owns it and what changed",
+  owner: "Owner",
+  version: "Version",
+  changed: "Last changed",
+  summary: "Change",
+  history: "Earlier versions",
+  pitfalls: "Common mistakes",
+  repaired: "Origin",
+  mediaText: "Show this diagram as text",
+  noExample: "This report has no worked example yet. It appears once the area has a concept with quoted claims.",
+  further: "Further reading and glossary",
+  empty: "No learning topics are available in this report.",
+};

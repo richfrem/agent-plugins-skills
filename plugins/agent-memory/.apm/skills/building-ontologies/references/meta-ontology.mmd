@@ -1,0 +1,32 @@
+flowchart LR
+  ontology["Ontology"]
+  taxonomy["Taxonomy"]
+  knowledge_graph["Knowledge Graph"]
+  semantic_model["Semantic Model"]
+  semantic_layer["Semantic Layer"]
+  llm_guardrails["How Ontologies Guide LLMs"]
+  normative_reality["Soft Rules, Gaps & Neural Reality"]
+  area_worked_example["Area proof"]
+  textbook_vs_reality["Textbook vs. Reality"]
+  normative_spectrum["The Normative Spectrum"]
+  gap_inference["Gap & Conflict Inference"]
+  governance_drift["Governance & Drift"]
+  meta_ontology_evolution["How This Model Evolves"]
+  common_ontology_errors["Common Ontology Errors"]
+  taxonomy -->|bridges| ontology
+  ontology -->|validates| knowledge_graph
+  ontology -->|serves| semantic_model
+  semantic_model -->|feeds| semantic_layer
+  ontology -->|governs| llm_guardrails
+  normative_reality -->|contrasts_with| ontology
+  area_worked_example -->|serves| knowledge_graph
+  textbook_vs_reality -->|contrasts_with| ontology
+  normative_spectrum -->|bridges| normative_reality
+  knowledge_graph -->|feeds| gap_inference
+  governance_drift -->|governs| ontology
+  governance_drift -->|feeds| meta_ontology_evolution
+  meta_ontology_evolution -->|governs| ontology
+  normative_spectrum -->|governs| llm_guardrails
+  ontology -->|degrades_to| common_ontology_errors
+  governance_drift -->|governs| common_ontology_errors
+  common_ontology_errors -->|degrades_to| llm_guardrails

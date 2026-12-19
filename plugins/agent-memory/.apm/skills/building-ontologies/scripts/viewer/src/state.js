@@ -4,6 +4,7 @@ export const state = {
   nodeById: new Map(),
   selectedId: null,
   tab: "overview",
+  learnNode: null,
   explore: { lenses: new Set(), cq: "ALL", type: "ALL", review: "ALL", search: "", showAll: false, sample: false, listAll: false, families: new Set() },
   review: { status: "actionable", cq: "ALL", type: "ALL", sort: "risk", dir: "desc", page: 0 },
   listeners: {},
@@ -16,6 +17,7 @@ export function writeHash() {
   const e = state.explore;
   const p = new URLSearchParams();
   p.set("view", state.tab);
+  if (state.tab === "learn" && state.learnNode) p.set("node", state.learnNode);
   if (state.selectedId) p.set("concept", state.selectedId);
   if (e.lenses.size) p.set("lens", [...e.lenses].join(","));
   if (e.families.size) p.set("types", [...e.families].join(","));
@@ -35,6 +37,7 @@ export function readHash() {
   if (p.get("type")) e.type = p.get("type");
   if (p.get("review")) e.review = p.get("review");
   if (p.get("q")) e.search = p.get("q");
+  if (p.get("node")) state.learnNode = p.get("node");
   if (p.get("concept") && state.nodeById.has(p.get("concept"))) state.selectedId = p.get("concept");
   return p.get("view");
 }

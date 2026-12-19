@@ -75,5 +75,5 @@ def test_first_page_has_one_h1_and_safe_links() -> None:
     assert "innerHTML" not in intro + overview
     links = re.findall(r'href: "([^"]+)"', text)
     assert len(links) >= 3 and all(h.startswith("https://") for h in links)
-    for section in ("whatTitle", "whyTitle", "howTitle", "exampleTitle", "learnTitle"):
+    for section in ("howTitle", "exampleTitle", "glossaryTitle", "LEARN"):
         assert section in text

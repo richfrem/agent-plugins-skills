@@ -6,7 +6,7 @@ An **ontology** is an agreed list of the things a business talks about, how they
 
 ## Contents
 
-- [Nouns: concepts](#nouns-concepts) • [Verbs: relationships](#verbs-relationships) • [Meaning versus gates](#meaning-versus-gates) • [Schema versus data](#schema-versus-data) • [Knowledge graph and evidence](#knowledge-graph-and-evidence) • [Learn more](#learn-more)
+- [Nouns: concepts](#nouns-concepts) • [Verbs: relationships](#verbs-relationships) • [Meaning versus gates](#meaning-versus-gates) • [Schema versus data](#schema-versus-data) • [Knowledge graph and evidence](#knowledge-graph-and-evidence) • [Common mistakes](#common-mistakes) • [Learn more](#learn-more)
 
 ## Nouns: concepts
 
@@ -58,6 +58,20 @@ Reading a source produces small **claims**, each one a single fact joining two c
 Every claim carries its evidence: which source, which version, and a word-for-word quote. It also records what kind of authority it has, such as a written rule, how a system behaves, or advice. If the manual and the system disagree, both claims stay and are marked as contradicting each other.
 
 A named person can settle a disagreement with a **human override**. It outranks every other source, and the replaced claim is kept, so the history stays visible.
+
+## Common mistakes
+
+Most ontology efforts fail in one of five ways, any one of which is enough to stall the work:
+
+| Mistake | How you'll notice | What to do |
+|---|---|---|
+| Trying to cover everything | Months go by with nothing anyone can use | Answer a few real questions first, then add more |
+| Just a list of names | A category tree with no links or rules | Add how things connect and the rules they follow |
+| Never compared with real cases | Fine to start from the structure, but nobody ever holds it up against a real example | Now and then walk through one real case, system setup or document; note the source of any records (`abox.source`), which are optional |
+| Nobody uses it | No AI tool, search or report reads it | Give tools a way to look things up, and make them use it |
+| Nobody owns it | Definitions slowly go out of date | Name an owner, review regularly, record who approved changes |
+
+The viewer's "Learn ontologies" tab has the same list as the *Common Ontology Errors* topic.
 
 ## Learn more
 
