@@ -255,6 +255,25 @@
               },
               "additionalProperties": false
             }
+          },
+          "faq": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "q",
+                "a"
+              ],
+              "properties": {
+                "q": {
+                  "type": "string"
+                },
+                "a": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
           }
         }
       }

@@ -50,6 +50,7 @@ export const LEARN = {
   railLabel: "Learning topics",
   open: "Open",
   showing: "Showing",
+  faq: "Common questions",
   about: "About this guide",
   legend: "Topic groups",
   landingTerm: "ontology",

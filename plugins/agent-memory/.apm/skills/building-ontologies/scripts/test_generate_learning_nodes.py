@@ -160,3 +160,17 @@ def test_common_errors_node_and_anti_pattern_contract() -> None:
     next(n for n in bad["nodes"] if n["id"] == "common-ontology-errors")["anti_patterns"][0]["fix"] = ""
     assert any("anti_patterns[0]" in e for e in validate_nodes_doc(bad))
     assert validate_nodes_doc(seed) == []
+
+
+# The knowledge-graph topic answers the schema-first, value-without-data and privacy questions.
+def test_knowledge_graph_faq_contract() -> None:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+    from generate_learning_nodes import validate_nodes_doc
+
+    seed = json.loads((SKILL_DIR / "assets" / "learning-nodes.seed.json").read_text(encoding="utf-8"))
+    kg = next(n for n in seed["nodes"] if n["id"] == "knowledge-graph")
+    text = " ".join(qa["a"] for qa in kg["faq"])
+    assert len(kg["faq"]) == 3 and "schema-first" in text and "query_ontology.py" in text
+    bad = json.loads(json.dumps(seed))
+    next(n for n in bad["nodes"] if n["id"] == "knowledge-graph")["faq"][0]["a"] = ""
+    assert any("faq[0]" in e for e in validate_nodes_doc(bad))

@@ -344,6 +344,20 @@ function epistemic(p) {
   return sec;
 }
 
+// Common questions: each question bold, its answer below; one card per question.
+function faqBlock(items) {
+  if (!Array.isArray(items) || !items.length) return null;
+  const sec = el("div", { class: "lx-block lx-faq" });
+  sec.appendChild(el("h3", null, LEARN.faq));
+  items.forEach((qa) => {
+    const card = el("div", { class: "lx-faq-item" });
+    card.appendChild(el("p", { class: "lx-faq-q" }, qa.q));
+    card.appendChild(el("p", null, qa.a));
+    sec.appendChild(card);
+  });
+  return sec;
+}
+
 // Failure modes as cards: number and name on top, then "how you'll notice" and "what to do" side by side.
 function antiPatterns(items) {
   if (!Array.isArray(items) || !items.length) return null;
@@ -452,7 +466,7 @@ function detail(graph, node, ctx) {
     [listBlock(LEARN.prevents, lc.prevents, "lx-good"), listBlock(LEARN.stillFails, lc.still_fails_on, "lx-warn")].forEach((b) => b && grid.appendChild(b));
     art.appendChild(grid);
   }
-  [antiPatterns(node.anti_patterns), listBlock(LEARN.pitfalls, node.pitfalls, "lx-warn"), epistemic(node.epistemic_profile), governance(node.governance)]
+  [faqBlock(node.faq), antiPatterns(node.anti_patterns), listBlock(LEARN.pitfalls, node.pitfalls, "lx-warn"), epistemic(node.epistemic_profile), governance(node.governance)]
     .forEach((b) => b && art.appendChild(b));
 
   // The area proof node carries this report's own evidence: the worked example and how it was built.
