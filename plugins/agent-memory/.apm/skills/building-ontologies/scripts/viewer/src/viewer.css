@@ -450,3 +450,5 @@ details > summary { cursor: pointer; font-weight: var(--fw-bold); font-size: var
 .lx-map-node.lx-map-active .lx-map-swatch { fill: var(--lx-grp); }
 .lx-map-svg .lx-map-edge-active .ix-edge { stroke: var(--color-text-primary); }
 .lx-menu.lx-depth-0 .lx-node-btn[aria-current="true"] { background: color-mix(in srgb, var(--lx-grp) 18%, var(--color-surface-white)); border-color: var(--lx-grp); color: var(--color-text-primary); }
+/* Diagrams render at their natural size (shrinking only to fit the column), so tall flows stay readable. */
+.lx-media .lx-media-svg { width: auto; max-width: 100%; height: auto; max-height: none; margin: 0 auto; }
