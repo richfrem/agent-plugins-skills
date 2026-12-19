@@ -137,6 +137,8 @@ class Context:
     strict: bool = False
     require_review: bool = False
     check_promotion: bool = False
+    review_max_age_days: int | None = None
+    today: datetime.date | None = None
     cq_ids: set[str] = field(default_factory=set)
     served: set[str] = field(default_factory=set)
     entities: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -273,6 +275,20 @@ def check_review(ctx: Context, where: str, item: dict[str, Any]) -> None:
         ctx.report.error(where, "`review` needs string `by` and YYYY-MM-DD date `on`")
     if outcome in OUTCOMES_NEEDING_NOTE and not is_non_empty_str(raw_review.get("note")):
         ctx.report.error(where, f"`review.note` is required for a {outcome} item")
+    check_review_age(ctx, where, raw_review.get("on"))
+
+
+# Warn (never fail) when a review is older than the optional `review_max_age_days`.
+def check_review_age(ctx: Context, where: str, on: Any) -> None:
+    """Add a staleness warning if `on` is older than the configured limit."""
+    limit = ctx.review_max_age_days
+    if not limit or not is_valid_date(on):
+        return
+    today = ctx.today or datetime.date.today()
+    when = on if isinstance(on, datetime.date) else datetime.date.fromisoformat(on)
+    age = (today - when).days
+    if age > limit:
+        ctx.report.warn(where, f"review is {age} days old (limit {limit}): ask the reviewer to confirm it still holds")
 
 
 # Check evidence, status and review on one element.
@@ -811,6 +827,8 @@ def validate(
     strict: bool = False,
     require_review: bool = False,
     check_promotion: bool = False,
+    review_max_age_days: int | None = None,
+    today: datetime.date | None = None,
 ) -> Report:
     """Return a Report for a parsed ontology document."""
     report = Report()
@@ -822,6 +840,9 @@ def validate(
         strict=strict,
         require_review=require_review,
         check_promotion=check_promotion,
+        review_max_age_days=review_max_age_days if review_max_age_days is not None else (
+            doc.get("review_max_age_days") if isinstance(doc.get("review_max_age_days"), int) else None),
+        today=today,
     )
     check_top_level(ctx, doc)
     check_competency_questions(ctx, doc)
@@ -860,6 +881,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="check promotion eligibility (omit isolated rejections, block dependent items, reject placeholders)",
     )
+    parser.add_argument(
+        "--review-max-age-days",
+        type=int,
+        default=None,
+        help="warn (never fail) on reviews older than N days; overrides `review_max_age_days` in the file",
+    )
     return parser
 
 
@@ -879,7 +906,7 @@ def render_text(report: Report) -> None:
     if report.promotion is not None:
         prom = report.promotion
         print(
-            f"promotion: ready={prom['ready']} "
+            f"promotion: ready={prom['ready']} readiness={prom.get('readiness')} "
             f"({len(prom['eligible_ids'])} eligible, {len(prom['excluded_ids'])} excluded, "
             f"{len(prom['blocked'])} blocked)"
         )
@@ -932,6 +959,7 @@ def main(argv: list[str] | None = None) -> int:
         strict=args.strict_provenance,
         require_review=args.require_review,
         check_promotion=args.check_promotion,
+        review_max_age_days=args.review_max_age_days,
     )
     (render_json if args.json else render_text)(report)
     return EXIT_ERRORS if report.errors else EXIT_OK

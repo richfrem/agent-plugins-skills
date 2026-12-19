@@ -70,6 +70,12 @@ function standing(graph) {
   sec.appendChild(el("h2", { id: "ix-standing-h" }, "Where this ontology stands"));
   const box = el("div", { class: `alert ${ready ? "alert-success" : "alert-warning"}`, role: "status" });
   box.appendChild(el("h3", null, ready ? "Ready to promote" : "Draft: not ready to promote yet"));
+  const level = graph.summary.readiness;
+  if (level === "schema_valid") {
+    box.appendChild(el("p", null, "The structure checks out. Some items still have an unknown tool or approver, or no expert sign-off, so nothing here can run yet. That is a gap to fill, not a broken model."));
+  } else if (level === "invalid") {
+    box.appendChild(el("p", null, "The model itself has errors. Fix those first; the validator lists them."));
+  }
   if (!ready) {
     const list = el("ul");
     [

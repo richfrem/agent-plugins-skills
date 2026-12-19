@@ -58,7 +58,7 @@ python3 scripts/query_ontology.py --manifest temp/knowledge-area-order-fulfilmen
 
 ## Verification
 
-`python3 scripts/validate_ontology.py <area>/ontology.yaml` exits `0` with no errors, `1` with errors and `2` when the file cannot be loaded. Flags and completion criteria: [acceptance-criteria.md](references/acceptance-criteria.md). Maintainers: `pip install -r requirements-dev.txt && python3 -m pytest scripts -q`; routing and task cases are in `evals/`.
+`python3 scripts/validate_ontology.py <area>/ontology.yaml` exits `0` with no errors, `1` with errors and `2` when the file cannot be loaded. Flags and completion criteria: [acceptance-criteria.md](references/acceptance-criteria.md). Sensitive data: build from schema only and run `scripts/check_sensitivity.py --area-dir <area>` before export ([schema-first-modeling.md](references/schema-first-modeling.md#6c-privacy-safe-input-schema-only-no-raw-data)). Maintainers: `pip install -r requirements-dev.txt && python3 -m pytest scripts -q`; routing and task cases are in `evals/`.
 
 ## References
 

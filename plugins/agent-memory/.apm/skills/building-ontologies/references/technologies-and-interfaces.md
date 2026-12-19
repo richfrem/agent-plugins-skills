@@ -13,7 +13,7 @@ Lessons from an earlier area. Read this before mining a platform list, a service
 
 ## Setting kinds
 
-`assign_kinds.py` proposes a kind from the id and rewrites `node-kinds.json` on every run. It now recognises common technology names and names ending in `WS`, `Service`, `WebServices`, `Endpoint` or `RestModule`, but a name pattern cannot know everything. For any other id, set the kind **and add the id to `locked`** in `node-kinds.json`; unlocked kinds are overwritten by the next run. A script that sets kinds must do the same.
+`assign_kinds.py` proposes a kind from the id and rewrites `node-kinds.json` on every run. Its baseline is domain-neutral. For an IT inventory, opt in to product names with `kinds: {preset: it-systems}` in `ontology-area.yaml`; for any domain, add your own `kinds.rules` (`{type, kind, pattern}`), which run first. It also recognises names ending in `WS`, `Service`, `WebServices`, `Endpoint` or `RestModule`, but a name pattern cannot know everything. For any other id, set the kind **and add the id to `locked`** in `node-kinds.json`; unlocked kinds are overwritten by the next run. A script that sets kinds must do the same.
 
 ## Competency questions
 

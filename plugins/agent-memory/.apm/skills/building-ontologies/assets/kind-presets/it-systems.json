@@ -1,0 +1,15 @@
+{
+  "description": "Optional preset for IT-system inventories: names of common products and vendors that are platforms, not applications. Opt in with `kinds: {preset: it-systems}` in ontology-area.yaml.",
+  "rules": [
+    {
+      "type": "resource",
+      "kind": "platform",
+      "pattern": "(?<![A-Za-z])ORDS|JBoss|WebLogic|Tomcat|NGINX|Splunk|Sysdig|SpringBoot|Quarkus|SiteMinder|Middleware|PLSQL|Systinet|^(Java|DotNet|React|VueJS|MuleSoft|MergeBase|ObjStore|ObjectRepository)$"
+    },
+    {
+      "type": "resource",
+      "kind": "platform",
+      "pattern": "(?i)(Oracle|AEM|SharePoint|Azure|Dynamics|PowerPlatform|Adobe|Citrix|OpenShift|Kubernetes|Windows|SQL|Keycloak)"
+    }
+  ]
+}
