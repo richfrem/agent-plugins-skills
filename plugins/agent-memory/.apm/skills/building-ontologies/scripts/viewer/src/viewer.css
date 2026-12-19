@@ -452,3 +452,11 @@ details > summary { cursor: pointer; font-weight: var(--fw-bold); font-size: var
 .lx-menu.lx-depth-0 .lx-node-btn[aria-current="true"] { background: color-mix(in srgb, var(--lx-grp) 18%, var(--color-surface-white)); border-color: var(--lx-grp); color: var(--color-text-primary); }
 /* Diagrams render at their natural size (shrinking only to fit the column), so tall flows stay readable. */
 .lx-media .lx-media-svg { width: auto; max-width: 100%; height: auto; max-height: none; margin: 0 auto; }
+/* Polish: equal-height entry cards that wrap long titles; quieter hub when a topic is active. */
+.lx-cards { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: stretch; }
+.lx-card { display: flex; flex-direction: column; gap: var(--space-1); min-height: 72px; overflow-wrap: anywhere; }
+.lx-card strong { line-height: 1.3; }
+.lx-map-svg:has(.lx-map-active) .lx-map-edge:not(.lx-map-edge-active) .ix-edge { opacity: 0.12; }
+.lx-map-svg:has(.lx-map-active) .lx-map-edge:not(.lx-map-edge-active) .ix-edge { marker-end: none; }
+.lx-ex-rows > div, .lx-anti-row > div { min-height: 0; }
+.lx-media-img { display: block; margin: 0 auto; width: 100%; max-width: 640px; }
