@@ -24,6 +24,9 @@ def validate_nodes_doc(doc: dict[str, Any]) -> list[str]:
         for field in ("id", "title", "question", "definition", "analogy"):
             if not isinstance(n.get(field), str) or not n[field].strip():
                 errors.append(f"node {n.get('id')} missing non-empty {field}")
+        for i, qa in enumerate(n.get("faq") or []):
+            if not all(isinstance(qa.get(k), str) and qa.get(k).strip() for k in ("q", "a")):
+                errors.append(f"node {n.get('id')} faq[{i}] needs non-empty q and a")
         for i, ap in enumerate(n.get("anti_patterns") or []):
             if not all(isinstance(ap.get(k), str) and ap.get(k).strip() for k in ("name", "symptom", "fix")):
                 errors.append(f"node {n.get('id')} anti_patterns[{i}] needs non-empty name, symptom and fix")

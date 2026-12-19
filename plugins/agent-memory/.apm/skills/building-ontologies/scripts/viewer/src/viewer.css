@@ -460,3 +460,6 @@ details > summary { cursor: pointer; font-weight: var(--fw-bold); font-size: var
 .lx-map-svg:has(.lx-map-active) .lx-map-edge:not(.lx-map-edge-active) .ix-edge { marker-end: none; }
 .lx-ex-rows > div, .lx-anti-row > div { min-height: 0; }
 .lx-media-img { display: block; margin: 0 auto; width: 100%; max-width: 640px; }
+.lx-faq-item { border-left: 4px solid var(--lx-grp); background: var(--color-surface-default); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); margin-top: var(--space-2); }
+.lx-faq-item p { margin: 0; }
+.lx-faq-item .lx-faq-q { font-weight: var(--fw-bold); margin-bottom: var(--space-1); }

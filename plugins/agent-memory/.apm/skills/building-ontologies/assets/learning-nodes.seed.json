@@ -146,24 +146,60 @@
       "parent_id": "ontology",
       "maturity": "core",
       "question": "What is true about the particular things?",
-      "definition": "A knowledge graph holds the real information: actual customers, actual orders, actual documents, and how each one links to the others. If the ontology says customers place orders, the knowledge graph shows that Sam placed order 1042 last Tuesday.",
-      "analogy": "Matched things (people, sections, courses), not raw text strings.",
+      "definition": "A knowledge graph holds the real information: actual customers, actual orders, actual documents, and how each one links to the others. If the ontology says customers place orders, the knowledge graph shows that Sam placed order 1042 last Tuesday. The records themselves can stay where they are, behind the systems that already protect them; the graph only needs to know how to reach them safely.",
+      "analogy": "A library catalogue: it tells you which books exist, where they are and how they relate, and a librarian fetches the one you're allowed to see. Nobody photocopies the whole library for you.",
       "key_terms": [
         "ABox",
         "Triple",
         "Entity resolution",
-        "Provenance"
+        "Provenance",
+        "Schema-first",
+        "Classification ceiling",
+        "Redacted excerpt"
       ],
       "worked_example": {
-        "scenario": "Student 1042 enrolled in Section 2; Instructor 17 teaches Section 2; Section 2 offering of Statistics.",
-        "takeaway": "Stores concrete facts and lets agents traverse verified links.",
-        "counterexample": "String-matching names across unlinked tables."
+        "scenario": "An AI assistant is asked how many open orders a customer has. It doesn't read the order table. It asks a lookup tool, which checks the person is allowed to see that customer, counts the orders and returns the number with a note of where it came from.",
+        "takeaway": "The assistant gets a verified answer and a source, and the customer's private details never enter the conversation.",
+        "counterexample": "Pasting the whole customer and order tables into the prompt so the AI can \"work it out\"."
       },
       "governance": {
         "owner_role": "Domain Architect",
-        "version": "2.1.0",
+        "version": "2.2.0",
         "last_changed": "2026-12-19",
-        "change_summary": "Plain-language definition for newcomers, with an everyday example."
+        "change_summary": "Added schema-first, value-without-raw-data and privacy answers; privacy-safe example.",
+        "history": [
+          {
+            "owner_role": "Domain Architect",
+            "version": "2.1.0",
+            "last_changed": "2026-12-19",
+            "change_summary": "Plain-language definition for newcomers, with an everyday example."
+          }
+        ]
+      },
+      "faq": [
+        {
+          "q": "Can you have an ontology without any data yet?",
+          "a": "Yes. You can describe the kinds of things, how they connect and the rules before any real records exist. This is called working schema-first, or middle-out. You note where the data will come from later, or mark it as not yet known (abox.source: external or unknown), and test the design with a few made-up examples (check_vertical_slice.py)."
+        },
+        {
+          "q": "What use is the graph if the AI never sees the raw data?",
+          "a": "A lot. It tells the AI which word means which thing, who owns what and where to send a question, which links between things are allowed, where written policy and the actual system disagree, and which actions need someone's approval first. None of that needs the private records themselves."
+        },
+        {
+          "q": "How does this keep private data safe?",
+          "a": "Sensitive records stay behind lookup tools that always behave the same way (query_ontology.py). Each piece of evidence carries a sensitivity level, and the tool refuses anything above the level allowed for that request. Where a quote is needed, only a short, trimmed excerpt is returned. The AI never gets a full copy of the tables, so a mistake can only expose a small, known amount."
+        }
+      ],
+      "llm_contract": {
+        "prevents": [
+          "Mixing up two records that look alike.",
+          "Following a link between things that isn't allowed.",
+          "Dumping private records into a prompt to get an answer."
+        ],
+        "still_fails_on": [
+          "Records nobody has linked yet.",
+          "Lookup tools that are set up too generously."
+        ]
       }
     },
     {
