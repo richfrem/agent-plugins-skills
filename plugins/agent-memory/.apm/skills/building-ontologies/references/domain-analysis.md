@@ -29,7 +29,7 @@ Outside the model: sources, claims and corrections (the evidence trail).
 
 If the area has a standard lifecycle (an order moves through placed, paid, picked, shipped and closed; a change request through request, approve, deploy and verify), use its stages as the stages of a workflow, not as a new class.
 
-Assign kinds with `scripts/assign_kinds.py --area-dir <area>`. It reads ids only, writes `node-kinds.json`, and never overwrites an id listed under `locked`. Check its counts, correct odd ones by hand and list them under `locked`. Re-run it after each ingest wave. The export adds `kind` to each node and the viewer picks colour, shape and the Perspective from it.
+Assign kinds with `scripts/assign_kinds.py --area-dir <area>`. It reads ids only, applies the area's optional `kinds` rules and preset from `ontology-area.yaml` before its neutral baseline, writes `node-kinds.json`, and never overwrites an id listed under `locked`. Check its counts, correct odd ones by hand and list them under `locked`. Re-run it after each ingest wave. The export adds `kind` to each node and the viewer picks colour, shape and the Perspective from it.
 
 Then write readable titles with `scripts/suggest_titles.py --area-dir <area> [--retype-out map.json]`. It takes the real topic name from the description, drops `TopicNN` and `Procedure`, and shows `StepN` as "step N"; existing labels it does not generate are kept. `--retype-out` lists topics whose title reads as a rule (Do not, Never, Always, Must, Policy) as a capability-to-policy map for `retype_nodes.py`. `workflow_gate.py finalize` runs both scripts, without `--retype-out`.
 

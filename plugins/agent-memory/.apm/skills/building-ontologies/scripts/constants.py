@@ -25,7 +25,7 @@ REQUIRED_SECTION_TYPES = {
     "semantic": dict,
     "kinetic": dict,
 }
-OPTIONAL_SECTION_TYPES = {"abox": dict}
+OPTIONAL_SECTION_TYPES = {"abox": dict, "review_max_age_days": int}
 
 # Top-level keys that would put instance data (ABox) into the schema file.
 INSTANCE_KEYS = ("instances", "individuals", "data")

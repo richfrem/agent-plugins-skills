@@ -65,6 +65,20 @@ Because no real ABox exists yet, test the draft TBox against **synthetic instanc
 - **Draft is done when** base `scripts/validate_ontology.py` exits `0` and `scripts/check_vertical_slice.py` shows the expected matched/blocked results.
 - **Promotion stays blocked on purpose:** `--check-promotion` fails until real `tool` / `approver_role` bindings replace `unknown` and a human records `review` decisions. Do not fake either to get a pass.
 
+## 6c. Privacy-Safe Input (Schema Only, No Raw Data)
+
+Use this when the data behind a domain cannot be shown to a model: personal records, case files, health or financial data, or anything above the area's export ceiling. You can still build a useful ontology from the shape of things.
+
+- **What may go in:** DDL and column lists, data dictionaries, constraint and trigger definitions, policy and rule text, form and screen labels, role and menu definitions, and pre-analyzed maps (dependency maps, rule inventories, access evidence) that cite `source_path` and `line` instead of values.
+- **What stays out:** rows, sample values, free-text fields, logs, screenshots of real records, and anything that names a person. If a sample is needed to see a shape, a person writes a synthetic one by hand.
+- **Redact before reading:** strip default values, check-constraint literals that list real codes of a sensitive kind, and comments that quote records. Keep names and types.
+- **Register every source** in `sources.yaml` with an honest `export_classification`. A restricted source can inform the model, but shared text must not name it, its title or its locator.
+- **Use the schema-only prompt** in [subagent-extraction-prompt.md](subagent-extraction-prompt.md#schema-only-prompt-no-raw-data). Quotes are structural text only: a column name, a constraint, a rule sentence.
+- **Check before export or merge:** `python3 scripts/check_sensitivity.py --area-dir <area>` flags restricted-source references and personal-looking values (email, phone, 9-digit ids, card numbers, plus `sensitivity.forbidden_patterns` in `ontology-area.yaml`). It prints where, never the value. Exit `1` blocks the export until a person fixes or clears it.
+- **Check handoff files first:** `python3 scripts/check_handoff.py <map.json>` requires `source_path`, `line` and `evidence_kind` (`visibility` or `enforcement`) on every item, and rejects visibility evidence that claims to enforce access.
+
+A model built this way is **schema-valid** and useful for design, onboarding and impact questions. It is not **promotion-ready** until real bindings and human reviews exist ([acceptance-criteria.md](acceptance-criteria.md#schema-valid-vs-promotion-ready)).
+
 ## 7. Real-Data Handoff Loop
 
 When real schemas, exports, or documents later arrive:

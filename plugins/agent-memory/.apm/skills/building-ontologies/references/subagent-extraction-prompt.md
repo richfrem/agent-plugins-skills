@@ -106,6 +106,30 @@ When done, reply with only the output path and the summary length in characters.
 
 Then run `python3 scripts/ingest_claims.py set-summary --manifest <ontology-area.yaml> --repo-root <repo> --summary-file <summary.json> --id-prefix <PREFIX>`. It refuses to overwrite an existing summary.
 
+## Schema-only prompt (no raw data)
+
+Use this instead of the main prompt when the source is a schema, data dictionary, rule set or pre-analyzed map and the data behind it is sensitive. See [schema-first-modeling.md](schema-first-modeling.md#6c-privacy-safe-input-schema-only-no-raw-data).
+
+```text
+You extract STRUCTURE from ONE file. You never see or write data values.
+You are read-only except for writing one JSON file.
+
+FILE TO READ: {{repo_root}}/{{path}}
+WRITE YOUR RESULT TO: {{scratch_dir}}/{{slug}}.claims.json
+Use the same output shape as the main extraction prompt.
+
+Rules:
+1. Claims come from names, types, keys, constraints, rule text and documented flows. Never from row values.
+2. "excerpt" is structural text only: a table or column name, a constraint, a rule sentence, a role or menu label. At most 200 characters.
+3. Never copy a sample value, default value, code literal that identifies a person or case, comment that quotes a record, email address, phone number or id number. If the file holds any, skip that part and add an "unsure" item: "skipped data-bearing text at line N".
+4. For pre-analyzed maps, cite the map's own "source_path" and "line" in "locator". Keep "evidence_kind": a menu or button that shows something is visibility, not access control.
+5. "confidence" is EXTRACTED only when the structure states the link (a foreign key, a rule naming both sides). Anything read from names alone is INFERRED.
+
+When done, reply with only: the output path, the number of claims, and the number of "unsure" items.
+```
+
+Run `python3 scripts/check_sensitivity.py --area-dir <area>` before merging the results.
+
 ## Failure log and prompt fixes
 
 Record each repeatable worker failure and the prompt change that fixed it, in general terms: no project, repository or system names.

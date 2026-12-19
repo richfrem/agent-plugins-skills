@@ -51,6 +51,7 @@ from constants import (
 from generate_learning_nodes import load_learning
 from first_page import first_page_counts, humanize_id, worked_example
 from overrides import validate_overrides_doc
+from promotion import readiness_level
 from validate_ontology import validate
 from yaml_loader import DuplicateKeyError, load_yaml_file, yaml
 
@@ -363,6 +364,7 @@ def _build_summary(
     return {
         "ok": not report.errors,
         "promotion_ready": bool(report.promotion and report.promotion.get("ready")),
+        "readiness": readiness_level(report.errors),
         "review": report.review_counts,
         "cq_coverage": cq_coverage,
         "conflicts": conflicts,

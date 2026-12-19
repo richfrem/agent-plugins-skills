@@ -9,7 +9,7 @@
 - Each attribute names one `source_of_truth`. A synonym term resolves to one entity.
 - Axioms define meaning and are never used as gates. Action `preconditions` reference same-entity `kind: guard` rules only (`kind: invariant` is entity-wide). Guard value checks (`in`, `not_in`, `pattern`, `min`, `max`) require `min_count >= 1` so absent data fails closed; explicit absence uses `max_count: 0`.
 - High-risk actions require boolean `approval.required: true` with a named `approver_role`. Tool names, systems of record and approver roles come from the user or are recorded as `unknown`, never invented.
-- Every reviewable element (including axioms) has `evidence` and `status`. `review` is empty until a person decides; the agent never sets it. Review freshness is not verified by the CLI.
+- Every reviewable element (including axioms) has `evidence` and `status`. `review` is empty until a person decides; the agent never sets it. Review age is only checked when `review_max_age_days` is set, and then only as a warning.
 - `--require-review` verifies that every reviewable element has a recorded decision (including `rejected`).
 - `--check-promotion` enforces promotion eligibility: isolated `rejected` items are omitted (`excluded_ids`), while any unreviewed item, missing/invalid `status`, invalid `review.on` date (`YYYY-MM-DD`), missing/placeholder evidence, unresolved `tool`/`approver_role` (`unknown`/placeholder) on a retained item, or direct/transitive dependency of a retained item on an excluded/blocked item fails with exit `1`.
 - Each named knowledge area stores a relative-path `ontology-area.yaml` manifest at the user-chosen root (verifying `git check-ignore` before writing to ignored paths, and storing a local pointer for out-of-root paths so fresh sessions can resume by name). Continuing an area reuses recorded paths, preserves prior evidence and review decisions, and flags assertions affected by revised sources.
@@ -28,6 +28,22 @@
   - Isolated rejected item passes `--check-promotion` (exit `0`, listed in `excluded_ids`), while a rejected dependency (`G-PAID-BEFORE-SHIP` rejected with `ship_order` validated) or transitive rejected dependency/axiom endpoint fails `--check-promotion` (exit `1`, listed in `blocked`).
   - `--require-review` exits `0` when all elements have a decision (including rejected) and omits the `promotion` field from `--json` output unless `--check-promotion` is passed.
 - `evals/evals.json` routes ontology requests to this skill and sends vector-database, graph-loading and skill-writing requests elsewhere. `evals/task-success.json` scenarios are static: they do not prove model behaviour until run against the intended models.
+
+## Schema-valid vs promotion-ready
+
+Three levels, reported as `readiness` in `--check-promotion --json` output and in the export's `summary.readiness`:
+
+- **`invalid`**: shape or semantic errors. Fix the model.
+- **`schema_valid`**: the structure is sound. The only errors are promotion gates: an `unknown` tool or approver, missing review, placeholder evidence, or a blocked dependency. Nothing may run yet, but the model is not broken. A schema-first or data-isolated area usually sits here, by design.
+- **`promotion_ready`**: no errors with `--check-promotion`.
+
+The Overview shows the same split in plain words. Never fill in `unknown` bindings or reviews to move a model up a level.
+
+## Privacy and handoff checks
+
+- `scripts/check_sensitivity.py --area-dir <area> [--max-classification internal]` scans `ontology.yaml`, `concept_descriptions.json`, `overrides.json` and `viewer.intro`. Exit `1` on a restricted-source reference or a personal-looking value; findings name the file and path, never the value.
+- `scripts/check_handoff.py <file.json>` requires `source_path` (relative), `line` (>= 1) and `evidence_kind` (`visibility` or `enforcement`) per item, and rejects visibility evidence claiming `enforces`, `grants`, `denies` or `blocks`.
+- Optional `review_max_age_days` (top level of `ontology.yaml`, or `--review-max-age-days N`) adds a warning per review older than N days. It never fails validation.
 
 ## Validator flags and exit codes
 

@@ -205,9 +205,33 @@ def evaluate_promotion(
         for sid in sorted(reasons)
         if status[sid] == PROMOTION_BLOCKED
     ]
+    level = readiness_level(report.errors)
     return {
         "ready": not report.errors,
+        "readiness": level,
         "eligible_ids": eligible,
         "excluded_ids": excluded,
         "blocked": blocked,
     }
+
+
+PROMOTION_CODES = frozenset({
+    CODE_PLACEHOLDER_EVIDENCE,
+    CODE_PROMOTION_BLOCKED_DEPENDENCY,
+    CODE_PROMOTION_MISSING_EVIDENCE,
+    CODE_PROMOTION_MISSING_STATUS,
+    CODE_PROMOTION_UNRESOLVED_BINDING,
+    CODE_PROMOTION_UNREVIEWED,
+})
+
+
+# Name how far a model has got: broken schema, schema-valid draft, or promotion-ready.
+def readiness_level(errors: list[dict[str, str]]) -> str:
+    """Return `invalid`, `schema_valid` or `promotion_ready`.
+
+    `schema_valid` means the structure is sound but promotion gates still block
+    execution (for example an `unknown` tool or approver). It is not an invalid schema.
+    """
+    if any(e.get("code") not in PROMOTION_CODES for e in errors):
+        return "invalid"
+    return "schema_valid" if errors else "promotion_ready"

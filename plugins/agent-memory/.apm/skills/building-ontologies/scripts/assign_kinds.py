@@ -4,12 +4,21 @@
 
 Reads the concept ids in the area's assertions file and writes `node-kinds.json`:
 
-    {"schema_version": "1.0.0", "kinds": {"resource:OrderService": "application"}, "locked": ["resource:BCeID"]}
+    {"schema_version": "1.0.0", "kinds": {"resource:OrderService": "application"}, "locked": ["resource:IdentityHub"]}
 
 Kinds by claim type (see references/domain-analysis.md):
   resource   -> application | platform | interface | manual_topic
   capability -> workflow | step | function | manual_topic
   policy     -> rule | legal | access
+
+Area rules: an optional `kinds` block in ontology-area.yaml runs before the baseline,
+
+    kinds:
+      preset: it-systems          # optional, from assets/kind-presets/
+      rules:
+        - {type: policy, kind: legal, pattern: "Charter$"}
+
+so a non-IT domain sets its own words instead of locking ids one by one.
 
 The rules read only the id, so they are cheap to check and to change. Ids in `locked`
 keep the kind a person gave them, so edit the file and list the id there (a script that sets kinds must add the id to
@@ -27,29 +36,44 @@ from pathlib import Path
 from typing import Any
 
 from workflow_gate import area_path
+from yaml_loader import load_yaml_file
 
-PLATFORM = re.compile(r"(Oracle|AEM|BCeID|SharePoint|Azure|Dynamics|PowerPlatform|Adobe|Citrix|OpenShift|Kubernetes|Windows|SQL|Network|Server|Database|Keycloak|Gateway)", re.I)
+# Domain-neutral baseline. Product and vendor names live in opt-in presets (assets/kind-presets/).
+PLATFORM = re.compile(r"(Platform|Network|Server|Database|Gateway|Cloud|Cluster|Host|Infrastructure|Runtime)", re.I)
 INTERFACE = re.compile(r"(Interface|Integration|Feed|Connector|Exchange|Api|Endpoints?|RestModule|Services?|WebServices?|WS)$|^(Interface)", re.I)
-# Technologies a name pattern would miss (ORDS is case-sensitive: "Records" must not match). Checked before INTERFACE so
-# a product such as SystinetWebServices stays a platform. Anything else: list the id under `locked` in node-kinds.json.
-TECHNOLOGY = re.compile(
-    r"(?<![A-Za-z])ORDS|JBoss|WebLogic|Tomcat|NGINX|Splunk|Sysdig|SpringBoot|Quarkus|SiteMinder|Middleware|PLSQL|Systinet"
-    r"|^(Java|DotNet|React|VueJS|MuleSoft|MergeBase|ObjStore|ObjectRepository)$"
-)
 TOPIC = re.compile(r"Topic\d+")
-LEGAL = re.compile(r"(Act|Regulation|Directive|Legislation|Statute|Standard|Guardrail)", re.I)
+LEGAL = re.compile(r"(Act|Regulation|Directive|Legislation|Statute|Standard|Guardrail|Bylaw|Code)$|(Act|Regulation|Directive|Legislation|Statute)", re.I)
 ACCESS = re.compile(r"(Role|Access|Permission|Security|Privilege|Authori[sz]ation)", re.I)
+PRESET_DIR = Path(__file__).resolve().parent.parent / "assets" / "kind-presets"
 
 
-# Propose a kind for one concept id from its type prefix and name.
-def propose(node_id: str) -> str | None:
+# A compiled per-area rule: claim type, kind to give, and id-name pattern.
+Rule = tuple[str, str, "re.Pattern[str]"]
+
+
+# Load the area's kind rules: its own `rules` first, then the named preset's.
+def load_rules(kinds_cfg: dict[str, Any] | None) -> list[Rule]:
+    """Return compiled rules from an `ontology-area.yaml` `kinds` block ({preset, rules})."""
+    cfg = kinds_cfg or {}
+    raw = list(cfg.get("rules") or [])
+    for name in ([cfg["preset"]] if isinstance(cfg.get("preset"), str) else cfg.get("preset") or []):
+        path = PRESET_DIR / f"{name}.json"
+        if not path.exists():
+            raise ValueError(f"unknown kind preset '{name}' (have: {sorted(p.stem for p in PRESET_DIR.glob('*.json'))})")
+        raw += json.loads(path.read_text(encoding="utf-8"))["rules"]
+    return [(r["type"], r["kind"], re.compile(r["pattern"])) for r in raw]
+
+
+# Propose a kind for one concept id from area rules, then the type prefix and name.
+def propose(node_id: str, rules: list[Rule] | None = None) -> str | None:
     """Return the kind for `node_id`, or None when its type has no kinds."""
     kind, _, name = node_id.partition(":")
+    for rtype, rkind, pattern in rules or []:
+        if rtype == kind and pattern.search(name):
+            return rkind
     if kind == "resource":
         if TOPIC.search(name):
             return "manual_topic"
-        if TECHNOLOGY.search(name):
-            return "platform"
         if INTERFACE.search(name):
             return "interface"
         return "platform" if PLATFORM.search(name) else "application"
@@ -58,7 +82,7 @@ def propose(node_id: str) -> str | None:
             return "manual_topic"
         if re.search(r"Step\d+$", name):
             return "step"
-        return "workflow" if name.endswith("Procedure") else "function"
+        return "workflow" if name.endswith(("Procedure", "Process", "Workflow")) else "function"
     if kind == "policy":
         if re.search(r"Rule\d+$", name):
             return "rule"
@@ -75,14 +99,16 @@ def concept_ids(assertions: list[dict[str, Any]]) -> set[str]:
 
 
 # Merge new proposals into the existing file, keeping locked entries.
-def assign(assertions: list[dict[str, Any]], current: dict[str, Any]) -> tuple[dict[str, Any], Counter]:
+def assign(
+    assertions: list[dict[str, Any]], current: dict[str, Any], rules: list[Rule] | None = None
+) -> tuple[dict[str, Any], Counter]:
     """Return the updated document and a count of kinds assigned."""
     locked = set(current.get("locked", []))
     kinds = {k: v for k, v in current.get("kinds", {}).items() if k in locked}
     for node_id in sorted(concept_ids(assertions)):
         if node_id in locked:
             continue
-        proposed = propose(node_id)
+        proposed = propose(node_id, rules)
         if proposed:
             kinds[node_id] = proposed
     return {"schema_version": "1.0.0", "kinds": dict(sorted(kinds.items())), "locked": sorted(locked)}, Counter(kinds.values())
@@ -98,7 +124,14 @@ def main(argv: list[str] | None = None) -> int:
     assertions = json.loads(area_path(args.area_dir, "@assertions").read_text(encoding="utf-8")).get("assertions", [])
     path = args.area_dir / "node-kinds.json"
     current = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    doc, counts = assign(assertions, current)
+    manifest = args.area_dir / "ontology-area.yaml"
+    area = load_yaml_file(manifest) if manifest.exists() else {}
+    try:
+        rules = load_rules(area.get("kinds") if isinstance(area, dict) else None)
+    except (ValueError, KeyError, re.error) as exc:
+        print(f"kinds: {exc}", file=sys.stderr)
+        return 2
+    doc, counts = assign(assertions, current, rules)
     if not args.dry_run:
         path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(dict(counts.most_common())))
