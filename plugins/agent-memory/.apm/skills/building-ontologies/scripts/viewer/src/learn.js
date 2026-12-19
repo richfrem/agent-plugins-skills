@@ -91,6 +91,7 @@ function metaMap(doc, select) {
   // Boxes can be dragged; links and their labels follow. Colour = top-level topic group (see legend).
   const lay = layoutFlowchart({
     dir: "LR",
+    autoFlip: false,
     nodes: doc.nodes.map((n) => ({ id: n.id, label: n.title })),
     edges: doc.edges.map((e) => ({ id: e.id, source: e.source, target: e.target, label: humanize(e.relation).toLowerCase(), note: e.note })),
   });
@@ -282,7 +283,7 @@ function mediaText(m) {
 function runtimeFlowchart(m) {
   const lay = layoutFlowchart(parseFlowchart(m.mermaid));
   const id = `lx-arrow-${mediaKey(m.mermaid)}`;
-  const svg = svgEl("svg", { viewBox: `0 0 ${lay.width} ${lay.height}`, class: "lx-media-svg", role: "img", "aria-label": m.alt || "" });
+  const svg = svgEl("svg", { width: lay.width, height: lay.height, viewBox: `0 0 ${lay.width} ${lay.height}`, class: "lx-media-svg", role: "img", "aria-label": m.alt || "" });
   const defs = svgEl("defs");
   const marker = svgEl("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, orient: "auto-start-reverse" });
   marker.appendChild(svgEl("path", { d: "M0,0 L10,5 L0,10 z", class: "ix-arrowhead" }));

@@ -6,7 +6,8 @@
 
 const LINE_H = 16;
 const BOX_PAD_Y = 12;
-const COL_GAP = 175; // room for a link label on the last straight run of an elbow
+const COL_GAP = 175; // LR: room for a link label on the last straight run of an elbow
+const COL_GAP_TD = 64; // TD: labels sit beside the vertical run, so rows can sit closer
 const ROW_GAP = 24;
 const PAD = 16;
 const CHAR_W = 7.2;
@@ -65,7 +66,12 @@ export function wrapLabel(label, width = WRAP) {
 const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 // Layered layout: each node sits one column after its deepest predecessor (cycles are cut).
-export function layoutFlowchart({ dir = "LR", nodes, edges }) {
+// A left-to-right chain longer than MAX_LR_COLS would be shrunk to fit the column, so it is drawn top to
+// bottom instead (autoFlip: false keeps the given direction, e.g. for the meta map).
+const MAX_LR_COLS = 4;
+
+export function layoutFlowchart({ dir: given = "LR", nodes, edges, autoFlip = true }) {
+  let dir = given;
   const ids = nodes.map((n) => n.id);
   const layer = new Map(ids.map((id) => [id, 0]));
   for (let pass = 0; pass < ids.length; pass += 1) {
@@ -91,6 +97,7 @@ export function layoutFlowchart({ dir = "LR", nodes, edges }) {
     return [n.id, { ...n, lines, w, h: BOX_PAD_Y * 2 + lines.length * LINE_H }];
   }));
   const cols = [];
+  if (autoFlip && dir === "LR" && new Set(layer.values()).size > MAX_LR_COLS) dir = "TD";
   nodes.forEach((n) => { const l = layer.get(n.id); (cols[l] = cols[l] || []).push(sized.get(n.id)); });
   // Order each column by the mean row of its neighbours in earlier columns (two sweeps), to cut crossings.
   for (let sweep = 0; sweep < 2; sweep += 1) {
@@ -119,7 +126,7 @@ export function layoutFlowchart({ dir = "LR", nodes, edges }) {
       boxes.set(n.id, { ...n, ...box });
       across += (dir === "LR" ? n.h : n.w) + ROW_GAP;
     });
-    along += colSize[ci] + COL_GAP;
+    along += colSize[ci] + (dir === "LR" ? COL_GAP : COL_GAP_TD);
   });
   const clip = (box, from) => {
     const dx = from.x - (box.x + box.w / 2);
@@ -152,7 +159,7 @@ export function layoutFlowchart({ dir = "LR", nodes, edges }) {
       const s2 = lr ? { x: b.x, y: b.y + b.h / 2 } : { x: b.x + b.w / 2, y: b.y };
       const mid = lr ? (s1.x + s2.x) / 2 : (s1.y + s2.y) / 2;
       const pts = lr ? [s1, { x: mid, y: s1.y }, { x: mid, y: s2.y }, s2] : [s1, { x: s1.x, y: mid }, { x: s2.x, y: mid }, s2];
-      const at = (t) => (lr ? { x: mid + (s2.x - mid) * t, y: s2.y - 9 } : { x: s2.x + 6, y: mid + (s2.y - mid) * t });
+      const at = (t) => (lr ? { x: mid + (s2.x - mid) * t, y: s2.y - 9 } : { x: s2.x + 8 + (e.label || "").length * 3.4, y: s1.y + (s2.y - s1.y) * (0.35 + 0.3 * t) });
       return { id: e.id || `e${i}`, source: e.source, target: e.target, label: e.label, note: e.note, span, pts, at, elbow: true };
     }
     const at = (t) => (c
@@ -211,7 +218,7 @@ const fmt = (n) => Math.round(n * 10) / 10;
 export function flowchartSvgMarkup(text, { alt = "", key = "" } = {}) {
   const lay = layoutFlowchart(parseFlowchart(text));
   const k = esc(key);
-  const out = [`<svg xmlns="http://www.w3.org/2000/svg" class="lx-media-svg" data-media-key="${k}" viewBox="0 0 ${lay.width} ${lay.height}" role="img" aria-label="${esc(alt)}">`];
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" class="lx-media-svg" data-media-key="${k}" width="${lay.width}" height="${lay.height}" viewBox="0 0 ${lay.width} ${lay.height}" role="img" aria-label="${esc(alt)}">`];
   out.push(`<defs><marker id="lx-arrow-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ix-arrowhead"/></marker></defs>`);
   lay.lines.forEach((l) => out.push(`<path d="${l.d}" fill="none" class="ix-edge" marker-end="url(#lx-arrow-${k})"/>`));
   lay.boxes.forEach((b) => {

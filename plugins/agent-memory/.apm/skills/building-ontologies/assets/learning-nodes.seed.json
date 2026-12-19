@@ -104,7 +104,7 @@
           "kind": "mermaid",
           "mermaid": "flowchart LR\n  Ontology[Ontology: allowed kinds of things and their rules] -->|checks facts in| KG[Knowledge graph: the actual records]\n  Ontology -->|gives meaning to| SM[Semantic model: how numbers are calculated]",
           "alt": "The ontology checks the facts in the knowledge graph and gives meaning to the semantic model's calculations",
-          "caption": "Allowed structure above; verified facts and governed metrics below.",
+          "caption": "The ontology sets the rules; the records and the numbers follow them.",
           "repaired_from": "Earlier primer diagram (removed an unlinked orphan node)"
         }
       ],
@@ -238,9 +238,9 @@
         "Provenance / citation"
       ],
       "worked_example": {
-        "scenario": "Resolving stu_id S-1042 and emp_id E-7731 to one person before answering HR/registrar questions.",
-        "takeaway": "Cuts structural hallucinations sharply while preserving citations.",
-        "counterexample": "Assuming a plausible-sounding join is valid."
+        "scenario": "Someone asks an AI assistant about \"Sam Lee\". The school's records list Sam as a student, and the payroll records list Sam as a staff member, under two different ID numbers.",
+        "takeaway": "With an ontology, the assistant first checks whether those two records are the same person, then answers using only links it is allowed to follow, and says where each fact came from.",
+        "counterexample": "Letting the assistant guess that two records belong together because the names look alike."
       },
       "llm_contract": {
         "prevents": [
@@ -478,7 +478,7 @@
           "kind": "mermaid",
           "mermaid": "flowchart LR\n  INV[Invariant: always blocks] -->|softens to| POL[Policy: owner may waive]\n  POL -->|softens to| PROC[Procedure: steps]\n  PROC -->|softens to| GUI[Guideline: advice]\n  GUI -->|softens to| PRIN[Principle: value]\n  PRIN -->|measured as| OBS[Observed variance]",
           "alt": "Six norm levels in a row from invariant to observed variance, each softer than the last.",
-          "caption": "Enforcement is strongest on the left; what people actually do is measured on the right."
+          "caption": "Rules get softer as you go down; the last step is what people actually do."
         }
       ],
       "pitfalls": [
