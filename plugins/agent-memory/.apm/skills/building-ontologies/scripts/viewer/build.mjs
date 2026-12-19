@@ -63,7 +63,12 @@ const prerendered = (seed.nodes || []).flatMap((n) => n.media || []).filter((m) 
   return flowchartSvgMarkup(m.mermaid, { alt: m.alt, key });
 }).join("");
 const learningMedia = `<template id="learning-media">${prerendered}</template>`;
-const body = shell.replace("__BC_LOGO_DATA_URI__", dataUri("icons/bc-logo.png", "image/png")) + learningMedia;
+// First-page analogy picture, embedded once so the page stays offline (overview.js reads it from here).
+const analogyFile = path.join(skillRoot, "assets", "elephant-analogy.jpg");
+const analogyImg = fs.existsSync(analogyFile)
+  ? `<template id="analogy-image"><img src="data:image/jpeg;base64,${fs.readFileSync(analogyFile).toString("base64")}" alt=""></template>`
+  : "";
+const body = shell.replace("__BC_LOGO_DATA_URI__", dataUri("icons/bc-logo.png", "image/png")) + learningMedia + analogyImg;
 const html = page(
   `${embeddedCss}\n${viewerCss}`, body,
   `<script id="ontology-graph-data" type="application/json">__ONTOLOGY_GRAPH_JSON__</script>\n<script>${jsBundle}</script>`,
