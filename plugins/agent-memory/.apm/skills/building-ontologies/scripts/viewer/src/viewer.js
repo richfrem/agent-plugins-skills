@@ -38,6 +38,13 @@ function initApp() {
   renderReview();
   if (state.selectedId) inspectNode(state.selectedId, false);
   else clearInspector();
+  if (graph.mode === "learning") {
+    // Standalone learning page (export_learning_page.py): no area, so only the "Learn ontologies" tab exists.
+    ["overview", "questions", "explore", "review", "details"].forEach((t) => { document.getElementById(`tab-${t}`).hidden = true; });
+    document.getElementById("hdr-meta").textContent = `Learning resource, version ${graph.ontology.version}`;
+    switchTab("learn");
+    return;
+  }
   switchTab(["overview", "learn", "questions", "explore", "review", "details"].includes(view) ? view : "overview");
 }
 

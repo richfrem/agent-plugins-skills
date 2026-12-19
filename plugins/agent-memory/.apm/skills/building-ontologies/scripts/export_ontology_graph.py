@@ -48,6 +48,7 @@ from constants import (
     EXPORT_CLASSIFICATIONS,
     GRAPH_SCHEMA_VERSION,
 )
+from generate_learning_nodes import load_learning
 from first_page import first_page_counts, humanize_id, worked_example
 from overrides import validate_overrides_doc
 from validate_ontology import validate
@@ -476,6 +477,7 @@ def build_graph(
     aliases: dict[str, list[str]] | None = None,
     weak_aliases: dict[str, list[str]] | None = None,
     overview: dict[str, Any] | None = None,
+    learning: dict[str, Any] | None = None,
     kinds: dict[str, str] | None = None,
     titles: dict[str, str] | None = None,
 ) -> dict[str, Any]:
@@ -550,6 +552,7 @@ def build_graph(
     summary["counts"] = first_page_counts(sorted_nodes, sorted_edges, summary)
     overview = dict(overview or {})
     overview["example"] = worked_example(sorted_nodes, sorted_edges, overview.get("featured_concept"))
+    overview["learning"] = learning if learning is not None else load_learning(None)[0]
     return {
         "schema_version": GRAPH_SCHEMA_VERSION,
         "mode": "draft",
@@ -652,6 +655,18 @@ def _manifest_overview(manifest: str | None) -> dict[str, Any]:
     return out
 
 
+# Learning resource for the "Learn ontologies" view: the bundled seed plus any area override.
+def _learning_for(manifest: str | None) -> dict[str, Any]:
+    """Return the merged learning nodes for the area, printing override problems as warnings."""
+    area_dir = Path(manifest).resolve().parent if manifest else None
+    mdoc = load_yaml_file(Path(manifest).resolve()) if manifest else None
+    viewer = mdoc.get("viewer") if isinstance(mdoc, dict) and isinstance(mdoc.get("viewer"), dict) else None
+    doc, problems = load_learning(area_dir, viewer)
+    for p in problems:
+        print(f"warning: {p}", file=sys.stderr)
+    return doc
+
+
 # Inject safely escaped JSON into the prebuilt offline viewer HTML template.
 def render_html(graph: dict[str, Any], template_path: Path = TEMPLATE_HTML) -> str:
     """Return standalone offline HTML containing the embedded graph JSON."""
@@ -696,6 +711,9 @@ def resolve_io_paths(args: argparse.Namespace) -> dict[str, Path | None]:
 def build_parser() -> argparse.ArgumentParser:
     """Return CLI argument parser supporting --manifest and standalone overrides."""
     parser = argparse.ArgumentParser(description="Export ontology graph JSON and offline D3 HTML report.")
+    parser.add_argument("--meta-only", action="store_true",
+                        help="write only the standalone meta-ontology page (outputs/meta-ontology.html, git-ignored); "
+                             "takes export_learning_page.py's --input and --out")
     parser.add_argument("--manifest", help="path to ontology-area.yaml workspace manifest")
     parser.add_argument("--ontology", help="override path to ontology.yaml")
     parser.add_argument("--sources", help="override path to sources.yaml")
@@ -716,6 +734,12 @@ def build_parser() -> argparse.ArgumentParser:
 # Command line entry point.
 def main(argv: list[str] | None = None) -> int:
     """Load inputs, build graph, write JSON and/or HTML, and return exit code."""
+    raw = list(sys.argv[1:] if argv is None else argv)
+    if "--meta-only" in raw:
+        # Standalone meta-ontology page: no area inputs, only the learning resource (export_learning_page.py).
+        from export_learning_page import main as learning_main
+
+        return learning_main([a for a in raw if a != "--meta-only"])
     args = build_parser().parse_args(argv)
     if yaml is None:
         print("PyYAML is required: pip install -r requirements.txt", file=sys.stderr)
@@ -789,6 +813,7 @@ def main(argv: list[str] | None = None) -> int:
             aliases=exact_aliases,
             weak_aliases=weak_aliases,
             overview=_manifest_overview(args.manifest),
+            learning=_learning_for(args.manifest),
             kinds=kinds_map,
             titles=titles_map,
         )

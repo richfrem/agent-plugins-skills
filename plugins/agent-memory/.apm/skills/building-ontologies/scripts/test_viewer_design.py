@@ -65,10 +65,57 @@ def test_type_scale_only() -> None:
     assert sizes <= {12, 14, 16, 18, 20, 24, 28, 32, 36, 48}
 
 
+DOMAIN_WORDS = ("bastion", "key vault", "landing zone", "guardrails", "techdocs", "terraform", "azure", "application gateway")
+
+
 def test_viewer_is_domain_neutral() -> None:
     src = _js().lower()
-    for s in ("bastion", "key vault", "landing zone", "guardrails", "techdocs", "terraform"):
+    for s in DOMAIN_WORDS:
         assert s not in src, s
+
+
+def test_learning_seed_is_domain_neutral_and_valid() -> None:
+    import json
+
+    from generate_learning_nodes import validate_nodes_doc
+
+    raw = (SKILL / "assets" / "learning-nodes.seed.json").read_text("utf-8")
+    # "guardrails" is a generic term for AI-assistant limits in the seed, so only the area words are checked.
+    for s in (w for w in DOMAIN_WORDS if w != "guardrails"):
+        assert s not in raw.lower(), s
+    assert not re.search(r"\.(jpe?g|png|gif)\b", raw), "seed must not name image files"
+    assert validate_nodes_doc(json.loads(raw)) == []
+
+
+def test_learn_view_is_split_pane_with_meta_map() -> None:
+    learn = (SRC / "learn.js").read_text("utf-8")
+    css = (SRC / "viewer.css").read_text("utf-8")
+    # Rail of collapsible sub-menus, one active node, and a clickable map with a text list of the same links.
+    assert 'class: "lx-rail"' in learn and '"aria-expanded"' in learn and '"aria-controls"' in learn
+    assert "function detail(" in learn and "main.textContent = \"\"" in learn
+    assert "function metaMap(" in learn and 'role: "button"' in learn and "tabindex: 0" in learn
+    assert "lx-map-list" in learn and 'ev.key === "Enter"' in learn
+    assert ".lx-layout" in css and "grid-template-columns: 260px" in css
+    assert ".lx-map-node:focus-visible" in css
+    # The area's own worked example moved under the area proof node; no long primer scroll remains.
+    assert "exampleBlock(" in learn and "AREA_PROOF_MENU" in learn
+    assert "primerSection" not in _js() and "scrollIntoView" not in (SRC / "intro.js").read_text("utf-8")
+    # Selection lives in the URL hash next to the tab.
+    state = (SRC / "state.js").read_text("utf-8")
+    assert 'p.set("node", state.learnNode)' in state and 'p.get("node")' in state
+    assert "innerHTML" not in learn
+
+
+def test_learning_media_prerendered_offline() -> None:
+    t = TEMPLATE.read_text("utf-8")
+    block = re.search(r'<template id="learning-media">(.*?)</template>', t, re.S)
+    assert block and "<svg" in block.group(1) and "data-media-key=" in block.group(1)
+    # Pre-rendered SVG uses classes only (token colours) and references nothing outside the page.
+    svgs = block.group(1)
+    assert "mermaid" not in svgs.lower() and "<script" not in svgs and "href=" not in svgs
+    assert not re.search(r'(src|href)="(?!data:|#)', t.split('<script id="ontology-graph-data"')[0].split("<body>")[1])
+    learn = (SRC / "learn.js").read_text("utf-8")
+    assert "learning-media" in learn and "runtimeFlowchart" in learn
 
 
 def test_tabs_aria_valid() -> None:

@@ -140,3 +140,6 @@ skills-lock.json
 plugin-retention.json
 
 context/repos-manifest.json
+
+# building-ontologies: standalone meta-ontology preview, generated on demand (export_learning_page.py)
+plugins/agent-memory/.apm/skills/building-ontologies/outputs/

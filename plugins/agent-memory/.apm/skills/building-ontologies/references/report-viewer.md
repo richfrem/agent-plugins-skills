@@ -12,7 +12,8 @@
 
 | Tab | What it is for |
 |---|---|
-| Overview | Introduction (what an ontology is, why it matters, how this report was built, a real example, learn more), where it stands, key findings, questions; more detail collapsed |
+| Overview | What this report is, where it stands, key findings |
+| Learn ontologies | Sub-menu rail, one learning topic at a time, and a clickable map of how the topics relate. Topics come from the bundled `learning-nodes.seed.json`; the Area proof topic shows this report's worked example and how it was built |
 | Explore graph | Search, perspective, question, type and status filters; a list grouped by type, the graph, and an inspector. Shows the 40 most connected concepts first; "Show all" draws the rest |
 | Review queue | Every reviewable item sorted by risk (disputed, blocked, stale, then unreviewed items that serve the most questions). Filters, sortable columns, CSV download |
 | Concept details | The full-width inspector: tags, expert override, facts, relationships by type, evidence by source type |
@@ -45,6 +46,12 @@ python3 scripts/export_ontology_graph.py --manifest <area>/ontology-area.yaml
 ```
 
 `--html-payload slim` shrinks the HTML copy (citations are kept once, on the claim); the JSON file is unchanged. The example area ships without a generated `ontology.html`; generate it on demand.
+
+## Learning topics
+
+Every export includes the skill's learning resource ([schema](../assets/learning-nodes.schema.json), [seed](../assets/learning-nodes.seed.json), map in [meta-ontology.mmd](meta-ontology.mmd)) under `overview.learning`. An area may add or reword topics in `<area>/learning-nodes.override.json`, or a file named by `viewer.learning_override`: menus, nodes and `meta_edges` merge by `id`, the override wins field by field, and a changed `governance` block keeps the earlier one in `governance.history`. A broken override is reported and ignored. Check or extend the seed with `scripts/generate_learning_nodes.py --input <file> [--patch node.json] --mermaid-out references/meta-ontology.mmd --check`. Keep the seed domain neutral; area wording belongs in the override. A node may list `anti_patterns` (`name`, `symptom`, `fix`), shown as cards. Give `epistemic_profile` (certainty and strictness) only to Real-World Nuance topics, where it is the subject; elsewhere it is noise for newcomers. The tab opens with a short purpose statement, three reading steps and one entry card per menu; the map is a draggable force layout seeded from the layered layout, coloured by top-level menu, with link labels shown only for the open topic and every link named in a tooltip and in the text list.
+
+To read the learning topics without any area, write them as a page of their own: `python3 scripts/export_ontology_graph.py --meta-only` (or `scripts/export_learning_page.py`) writes `outputs/meta-ontology.html` in the skill, which is git-ignored; `--out` writes elsewhere and `--input` takes a patched copy of the seed. Never commit the page: the seed, the schema and `references/meta-ontology.mmd` are the tracked sources, and the command warns when the `.mmd` no longer matches the seed. It uses the same offline viewer, shows only the "Learn ontologies" tab, and leaves out the area-proof topic.
 
 ## Area settings
 

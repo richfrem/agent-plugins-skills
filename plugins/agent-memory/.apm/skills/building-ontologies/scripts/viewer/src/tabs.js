@@ -18,15 +18,20 @@ export function switchTab(name, { focus = false } = {}) {
   writeHash();
 }
 
+// Tabs a reader can reach; a learning-only page hides every tab but "learn".
+const visible = () => TABS.filter((t) => !document.getElementById(`tab-${t}`).hidden);
+
 export function initTabs() {
-  TABS.forEach((t, i) => {
+  TABS.forEach((t) => {
     const tab = document.getElementById(`tab-${t}`);
     tab.addEventListener("click", () => switchTab(t));
     tab.addEventListener("keydown", (ev) => {
-      const keys = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 };
+      const shown = visible();
+      const i = shown.indexOf(t);
+      const keys = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: shown.length - 1 };
       if (!(ev.key in keys)) return;
       ev.preventDefault();
-      switchTab(TABS[(keys[ev.key] + TABS.length) % TABS.length], { focus: true });
+      switchTab(shown[(keys[ev.key] + shown.length) % shown.length], { focus: true });
     });
   });
 }

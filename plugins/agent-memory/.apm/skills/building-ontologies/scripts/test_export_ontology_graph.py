@@ -1,6 +1,6 @@
 """
 Purpose:
-    PR 2 regression and acceptance tests for scoped synonyms, order-fulfilment
+    Export and end-to-end tests: scoped synonyms, the order-fulfilment
     vertical slice, form-signature cross-domain fixture, deterministic graph
     JSON + offline D3 HTML export, explicit fail-closed classification
     filtering with zero-leak assertions, and end-to-end two-session workspace
@@ -13,7 +13,7 @@ Key Input Dependencies:
     - PyYAML (`requirements.txt`), pytest, and git.
 
 Usage:
-    python3 -m pytest plugins/agent-memory/.apm/skills/building-ontologies/scripts/test_export_and_pr2.py -q
+    python3 -m pytest plugins/agent-memory/.apm/skills/building-ontologies/scripts/test_export_ontology_graph.py -q
 
 Index:
     _run                               subprocess helper returning (rc, stdout, stderr)
@@ -426,3 +426,4 @@ def test_exporter_embeds_aliases_into_graph_and_html(tmp_path: Path) -> None:
     assert '"Signature Guard"' in html
     assert "provenance" in graph["summary"]
     assert graph["overview"]["title"] == "Alias Export"
+
