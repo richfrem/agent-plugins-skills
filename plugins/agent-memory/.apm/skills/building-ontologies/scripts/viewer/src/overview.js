@@ -59,6 +59,17 @@ function elephantFigure(a) {
   return svg;
 }
 
+// The bundled picture (assets/elephant-analogy.jpg, embedded at build time); the drawn figure is the fallback.
+function analogyPicture(a) {
+  const tpl = document.getElementById("analogy-image");
+  const img = tpl && tpl.content ? tpl.content.querySelector("img") : null;
+  if (!img) return elephantFigure(a);
+  const pic = img.cloneNode(true);
+  pic.setAttribute("alt", a.alt || a.title);
+  pic.setAttribute("class", "ix-elephant-img");
+  return pic;
+}
+
 // Optional analogy under the lead (defaults in intro_text.js; an area can reword or hide it via viewer.intro.analogy).
 function analogyBlock(graph) {
   const a = introText(graph).analogy;
@@ -66,7 +77,10 @@ function analogyBlock(graph) {
   const box = el("aside", { class: "ix-analogy", "aria-labelledby": "ix-analogy-h" });
   box.appendChild(el("h2", { id: "ix-analogy-h" }, a.title));
   if (a.lead) box.appendChild(el("p", null, a.lead));
-  if (Array.isArray(a.parts) && a.parts.length) {
+  const tpl = document.getElementById("analogy-image");
+  const hasPicture = a.picture !== false && tpl && tpl.content && tpl.content.querySelector("img");
+  if (hasPicture) box.appendChild(analogyPicture(a)); // the picture names each part itself
+  else if (Array.isArray(a.parts) && a.parts.length) {
     const ul = el("ul", { class: "ix-analogy-parts" });
     a.parts.forEach(([part, guess]) => {
       const li = el("li");

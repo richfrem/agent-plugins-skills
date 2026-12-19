@@ -478,3 +478,4 @@ details > summary { cursor: pointer; font-weight: var(--fw-bold); font-size: var
 .ix-eleph-eye { fill: var(--color-text-primary); }
 .ix-eleph-pointer { stroke: var(--color-brand-primary); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .ix-eleph-label { font-family: var(--font-primary); font-size: 14px; font-weight: var(--fw-bold); fill: var(--color-brand-primary); }
+.ix-elephant-img { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto var(--space-3); border-radius: var(--radius-sm); }
