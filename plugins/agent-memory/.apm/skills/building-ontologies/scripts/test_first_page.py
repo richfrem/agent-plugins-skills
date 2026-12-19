@@ -77,3 +77,13 @@ def test_first_page_has_one_h1_and_safe_links() -> None:
     assert len(links) >= 3 and all(h.startswith("https://") for h in links)
     for section in ("howTitle", "exampleTitle", "glossaryTitle", "LEARN"):
         assert section in text
+
+
+# The optional first-page analogy is defined in the text defaults, rendered by the overview, and can be hidden.
+def test_first_page_analogy_is_optional() -> None:
+    src = Path(__file__).resolve().parent / "viewer" / "src"
+    text = (src / "intro_text.js").read_text(encoding="utf-8")
+    overview = (src / "overview.js").read_text(encoding="utf-8")
+    assert "analogy: {" in text and "elephant" in text
+    assert "function analogyBlock(" in overview and "if (!a || !a.title) return null;" in overview
+    assert overview.count('el("h1"') == 1
