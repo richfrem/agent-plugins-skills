@@ -463,3 +463,18 @@ details > summary { cursor: pointer; font-weight: var(--fw-bold); font-size: var
 .lx-faq-item { border-left: 4px solid var(--lx-grp); background: var(--color-surface-default); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); margin-top: var(--space-2); }
 .lx-faq-item p { margin: 0; }
 .lx-faq-item .lx-faq-q { font-weight: var(--fw-bold); margin-bottom: var(--space-1); }
+/* First-page analogy */
+.ix-analogy { margin: var(--space-4) 0; padding: var(--space-3) var(--space-4); background: var(--color-surface-default); border-left: 4px solid var(--color-brand-primary); border-radius: var(--radius-sm); }
+.ix-analogy h2 { margin: 0 0 var(--space-2); font-size: var(--text-body-lg); }
+.ix-analogy p { margin: 0 0 var(--space-2); }
+.ix-analogy-parts { list-style: none; padding: 0; margin: 0 0 var(--space-3); display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-2); }
+.ix-analogy-parts li { background: var(--color-surface-white); border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: var(--space-2); display: flex; flex-direction: column; font-size: var(--text-body-sm); }
+.ix-analogy-parts span { font-style: italic; color: var(--color-text-secondary); }
+.ix-elephant { display: block; width: 100%; max-width: 620px; height: auto; margin: 0 auto var(--space-3); }
+.ix-eleph-body { fill: var(--color-surface-white); stroke: var(--color-text-secondary); stroke-width: 2; }
+.ix-eleph-ear { fill: var(--color-surface-default); }
+.ix-eleph-line { fill: none; stroke: var(--color-text-secondary); stroke-width: 6; stroke-linecap: round; }
+.ix-eleph-tusk { stroke: var(--color-border-dark); stroke-width: 5; }
+.ix-eleph-eye { fill: var(--color-text-primary); }
+.ix-eleph-pointer { stroke: var(--color-brand-primary); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.ix-eleph-label { font-family: var(--font-primary); font-size: 14px; font-weight: var(--fw-bold); fill: var(--color-brand-primary); }
