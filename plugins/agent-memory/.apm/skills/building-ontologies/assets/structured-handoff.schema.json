@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "structured-handoff.schema.json",
+  "title": "Structured ontology producer handoff",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "handoff_id",
+    "producer",
+    "scope",
+    "sources",
+    "assertions",
+    "concept_descriptions",
+    "alias_proposals",
+    "gaps",
+    "override_proposals"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "handoff_id": {"type": "string", "minLength": 1},
+    "producer": {
+      "type": "object",
+      "required": ["id", "kind", "version"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "minLength": 1},
+        "version": {"type": "string", "minLength": 1}
+      }
+    },
+    "scope": {
+      "type": "object",
+      "required": ["system", "revision", "kind"],
+      "properties": {
+        "system": {"type": "string", "minLength": 1},
+        "revision": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "minLength": 1}
+      }
+    },
+    "sources": {"type": "array", "items": {"type": "object"}},
+    "assertions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "subject",
+          "relationship",
+          "established_by",
+          "authority_role",
+          "cq_ids",
+          "evidence_refs",
+          "record_kind"
+        ],
+        "properties": {
+          "record_kind": {"enum": ["assertion", "derived_node"]}
+        }
+      }
+    },
+    "concept_descriptions": {"type": "object"},
+    "alias_proposals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["canonical_id", "literal_form", "predicate", "source"],
+        "properties": {
+          "canonical_id": {"type": "string", "minLength": 1},
+          "literal_form": {"type": "string", "minLength": 1},
+          "predicate": {"enum": ["exact", "related", "broad", "narrow"]},
+          "source": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "gaps": {"type": "array"},
+    "override_proposals": {"type": "array"}
+  },
+  "additionalProperties": true
+}

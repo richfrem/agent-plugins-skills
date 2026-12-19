@@ -88,7 +88,7 @@ TWIN_MIN_WORD_OVERLAP = 0.75
 TWIN_MIN_WORDS = 3
 CAMEL_WORD_PATTERN = r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+"
 NODE_ID_PATTERN = re.compile(r"^[a-z][a-z_]*:[A-Za-z][A-Za-z0-9_-]*$")
-CQ_PATTERN = re.compile(r"^CQ\d+$")
+CQ_PATTERN = re.compile(r"^CQ(?:[A-Za-z0-9_-]+)$")
 _SPACE_RUN = re.compile(r"\s+")
 
 

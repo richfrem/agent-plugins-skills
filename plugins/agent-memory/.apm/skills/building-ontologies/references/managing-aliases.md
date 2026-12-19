@@ -4,7 +4,7 @@ An alias maps another name for a system, term or concept (acronym, full name, le
 
 ## Contents
 
-- [When to use](#when-to-use) • [File format](#file-format) • [Workflow](#workflow) • [Importing a registry](#importing-a-registry) • [Rules](#rules) • [Verify](#verify)
+- [When to use](#when-to-use) • [File format](#file-format) • [Producer proposals](#producer-proposals-and-code-identity-bridges) • [Workflow](#workflow) • [Importing a registry](#importing-a-registry) • [Rules](#rules) • [Verify](#verify)
 
 ## When to use
 
@@ -23,6 +23,33 @@ An alias source belongs to one area. Do not assume a registry fits another ontol
 - An entry with `replaced_by`, or a `literal_form` containing `:`, maps an old node id to a canonical id when `ingest_claims.py` merges.
 
 Aliases never create nodes or assertions. They only add names to nodes that already exist.
+
+## Producer proposals and code identity bridges
+
+Structured producer handoffs emit `alias_proposals`; the importer writes a
+review file beside the area and does not apply them automatically. Apply a
+proposal only after a person confirms that the literal name names the same
+canonical node.
+
+For application and system names:
+
+- keep the producer's stable ID as the canonical node identity;
+- link an application or suite to entry Forms, menus, packages, reports and
+  data entities through cited `invokes`, `part_of`, `depends_on` or
+  `implements` assertions;
+- propose display names, acronyms and historical names as scoped aliases;
+- use `related` when a name may denote a suite, application, environment or
+  component at a different level; use `exact` only for a demonstrated same-ID
+  spelling;
+- never infer that a current architecture component and a code object are the
+  same merely because their labels match;
+- preserve environment/state qualifiers (for example current, transition,
+  train or classroom) in scope metadata or node identity rather than stripping
+  them from the name;
+- review application-to-entry-point and application-to-child relationships
+  separately from alias approval.
+
+Names help retrieval; typed assertions establish structure.
 
 ## Workflow
 

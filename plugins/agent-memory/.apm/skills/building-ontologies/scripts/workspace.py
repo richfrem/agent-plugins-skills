@@ -58,7 +58,9 @@ from constants import EXIT_ERRORS, EXIT_OK, EXIT_UNREADABLE
 from yaml_loader import DuplicateKeyError, load_yaml_file, yaml
 
 MANIFEST_FILENAME = "ontology-area.yaml"
-DEFAULT_SEARCH_ROOTS = ("temp", "docs/ontologies", "ontologies", "ontology")
+DEFAULT_SEARCH_ROOTS = (
+    "temp", "docs/ontologies", "ontologies", "ontology", "analysis/ontology",
+)
 POINTER_REL_PATH = Path(".agent") / "ontology-areas.json"
 DEFAULT_PATHS = {
     "ontology": "ontology.yaml",

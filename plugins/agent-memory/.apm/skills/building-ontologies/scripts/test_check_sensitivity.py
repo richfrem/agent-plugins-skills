@@ -12,6 +12,7 @@ from check_sensitivity import luhn_ok, main, scan_area, scan_text
 
 # Build a small area with one restricted and one internal source.
 def make_area(tmp_path: Path, description: str, intro: str = "Welcome") -> Path:
+    tmp_path.mkdir(parents=True, exist_ok=True)
     (tmp_path / "sources.yaml").write_text(
         "sources:\n"
         "  - {id: case-extract, title: Case extract, kind: spreadsheet, locator: data/cases.xlsx, export_classification: restricted}\n"
@@ -58,3 +59,23 @@ def test_card_numbers_use_luhn() -> None:
     assert luhn_ok("4111111111111111")
     assert "card_number" in scan_text("card 4111 1111 1111 1111", {}, {})
     assert "card_number" not in scan_text("order 4111 1111 1111 1112", {}, {})
+    assert "nine_digit_id" not in scan_text(
+        "assertion:ARCH-JUSTIN-09b268626612", {}, {}
+    )
+
+
+def test_external_export_directory_is_scanned(tmp_path: Path) -> None:
+    """The exact staged export, including HTML and sidecars, is inspected."""
+    area = make_area(tmp_path / "area", "A case comes from the internal guide.")
+    export = tmp_path / "export"
+    export.mkdir()
+    (export / "ontology.graph.json").write_text(
+        json.dumps({"locator": "data/cases.xlsx"}), encoding="utf-8"
+    )
+    (export / "ontology.html").write_text(
+        "<html>Contact leak@example.org</html>", encoding="utf-8"
+    )
+    findings = scan_area(area, extra_scan_dir=export)
+    assert {item["file"] for item in findings} == {
+        "ontology.graph.json", "ontology.html",
+    }

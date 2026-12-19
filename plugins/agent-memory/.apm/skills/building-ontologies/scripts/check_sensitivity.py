@@ -30,10 +30,13 @@ from yaml_loader import load_yaml_file
 BUILTIN_PATTERNS: dict[str, re.Pattern[str]] = {
     "email": re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"),
     "phone": re.compile(r"(?<!\d)(\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?!\d)"),
-    "nine_digit_id": re.compile(r"(?<![\d-])\d{3}[ -]?\d{3}[ -]?\d{3}(?![\d-])"),
+    "nine_digit_id": re.compile(
+        r"(?<![A-Za-z0-9])\d{3}[ -]?\d{3}[ -]?\d{3}(?![A-Za-z0-9])"
+    ),
 }
 CARD = re.compile(r"(?<!\d)(?:\d[ -]?){13,19}(?!\d)")
 SCANNED = ("ontology.yaml", "concept_descriptions.json", "overrides.json")
+EXPORT_SUFFIXES = frozenset({".json", ".yaml", ".yml", ".html", ".md", ".txt"})
 
 
 # True when a digit string passes the Luhn checksum used by card numbers.
@@ -94,7 +97,11 @@ def scan_text(text: str, markers: dict[str, str], extra: dict[str, re.Pattern[st
 
 
 # Scan the shareable files of an area.
-def scan_area(area: Path, ceiling: str = "internal") -> list[dict[str, str]]:
+def scan_area(
+    area: Path,
+    ceiling: str = "internal",
+    extra_scan_dir: Path | None = None,
+) -> list[dict[str, str]]:
     """Return findings as {file, where, kind} dicts."""
     manifest_path = area / "ontology-area.yaml"
     manifest = load_yaml_file(manifest_path) if manifest_path.exists() else {}
@@ -114,6 +121,20 @@ def scan_area(area: Path, ceiling: str = "internal") -> list[dict[str, str]]:
     viewer = manifest.get("viewer") if isinstance(manifest.get("viewer"), dict) else {}
     if "intro" in viewer:
         docs.append(("ontology-area.yaml#viewer.intro", viewer["intro"]))
+    if extra_scan_dir is not None:
+        if not extra_scan_dir.is_dir():
+            raise OSError(f"scan directory does not exist: {extra_scan_dir}")
+        for path in sorted(extra_scan_dir.rglob("*")):
+            if not path.is_file() or path.suffix.lower() not in EXPORT_SUFFIXES:
+                continue
+            name = path.relative_to(extra_scan_dir).as_posix()
+            text = path.read_text(encoding="utf-8")
+            if path.suffix.lower() == ".json":
+                docs.append((name, json.loads(text)))
+            elif path.suffix.lower() in (".yaml", ".yml"):
+                docs.append((name, load_yaml_file(path)))
+            else:
+                docs.append((name, text))
     findings = []
     for name, doc in docs:
         for where, text in walk(doc):
@@ -128,10 +149,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--area-dir", required=True, type=Path)
     parser.add_argument("--max-classification", default="internal", choices=sorted(CLASSIFICATION_RANK))
+    parser.add_argument("--scan-dir", type=Path, help="also scan every staged export artifact below this directory")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
-        findings = scan_area(args.area_dir, args.max_classification)
+        findings = scan_area(args.area_dir, args.max_classification, args.scan_dir)
     except (OSError, ValueError, ImportError, re.error) as exc:
         print(f"cannot scan {args.area_dir}: {exc}", file=sys.stderr)
         return 2
