@@ -34,6 +34,7 @@ Produces one ontology file that the RAG corpus, knowledge graph, MCP tools and s
 | Import a verified producer handoff | `structured_handoff.py validate`, then `import`; the producer never writes area companion files directly |
 | "Is this current?", "refresh" | [refreshing-knowledge.md](references/refreshing-knowledge.md): detect read-only, agree scope, re-extract. Regenerating alone adds no new knowledge |
 | "What do we know about X?" | [answering-knowledge-questions.md](references/answering-knowledge-questions.md): run `query_ontology.py` first. Read-only: cite sources and revisions, separate area facts from interpretation, surface gaps and conflicts |
+| Review names, duplicate concepts, aliases or relationship direction | [Vocabulary review](references/vocabulary-review.md), then take identity and meaning questions to the owner |
 | "Fix / reconcile X" | [correcting-knowledge.md](references/correcting-knowledge.md): check the primary authority, keep conflict history, re-verify with the same query |
 
 Never commit, push or merge unless asked. To build or extend the model:
@@ -43,7 +44,7 @@ Never commit, push or merge unless asked. To build or extend the model:
 3. With no live rows, stress-test each action on a scratch synthetic ABox using `check_vertical_slice.py` (happy path matches, adversarial cases do not), trace every question, and log unvalidated assumptions ([schema-first-modeling.md](references/schema-first-modeling.md)).
 4. Run `validate_ontology.py` and fix every error before showing the file as done.
 5. **After every merge of claims**, run `workflow_gate.py finalize --manifest <area>/ontology-area.yaml`: kinds, titles, validation, audits and export in one call. Then do the `next_steps` that `merge` printed. A merge is finished only when you can explain every new island, orphan and one-link person or organization.
-6. Report questions nothing serves and elements that serve none; ask which to drop or add.
+6. Run `python3 scripts/review_vocabulary.py --manifest <area>/ontology-area.yaml` after export. Review every noun group and verb against the schema using [vocabulary review](references/vocabulary-review.md). Report questions nothing serves and elements that serve none; ask which to drop or add.
 7. Discover this area's own perspectives and domains with `suggest_perspectives.py`, and have the owner confirm them ([domain-analysis.md](references/domain-analysis.md#discover-perspectives-and-domains-for-this-area)). Never reuse another area's list.
 8. Take the expert through the report's Review queue, riskiest first, with specific confirm, correct or reject questions, and record their decisions. Check with `--require-review`; run `--check-promotion` before promoting.
 
