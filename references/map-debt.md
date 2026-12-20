@@ -2255,3 +2255,9 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Friction observed**: `test_scan_global_and_project_advisor` and `test_format_markdown_table_and_counts` fail. The second expects a repo with no `apm_scope` to count as global; the script counts it as local.
 - **Recommended fix**: Decide the intended default, then align the scripts and tests.
 - **Severity**: S | **Repeat**: NO | **Status**: OPEN
+
+### 2026-12-19 - Structured evidence and ordinary graph answers need separate checks
+- **Artifact affected**: `building-ontologies` structured imports and evidence snapshots.
+- **Friction observed**: Reconstructing a producer record can succeed while a graph has only generic dependencies or omits conditional process steps.
+- **Recommended fix**: The optional snapshot workflow now checks field paths, source links and persisted claims. Before retiring any producer, verify time-scoped native queries, identity resolution, human corrections and independently generated views against its fixtures.
+- **Severity**: M | **Repeat**: NO | **Status**: OPEN (snapshot preservation RESOLVED)
