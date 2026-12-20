@@ -649,6 +649,10 @@ def _resolve_citation(
         "export_classification": src.get("export_classification"),
         "excerpt": ref.get("excerpt"),
     }
+    for field in ("line_start", "line_end", "source_role", "source_sha256", "representation",
+                  "hash_normalization", "source_object_id", "source_state"):
+        if field in ref:
+            citation[field] = ref[field]
     if src.get("summary"):
         citation["source_summary"] = src["summary"]
     return citation, stale_rec
@@ -677,9 +681,9 @@ def _build_assertion_record(
     citations.sort(key=lambda c: (c["source_category"], c["source_id"], c["revision"]))
     return {
         "id": aid,
-        "subject": edge.get("source"),
+        "subject": edge.get("source", asn.get("subject")),
         "relationship": edge.get("type"),
-        "object": edge.get("target"),
+        "object": edge.get("target", asn.get("object")),
         "authority_role": asn.get("authority_role", edge.get("authority_role")),
         "established_by": asn.get("established_by", edge.get("established_by")),
         "review_state": asn.get("review_state", "unreviewed"),
@@ -786,6 +790,8 @@ def _collect_concept_details(
         key=lambda n: (-n["concept_degree"], n["id"]),
     )
     return {
+        "source_locations": [citation for item in assertions for citation in item["evidence"]
+                             if item["subject"] == concept_id and citation.get("source_role")],
         "relationships": relationships[:max_rels],
         "assertions": assertions[:max_asns],
         "related_nodes": related[:max_rel_nodes],
@@ -928,6 +934,7 @@ def query_knowledge_area(
             "matched_concept": None,
             "candidates": [],
             "relationships": [],
+            "source_locations": [],
             "assertions": [],
             "related_nodes": [],
             "source_categories": _summarize_source_categories([], expected),
@@ -951,6 +958,7 @@ def query_knowledge_area(
         "matched_concept": top,
         "candidates": hits[:max_candidates],
         "relationships": details["relationships"],
+        "source_locations": details["source_locations"],
         "assertions": details["assertions"],
         "related_nodes": details["related_nodes"],
         "source_categories": details["source_categories"],
@@ -976,6 +984,10 @@ def _format_text_report(packet: dict[str, Any]) -> str:
         lines.append(f"Top match: {top['id']} ({top['match_tier']}: {top['match_reason']})")
         lines.append(f"Assertions: {len(packet['assertions'])} | Relationships: {len(packet['relationships'])} | Related: {len(packet['related_nodes'])}")
         lines.append(f"Gaps: {', '.join(packet['source_categories']['gaps']) or 'none'}")
+    for source in packet.get("source_locations", []):
+        line = f":{source['line_start']}" if source.get("line_start") else ""
+        stale = " [stale]" if source["stale"] or source.get("source_state") == "stale" else ""
+        lines.append(f"Source ({source['source_role']}): {source['locator']}{line} @ {source['revision']}{stale}")
     if len(packet.get("candidates", [])) > 1:
         lines.append("Candidates: " + ", ".join(f"{c['id']} [{c['match_tier']}]" for c in packet["candidates"]))
     return "\n".join(lines)

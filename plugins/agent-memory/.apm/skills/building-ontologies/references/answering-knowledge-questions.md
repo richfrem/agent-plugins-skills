@@ -91,3 +91,9 @@ Use your domain expertise to connect retrieved facts, explain practical implicat
 - If current vendor product behavior or a platform-specific rule needs verification and authoritative vendor or platform sources are available (e.g., via a documentation MCP server or local reference docs), consult them and **explicitly label and cite** those findings as *supplementary to the workspace*.
 - If a policy or exception cannot be verified, **leave its applicability open** rather than guessing.
 - Keep the knowledge area untouched unless the user asks to onboard the newly found evidence through [adding-sources-and-discovery.md](adding-sources-and-discovery.md) or reconcile a conflict/stale claim through [correcting-knowledge.md](correcting-knowledge.md).
+
+## Locate implementation evidence
+
+Use `query_ontology.py --manifest AREA --id ID --json` with a resolved concept ID. Inspect `source_locations` for declared primary and supporting files. Each location comes from an allowed evidence reference. A file referenced by a caller is evidence of that call, not necessarily the callee definition. Relationship citations retain their own line coordinates. Older areas require conversion, import and graph export again to gain independently declared locations.
+
+Resolve the locator relative to the authorized consuming project and the cited revision. Do not infer an absolute path, read environment files or traverse outside the project. Read the relevant implementation only with the appropriate access. Compare the recorded hash using the declared normalization first. When unavailable or changed, report the gap. A source locator proves neither current file availability nor runtime behavior. Cite the actual code lines you inspected before describing a control or rule. Keep restricted source text out of shared reports.

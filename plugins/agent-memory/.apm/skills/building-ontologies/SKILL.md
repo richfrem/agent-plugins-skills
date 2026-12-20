@@ -31,6 +31,7 @@ Produces one ontology file that the RAG corpus, knowledge graph, MCP tools and s
 | "Continue the ontology for X" | `workspace.py locate`, then `status`; summarize pending work without re-asking for paths. Run `check-revision` when revised sources arrive |
 | No live data: manuals, schema, code map, or nothing yet | [schema-first-modeling.md](references/schema-first-modeling.md). Never stall on `abox.source: unknown` |
 | Ingest a repo, document, MCP source or schema | [guided-ingestion.md](references/guided-ingestion.md): scope and wait for approval, then extract, verify, review, merge, finalize. Up to 5 files: [small batch](references/interactive-guide.md#small-batches); otherwise a [gated wave](references/interactive-guide.md#gated-waves) |
+| Preserve a structured source record during migration | [Evidence snapshots](references/evidence-snapshots.md) with `evidence_snapshot.py` for mapped, revision-bound records |
 | Import a verified producer handoff | `structured_handoff.py validate`, then `import`; the producer never writes area companion files directly |
 | "Is this current?", "refresh" | [refreshing-knowledge.md](references/refreshing-knowledge.md): detect read-only, agree scope, re-extract. Regenerating alone adds no new knowledge |
 | "What do we know about X?" | [answering-knowledge-questions.md](references/answering-knowledge-questions.md): run `query_ontology.py` first. Read-only: cite sources and revisions, separate area facts from interpretation, surface gaps and conflicts |
