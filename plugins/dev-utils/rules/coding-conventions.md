@@ -1,12 +1,12 @@
 ---
 trigger: always_on
-description: Universal coding conventions for Python, TypeScript, and C#.
-globs: "*.py, *.ts, *.js, *.cs"
+description: Universal coding conventions for Python, TypeScript, C#, and Java.
+globs: "*.py, *.ts, *.js, *.cs, *.java"
 ---
 
 ## The Law
 
-All code MUST include file headers, type hints, and Google-style docstrings, and MUST NOT introduce undocumented public symbols.
+All code MUST include file headers, type hints (where applicable), and Google-style docstrings / Javadoc, and MUST NOT introduce undocumented public symbols.
 
 ## 🎯 PURPOSE: Enable Agents to Understand Code at a Glance
 
@@ -28,12 +28,12 @@ This transforms agent onboarding from minutes to seconds.
 
 ### Non-Negotiables
 1. **Dual-layer docs** — external comment above + internal docstring inside every non-trivial function/class.
-2. **File headers** — every source file starts with a purpose header (Python, TS/JS, C#).
-   - **Crucial**: The header must explicitly list **Key Input Dependencies** (e.g. required configuration files, environment variables, or databases like `config.json` or `schema.sql`).
+2. **File headers** — every source file starts with a purpose header (Python, TS/JS, C#, Java).
+   - **Crucial**: The header must explicitly list **Key Input Dependencies** (e.g. required configuration files, environment variables, libraries such as `frmall.jar`, or databases like `config.json` or `schema.sql`).
    - **Index & Preservation Directive**: File headers must contain a complete index list of all functions, methods, and procedures present in the file. Never remove or reduce existing utility documentation (like usage examples, DOM structures, or technical flags lists) during updates—always preserve and enrich.
    - **Purpose**: This enables clean, token-efficient discovery in new agent sessions. Incoming agents can scan the top of a file to instantly map its capabilities and required state files without reading the full implementation.
-3. **Type hints** — all Python function signatures use type annotations.
-4. **Naming** — `snake_case` (Python), `camelCase` (JS/TS), `PascalCase` (C# public).
+3. **Type hints / static typing** — all Python function signatures use type annotations; Java uses explicit types and Javadoc (`@param`, `@return` where helpful) on public classes and methods.
+4. **Naming** — `snake_case` (Python), `camelCase` (JS/TS, Java methods/vars), `PascalCase` (C# public, Java classes/interfaces/records), `UPPER_SNAKE_CASE` (Java/Python/TS constants).
 5. **Refactor threshold** — split a function when it exceeds **both** a length and a complexity signal, not either alone:
    - **Length**: soft warning at 50 lines, hard ceiling at 100 lines (physical line count), regardless of complexity — an overly long function is a readability problem even when flat.
    - **Complexity**: soft warning at McCabe 10, hard ceiling at McCabe 15 (count of `if`/`for`/`while`/`except`/`and`/`or`/`match`-`case` branches + 1).
