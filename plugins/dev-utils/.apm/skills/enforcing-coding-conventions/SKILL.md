@@ -7,7 +7,7 @@ allowed-tools: Read, Write, Bash
 
 # Enforcing Coding Conventions (`enforcing-coding-conventions`)
 
-Enforces project-wide coding policy alignment across Python, TypeScript/JavaScript, and C#/.NET.
+Enforces project-wide coding policy alignment across Python, TypeScript/JavaScript, C#/.NET, and Java.
 
 ## Contents
 
@@ -34,6 +34,7 @@ Use templates located in `assets/templates/`:
 - [JavaScript / TypeScript Template](assets/templates/js-tool-header-template.js)
 - [React TSX Template](assets/templates/tsx-tool-header-template.tsx)
 - [Bash Tool Template](assets/templates/bash-tool-header-template.sh)
+- [Java Class Template](assets/templates/java-class-header-template.java)
 
 ## Naming Conventions
 
@@ -42,6 +43,7 @@ Use templates located in `assets/templates/`:
 | **Python** | `snake_case` | `PascalCase` | `UPPER_SNAKE_CASE` | `_leading_underscore` |
 | **TS/JS** | `camelCase` | `PascalCase` | `UPPER_SNAKE_CASE` | `_leading_underscore` |
 | **C#** | `PascalCase` (public) | `PascalCase` | `PascalCase` | `_camelCase` |
+| **Java** | `camelCase` | `PascalCase` | `UPPER_SNAKE_CASE` | `camelCase` |
 
 ## Quick start
 
