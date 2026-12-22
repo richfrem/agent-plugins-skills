@@ -23,7 +23,7 @@ Retrieve evidence, answer competency questions, trace dependencies, discover bus
 | Dependency or upstream/downstream impact trace | `query_ontology.py --op trace-impact --id "$concept_id" --direction upstream --max-hops 2` |
 | Business rules, workflow reconstruction or evidence reconciliation | [analyzing/README.md](references/analyzing/README.md) and [operational-discovery.md](references/operational-discovery.md) (`modernization.py`) |
 | Worked policy-vs-code modernization pilot | [closure-pilot.md](references/closure-pilot.md) |
-| Ontology education, plugin guidance or architecture questions | Query shipped meta-ontology `../building-ontologies/assets/examples/agent-ontology/ontology-area.yaml` (`SKILL.md` always governs execution if they disagree) |
+| Ontology education, plugin guidance or architecture questions | Query plugin meta-ontology `../../../meta-ontology/ontology-area.yaml` when working in the source repo (`SKILL.md` always governs execution if they disagree) |
 
 ### Factual retrieval steps (CAG-first over RAG)
 1. Check workspace match, graph freshness, classification and candidate ranking. If several entities share a label, list their types and IDs and ask which applies.

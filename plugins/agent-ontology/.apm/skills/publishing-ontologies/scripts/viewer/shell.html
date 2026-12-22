@@ -10,14 +10,16 @@
       <span id="hdr-title" class="header-ontology"></span>
       <span id="hdr-status" class="tag tag-yellow"></span>
       <span id="hdr-meta" class="header-meta"></span>
+      <button type="button" id="hdr-reload" class="btn btn-outline btn-sm" title="Reload this HTML report from disk (does not refresh the underlying ontology)">↻ Reload report</button>
     </div>
   </div>
   <nav class="subheader" aria-label="Report views">
     <div class="subheader-inner" role="tablist">
       <button type="button" role="tab" id="tab-overview" aria-controls="view-overview" aria-selected="true" tabindex="0" class="subnav-link">Overview</button>
       <button type="button" role="tab" id="tab-learn" aria-controls="view-learn" aria-selected="false" tabindex="-1" class="subnav-link">Learn ontologies</button>
-      <button type="button" role="tab" id="tab-questions" aria-controls="view-questions" aria-selected="false" tabindex="-1" class="subnav-link">Questions &amp; coverage</button>
-      <button type="button" role="tab" id="tab-explore" aria-controls="view-explore" aria-selected="false" tabindex="-1" class="subnav-link">Explore graph</button>
+      <button type="button" role="tab" id="tab-questions" aria-controls="view-questions" aria-selected="false" tabindex="-1" class="subnav-link">Ask &amp; explore</button>
+      <button type="button" role="tab" id="tab-explore" aria-controls="view-explore" aria-selected="false" tabindex="-1" class="subnav-link">Knowledge graph</button>
+      <button type="button" role="tab" id="tab-sources" aria-controls="view-sources" aria-selected="false" tabindex="-1" class="subnav-link">Sources &amp; evidence</button>
       <button type="button" role="tab" id="tab-review" aria-controls="view-review" aria-selected="false" tabindex="-1" class="subnav-link">Review queue</button>
       <button type="button" role="tab" id="tab-details" aria-controls="view-details" aria-selected="false" tabindex="-1" class="subnav-link">Concept details</button>
     </div>
@@ -69,6 +71,7 @@
       <aside class="inspector-pane" aria-label="Selected concept"><div id="explorer-inspector"></div></aside>
     </div>
   </section>
+  <section id="view-sources" role="tabpanel" aria-labelledby="tab-sources" class="view page-width" hidden></section>
   <section id="view-review" role="tabpanel" aria-labelledby="tab-review" class="view page-width" hidden></section>
   <section id="view-details" role="tabpanel" aria-labelledby="tab-details" class="view page-width" hidden><div id="full-inspector"></div></section>
 </main>

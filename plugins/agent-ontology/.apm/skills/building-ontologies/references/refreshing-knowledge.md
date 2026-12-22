@@ -17,6 +17,8 @@ Use this when the user asks whether an area is current, or to refresh or update 
 
 Say which one you are doing.
 
+During active delivery, treat refresh as a **continuous bidirectional feedback loop**: teams query the ontology before interviews, workshops, and specs (`querying-ontologies`), then register new deliverables (workshop notes, journey maps, process models, ADRs, code, test results) back as sources through `building-ontologies`, preserving provenance, human overrides, and distinct state labels (documented intent, current implementation, observed behavior, proposed future state, approved future state) before regenerating reports (`publishing-ontologies`). Automated push from external tools (Jira, SharePoint, Figma) is not implemented.
+
 ## Procedure
 
 1. **Read the area's runbook** if it has one. If not, offer to create one from [refresh-runbook-template.md](../assets/refresh-runbook-template.md).
