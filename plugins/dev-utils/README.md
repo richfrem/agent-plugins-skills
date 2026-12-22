@@ -6,14 +6,21 @@ Developer utilities as 10 self-contained skills. Each skill carries its own scri
 
 | Skill | Purpose |
 |---|---|
-| `managing-github-issues` | Log friction and bugs as deduplicated, redacted, taxonomy-validated issues; promote `tasks/*.md` notes; rank P0-P3; draft refactoring proposals; audit closed issues |
-| `resolving-github-issues` | Isolated issue worktrees (`.worktrees/issue-NNN`) and the issue to PR to closure flow |
-| `bundling-context` | Bundle code and docs (Markdown or ZIP) for review and sub-agent delegation |
-| `checking-links` | Audit and repair markdown link integrity |
-| `enforcing-coding-conventions` | File headers, type hints, docstrings and naming standards; workspace conventions audit |
-| `managing-adrs` | Scaffold, number, list and search Architecture Decision Records |
-| `managing-symlinks` | Create, audit and repair cross-platform symlinks |
-| `managing-huggingface-assets` | Validate HuggingFace credentials; download and upload datasets, models and snapshots |
+| [`managing-github-issues`](.apm/skills/managing-github-issues/SKILL.md) | Log friction and bugs as deduplicated, redacted, taxonomy-validated issues; promote `tasks/*.md` notes; rank P0-P3; draft refactoring proposals; audit closed issues |
+| [`resolving-github-issues`](.apm/skills/resolving-github-issues/SKILL.md) | Isolated issue worktrees (`.worktrees/issue-NNN`) and the issue to PR to closure flow |
+| [`bundling-context`](.apm/skills/bundling-context/SKILL.md) | Bundle code and docs (Markdown or ZIP) for review and sub-agent delegation |
+| [`checking-links`](.apm/skills/checking-links/SKILL.md) | Audit and repair markdown link integrity |
+| [`enforcing-coding-conventions`](.apm/skills/enforcing-coding-conventions/SKILL.md) | File headers, type hints, docstrings and naming standards; workspace conventions audit |
+| [`managing-adrs`](.apm/skills/managing-adrs/SKILL.md) | Scaffold, number, list and search Architecture Decision Records |
+| [`managing-symlinks`](.apm/skills/managing-symlinks/SKILL.md) | Create, audit and repair cross-platform symlinks |
+| [`managing-huggingface-assets`](.apm/skills/managing-huggingface-assets/SKILL.md) | Validate HuggingFace credentials; download and upload datasets, models and snapshots |
+| [`syncing-repos`](.apm/skills/syncing-repos/SKILL.md) | Keep local repositories and their installs up to date |
+| [`colab-gpu-offload`](.apm/skills/colab-gpu-offload/SKILL.md) | Run GPU jobs on Google Colab, with budget approval and teardown |
+
+| Sub-agent | What it does |
+| --- | --- |
+| [`coding-conventions-agent`](.apm/agents/coding-conventions-agent.md) | Enforces codebase coding conventions, file headers, type hints, Google docstrings, and naming standards across languages. |
+| [`link-checker-agent`](.apm/agents/link-checker-agent.md) | Specialized QA operator for documentation link integrity, auditing, and auto-repair across repository markdown files. |
 
 ## Plugin Structure
 

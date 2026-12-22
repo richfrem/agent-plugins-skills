@@ -33,10 +33,10 @@ for reliable execution.
 ## Three Skills
 
 Each skill is a router: a mode's full workflow is a reference loaded when that mode starts.
-`setting-up-agentic-os` needs `running-control-plane` installed beside it. See [the skill map](./.apm/skills/running-control-plane/references/agentic-os-skill-map.md)
+[`setting-up-agentic-os`](.apm/skills/setting-up-agentic-os/SKILL.md) needs `running-control-plane` installed beside it. See [the skill map](./.apm/skills/running-control-plane/references/agentic-os-skill-map.md)
 and, for the comparison of the two improvement paths, `two-improvement-paths` in the lab skill.
 
-| | `running-control-plane` | `setting-up-agentic-os` | `improving-skills-in-lab` |
+| | [`running-control-plane`](.apm/skills/running-control-plane/SKILL.md) | [`setting-up-agentic-os`](.apm/skills/setting-up-agentic-os/SKILL.md) | [`improving-skills-in-lab`](.apm/skills/improving-skills-in-lab/SKILL.md) |
 |---|---|---|---|
 | Use it to | Deliver engineering work under signed approval gates | Set up a project and the approval signing key | Measure and improve one skill or agent against evals |
 | Modes | `intake`, `mode`, `health`, `simulator`, `worktree` | `init`, `signing-setup` | `plan`, `setup`, `loop`, `score`, `log`, `backport`, `memory` |
@@ -51,9 +51,9 @@ and, for the comparison of the two improvement paths, `two-improvement-paths` in
 
 | Step | Do this |
 |------|---------|
-| 1. Install & scaffold | `"Set up an agentic OS for this project"`: runs the `init` mode of `running-control-plane` |
+| 1. Install & scaffold | `"Set up an agentic OS for this project"`: runs the `init` mode of [`running-control-plane`](.apm/skills/running-control-plane/SKILL.md) |
 | 2. Human signing key | `signing-setup` mode: human only; creates the key behind the approval gates |
-| 3. Probe your environment (lab) | `cli-agent` project setup (in `agent-orchestration`): builds the provider capability profile |
+| 3. Probe your environment (lab) | [`cli-agent`](../agent-orchestration/.apm/skills/cli-agent/SKILL.md) project setup (in `agent-orchestration`): builds the provider capability profile |
 
 **After each lab session:** the `loop` mode does the retrospective, then the `memory` mode promotes learnings.
 
@@ -65,11 +65,11 @@ and, for the comparison of the two improvement paths, `two-improvement-paths` in
 
 | I want to... | Use this |
 |-------------|---------|
-| Start any non-trivial engineering task | `running-control-plane` (intake) |
-| Turn commit/push gating on or off, or check its mode | `running-control-plane` (mode): `control_plane_mode.py` |
-| Check health, test a transition, pick a worktree | `running-control-plane` (health, simulator, worktree) |
-| Improve a skill or agent with evals | `improving-skills-in-lab` (interview, then plan, setup, loop) |
-| Score a change, see trends, backport a run, promote memory | `improving-skills-in-lab` (score, log, backport, memory) |
+| Start any non-trivial engineering task | [`running-control-plane`](.apm/skills/running-control-plane/SKILL.md) (intake) |
+| Turn commit/push gating on or off, or check its mode | [`running-control-plane`](.apm/skills/running-control-plane/SKILL.md) (mode): `control_plane_mode.py` |
+| Check health, test a transition, pick a worktree | [`running-control-plane`](.apm/skills/running-control-plane/SKILL.md) (health, simulator, worktree) |
+| Improve a skill or agent with evals | [`improving-skills-in-lab`](.apm/skills/improving-skills-in-lab/SKILL.md) (interview, then plan, setup, loop) |
+| Score a change, see trends, backport a run, promote memory | [`improving-skills-in-lab`](.apm/skills/improving-skills-in-lab/SKILL.md) (score, log, backport, memory) |
 
 Full workflows: [references/usage.md](./references/usage.md).
 

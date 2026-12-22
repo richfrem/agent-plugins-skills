@@ -17,13 +17,13 @@ The people closest to a problem should explore the solution. Today an expert wit
 
 | Skill | Use it to |
 |---|---|
-| `running-exploration-cycle` | Start or resume a session: intake, the Discovery Plan gate, phase routing, state |
-| `capturing-business-requirements` | Capture requirements (BRD), user stories, workflow diagrams, prototype observations |
-| `building-interactive-prototypes` | Choose a layout, build a clickable prototype component by component, walk through it |
-| `handing-off-to-engineering` | Assess risk (tiers 1 to 3), package the handoff, run read-only technical discovery, scope a re-entry |
-| `reengineering-vibe-code` | Rescue an existing vibe-coded prototype: audit, safety-net tests, REQS contract, pure domain, certified slices |
+| [`running-exploration-cycle`](.apm/skills/running-exploration-cycle/SKILL.md) | Start or resume a session: intake, the Discovery Plan gate, phase routing, state |
+| [`capturing-business-requirements`](.apm/skills/capturing-business-requirements/SKILL.md) | Capture requirements (BRD), user stories, workflow diagrams, prototype observations |
+| [`building-interactive-prototypes`](.apm/skills/building-interactive-prototypes/SKILL.md) | Choose a layout, build a clickable prototype component by component, walk through it |
+| [`handing-off-to-engineering`](.apm/skills/handing-off-to-engineering/SKILL.md) | Assess risk (tiers 1 to 3), package the handoff, run read-only technical discovery, scope a re-entry |
+| [`reengineering-vibe-code`](.apm/skills/reengineering-vibe-code/SKILL.md) | Rescue an existing vibe-coded prototype: audit, safety-net tests, REQS contract, pure domain, certified slices |
 
-Four independent agents stay at plugin level because their value is independence: `business-rule-audit-agent`, `certification-verifier`, `domain-purity-auditor`, `semantic-drift-auditor`.
+Four independent agents stay at plugin level because their value is independence: [`business-rule-audit-agent`](.apm/agents/business-rule-audit-agent.md), [`certification-verifier`](.apm/agents/certification-verifier.md), [`domain-purity-auditor`](.apm/agents/domain-purity-auditor.md), [`semantic-drift-auditor`](.apm/agents/semantic-drift-auditor.md).
 
 ## Three ways in
 
@@ -72,11 +72,11 @@ The process in table form: [process-definition.md](.apm/skills/running-explorati
 
 ## Dispatch and models
 
-Cheap, many-pass work (capture passes, audits, synthesis) can be delegated. Which runtime and model to use, and what it costs, belongs to the `cli-agent` skill in `agent-orchestration`; this plugin never names models. State lives in a SQLite state engine; `exploration/exploration-dashboard.md` is a read-only projection of it.
+Cheap, many-pass work (capture passes, audits, synthesis) can be delegated. Which runtime and model to use, and what it costs, belongs to the [`cli-agent`](../agent-orchestration/.apm/skills/cli-agent/SKILL.md) skill in `agent-orchestration`; this plugin never names models. State lives in a SQLite state engine; `exploration/exploration-dashboard.md` is a read-only projection of it.
 
 ## Install and use
 
-Installed with APM, like every plugin in this repository: see [INSTALL.md](../../INSTALL.md). There are no external runtime dependencies. For a structured engineering workflow after handoff, this repository's own control plane starts at the `intake` mode of the `running-control-plane` skill; any other process can consume the framework-neutral handoff package.
+Installed with APM, like every plugin in this repository: see [INSTALL.md](../../INSTALL.md). There are no external runtime dependencies. For a structured engineering workflow after handoff, this repository's own control plane starts at the `intake` mode of the [`running-control-plane`](../agent-agentic-os/.apm/skills/running-control-plane/SKILL.md) skill; any other process can consume the framework-neutral handoff package.
 
 **Experts:** see the [BAE Quick Start](BAE-start-guide.md). **Agents:** the entry point is the `running-exploration-cycle` skill; say "let's explore this idea". The concept in depth: [OVERVIEW.md](OVERVIEW.md).
 
