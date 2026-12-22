@@ -122,7 +122,6 @@ For the education-only page without the self-model, run `python3 scripts/export_
 - *Explain ontology fundamentals / what does `agent-ontology` do?* → `querying-ontologies` against `meta-ontology/ontology-area.yaml`
 - *Which skill handles human corrections? / Show dependencies between the three skills.* → `query_ontology.py --op trace-impact`
 - *Refresh the meta-ontology / add research on ontology design patterns / refine a definition or diagram.* → `building-ontologies` (`refreshing-knowledge.md`, `correcting-knowledge.md`, `overrides.py`) and `publishing-ontologies` (`viewer.perspectives` before touching shared viewer code)
-- *Investigate docs-vs-code gaps or repeat the self-hosting acceptance scenario.* → opt-in run of [SELF-HOSTING-REPORT.md](meta-ontology/SELF-HOSTING-REPORT.md) workflow; deterministic validators stay separate from agent-assisted review.
 
 **Same pattern for other products/platforms:** copy this workspace approach to model **Agentic OS**, **Oracle Forms Workbench**, **Forensic Code Auditor**, **Azure Landing Zone**, or legacy business applications without hardcoding `agent-ontology` specifics.
 

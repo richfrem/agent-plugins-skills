@@ -1,5 +1,10 @@
 # agent-ontology evolution log
 
+## 2026-12-22: removed the old self-hosting report
+
+- **Cause:** a report from a one-time test run sat among the maintained ontology files and pointed at temporary paths that no longer apply.
+- **Fix:** deleted the report and its README link. Test-run reports do not belong in an ontology area.
+
 ## 2026-12-22: stale graph could return evidence that was no longer visible
 
 - **Cause:** the query took its visible set from the exported graph. When a source was later reclassified or removed, the registry update was skipped but the graph record stayed. The only signal was a timestamp warning.
