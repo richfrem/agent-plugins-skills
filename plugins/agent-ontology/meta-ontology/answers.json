@@ -1,0 +1,1096 @@
+{
+  "schema_version": "1.0.0",
+  "answers": [
+    {
+      "id": "ANS-CQ1",
+      "cq_id": "CQ1",
+      "category": "Business value and adoption",
+      "question": "What is agent-ontology, what problems does it solve, and how does its approach differ from traditional data-centric ontology applications?",
+      "previous_question": "What organizational problems does agent-ontology solve and how does it differ from a conventional database ontology?",
+      "summary": "agent-ontology is a standalone plugin that unites fragmented policies, manuals, source code, database schemas, wikis, and staff expertise into a single evidence-backed operational model. Its primary purpose is institutional knowledge discovery, preservation, onboarding, and legacy modernization\u2014not transactional database querying.",
+      "table": {
+        "headers": [
+          "Dimension",
+          "agent-ontology",
+          "Traditional data-centric ontology"
+        ],
+        "rows": [
+          [
+            "Primary goal",
+            "Discover, reconcile, and preserve organizational knowledge",
+            "Integrate and query structured transactional records"
+          ],
+          [
+            "Evidence sources",
+            "Policies, manuals, code, DDL, wikis, and domain experts",
+            "Live relational databases and structured feeds"
+          ],
+          [
+            "Role of semantic standards",
+            "RDF/OWL/SKOS/SHACL, SQL projections, and D3 reports support the model",
+            "SPARQL or semantic query layer is typically the core product"
+          ]
+        ]
+      },
+      "sections": [
+        {
+          "heading": "Core outcomes",
+          "bullets": [
+            "Institutional knowledge discovery across fragmented teams and documents.",
+            "Legacy application modernization grounded in recovered business rules and dependencies.",
+            "Knowledge preservation before experienced staff retire or systems are decommissioned.",
+            "Faster analyst and developer onboarding with traceable sources."
+          ]
+        }
+      ],
+      "claim_ids": [
+        "ASN-VISION-01",
+        "ASN-UC-01",
+        "ASN-UC-02",
+        "ASN-UC-06",
+        "ASN-UC-07",
+        "ASN-UC-10"
+      ],
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "improvements": [
+        "Add a concise 1-page executive comparison sheet in README.md contrasting agent-ontology with conventional database/SPARQL tools for non-technical leaders.",
+        "Register at least one real anonymized government modernization outcome as a cited source so positioning relies on verified results, not intent alone."
+      ]
+    },
+    {
+      "id": "ANS-CQ2",
+      "cq_id": "CQ2",
+      "category": "Getting started and methodology",
+      "question": "Which skills and specialist agents should I use for different ontology tasks, and how do they work together?",
+      "previous_question": "Which skill and specialist agents should handle a given build, query, modernization, or publishing task?",
+      "summary": "Work is divided across three primary skills\u2014building, querying, and publishing\u2014supported by five specialist subagents for isolated, high-volume, or independent review tasks. Each hands off through shared workspace artifacts while keeping authoritative writes inside building-ontologies.",
+      "table": {
+        "headers": [
+          "Skill",
+          "Primary responsibility",
+          "Specialist subagents"
+        ],
+        "rows": [
+          [
+            "building-ontologies",
+            "Intake, modeling, ingestion, validation, corrections, and overrides",
+            "ontology-evidence-extractor (large extraction batches), ontology-claim-reviewer (independent quote audits), ontology-model-reviewer (semantic and graph quality reviews)"
+          ],
+          [
+            "querying-ontologies",
+            "Read-only lookups, business rules, workflow reconstruction, and modernization",
+            "ontology-modernization-analyst (complex multi-layer discovery)"
+          ],
+          [
+            "publishing-ontologies",
+            "HTML/D3 reports, JSON exports, RDF/OWL/SHACL, and SQL releases",
+            "ontology-publication-reviewer (sensitive or complex releases)"
+          ]
+        ]
+      },
+      "sections": [
+        {
+          "heading": "How they work together",
+          "bullets": [
+            "building-ontologies creates and maintains the authoritative ontology files (ontology.yaml, sources.yaml, assertions.json, overrides.json).",
+            "querying-ontologies reads those artifacts to answer questions and surface gaps without modifying canonical facts.",
+            "publishing-ontologies transforms approved artifacts into offline HTML/D3 reports, JSON graphs, semantic releases, and SQL projections."
+          ]
+        }
+      ],
+      "claim_ids": [
+        "ASN-SKILL-BUILD",
+        "ASN-SKILL-QUERY",
+        "ASN-SKILL-PUB",
+        "ASN-AGENT-EXTRACT",
+        "ASN-AGENT-CLAIM",
+        "ASN-AGENT-MODEL",
+        "ASN-AGENT-MOD",
+        "ASN-AGENT-PUB"
+      ],
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "improvements": [
+        "Add a quick decision flowchart or routing cheat-sheet mapping plain-language user requests directly to the right skill and specialist agent.",
+        "Add a lightweight check ensuring SKILL.md routing triggers stay aligned with registered .apm/agents/ definitions."
+      ]
+    },
+    {
+      "id": "ANS-CQ3",
+      "cq_id": "CQ3",
+      "category": "Technical architecture and assurance",
+      "question": "How is the plugin architected, how do its components depend on one another, and what do I need to install and operate it?",
+      "previous_question": "How do the three skills, shared core modules, assets, and dependency manifests depend on one another?",
+      "summary": "agent-ontology is packaged as one APM plugin with three skills that must be installed together. Shared single-source Python core modules live under building-ontologies/scripts/, while publishing-ontologies owns the D3/esbuild viewer toolchain and optional semantic/database exchange dependencies.",
+      "table": {
+        "headers": [
+          "Component",
+          "Owner",
+          "Runtime / install requirement"
+        ],
+        "rows": [
+          [
+            "Shared core modules",
+            "building-ontologies/scripts/",
+            "Python environment with PyYAML (bare system python3 lacked PyYAML during self-hosting)"
+          ],
+          [
+            "Query & modernization scripts",
+            "querying-ontologies",
+            "Imports shared core modules from sibling building-ontologies/scripts/"
+          ],
+          [
+            "D3/esbuild viewer & assets",
+            "publishing-ontologies",
+            "Node.js + npm install (D3/esbuild) only when rebuilding viewer-template.html"
+          ],
+          [
+            "Optional exchange deps",
+            "publishing-ontologies",
+            "rdflib, pyshacl, and psycopg[binary] for RDF/OWL/SKOS/SHACL and PostgreSQL"
+          ],
+          [
+            "Finalize export hook",
+            "building-ontologies \u2192 publishing-ontologies",
+            "workflow_gate.py calls export_ontology_graph.py during finalize"
+          ]
+        ]
+      },
+      "claim_ids": [
+        "ASN-DEP-BUILD-CORE",
+        "ASN-DEP-QUERY-CORE",
+        "ASN-DEP-PUB-CORE",
+        "ASN-DEP-FINALIZE-EDGE",
+        "ASN-EXP-BELONGS",
+        "ASN-DEPS-D3",
+        "ASN-GAP-SELF-CONTAINED",
+        "ASN-GAP-PYYAML"
+      ],
+      "gap_note": "Independent per-skill installation is not yet supported because of sibling Python core imports and the finalize export call from building-ontologies to publishing-ontologies. A Python venv with PyYAML is required when bare system python3 lacks it.",
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "improvements": [
+        "Extract truly shared core Python modules into a cleaner shared location or document the all-three-skills install requirement prominently in APM metadata and preflight checks.",
+        "Add a fast preflight command checking Python + PyYAML (and optional Node/rdflib/pyshacl/psycopg) before running workflow scripts.",
+        "Decouple workflow_gate.py finalize from directly invoking publishing-ontologies/scripts/export_ontology_graph.py when only validation is needed."
+      ]
+    },
+    {
+      "id": "ANS-CQ4",
+      "cq_id": "CQ4",
+      "category": "Getting started and methodology",
+      "question": "How can I build an ontology of my organization or software system using documentation, source code, database schemas and human expertise without accessing production data?",
+      "previous_question": "How is an ontology built from policies, manuals, code, and schemas without live production data?",
+      "summary": "Use building-ontologies in schema-first / middle-out mode to build an operational ontology entirely from policies, manuals, source code, database schemas, and authorized human expertise\u2014no live transactional records are required.",
+      "sections": [
+        {
+          "heading": "No-production-data build sequence",
+          "bullets": [
+            "Run the intake interview with domain experts to establish scope, competency questions, and classification limits.",
+            "Initialize the ontology area workspace and register sources with revisions and sensitivity ceilings.",
+            "Extract candidate claims from docs, code maps, DDL, and interviews into staging JSON (optionally via ontology-evidence-extractor), keeping data rows out of the TBox.",
+            "Verify quotes and source locators, validate the model (optionally testing guards with synthetic ABox data), and finalize."
+          ]
+        }
+      ],
+      "claim_ids": [
+        "ASN-SKILL-BUILD",
+        "ASN-AGENT-EXTRACT",
+        "ASN-UC-02",
+        "ASN-GAP-PYYAML"
+      ],
+      "gap_note": "Bare system python3 lacked PyYAML during self-hosting; a virtual environment (.venv) with PyYAML was required. Detailed methodology guides (schema-first-modeling.md, guided-ingestion.md) are not yet registered in sources.yaml.",
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "improvements": [
+        "Register schema-first-modeling.md, guided-ingestion.md, and semantic-vs-kinetic.md in sources.yaml so self-model claims cite them directly.",
+        "Provide a single starter command or quickstart guide for scaffolding a no-production-data area in a fresh Python virtual environment."
+      ]
+    },
+    {
+      "id": "ANS-CQ5",
+      "cq_id": "CQ5",
+      "category": "Knowledge quality and governance",
+      "question": "How can I trust the knowledge in an ontology, and how are accuracy, evidence, terminology, relationships and conflicting information evaluated?",
+      "previous_question": "How are evidence provenance, conflicting claims, terminology, and model quality verified?",
+      "summary": "Trust comes from transparent evidence rather than assumed perfection: every claim links to a revisioned source quote, terminology is reconciled via scoped aliases, conflicting statements are preserved explicitly, and independent specialist reviewers check both quotes and model structure before human sign-off.",
+      "sections": [
+        {
+          "heading": "Evaluation and trust layers",
+          "bullets": [
+            "Source provenance: every claim records source_id, revision, and verbatim evidence locators so reviewers can verify statements against the original source.",
+            "Terminology reconciliation: scoped (system, term) aliases distinguish equivalent and conflicting terms across departments or applications.",
+            "Accuracy & quote audit: ontology-claim-reviewer independently checks whether quoted excerpts support each claim.",
+            "Relationship & structural review: ontology-model-reviewer checks edge directions, duplicates, competency-question coverage, and graph audits read-only alongside deterministic validators.",
+            "Visible disagreements: conflicting claims remain flagged as disputed rather than silently overwritten\u2014only human authority resolves them."
+          ]
+        }
+      ],
+      "claim_ids": [
+        "ASN-AGENT-CLAIM",
+        "ASN-AGENT-MODEL",
+        "ASN-UC-04",
+        "ASN-UC-08"
+      ],
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "improvements": [
+        "Add an automated pre-publish check verifying all CQ claims have non-empty descriptions, valid source revisions, and zero off-contract edge pairs before exporting HTML.",
+        "Add a concise plain-language trust rubric explaining what unreviewed, llm_generated, validated, and disputed mean to non-technical reviewers."
+      ]
+    },
+    {
+      "id": "ANS-CQ6",
+      "cq_id": "CQ6",
+      "category": "Knowledge quality and governance",
+      "question": "How can I correct, extend and maintain an ontology as organizational knowledge evolves, without losing previous human decisions or evidence?",
+      "previous_question": "How do humans review, correct, and override ontology facts while preserving history across refreshes?",
+      "summary": "Extend the ontology through incremental source ingestion and review, and record authoritative corrections in persistent overrides\u2014never by silently overwriting prior history. Human authority roles own all approvals, and approved overrides survive conflicting source refreshes.",
+      "sections": [
+        {
+          "heading": "Maintenance and correction workflow",
+          "bullets": [
+            "Role boundaries: domain SMEs, process owners, and policy, system, or publication authorities hold approval authority\u2014never AI agents.",
+            "Persistent human overrides: corrections and Word/JSON overrides live in overrides.json and take precedence over disputed claims.",
+            "Incremental evolution: when sources change, refreshes flag stale claims for re-review while preserving previous human decisions and evidence history.",
+            "Extending scope: add new sources, claims, or competency questions via building-ontologies while keeping existing stable IDs intact."
+          ]
+        }
+      ],
+      "claim_ids": [
+        "ASN-HUMAN-GATE",
+        "ASN-HUMAN-ROLES",
+        "ASN-ART-OVERRIDES",
+        "ASN-UC-06",
+        "ASN-UC-13"
+      ],
+      "gap_note": "Detailed refresh and correction procedures (correcting-knowledge.md, refreshing-knowledge.md) are not yet registered as canonical sources in sources.yaml.",
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "improvements": [
+        "Register correcting-knowledge.md and refreshing-knowledge.md in sources.yaml so maintenance claims stay directly traceable.",
+        "Add a CLI helper for comparing prior and updated override histories cleanly during multi-person review sessions."
+      ]
+    },
+    {
+      "id": "ANS-CQ7",
+      "cq_id": "CQ7",
+      "category": "Business discovery and modernization",
+      "question": "How can I use an ontology to understand and modernize a legacy application, recover undocumented business rules and discover requirements for its replacement?",
+      "previous_question": "How does the plugin support legacy modernization, undocumented business-rule recovery, and policy-vs-code reconciliation?",
+      "summary": "querying-ontologies\u2014with ontology-modernization-analyst for complex cases\u2014uses deterministic retrieval and modernization.py to trace dependencies, reconstruct workflows, recover undocumented rules from code and DDL, and compare layers so replacement requirements are grounded in evidence rather than assumptions.",
+      "sections": [
+        {
+          "heading": "Analytical layers compared",
+          "bullets": [
+            "Documented policy and formal procedures.",
+            "Reported behavior from staff testimony.",
+            "Implemented logic embedded in application code, triggers, and DDL.",
+            "Directly observed runtime behavior (when available)."
+          ]
+        },
+        {
+          "heading": "Replacement-requirements guardrail",
+          "bullets": [
+            "Legacy implementation behavior is never automatically treated as an approved replacement requirement; owner dispositions stay pending until human review separates genuine business needs from legacy defects or constraints."
+          ]
+        }
+      ],
+      "claim_ids": [
+        "ASN-SKILL-QUERY",
+        "ASN-AGENT-MOD",
+        "ASN-UC-02",
+        "ASN-UC-03",
+        "ASN-UC-04",
+        "ASN-UC-05",
+        "ASN-UC-09",
+        "ASN-UC-11",
+        "ASN-UC-12"
+      ],
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "improvements": [
+        "Publish a worked, anonymized legacy-to-modernization example showing all five distinct layers (policy, testimony, code/DDL, runtime observation, approved future requirement).",
+        "Add a structured template linking recovered business rules directly to owner disposition decisions (keep, change, retire, defect)."
+      ]
+    },
+    {
+      "id": "ANS-CQ8",
+      "cq_id": "CQ8",
+      "category": "Publishing and interoperability",
+      "question": "How can humans, AI agents and other applications consume, visualize and integrate the knowledge contained in an ontology?",
+      "previous_question": "How are offline HTML/D3 reports, JSON graph exports, RDF/OWL/SKOS/SHACL, and SQL projections produced and governed?",
+      "summary": "Humans explore offline HTML/D3 reports, AI agents consume ontology.graph.json and deterministic query_ontology.py packets (plus cached answers.json summaries), and external applications integrate via scoped RDF/Turtle, OWL, SKOS, SHACL, JSON-LD, SQLite, or PostgreSQL releases generated by exchange.py.",
+      "table": {
+        "headers": [
+          "Consumer / Output",
+          "Producer",
+          "Status"
+        ],
+        "rows": [
+          [
+            "Humans: offline HTML/D3 report",
+            "export_ontology_graph.py",
+            "Executable (embedded viewer & BC Design System)"
+          ],
+          [
+            "AI agents: ontology.graph.json & Q&A",
+            "export_ontology_graph.py / query_ontology.py",
+            "Executable (public contract + HTML-only answers.json)"
+          ],
+          [
+            "Semantic apps: RDF/Turtle, OWL, SKOS, SHACL, JSON-LD",
+            "exchange.py",
+            "Executable (optional rdflib/pyshacl)"
+          ],
+          [
+            "Relational apps: SQLite and PostgreSQL",
+            "exchange.py",
+            "Executable (optional psycopg for PostgreSQL)"
+          ],
+          [
+            "SPARQL hosting: Apache Jena / Fuseki",
+            "Documentation reference",
+            "Integration guidance only"
+          ]
+        ]
+      },
+      "sections": [
+        {
+          "heading": "Release governance",
+          "bullets": [
+            "Publication authorities approve classification ceilings and external releases.",
+            "ontology-publication-reviewer checks scope, omissions, and compatibility before sensitive or complex releases."
+          ]
+        }
+      ],
+      "claim_ids": [
+        "ASN-SKILL-PUB",
+        "ASN-EXP-BELONGS",
+        "ASN-DEPS-D3",
+        "ASN-PUB-FORMATS",
+        "ASN-GAP-FUSEKI",
+        "ASN-HUMAN-PUB",
+        "ASN-AGENT-PUB",
+        "ASN-UC-07",
+        "ASN-UC-14",
+        "ASN-UC-15"
+      ],
+      "gap_note": "Apache Jena / Fuseki hosting is documented as integration guidance only and is not implemented as an executable capability.",
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "improvements": [
+        "Keep Apache Jena / Fuseki clearly tagged as guidance-only in README and viewer outputs\u2014or add an optional smoke-tested local launcher script if demand justifies it.",
+        "Add a compact format-selection matrix inside publishing-ontologies/SKILL.md so users pick HTML/D3, JSON, RDF/OWL/SHACL, or SQL without reading multiple references."
+      ]
+    },
+    {
+      "id": "ANS-CQ9",
+      "cq_id": "CQ9",
+      "category": "Technical architecture and assurance",
+      "question": "How does agent-ontology protect sensitive information, preserve existing knowledge and maintain compatibility as ontologies and the plugin evolve?",
+      "previous_question": "How are backward compatibility, stable IDs, and restricted-information boundaries protected?",
+      "summary": "agent-ontology protects sensitive data through classification ceilings and authorized human approval, preserves prior knowledge through persistent overrides and stable IDs, and guards compatibility through automated golden-baseline contract tests.",
+      "sections": [
+        {
+          "heading": "Safeguards",
+          "bullets": [
+            "Public contract tests: tests/test_public_contract.py enforces byte equality against golden JSON baselines and strict reader acceptance.",
+            "Stable human overrides: overrides.json persists across refreshes so validated corrections are not silently overwritten.",
+            "HTML-only Q&A cache: optional answers.json embeds into ontology.html only, leaving ontology.graph.json byte-identical.",
+            "Classification enforcement: export enforces classification ceilings and authorized omissions, reviewed by ontology-publication-reviewer and approved by human publication/disclosure authorities."
+          ]
+        }
+      ],
+      "claim_ids": [
+        "ASN-CONTRACT-GOLDEN",
+        "ASN-ART-OVERRIDES",
+        "ASN-HUMAN-GATE",
+        "ASN-HUMAN-PUB",
+        "ASN-HUMAN-ROLES",
+        "ASN-AGENT-PUB",
+        "ASN-UC-15"
+      ],
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "improvements": [
+        "Update test_tabs_aria_valid in publishing-ontologies/tests/test_viewer_design.py from 6 to 7 tabs/tabpanels after adding Sources & evidence.",
+        "Add an automated test validating <area>/answers.json against publishing-ontologies/assets/answers.schema.json during export or CI."
+      ]
+    },
+    {
+      "id": "ANS-CQ10",
+      "cq_id": "CQ10",
+      "category": "Technical architecture and assurance",
+      "question": "What are the current capabilities, limitations and maturity of agent-ontology, and which capabilities have been independently verified?",
+      "previous_question": "Where are the real gaps between documented intent, implemented executables, and runtime verification?",
+      "summary": "The plugin's core build, query, modernization, HTML/D3 publishing, golden-contract, and scoped RDF/SQL exchange capabilities are implemented and exercised locally. Key maturity limitations include cross-skill coupling, guidance-only Fuseki hosting, Python environment prerequisites, and the absence of independent external verification or measured business ROI pilots.",
+      "table": {
+        "headers": [
+          "Area",
+          "Observed status"
+        ],
+        "rows": [
+          [
+            "Core workflows & contracts",
+            "Implemented and tested locally (build, query, publish, test_public_contract.py)."
+          ],
+          [
+            "Self-contained skills (Rule 8)",
+            "Gap: sibling core imports require installing all three skills together."
+          ],
+          [
+            "Cross-skill finalize hook",
+            "Gap: building-ontologies' workflow_gate.py calls publishing-ontologies' export_ontology_graph.py."
+          ],
+          [
+            "Apache Jena / Fuseki",
+            "Gap: documented as integration guidance only\u2014not executable."
+          ],
+          [
+            "Python environment",
+            "Gap: bare system python3 lacked PyYAML during self-hosting; a venv is required."
+          ],
+          [
+            "Architecture diagram",
+            "Gap: diagrams/architecture.svg lags diagrams/architecture.mmd."
+          ],
+          [
+            "Independent external verification",
+            "Not yet recorded: self-hosting claims remain draft/unreviewed pending human expert sign-off."
+          ]
+        ]
+      },
+      "claim_ids": [
+        "ASN-GAP-SELF-CONTAINED",
+        "ASN-DEP-FINALIZE-EDGE",
+        "ASN-DEP-QUERY-CORE",
+        "ASN-GAP-FUSEKI",
+        "ASN-GAP-PYYAML",
+        "ASN-GAP-ARCH-SVG",
+        "ASN-UC-10"
+      ],
+      "gap_note": "Independent third-party verification, quantified business ROI pilots, and remediation of the six tracked gaps are not yet completed; all claims in this draft self-model await human expert review.",
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "improvements": [
+        "Regenerate diagrams/architecture.svg from diagrams/architecture.mmd so visual docs match the current three-skill architecture.",
+        "Complete human expert review on the draft self-model claims so at least core architecture facts move beyond unreviewed status."
+      ]
+    },
+    {
+      "id": "ANS-QA-MODELING-01",
+      "category": "Getting started and methodology",
+      "title": "Combining schema-first, top-down, bottom-up, and middle-out modeling",
+      "question": "How does agent-ontology combine schema-first, top-down, bottom-up and middle-out modeling approaches to discover organizational knowledge, and how does it progressively refine its conceptual model when source code, business documentation and human expertise reveal unexpected concepts, relationships or contradictions?",
+      "summary": "agent-ontology selects its modeling approach based on available evidence. Its primary no-live-data approach combines schema-first and middle-out modeling, progressively refining the conceptual model as documentation, code, and human expertise reveal new concepts, relationships, or contradictions.",
+      "table": {
+        "headers": [
+          "Approach",
+          "Application"
+        ],
+        "rows": [
+          [
+            "Schema-first",
+            "Draft an initial conceptual structure (TBox) from confirmed competency questions before broad extraction."
+          ],
+          [
+            "Top-down",
+            "Cold-start subset when only competency questions, SME interviews, and standards exist (inferred until verified)."
+          ],
+          [
+            "Bottom-up",
+            "Discover concepts, rules, and implementation patterns directly from unstructured documents, DDL, or source code."
+          ],
+          [
+            "Middle-out",
+            "Start from core operational capabilities or workflows and reconcile upward to policy and downward to technical evidence."
+          ]
+        ]
+      },
+      "sections": [
+        {
+          "heading": "Progressive refinement",
+          "bullets": [
+            "Stage extraction: ontology-evidence-extractor writes candidate claims with source locators to staging JSON only.",
+            "Verify evidence: ontology-claim-reviewer independently checks whether quoted excerpts support each claim.",
+            "Review model coherence: ontology-model-reviewer checks edge directions, duplicates, CQ coverage, and graph audits read-only.",
+            "Human governance: domain SMEs and owners record review decisions and persistent overrides in overrides.json, which survive conflicting source refreshes."
+          ]
+        }
+      ],
+      "claim_ids": [
+        "ASN-SKILL-BUILD",
+        "ASN-AGENT-EXTRACT",
+        "ASN-AGENT-CLAIM",
+        "ASN-AGENT-MODEL",
+        "ASN-HUMAN-GATE",
+        "ASN-HUMAN-ROLES",
+        "ASN-ART-OVERRIDES"
+      ],
+      "gap_note": "Three methodology references (schema-first-modeling.md, guided-ingestion.md, and correcting-knowledge.md) have not yet been registered as canonical sources in sources.yaml. Additional modeling-mode claims require incorporation into assertions.json.",
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "improvements": [
+        "Register schema-first-modeling.md, guided-ingestion.md, and correcting-knowledge.md in sources.yaml and add modeling-mode claims to assertions.json.",
+        "Add a concise mode-selection table inside building-ontologies/SKILL.md summarizing when to use schema-first, middle-out, top-down, or bottom-up."
+      ]
+    },
+    {
+      "id": "ANS-QA-POPULATION-01",
+      "category": "Getting started and methodology",
+      "title": "Populating an ontology with real organizational data (TBox vs ABox)",
+      "question": "If I have an existing ontology that describes my organization's business concepts, relationships, rules and processes, how can I extend it with actual organizational data using traditional ontology population techniques? How does agent-ontology support mapping structured data from spreadsheets, databases, APIs and other sources to existing classes, properties and relationships, while preserving the distinction between the conceptual schema (TBox) and instance data (ABox), maintaining provenance, validating data quality and protecting sensitive information?",
+      "summary": "agent-ontology intentionally keeps the conceptual schema (TBox) separate from instance data (ABox) and does not ship an automated ETL/R2RML bulk population pipeline for live rows. Instead, it extracts structural metadata from spreadsheets, schemas, and APIs into the TBox, points abox.source at external data, validates rules with synthetic ABox files, and protects sensitive data through classification ceilings and sensitivity scans.",
+      "table": {
+        "headers": [
+          "Concern",
+          "How agent-ontology handles it",
+          "Status in plugin"
+        ],
+        "rows": [
+          [
+            "TBox vs ABox separation",
+            "ontology.yaml stores concepts, rules, and actions only; the validator rejects top-level instances, individuals, or data. External instance stores are referenced via abox.source.",
+            "Enforced"
+          ],
+          [
+            "Spreadsheets & schemas",
+            "Extracts column definitions, allowed values/dropdowns, formula rules, and constraints as configuration claims; live data rows are never quoted into the TBox.",
+            "Supported (schema-only)"
+          ],
+          [
+            "Synthetic ABox testing",
+            "check_vertical_slice.py --abox scratch/synthetic-abox.json tests guards and lifecycle transitions without touching production records.",
+            "Executable"
+          ],
+          [
+            "Live bulk mapping (R2RML/RML/ETL)",
+            "Traditional ontology population from live spreadsheet rows, relational databases, or APIs into populated ABox individuals/triples requires an external mapping pipeline.",
+            "Not implemented"
+          ],
+          [
+            "Provenance & quality",
+            "Every claim carries source_id, revision, and locator; scoped exchange releases emit SHACL/RDF/OWL/SQL projections via exchange.py.",
+            "Executable"
+          ],
+          [
+            "Sensitive-data protection",
+            "sources.yaml export_classification ceilings plus check_sensitivity.py scan for restricted references and PII patterns, blocking export (exit 1) until cleared.",
+            "Executable"
+          ]
+        ]
+      },
+      "sections": [
+        {
+          "heading": "Key terms in plain language",
+          "bullets": [
+            "TBox (Terminological Box / conceptual schema): the blueprint of your domain\u2014concepts, attributes, relationships, rules, and allowed actions (for example, 'an Application has a Status and must be reviewed'). Lives in ontology.yaml.",
+            "ABox (Assertional Box / instance data): the real-world records that follow that blueprint (for example, 'Application #1042, submitted on 2026-03-10, status Approved'). Stays in your external database, spreadsheet, or system\u2014referenced via abox.source.",
+            "Ontology population: loading real-world records (ABox) into a store mapped to your existing ontology classes and relationships (TBox).",
+            "R2RML / RML / ETL: standard mapping and data-pipeline techniques that convert relational database rows, spreadsheets, CSV, JSON, or API responses into structured ontology records.",
+            "Synthetic ABox: invented test records (no real personal or production data) used to check that your rules and workflow transitions behave as expected.",
+            "SHACL: a validation rule language that checks whether actual data records satisfy required fields, allowed values, and relationship counts."
+          ]
+        },
+        {
+          "heading": "Connecting real organizational data safely",
+          "bullets": [
+            "Register each source in sources.yaml with an honest export_classification and update abox.source in ontology.yaml to point at the external system, database, or file.",
+            "Keep row-level ETL/R2RML/API-to-ABox mapping in a dedicated external pipeline targeting your graph store or SQL database rather than embedding records into ontology.yaml.",
+            "Validate structural rules first using scratch/synthetic-abox.json with check_vertical_slice.py, and validate any exported RDF/OWL graph externally with SHACL shapes produced by exchange.py.",
+            "Run check_sensitivity.py before export or merge, and route classification ceilings and disclosure approvals through human publication authorities (assisted by ontology-publication-reviewer)."
+          ]
+        }
+      ],
+      "claim_ids": [
+        "ASN-SKILL-BUILD",
+        "ASN-PUB-FORMATS",
+        "ASN-HUMAN-PUB",
+        "ASN-AGENT-PUB",
+        "ASN-UC-02",
+        "ASN-UC-15",
+        "ASN-CONTRACT-GOLDEN"
+      ],
+      "gap_note": "No automated R2RML/RML/ETL instance-population tool exists in agent-ontology. In addition, semantic-vs-kinetic.md, schema-first-modeling.md, adding-sources-and-discovery.md, check_sensitivity.py, and check_vertical_slice.py are not yet registered in sources.yaml, and TBox/ABox population claims are not yet in assertions.json.",
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "improvements": [
+        "Decide explicitly whether live ABox population stays out of scope or deserves a documented reference pattern for external R2RML/RML/ETL pipelines.",
+        "Register semantic-vs-kinetic.md, adding-sources-and-discovery.md, check_sensitivity.py, and check_vertical_slice.py in sources.yaml."
+      ]
+    },
+    {
+      "id": "ANS-QA-EXCHANGE-01",
+      "category": "Publishing and interoperability",
+      "title": "Exporting, sharing, aligning, and federating ontologies across organizations",
+      "question": "How can I export and share an ontology built with agent-ontology so that another organization, project or AI agent can import, extend, reuse or federate it with an existing ontology? What exchange formats and tools are supported, including JSON, RDF, Turtle, OWL, SKOS, SHACL, JSON-LD, SQLite and PostgreSQL, and how are shared concepts, terminology, stable identifiers, relationships, provenance, human corrections, version compatibility and conflicting definitions handled during import, alignment or federation?",
+      "summary": "publishing-ontologies exports reviewed, scoped releases for reuse and federation through export_ontology_graph.py (JSON graph and offline HTML) and exchange.py (RDF/Turtle, OWL, SKOS, SHACL, JSON-LD, SQLite, and PostgreSQL). Releases stay governed by a local publication policy, deterministic IRIs, checksum pinning, and human-approved cross-area mappings\u2014while keeping authoritative YAML/JSON files canonical and never auto-merging definitions or inferring owl:sameAs.",
+      "table": {
+        "headers": [
+          "Format / tool",
+          "Producer",
+          "Scope and notes"
+        ],
+        "rows": [
+          [
+            "JSON graph & offline HTML",
+            "export_ontology_graph.py",
+            "Public contract (ontology.graph.json) plus offline HTML/D3 report; optional answers.json embeds into HTML only."
+          ],
+          [
+            "RDF / Turtle (ontology.ttl)",
+            "exchange.py build --rdf",
+            "N-Triples subset of Turtle using optional rdflib; verified by graph isomorphism against JSON-LD."
+          ],
+          [
+            "JSON-LD (ontology.jsonld)",
+            "exchange.py build --rdf",
+            "Expanded JSON-LD requiring no remote context."
+          ],
+          [
+            "OWL & SKOS",
+            "exchange.py build --rdf",
+            "Entities/attributes become OWL classes and datatype properties; SKOS concepts link via denotes; axioms cover subclass, equivalent, and disjoint statements."
+          ],
+          [
+            "SHACL (shapes.ttl)",
+            "exchange.py build --rdf / check",
+            "Separate shapes file checking target class, forward cardinality, min_count, max_count, and in; check validates local instance data via pySHACL."
+          ],
+          [
+            "SQLite",
+            "exchange.py build",
+            "Works with PyYAML only (no optional exchange deps). Version 1 schema with indexed labels, JSON payloads, and FK links."
+          ],
+          [
+            "PostgreSQL",
+            "exchange.py postgres",
+            "Same version 1 schema using optional psycopg[binary]; creates a separate ontology_ schema per projection digest inside an authorized transaction."
+          ],
+          [
+            "Apache Jena / Fuseki",
+            "Documented guidance only",
+            "Loopback SPARQL query pattern using versionIRI as named graph; not implemented as a managed server or deployment step."
+          ]
+        ]
+      },
+      "sections": [
+        {
+          "heading": "Identifiers, provenance, and human corrections",
+          "bullets": [
+            "Stable IRIs: term IRIs follow namespace/escaped-area/term/escaped-id (with /concept for SKOS and /release/escaped-release for version IRI). Label edits preserve identity; changed IDs create a new identity while retaining the old record with deprecated: true and replacement.",
+            "Terminology & aliases: one preferred label per language and explicitly approved alternative labels only; aliases.json redirects and inferred matches are never promoted automatically.",
+            "Provenance & evidence profile: the default vocabulary profile excludes assertions, instances, paths, and evidence text. Authorized evidence releases explicitly select claims with classification and review: approved, attaching PROV derivations to revision-specific sources (including both sides of disputes).",
+            "Human corrections: overrides live in canonical overrides.json and are preserved in the source area; publication approval is separate from domain review and uses approvedDigest to reject unexpected rebuild changes."
+          ]
+        },
+        {
+          "heading": "Version compatibility and federation",
+          "bullets": [
+            "Compatibility check: exchange.py compare OLD NEW reports added, changed, retired, and potentially breaking IDs within an area.",
+            "Governed federation: exchange.py federate governance.json AREA_A AREA_B activates only human-approved mapping pairs pinned to each release's inputDigest.",
+            "Conflict & safety guardrails: cycles and contradictory approved predicates fail the build; closeMatch is never chained, owl:sameAs is never inferred, and remote IRIs are never fetched. Local definitions remain independent."
+          ]
+        }
+      ],
+      "claim_ids": [
+        "ASN-SKILL-PUB",
+        "ASN-PUB-FORMATS",
+        "ASN-GAP-FUSEKI",
+        "ASN-CONTRACT-GOLDEN",
+        "ASN-ART-OVERRIDES",
+        "ASN-HUMAN-PUB",
+        "ASN-AGENT-PUB",
+        "ASN-UC-15"
+      ],
+      "gap_note": "Apache Jena / Fuseki hosting is documented as integration guidance only, and exchange.py has no built-in identity provider, automated redaction engine, or remote upload/publishing step. Additionally, semantic-interoperability.md and exchange-services.md are not yet registered as individual sources in sources.yaml.",
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "improvements": [
+        "Register semantic-interoperability.md and exchange-services.md in sources.yaml so federation and exchange claims are directly evidenced.",
+        "Add a short end-to-end federation checklist covering checksum pinning, compare OLD NEW, and human approval of exactMatch/closeMatch pairs."
+      ]
+    },
+    {
+      "id": "ANS-QA-MIGRATION-01",
+      "category": "Technical architecture and assurance",
+      "title": "Migrating an existing repository from agent-memory to agent-ontology",
+      "question": "How can I migrate an existing repository that previously used the building-ontologies skill from the agent-memory plugin to the new agent-ontology plugin and its three skills, without rebuilding or losing its existing ontology knowledge?",
+      "summary": "Existing ontology areas, schemas, IDs, competency questions, evidence, overrides, and published JSON/HTML remain unchanged during migration. Only plugin source paths, installation references, and skill routing need updating\u2014verified through read-only assessment, deterministic contract tests, and isolated acceptance checks before switching over.",
+      "table": {
+        "headers": [
+          "Migration check",
+          "Available tool or procedure",
+          "Verification status"
+        ],
+        "rows": [
+          [
+            "1. Read-only reference audit",
+            "building-ontologies/scripts/assess_migration.py --root <project> <approved-files>",
+            "Executable (redacts inputs by position)"
+          ],
+          [
+            "2. Update paths & install all 3 skills",
+            "Replace agent-memory/.../building-ontologies with agent-ontology/.../building-ontologies; install building, querying, and publishing together.",
+            "Documented (required due to sibling core imports)"
+          ],
+          [
+            "3. Preserve canonical knowledge",
+            "Leave ontology-area.yaml, ontology.yaml, sources.yaml, assertions.json, overrides.json, and aliases.json unchanged.",
+            "Contract-protected"
+          ],
+          [
+            "4. Downstream JSON compatibility",
+            "plugins/agent-ontology/tests/test_public_contract.py checks byte equality against golden baselines and strict reader acceptance.",
+            "Executable (golden baselines)"
+          ],
+          [
+            "5. Queries, overrides & refresh",
+            "Run query_ontology.py for a cited lookup, verify overrides survive, and test incremental refresh via workspace.py / workflow_gate.py on a copy first.",
+            "Executable"
+          ],
+          [
+            "6. HTML regeneration & viewer config",
+            "Run publishing-ontologies/scripts/export_ontology_graph.py; keep optional answers.json HTML-only and preserve viewer overrides in ontology-area.yaml.",
+            "Executable"
+          ],
+          [
+            "7. Specialist agents & semantic review",
+            "Verify .apm/agents/ specialists are installed; run ontology-model-reviewer read-only for semantic checks after migration.",
+            "Available when installed"
+          ]
+        ]
+      },
+      "sections": [
+        {
+          "heading": "Repeatable migration and rollback checklist",
+          "bullets": [
+            "Start read-only: run assess_migration.py on approved files (apm.yml, apm.lock.yaml, README.md, CI workflows, agent handoffs) and record the current git revision.",
+            "Install agent-ontology globally (keeping all three skills together) and update source paths/wrappers without touching existing area data directories.",
+            "Run isolated checks on a copy: execute a cited query_ontology.py lookup, verify human overrides persist, compare regenerated ontology.graph.json against the prior release, and inspect regenerated ontology.html.",
+            "Keep optional reports outside legacy publication directories and confirm custom viewer settings (perspectives, source_categories, family_labels, learning overrides) still render.",
+            "Rollback cleanly: because canonical area artifacts stay untouched, revert the updated path/APM references and restore the prior installed plugin version if any acceptance check fails."
+          ]
+        },
+        {
+          "heading": "Verified capabilities vs untested / missing tooling",
+          "bullets": [
+            "Verified: golden-baseline byte equality (test_public_contract.py), override persistence, HTML-only answers.json separation, and read-only reference scanning (assess_migration.py).",
+            "Untested / manual: there is no automated one-command consumer-repo migration script, automated rollback runner, or full cross-repo end-to-end migration harness verifying arbitrary external presentation customizations."
+          ]
+        }
+      ],
+      "claim_ids": [
+        "ASN-CONTRACT-GOLDEN",
+        "ASN-ART-OVERRIDES",
+        "ASN-DEP-BUILD-CORE",
+        "ASN-DEP-QUERY-CORE",
+        "ASN-DEP-PUB-CORE",
+        "ASN-DEP-FINALIZE-EDGE",
+        "ASN-GAP-SELF-CONTAINED"
+      ],
+      "gap_note": "No automated end-to-end consumer-repo migration or rollback script exists; migration assessment covers approved relative filenames only. In addition, migrating-from-agent-memory.md and assess_migration.py are not yet registered in sources.yaml.",
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "improvements": [
+        "Build a read-only migration report formatter checking apm.yml, skill paths, viewer overrides, and golden-baseline compatibility in one command.",
+        "Register migrating-from-agent-memory.md and assess_migration.py in sources.yaml."
+      ]
+    },
+    {
+      "id": "ANS-QA-SERVICE-DESIGN-01",
+      "category": "Business value and adoption",
+      "title": "Continuous feedback loop for service design, BA, and project delivery",
+      "question": "For project teams accustomed to service design, traditional business analysis, business process modeling and requirements gathering, what additional value does ontology-driven knowledge discovery provide, particularly for teams with no previous ontology experience?",
+      "summary": "agent-ontology complements service design, business analysis, process modeling, and requirements gathering by turning their deliverables into a living, bidirectional knowledge loop: teams query existing knowledge and gaps before workshops, then feed validated outputs back into the ontology so every stage and future project reuses verified, cited knowledge without duplicating documentation.",
+      "table": {
+        "headers": [
+          "Project stage",
+          "Consumed from ontology",
+          "Contributed back as source evidence",
+          "How incorporated"
+        ],
+        "rows": [
+          [
+            "Initial discovery",
+            "Known concepts, systems, prior decisions, and open evidence gaps",
+            "Policies, manuals, legacy code, DDL, and stakeholder notes",
+            "Register in sources.yaml; extract candidate claims via building-ontologies"
+          ],
+          [
+            "Service design",
+            "Actors, handoffs, rules, and policy-vs-code conflicts",
+            "Workshop findings, journey maps, and service blueprints",
+            "Attach as advisory/reported sources; target interviews to unresolved gaps"
+          ],
+          [
+            "Business analysis & requirements",
+            "Traced rules, scoped terminology, and lifecycle states",
+            "Process models, requirements docs, and approved business decisions",
+            "Reconcile conflicts; record human decisions in overrides.json"
+          ],
+          [
+            "Development",
+            "Verified rules, interfaces, and modernization constraints",
+            "Application source code, ADRs, API specs, and schema migrations",
+            "Incremental refresh flags stale claims; code claims stay distinct from policy"
+          ],
+          [
+            "Testing & QA",
+            "Expected rules, guards, and exception paths",
+            "Test results, defect records, and runtime observations",
+            "Add as verification/observed evidence; confirm or contradict static claims"
+          ],
+          [
+            "Operational handover",
+            "Complete connected model and review queue status",
+            "Updated SOPs, runbooks, and release snapshots",
+            "Regenerate HTML/D3 and scoped releases via publishing-ontologies"
+          ]
+        ]
+      },
+      "sections": [
+        {
+          "heading": "Five states kept distinct throughout delivery",
+          "bullets": [
+            "Documented intent: legislation, policies, and formal procedures.",
+            "Current implementation: rules, validations, and workflows embedded in code and DDL.",
+            "Observed behavior: verified test outcomes and production runtime evidence.",
+            "Proposed future state: workshop concepts, journey maps, and candidate requirements.",
+            "Approved future state: decisions explicitly validated or overridden by human authority roles."
+          ]
+        },
+        {
+          "heading": "Avoiding duplicate documentation (implemented vs proposed)",
+          "bullets": [
+            "Reuse existing deliverables: teams register the maps, specs, ADRs, code, and test artifacts they already produce as revisioned sources\u2014they do not maintain a parallel manual wiki.",
+            "Cross-project compounding: querying-ontologies surfaces enriched knowledge for later projects in the same domain while preserving prior overrides and review history.",
+            "Implemented today: querying before workshops, incremental refresh (workspace.py / workflow_gate.py), source registration, human overrides, and HTML regeneration.",
+            "Not implemented: automatic live push/sync from external tools (Jira, SharePoint, Figma, Miro) into the ontology; updates are triggered explicitly through authorized workflows."
+          ]
+        }
+      ],
+      "claim_ids": [
+        "ASN-VISION-01",
+        "ASN-FEEDBACK-LOOP",
+        "ASN-UC-01",
+        "ASN-UC-02",
+        "ASN-UC-03",
+        "ASN-UC-04",
+        "ASN-UC-05",
+        "ASN-UC-06",
+        "ASN-UC-07",
+        "ASN-UC-08",
+        "ASN-UC-11",
+        "ASN-UC-12",
+        "ASN-UC-13",
+        "ASN-HUMAN-GATE",
+        "ASN-HUMAN-ROLES"
+      ],
+      "gap_note": "Automated push/sync integrations from external project tools (Jira, SharePoint, Figma, Miro) are not implemented. Dedicated worked case studies comparing BPMN/service-blueprint deliverables with ontology-backed outputs are not yet registered in sources.yaml.",
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "improvements": [
+        "Create a concise project-delivery playbook (workshop -> source registration -> claim review -> HTML regeneration) for BA and service-design teams.",
+        "Document practical intake conventions for exporting workshop notes, journey maps, and ADRs as revisioned sources without duplicating documentation."
+      ]
+    },
+    {
+      "id": "ANS-QA-EXECUTIVE-01",
+      "category": "Business value and adoption",
+      "title": "Why invest in an ontology when we already have SharePoint, BA, and AI search?",
+      "question": "A sceptical business leader asks: Why do we need an ontology? Aren't we overcomplicating things? We already have business analysts, service designers, process maps, requirements documents, SharePoint, enterprise architecture tools and AI assistants that can search our documentation.",
+      "summary": "Sometimes you do not need an ontology\u2014plain documentation, SharePoint, and good business analysis are enough for small, stable, well-understood areas. An ontology earns its keep only when knowledge is split across policies, systems, legacy code, and experienced staff, and the cost of missed rules, repeated discovery, or contradictory answers outweighs the effort to maintain a shared, evidence-backed map.",
+      "table": {
+        "headers": [
+          "Approach",
+          "What it handles well",
+          "Where gaps remain"
+        ],
+        "rows": [
+          [
+            "SharePoint & AI search (RAG)",
+            "Finding passages quickly inside individual documents",
+            "Returns disconnected excerpts; struggles to flag contradictions, outdated docs, undocumented code rules, or which source has authority."
+          ],
+          [
+            "Process maps & requirements docs",
+            "Capturing a point-in-time view for one project",
+            "Often disconnected from actual system logic and archived after launch, forcing the next team to rediscover the same domain."
+          ],
+          [
+            "Shared operational ontology",
+            "Connecting terms, rules, workflows, responsibilities, systems, and source evidence\u2014including disagreements",
+            "Adds upfront structuring effort and ongoing ownership; can become stale if no one reviews changes or links refreshes to delivery."
+          ]
+        ]
+      },
+      "sections": [
+        {
+          "heading": "When to invest vs keep it simple",
+          "bullets": [
+            "Skip it (for now): single-team, low-risk changes with clean, current documentation and no legacy code or cross-department conflicts.",
+            "Worth a small pilot: legacy modernization, regulated programs with conflicting policy vs system behavior, high retirement/turnover risk, or AI assistants needing reliable, cited answers across fragmented sources.",
+            "Start small: pick one high-risk service or system, answer 5 to 10 concrete leadership questions, keep human owners responsible for sign-off, and expand only if the pilot proves value."
+          ]
+        },
+        {
+          "heading": "Costs, risks, and honest proof points",
+          "bullets": [
+            "Ongoing obligations: requires named subject-matter owners, periodic refresh when policies or systems change, and governance over sensitive information\u2014without ownership, it risks becoming another outdated artifact.",
+            "Pilot indicators to measure (no invented ROI): number of undocumented rules surfaced before build, conflicts resolved early, time to onboard new analysts, repeated discovery questions eliminated, and % of requirements traced to approved policy or verified system evidence.",
+            "Evidence status: the plugin's capabilities (source citations, conflict surfacing, human overrides, offline reports) are implemented; quantified business ROI figures have not yet been demonstrated inside this ontology and require pilot validation."
+          ]
+        }
+      ],
+      "claim_ids": [
+        "ASN-VISION-01",
+        "ASN-UC-01",
+        "ASN-UC-02",
+        "ASN-UC-03",
+        "ASN-UC-04",
+        "ASN-UC-06",
+        "ASN-UC-07",
+        "ASN-UC-11",
+        "ASN-UC-12",
+        "ASN-UC-13",
+        "ASN-HUMAN-GATE",
+        "ASN-HUMAN-ROLES",
+        "ASN-ART-OVERRIDES"
+      ],
+      "gap_note": "Quantified ROI benchmarks, maintenance cost baselines, and measured government pilot outcomes are not present in sources.yaml or assertions.json; claims about reduced discovery effort or risk remain hypotheses to validate through a bounded pilot.",
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "improvements": [
+        "Run one bounded real-world pilot measuring discovery hours, undocumented rules found, conflicts surfaced early, and onboarding time so future answers cite measured evidence rather than hypotheses.",
+        "Add a 1-page Go / No-Go pilot readiness checklist for sponsors deciding between SharePoint/RAG and an ontology."
+      ]
+    },
+    {
+      "id": "ANS-QA-AGENT-QA-01",
+      "category": "Getting started and methodology",
+      "title": "How an AI agent actually uses the ontology and graph to answer questions",
+      "question": "When an LLM or AI agent answers a question about an organization, business domain or software system, how does it actually use the ontology and its knowledge graph to formulate its answer?",
+      "summary": "This answer separates what agent-ontology actually runs today (its real skills, scripts, and references) from general industry approaches and current gaps. Today, the agent follows querying-ontologies/SKILL.md to check answers.json first, run query_ontology.py deterministically over ontology.graph.json, trace cited claims and overrides, and read raw source files only when gaps or staleness appear.",
+      "sections": [
+        {
+          "heading": "What agent-ontology actually executes today",
+          "bullets": [
+            "Instructions loaded: querying-ontologies/SKILL.md and references/answering-knowledge-questions.md instruct the agent to run cache-first, read-only retrieval.",
+            "1. Discover workspace: query_ontology.py resolve_manifest() scans .agent/ontology-areas.json, temp/, docs/ontologies/, ontologies/, and ontology/, then checks graph timestamp staleness via _check_graph_staleness().",
+            "2. Check cached answers (CAG): the agent inspects <area>/answers.json for a matching answer whose export_fingerprint matches the current graph, noting llm_generated vs validated status.",
+            "3. Match question to graph: rank_concepts() matches query tokens against entity names, ontology.yaml synonyms, aliases.json, and definitions using deterministic IDF scoring.",
+            "4. Retrieve focused subgraph: _collect_concept_details() gathers direct relationships and assertions; typed --op flags call _op_compare_control(), _op_trace_impact() (BFS multi-hop), and _op_evidence_gaps().",
+            "5. Trace evidence & overrides: _build_assertion_record() resolves source_id@revision and locators, flags disputed or stale claims, and surfaces human overrides applied by export_ontology_graph.py from overrides.json.",
+            "6. Worked trace today: asking \"What depends on publishing-ontologies?\" resolves agent-ontology -> checks answers.json -> matches capability:PublishingOntologiesSkill -> retrieves ASN-DEP-FINALIZE-EDGE, ASN-EXP-BELONGS, and ASN-GAP-SELF-CONTAINED with source revisions -> returns a cited answer."
+          ]
+        },
+        {
+          "heading": "General industry context (for comparison)",
+          "table": {
+            "headers": [
+              "Approach",
+              "Retrieval mechanism",
+              "How contradictions & provenance behave"
+            ],
+            "rows": [
+              [
+                "Plain LLM Q&A",
+                "Parametric memory only",
+                "No source citations, no conflict awareness, high risk of plausible guesses."
+              ],
+              [
+                "Document RAG",
+                "Vector/chunk similarity over raw files",
+                "Finds text passages quickly, but loses typed relationships, authority roles, and persistent human overrides."
+              ],
+              [
+                "Generic GraphRAG",
+                "Entity graph + community summaries",
+                "Captures multi-hop structure, but varies widely on evidence citations and human review governance."
+              ],
+              [
+                "agent-ontology (today)",
+                "answers.json + deterministic query_ontology.py (IDF/alias + BFS) + source locators",
+                "Preserves revisioned citations, authority roles, disputed claims, human overrides, and explicit gap notes."
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Key terms in plain language",
+          "bullets": [
+            "CAG (Cache-Augmented Generation): checking previously synthesized answers in answers.json before re-reading the graph and sources.",
+            "RAG (Retrieval-Augmented Generation): searching source documents for relevant text snippets before answering.",
+            "IDF scoring: ranking term matches by rarity so specific domain words outweigh generic words.",
+            "BFS (Breadth-First Search): walking outward hop-by-hop from a starting concept to trace upstream or downstream impact."
+          ]
+        },
+        {
+          "heading": "Gaps and manual steps today",
+          "bullets": [
+            "Prompt-driven orchestration: checking answers.json first and choosing --query vs --op is instructed by SKILL.md\u2014there is no single automated wrapper enforcing it.",
+            "No semantic vector search: query_ontology.py uses exact/partial token, alias, and IDF matching rather than embeddings, so phrasing mismatches can return no_match.",
+            "Manual fallback to raw files: when query_ontology.py returns no_match, stale_graph, stale_evidence, or disputed claims, the agent must decide to inspect original source files itself.",
+            "Unmeasured benefits: lower hallucination risk, fewer repeated file reads, and token savings are design goals\u2014not formally benchmarked metrics in this repository."
+          ]
+        }
+      ],
+      "claim_ids": [
+        "ASN-SKILL-QUERY",
+        "ASN-SKILL-BUILD",
+        "ASN-DEP-QUERY-CORE",
+        "ASN-AGENT-CLAIM",
+        "ASN-AGENT-MODEL",
+        "ASN-ART-OVERRIDES",
+        "ASN-HUMAN-GATE",
+        "ASN-GAP-SELF-CONTAINED"
+      ],
+      "gap_note": "CAG-first lookup is prompt-instructed rather than enforced by a single CLI wrapper; query_ontology.py uses token/alias/IDF matching (no vector embeddings); and accuracy/token-saving benchmarks versus document RAG have not been run or registered in sources.yaml.",
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "improvements": [
+        "Add a single optional CLI flag or helper that checks answers.json (matching export_fingerprint) before falling back to query_ontology.py so CAG-first behavior is deterministic rather than prompt-only.",
+        "Consider optional synonym expansion or hybrid fuzzy matching in query_ontology.py to reduce no_match responses when users phrase questions differently.",
+        "Run a reproducible benchmark comparing plain LLM, document RAG, and agent-ontology on accuracy, citation faithfulness, and token usage.",
+        "Optionally integrate managing-vector-db (ChromaDB) as a rebuildable, classification-respecting semantic retrieval pre-step that proposes candidate concept IDs into query_ontology.py without adding ChromaDB as a hard dependency."
+      ]
+    }
+  ]
+}

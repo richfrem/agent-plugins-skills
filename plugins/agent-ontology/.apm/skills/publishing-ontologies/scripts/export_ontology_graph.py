@@ -360,13 +360,18 @@ def _build_summary(
         cq_node = f"cq:{cid}"
         linked_elems = sum(1 for e in edges if e["target"] == cq_node and e["type"] == "serves")
         linked_asns = sorted(a["id"] for a in assertions if cid in (a.get("cq_ids") or []))
-        cq_coverage.append({
+        entry: dict[str, Any] = {
             "id": cid,
             "question": cq.get("question", ""),
             "element_count": linked_elems,
             "assertion_ids": linked_asns,
             "summary_note": f"{linked_elems} model element(s), {len(linked_asns)} assertion(s)",
-        })
+        }
+        if cq.get("category"):
+            entry["category"] = cq["category"]
+        if cq.get("previous_question"):
+            entry["previous_question"] = cq["previous_question"]
+        cq_coverage.append(entry)
     return {
         "ok": not report.errors,
         "promotion_ready": bool(report.promotion and report.promotion.get("ready")),

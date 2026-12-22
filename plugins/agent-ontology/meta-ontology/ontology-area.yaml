@@ -6,13 +6,14 @@ paths:
   ontology: ontology.yaml
   sources: sources.yaml
   assertions: assertions.json
+  answers: answers.json
   overrides: overrides.json
   review_log: review-log.md
-  graph: outputs/ontology.graph.json
-  report: outputs/ontology.html
+  graph: ontology.graph.json
+  report: index.html
   aliases: aliases.json
   file_state: source_hashes.json
-repo_relative_root: plugins/agent-ontology/.apm/skills/building-ontologies/assets/examples/agent-ontology
+repo_relative_root: plugins/agent-ontology/meta-ontology
 overview:
   eyebrow: "AGENT ONTOLOGY · KNOWLEDGE EXPLORER · SELF-MODEL"
   title: "Understanding complex organizations and systems"
@@ -68,6 +69,16 @@ overview:
         - {tag: "Humans", kind: "human_reviewed", label: "Visual reports & learning", text: "Interactive offline HTML/D3 exploration, 13-topic Learn ontologies guide, Review queue, and executive briefings."}
         - {tag: "AI agents", kind: "documented", label: "Contextual retrieval & CAG", text: "Deterministic query_ontology.py retrieval paired with cached answers.json summaries (flagged LLM generated until human validated)."}
         - {tag: "Systems", kind: "configured", label: "Machine-readable exchange", text: "Backward-compatible ontology.graph.json, RDF/OWL/SKOS/SHACL/JSON-LD, SQLite/PostgreSQL projections, and federation (Fuseki/Jena guidance-only)."}
+    - heading: "Continuous feedback loop across project delivery"
+      lead: "An operational ontology is a living resource teams both consume and enrich—reusing existing project deliverables as evidence sources rather than maintaining a separate manual repository."
+      steps:
+        - "Query ontology before workshops"
+        - "Target interviews to open gaps"
+        - "Deliverables produced (maps, specs, code, tests)"
+        - "Incremental ingest (building-ontologies)"
+        - "Human review & persistent overrides"
+        - "Regenerate report & share (publishing-ontologies)"
+      note: "Keep five states distinct as knowledge evolves: documented intent, current implementation, observed behavior, proposed future state, and approved future state. Incremental refresh, source registration, overrides, querying, and HTML regeneration are implemented; automated push from external tools (Jira, SharePoint, Figma) is not."
 viewer:
   source_categories:
     - {id: plugin_docs, label: Plugin documentation, match: {kind: [manual, procedure, analysis]}}

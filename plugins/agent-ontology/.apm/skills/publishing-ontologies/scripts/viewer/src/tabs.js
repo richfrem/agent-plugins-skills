@@ -1,6 +1,6 @@
 import { state, writeHash, call } from "./state.js";
 
-const TABS = ["overview", "learn", "questions", "explore", "review", "details"];
+const TABS = ["overview", "learn", "questions", "explore", "sources", "review", "details"];
 
 // WAI-ARIA tabs: the tablist holds only tabs, panels are toggled with `hidden`, roving tabindex.
 export function switchTab(name, { focus = false } = {}) {

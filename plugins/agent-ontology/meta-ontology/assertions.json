@@ -520,6 +520,19 @@
       "established_by": "agent_proposed",
       "confidence": "EXTRACTED",
       "authority_role": "advisory"
+    },
+    {
+      "id": "ASN-FEEDBACK-LOOP",
+      "label": "Continuous bidirectional knowledge feedback loop",
+      "description": "Project teams both query existing knowledge and incrementally contribute deliverables (workshop outputs, specs, code, test results) back into the ontology via building-ontologies, human review, and publishing-ontologies.",
+      "cq_ids": ["CQ4", "CQ6"],
+      "subject": "capability:BuildingOntologiesSkill",
+      "relationship": "enables",
+      "object": "initiative:HumanKnowledgeRefinementUseCase",
+      "evidence_refs": [{"source_id": "SRC-README", "revision": "docs/ontology-vision-and-use-cases", "excerpt": "Interactive interviews, expert validation, corrections, Word/JSON overrides, and conflict history"}],
+      "established_by": "agent_proposed",
+      "confidence": "EXTRACTED",
+      "authority_role": "advisory"
     }
   ]
 }

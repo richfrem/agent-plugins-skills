@@ -2288,3 +2288,27 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Severity:** M
 - **Repeat:** NO
 - **Status:** RESOLVED
+
+### 2026-12-22 — `agent-ontology` Ask & explore layout, `answers.schema.json`, and single `meta-ontology/` consolidation
+- **Logged date:** 2026-12-22
+- **Cycle/Session ID:** `7e2458b2-920b-40cc-aa8a-d86bd10ef1c5`
+- **Artifact affected:** `plugins/agent-ontology/` (`viewer.css`, `overview.js`, `export_ontology_graph.py`, `answers.schema.json`, `meta-ontology/`, `README.md`, `SKILL.md` x2, `report-viewer.md`, `refreshing-knowledge.md`, `answering-knowledge-questions.md`)
+- **Friction observed:** (1) `.cq-answer-text` capped width at `72ch` and `.cq-summary` wrapped question titles beside metadata; (2) `answers.json` lacked a formal schema for structured readable articles, optional short `title`, `category`, `previous_question`, and `improvements`; (3) self-hosting meta-ontology was duplicated across `temp/knowledge-area-agent-ontology/` and `building-ontologies/assets/examples/agent-ontology/`, separate from `meta-ontology/index.html`.
+- **Why not fixed now:** Fixed inline.
+- **Recommended fix:** Removed `max-width: 72ch` cap, stacked question headers above metadata, added safe DOM-only structured rendering + human-readable evidence pills + gap callouts + `improvements` callout + dynamic subject categorization, created `publishing-ontologies/assets/answers.schema.json`, consolidated all canonical files + flat `ontology.graph.json` + `index.html` into `plugins/agent-ontology/meta-ontology/`, and removed duplicate folders.
+- **Evidence/repro:** `validate_ontology.py` returns `0 error(s), 0 warning(s)`; `export_ontology_graph.py --manifest plugins/agent-ontology/meta-ontology/ontology-area.yaml` exports `140 nodes, 354 edges`; `pytest plugins/agent-ontology/tests/test_public_contract.py` returns `9 passed`.
+- **Severity:** M
+- **Repeat:** NO
+- **Status:** RESOLVED
+
+### 2026-12-22 — `test_tabs_aria_valid` asserts 6 tabs after adding `Sources & evidence` tab
+- **Logged date:** 2026-12-22
+- **Cycle/Session ID:** `7e2458b2-920b-40cc-aa8a-d86bd10ef1c5`
+- **Artifact affected:** `plugins/agent-ontology/.apm/skills/publishing-ontologies/tests/test_viewer_design.py`
+- **Friction observed:** `test_tabs_aria_valid` asserts `t.count('role="tabpanel"') == 6 and t.count('role="tab"') == 6`, whereas `shell.html` now has 7 tabs/tabpanels after adding the `Sources & evidence` tab.
+- **Why not fixed now:** Left untouched under verifier sovereignty pending explicit test-baseline update approval.
+- **Recommended fix:** Update expected tab/tabpanel count in `test_tabs_aria_valid` from `6` to `7`.
+- **Evidence/repro:** `pytest plugins/agent-ontology/.apm/skills/publishing-ontologies/tests/test_viewer_design.py -k test_tabs_aria_valid`.
+- **Severity:** S
+- **Repeat:** NO
+- **Status:** OPEN

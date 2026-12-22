@@ -8,7 +8,7 @@ Keep the existing competency-question workflow (`ontology.yaml` design, review, 
 
 ## 1. Identify the Target Knowledge Area (No Path Re-Entry)
 
-Check `<area>/answers.json` first (**CAG over RAG**): if a cached entry answers the question and matches the current `export_fingerprint`, reuse it and state its status (`llm_generated` vs `validated`). Otherwise run deterministic retrieval below; when answering a new or stale question, you may append/update `<area>/answers.json` with `status: "llm_generated"` (never overwrite a `validated` entry without asking).
+Check `<area>/answers.json` first (**CAG over RAG**): if a cached entry answers the question and matches the current `export_fingerprint`, reuse it and state its status (`llm_generated` vs `validated`). Otherwise run deterministic retrieval below; when answering a new or stale question, you may append/update `<area>/answers.json` conforming to [answers.schema.json](../../publishing-ontologies/assets/answers.schema.json) with `status: "llm_generated"` (never overwrite a `validated` entry without asking). Prefer a concise `summary` plus optional structured `table`, `bullets`, `sections`, and `gap_note` (plain text only—never raw HTML) so answers read as scannable knowledge articles.
 
 Never make the user re-enter file paths when the knowledge area already exists:
 

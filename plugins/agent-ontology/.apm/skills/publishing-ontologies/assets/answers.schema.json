@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-ontology.local/schemas/answers.schema.json",
+  "title": "Ontology Cached Answers (answers.json)",
+  "description": "Optional companion Q&A cache embedded into ontology.html only (leaving ontology.graph.json unchanged). Supports concise plain-text summaries and structured readable knowledge articles rendered safely without raw HTML.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "answers"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "answers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/answer"
+      }
+    }
+  },
+  "$defs": {
+    "table": {
+      "type": "object",
+      "required": [
+        "headers",
+        "rows"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "headers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "heading": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "paragraphs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "bullets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "table": {
+          "$ref": "#/$defs/table"
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "required": [
+        "id",
+        "question",
+        "summary",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cq_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Set when answering a canonical competency question from ontology.yaml; omit for ad-hoc Q&A entries."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional short heading for the collapsed accordion row; falls back to question when omitted."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional reusable subject category for grouping and filtering in Ask & explore."
+        },
+        "previous_question": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional prior wording preserved when a question is materially revised."
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1
+            }
+          ],
+          "description": "Concise introductory answer summary (plain text or paragraph array; never raw HTML)."
+        },
+        "table": {
+          "$ref": "#/$defs/table"
+        },
+        "bullets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/section"
+          }
+        },
+        "claim_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "gap_note": {
+          "type": "string",
+          "description": "Unresolved knowledge gaps, unregistered sources, or missing modeling claims."
+        },
+        "improvements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Optional concrete future improvements to skills, scripts, references, or workflows surfaced by this question."
+        },
+        "export_fingerprint": {
+          "type": "string"
+        },
+        "generated_on": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "generated_by": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "llm_generated",
+            "validated"
+          ]
+        }
+      }
+    }
+  }
+}

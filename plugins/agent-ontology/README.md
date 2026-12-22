@@ -96,20 +96,22 @@ python3 scripts/modernization.py "$work/area" --trace P1 --markdown
 P1 section 4 requires supervisor approval for all closures. F1 checks approval on screen, while C1/B1 route a nightly CLOSE event into D1, where the hold check and D2 schema allow an unapproved write if no hold exists. I1 leaves upstream screening unknown. The [generated report](.apm/skills/querying-ontologies/assets/examples/closure/report.md) keeps replacement decisions `pending` and production observation `unknown`.
 
 Other shipped examples:
-- [agent-ontology (self-hosting meta-ontology)](.apm/skills/building-ontologies/assets/examples/agent-ontology/ontology-area.yaml) — living, queryable model of this plugin (skills, 5 specialist agents, shared core, deps, contracts, all 15 use cases, and real gaps). Paired with the bundled educational [learning-nodes.seed.json](.apm/skills/publishing-ontologies/assets/learning-nodes.seed.json).
+- [agent-ontology (self-hosting meta-ontology)](meta-ontology/ontology-area.yaml) — living, queryable model of this plugin (skills, 5 specialist agents, shared core, deps, contracts, all 15 use cases, and real gaps). Paired with the bundled educational [learning-nodes.seed.json](.apm/skills/publishing-ontologies/assets/learning-nodes.seed.json).
 - [order-fulfilment](.apm/skills/building-ontologies/assets/examples/order-fulfilment/ontology.yaml) — semantic/kinetic layers, action guards, and synthetic ABox vertical slice.
 - [forms-signature-trace](.apm/skills/building-ontologies/assets/examples/forms-signature-trace/ontology-area.yaml) — conflicting sources, human override resolution, and scoped exchange policy (`publication.json`).
 
 ## Meta-ontology & self-hosting knowledge resource
 
+**Open prebuilt snapshot:** [meta-ontology/index.html](meta-ontology/index.html) (offline HTML/D3 explorer — generated directly from the canonical files in `meta-ontology/`).
+
 One canonical model serves humans (interactive HTML/D3), AI agents (deterministic `query_ontology.py`), maintainers (incremental refresh & overrides), and acceptance testing. Mandatory execution rules stay in `SKILL.md` and operational references—if the meta-ontology disagrees with current code or `SKILL.md`, trust the authoritative files and refresh the meta-ontology.
 
-Because it ships inside `.apm/skills/building-ontologies/assets/examples/agent-ontology/`, APM deploys it alongside the plugin so both repository users and installed agents can query it (no duplicate copies, no fourth skill).
+The canonical meta-ontology files (`ontology-area.yaml`, `ontology.yaml`, `sources.yaml`, `assertions.json`, `answers.json`, `ontology.graph.json`, `index.html`) live together in `plugins/agent-ontology/meta-ontology/` in the repository (single source of truth; no duplicate copies, no fourth skill). Note that APM deploys only `.apm/skills/` and `.apm/agents/`, so installed-only consumers should reference the repository copy or copy `meta-ontology/` to a working folder.
 
 **Generate & open the interactive HTML (from a disposable copy):**
 ```sh
 work=$(mktemp -d)
-cp -R .apm/skills/building-ontologies/assets/examples/agent-ontology "$work/area"
+cp -R meta-ontology "$work/area"
 python3 .apm/skills/building-ontologies/scripts/workflow_gate.py finalize --manifest "$work/area/ontology-area.yaml" --no-wave
 open "$work/area/outputs/ontology.html"   # Overview, Learn ontologies (13 topics), Explore graph, Review queue
 ```
@@ -120,7 +122,7 @@ For the education-only page without the self-model, run `python3 scripts/export_
 - *Explain ontology fundamentals / what does `agent-ontology` do?* → `querying-ontologies` against `agent-ontology/ontology-area.yaml`
 - *Which skill handles human corrections? / Show dependencies between the three skills.* → `query_ontology.py --op trace-impact`
 - *Refresh the meta-ontology / add research on ontology design patterns / refine a definition or diagram.* → `building-ontologies` (`refreshing-knowledge.md`, `correcting-knowledge.md`, `overrides.py`) and `publishing-ontologies` (`viewer.perspectives` before touching shared viewer code)
-- *Investigate docs-vs-code gaps or repeat the self-hosting acceptance scenario.* → opt-in run of [SELF-HOSTING-REPORT.md](.apm/skills/building-ontologies/assets/examples/agent-ontology/SELF-HOSTING-REPORT.md) workflow; deterministic validators stay separate from agent-assisted review.
+- *Investigate docs-vs-code gaps or repeat the self-hosting acceptance scenario.* → opt-in run of [SELF-HOSTING-REPORT.md](meta-ontology/SELF-HOSTING-REPORT.md) workflow; deterministic validators stay separate from agent-assisted review.
 
 **Same pattern for other products/platforms:** copy this workspace approach to model **Agentic OS**, **Oracle Forms Workbench**, **Forensic Code Auditor**, **Azure Landing Zone**, or legacy business applications without hardcoding `agent-ontology` specifics.
 

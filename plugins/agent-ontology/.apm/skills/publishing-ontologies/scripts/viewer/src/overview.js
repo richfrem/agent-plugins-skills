@@ -67,54 +67,65 @@ function hero(graph) {
   return sec;
 }
 
-// Compact contextual prompt generator at the top of Overview (offline, domain-neutral).
+// Compact contextual prompt generator at the top of Ask & explore (offline, domain-neutral).
 function askThisOntology(graph) {
   const o = graph.ontology || {};
   const ov = graph.overview || {};
   const fp = (graph.summary && graph.summary.export_fingerprint) || "unknown";
   const areaId = (graph.summary && graph.summary.area_id) || o.name || "ontology-area";
   const areaTitle = ov.title || o.name || areaId;
-  const sec = el("section", { class: "brief-section ask-box", "aria-labelledby": "ask-heading" });
-  sec.appendChild(el("h2", { id: "ask-heading" }, "Ask this ontology"));
-  sec.appendChild(el("p", { class: "hint" }, "Explore something not already answered in this report. Generates a contextual prompt for your preferred external AI agent (offline—no backend or API keys)."));
+  const cachedIds = new Set((graph.answers || []).filter((a) => a && a.cq_id && a.summary).map((a) => a.cq_id));
 
-  const input = el("input", {
-    type: "text",
+  const sec = el("section", { class: "ask-box", "aria-labelledby": "ask-heading" });
+  sec.appendChild(el("h1", { id: "ask-heading" }, "Ask & explore"));
+  sec.appendChild(el("p", { class: "ix-lead" }, "Explore existing knowledge or investigate a new question about this subject using your preferred AI agent (offline—no backend or API keys)."));
+
+  const input = el("textarea", {
+    rows: "3",
     class: "ask-input",
     placeholder: "Ask a question about this domain, system, policy, or workflow…",
     "aria-label": "Question for this ontology",
   });
 
+  // Suggest only unanswered/unexplored questions (never suggest already-answered CQs as "new").
+  const unansweredCqs = (graph.summary.cq_coverage || [])
+    .filter((c) => !cachedIds.has(c.id))
+    .map((c) => c.question);
   const suggestions = Array.isArray(ov.suggested_questions) && ov.suggested_questions.length
-    ? ov.suggested_questions.slice(0, 4)
-    : (graph.summary.cq_coverage || []).slice(0, 3).map((c) => c.question);
+    ? ov.suggested_questions.slice(0, 3)
+    : unansweredCqs.slice(0, 3);
   if (suggestions.length) {
-    const sugRow = el("div", { class: "ask-suggestions" });
-    sugRow.appendChild(el("span", { class: "hint" }, "Suggested:"));
+    const sugBox = el("div", { class: "ask-suggestions" });
+    sugBox.appendChild(el("span", { class: "hint" }, "Explore further:"));
+    const sugList = el("div", { class: "ask-suggestions-list" });
     suggestions.forEach((q) => {
-      const chip = el("button", { class: "chip", type: "button" }, q);
-      chip.addEventListener("click", () => { input.value = q; buildPrompt(); });
-      sugRow.appendChild(chip);
+      const link = el("button", { class: "btn-link", type: "button" }, q);
+      link.addEventListener("click", () => { input.value = q; buildPrompt(); });
+      sugList.appendChild(link);
     });
-    sec.appendChild(sugRow);
+    sugBox.appendChild(sugList);
+    sec.appendChild(sugBox);
   }
 
   const modeRow = el("div", { class: "ask-modes", role: "radiogroup", "aria-label": "Investigation mode" });
   const rOnly = el("input", { type: "radio", name: "ask-mode", id: "ask-mode-only", value: "readonly", checked: "checked" });
   const rExtend = el("input", { type: "radio", name: "ask-mode", id: "ask-mode-extend", value: "extend" });
   const lOnly = el("label", { for: "ask-mode-only" });
-  lOnly.append(rOnly, " Answer my question only (read-only)");
+  lOnly.append(rOnly, " Answer and save new Q&A to answers.json (keeps canonical ontology read-only)");
   const lExtend = el("label", { for: "ask-mode-extend" });
-  lExtend.append(rExtend, " Answer and extend the ontology's knowledge");
+  lExtend.append(rExtend, " Answer and extend the canonical ontology (updates sources/claims)");
   modeRow.append(lOnly, lExtend);
 
   const preview = el("textarea", {
     class: "ask-preview",
-    rows: "7",
+    rows: "8",
     readonly: "readonly",
     hidden: "hidden",
     "aria-label": "Generated agent prompt",
   });
+  const reloadHint = el("p", { class: "hint", hidden: "hidden" }, "After your external agent completes authorized updates and regenerates this HTML file, click \"↻ Reload report\" in the header to re-read it from disk. Reloading does not refresh the underlying ontology knowledge.");
+
+  const copyBtn = el("button", { class: "btn btn-outline btn-sm", type: "button", hidden: "hidden" }, "Copy prompt");
 
   function buildPrompt() {
     const question = (input.value || "").trim() || "<Enter your question>";
@@ -125,8 +136,8 @@ function askThisOntology(graph) {
       `Question: ${question}`,
       "",
       extend
-        ? "Mode: Answer and extend knowledge (use querying-ontologies, then building-ontologies if new evidence is authorized)."
-        : "Mode: Read-only investigation (use querying-ontologies only; do NOT modify canonical ontology files).",
+        ? "Mode: Answer and extend canonical ontology (use querying-ontologies, then building-ontologies if new evidence is authorized)."
+        : "Mode: Answer and cache unique Q&A (use querying-ontologies; keep ontology.yaml/sources.yaml/assertions.json read-only, save new unique Q&A to answers.json).",
       "",
       "Instructions:",
       "1. Locate the active ontology-area.yaml manifest and verify export_fingerprint.",
@@ -138,22 +149,23 @@ function askThisOntology(graph) {
     if (extend) {
       lines.push(
         "6. If authorized to extend: reuse an overlapping CQ or add a new CQ; add evidenced claims via building-ontologies preserving provenance, stable IDs, human overrides, and unreviewed status.",
-        "7. Cache the cited summary in answers.json with status: \"llm_generated\" (never overwrite a human-validated entry), validate, and regenerate ontology.html with publishing-ontologies."
+        `7. Save the cited article in answers.json (per publishing-ontologies/assets/answers.schema.json: concise summary plus optional table/bullets/sections and gap_note, plain text only, status: "llm_generated"; never overwrite a validated entry), validate, and regenerate the same HTML output the user is viewing (current report: ${window.location.href.split("#")[0]}) or explicitly report if written to a different path.`
       );
     } else {
       lines.push(
-        "6. If knowledge is missing, list the exact gap and suggested sources. Optionally cache the cited summary in answers.json with status: \"llm_generated\"."
+        `6. If this is a unique question not yet in answers.json, append it per publishing-ontologies/assets/answers.schema.json (id, question, concise summary, optional table/bullets/sections, claim_ids, gap_note, export_fingerprint, generated_on, generated_by: "llm", status: "llm_generated" — plain text only, never overwriting a validated entry), and regenerate the same HTML output (${window.location.href.split("#")[0]}) so Reload report displays it.`
       );
     }
     preview.value = lines.join("\n");
     preview.hidden = false;
+    reloadHint.hidden = false;
+    copyBtn.hidden = false;
     return preview.value;
   }
 
   const acts = el("div", { class: "actions" });
-  const genBtn = el("button", { class: "btn btn-primary btn-sm", type: "button" }, "Generate prompt");
+  const genBtn = el("button", { class: "btn btn-primary", type: "button" }, "Generate prompt");
   genBtn.addEventListener("click", () => { buildPrompt(); preview.select(); });
-  const copyBtn = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Copy prompt");
   copyBtn.addEventListener("click", async () => {
     const text = buildPrompt();
     let ok = false;
@@ -164,11 +176,9 @@ function askThisOntology(graph) {
     copyBtn.textContent = ok ? "Copied prompt" : "Select text below to copy";
     setTimeout(() => { copyBtn.textContent = "Copy prompt"; }, 2000);
   });
-  const prevLink = el("button", { class: "btn-link", type: "button" }, "Previously investigated questions");
-  prevLink.addEventListener("click", () => switchTab("questions"));
-  acts.append(genBtn, copyBtn, prevLink);
+  acts.append(genBtn, copyBtn);
 
-  sec.append(input, modeRow, acts, preview);
+  sec.append(input, modeRow, acts, preview, reloadHint);
   return sec;
 }
 
@@ -333,100 +343,455 @@ function executiveSummarySection(graph) {
   return sec;
 }
 
+// Safe DOM-only helpers for structured answers (never innerHTML / arbitrary LLM HTML).
+function renderStructuredTable(tblData) {
+  if (!tblData || !Array.isArray(tblData.headers) || !Array.isArray(tblData.rows)) return null;
+  const wrap = el("div", { class: "cq-table-wrap" });
+  const tbl = el("table", { class: "data-table" });
+  const head = el("tr");
+  tblData.headers.forEach((h) => head.appendChild(el("th", { scope: "col" }, String(h))));
+  tbl.appendChild(el("thead")).appendChild(head);
+  const tbody = el("tbody");
+  tblData.rows.forEach((row) => {
+    if (!Array.isArray(row)) return;
+    const tr = el("tr");
+    row.forEach((cell) => tr.appendChild(el("td", null, String(cell ?? ""))));
+    tbody.appendChild(tr);
+  });
+  tbl.appendChild(tbody);
+  wrap.appendChild(tbl);
+  return wrap;
+}
+
+function renderStructuredAnswer(cached) {
+  const article = el("div", { class: "cq-article" });
+  article.appendChild(el("h3", { class: "cq-section-heading" }, "Answer summary"));
+  if (Array.isArray(cached.summary)) {
+    cached.summary.forEach((p) => { if (p) article.appendChild(el("p", { class: "cq-answer-text" }, String(p))); });
+  } else {
+    article.appendChild(el("p", { class: "cq-answer-text" }, String(cached.summary)));
+  }
+  if (cached.table) {
+    const t = renderStructuredTable(cached.table);
+    if (t) article.appendChild(t);
+  }
+  if (Array.isArray(cached.bullets) && cached.bullets.length) {
+    const ul = el("ul", { class: "cq-bullets" });
+    cached.bullets.forEach((item) => ul.appendChild(el("li", null, String(item))));
+    article.appendChild(ul);
+  }
+  if (Array.isArray(cached.sections)) {
+    cached.sections.forEach((sec) => {
+      if (!sec) return;
+      if (sec.heading) article.appendChild(el("h3", { class: "cq-section-heading" }, String(sec.heading)));
+      if (sec.text) article.appendChild(el("p", { class: "cq-answer-text" }, String(sec.text)));
+      if (Array.isArray(sec.paragraphs)) {
+        sec.paragraphs.forEach((p) => { if (p) article.appendChild(el("p", { class: "cq-answer-text" }, String(p))); });
+      }
+      if (sec.table) {
+        const t = renderStructuredTable(sec.table);
+        if (t) article.appendChild(t);
+      }
+      if (Array.isArray(sec.bullets) && sec.bullets.length) {
+        const ul = el("ul", { class: "cq-bullets" });
+        sec.bullets.forEach((item) => ul.appendChild(el("li", null, String(item))));
+        article.appendChild(ul);
+      }
+    });
+  }
+  return article;
+}
+
+function claimDisplayLabel(cid) {
+  const node = state.nodeById.get(`assertion:${cid}`);
+  if (!node) return cid;
+  if (node.subject_label && node.object_label) return `${node.subject_label} → ${node.object_label}`;
+  const lbl = displayLabel(node, 64);
+  return lbl && lbl !== cid ? lbl : cid;
+}
+
+async function copyPromptText(text, btn, defaultLabel) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (_e) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    ok = document.execCommand("copy");
+    ta.remove();
+  }
+  btn.textContent = ok ? "Copied prompt" : "Copy failed";
+  setTimeout(() => { btn.textContent = defaultLabel; }, 1800);
+}
+
 function cqCards(graph) {
   const outer = el("div");
-  const controls = el("div", { class: "cq-accordion-controls" });
-  const toggleAll = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Expand all");
-  controls.appendChild(toggleAll);
-  const wrap = el("div", { class: "cq-accordion" });
-  const rows = [];
   const fp = (graph.summary && graph.summary.export_fingerprint) || null;
   const cachedByCq = new Map();
+  const adhocAnswers = [];
   (graph.answers || []).forEach((a) => {
-    if (a && a.cq_id) cachedByCq.set(a.cq_id, a);
+    if (!a) return;
+    if (a.cq_id) cachedByCq.set(a.cq_id, a);
+    else if (a.question) adhocAnswers.push(a);
   });
-  (graph.summary.cq_coverage || []).forEach((row, idx) => {
+
+  const enriched = (graph.summary.cq_coverage || []).map((row, orderIdx) => {
     const ids = row.assertion_ids || [];
-    const done = ids.filter((id) => (state.nodeById.get(`assertion:${id}`) || {}).review_state === "validated").length;
     const disputed = ids.filter((id) => (state.nodeById.get(`assertion:${id}`) || {}).disputed).length;
+    const validated = ids.filter((id) => (state.nodeById.get(`assertion:${id}`) || {}).review_state === "validated").length;
     const cached = cachedByCq.get(row.id);
-    const statusLabel = cached ? (cached.status === "validated" ? "Human validated" : "LLM generated") : "No cached answer";
+    const covStatus = disputed ? "disputed" : (cached && cached.summary ? "answered" : (ids.length ? "partial" : "unanswered"));
+    const dateKey = (cached && cached.generated_on) || "";
+    const category = row.category || (cached && cached.category) || "";
+    const priorQuestion = row.previous_question || (cached && cached.previous_question) || "";
+    return { row, ids, disputed, validated, cached, covStatus, dateKey, orderIdx, isAdhoc: false, category, priorQuestion };
+  });
+  adhocAnswers.forEach((a, i) => {
+    const cids = Array.isArray(a.claim_ids) ? a.claim_ids : [];
+    const row = { id: a.id || `QA-${i + 1}`, question: a.question, assertion_ids: cids, element_count: 0 };
+    enriched.push({
+      row, ids: cids, disputed: 0, validated: a.status === "validated" ? 1 : 0,
+      cached: a, covStatus: a.summary ? "answered" : "unanswered",
+      dateKey: a.generated_on || "", orderIdx: 1000 + i, isAdhoc: true,
+      category: a.category || "", priorQuestion: a.previous_question || "",
+    });
+  });
+
+  // Reusable, data-driven category discovery (zero hardcoded categories in the viewer).
+  const categories = [];
+  enriched.forEach((e) => { if (e.category && !categories.includes(e.category)) categories.push(e.category); });
+  const hasCategories = categories.length > 0;
+
+  const counts = { all: enriched.length, answered: 0, partial: 0, unanswered: 0, disputed: 0 };
+  enriched.forEach((e) => { counts[e.covStatus] += 1; });
+
+  const toolbar = el("div", { class: "cq-toolbar" });
+  const toolbarTop = el("div", { class: "cq-toolbar-top" });
+  const toolbarFilters = el("div", { class: "cq-toolbar-filters" });
+  const search = el("input", { type: "search", class: "cq-search", placeholder: "Search questions and answers…", "aria-label": "Search knowledge questions" });
+  const catSel = hasCategories ? el("select", { class: "cq-sort", "aria-label": "Filter by subject category" }) : null;
+  if (catSel) {
+    catSel.appendChild(el("option", { value: "all" }, "All categories"));
+    categories.forEach((cat) => catSel.appendChild(el("option", { value: cat }, cat)));
+  }
+  const sortSel = el("select", { class: "cq-sort", "aria-label": "Sort knowledge questions" });
+  const sortOptions = hasCategories
+    ? [["category", "By subject category"], ["newest", "Newest first"], ["order", "Question order"], ["attention", "Needs attention first"]]
+    : [["newest", "Newest first"], ["order", "Question order"], ["attention", "Needs attention first"]];
+  sortOptions.forEach(([v, label]) => {
+    sortSel.appendChild(el("option", { value: v }, label));
+  });
+  const chipRow = el("div", { class: "multi-chips", role: "group", "aria-label": "Filter by coverage status" });
+  const toggleAll = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Expand all");
+  let activeFilter = "all";
+
+  const wrap = el("div");
+  const emptyMsg = el("p", { class: "hint", hidden: "hidden" }, "No questions match your current search or filter.");
+  const rows = [];
+
+  const filterBtns = {};
+  [["all", `All (${counts.all})`], ["answered", `Answered (${counts.answered})`], ["partial", `Partial (${counts.partial})`], ["unanswered", `Unanswered (${counts.unanswered})`], ["disputed", `Disputed (${counts.disputed})`]].forEach(([key, label]) => {
+    const b = el("button", { class: `chip${key === "all" ? " active" : ""}`, type: "button" }, label);
+    b.addEventListener("click", () => {
+      activeFilter = key;
+      Object.entries(filterBtns).forEach(([k, btn]) => btn.classList.toggle("active", k === key));
+      applyFilter();
+    });
+    filterBtns[key] = b;
+    chipRow.appendChild(b);
+  });
+
+  enriched.forEach(({ row, ids, disputed, validated, cached, covStatus, dateKey, orderIdx, isAdhoc, category, priorQuestion }) => {
+    const hasGaps = Boolean(cached && cached.gap_note);
+    const covLabel = covStatus === "answered" && hasGaps
+      ? "Answered (gaps noted)"
+      : { answered: "Answered", partial: "Partial", unanswered: "Unanswered", disputed: "Disputed" }[covStatus];
+    const revLabel = cached
+      ? (cached.status === "validated" ? "Human validated" : "Expert review pending")
+      : (validated === ids.length && ids.length ? "Human validated" : "Expert review pending");
     const freshLabel = cached && fp && cached.export_fingerprint
       ? (cached.export_fingerprint === fp ? "Current" : "Stale")
       : "";
-    const metaParts = [`${plural(ids.length, "claim")}`, `${plural(row.element_count, "element")}`];
-    if (disputed) metaParts.push(plural(disputed, "conflict"));
-    if (done) metaParts.push(`${done.toLocaleString("en-CA")} validated`);
-    metaParts.push(freshLabel ? `${statusLabel} · ${freshLabel}` : statusLabel);
+    const answerAvail = cached && cached.summary ? "Saved answer" : "No answer yet";
+    const modelCov = isAdhoc ? "Not yet a canonical CQ" : "In canonical model (CQ)";
+    const evComplete = disputed
+      ? `${plural(disputed, "conflict")} open`
+      : (hasGaps ? "Supplementary refs · gaps open" : (ids.length ? `${plural(ids.length, "cited claim")}` : "No claims cited"));
+    const displayTitle = (cached && cached.title) ? cached.title : row.question;
+    const showFullQuestion = Boolean(cached && cached.title && cached.title.trim() !== row.question.trim());
 
     const details = el("details", { class: "lx-block lx-gov cq-row" });
-    if (idx === 0) details.open = true;
     const summary = el("summary", { class: "cq-summary" });
-    summary.appendChild(el("span", { class: "cq-title" }, `${row.id}: ${row.question}`));
-    summary.appendChild(el("span", { class: "hint cq-meta" }, metaParts.join(" · ")));
+    const head = el("div", { class: "cq-summary-head" });
+    head.appendChild(el("span", { class: "cq-title" }, displayTitle));
+    const meta = el("span", { class: "cq-meta" });
+    const metaParts = [isAdhoc ? "Ad-hoc Q&A" : row.id, category, covLabel, freshLabel, dateKey, revLabel].filter(Boolean);
+    metaParts.forEach((part, idx) => {
+      if (idx > 0) meta.appendChild(el("span", { class: "cq-meta-sep", "aria-hidden": "true" }, "·"));
+      meta.appendChild(el("span", null, part));
+    });
+    head.appendChild(meta);
+    summary.appendChild(head);
     details.appendChild(summary);
 
     const body = el("div", { class: "cq-body" });
-    if (cached && cached.summary) {
-      const ansBox = el("div", { class: "callout" });
-      ansBox.appendChild(el("p", { class: "hint" }, `${cached.status === "validated" ? "Human validated" : "LLM generated (unreviewed)"}${freshLabel ? ` · ${freshLabel}` : ""}${cached.generated_on ? ` · ${cached.generated_on}` : ""}`));
-      ansBox.appendChild(el("p", null, cached.summary));
-      if (Array.isArray(cached.claim_ids) && cached.claim_ids.length) {
-        ansBox.appendChild(el("p", { class: "hint" }, `Cited claims: ${cached.claim_ids.join(", ")}`));
-      }
-      body.appendChild(ansBox);
-    } else {
-      body.appendChild(el("p", { class: "hint" }, "No cached answer summary yet. Use Copy prompt to ask an agent and cache the cited summary in answers.json."));
+
+    if (showFullQuestion) {
+      const fq = el("p", { class: "cq-full-question" });
+      fq.appendChild(el("strong", null, "Full question: "));
+      fq.appendChild(document.createTextNode(row.question));
+      body.appendChild(fq);
     }
+
+    if (priorQuestion) {
+      const pw = el("details", { class: "cq-prior-wording" });
+      pw.appendChild(el("summary", null, "Prior question wording"));
+      pw.appendChild(el("p", null, priorQuestion));
+      body.appendChild(pw);
+    }
+
+    // Distinguish answer availability, canonical coverage, evidence completeness, and human review.
+    const statusStrip = el("div", { class: "cq-status-strip", "aria-label": "Coverage and review details" });
+    [
+      ["Answer", answerAvail],
+      ["Canonical model", modelCov],
+      ["Evidence", evComplete],
+      ["Review", revLabel],
+    ].forEach(([k, v]) => {
+      const item = el("span", { class: "cq-status-item" });
+      item.appendChild(el("strong", null, `${k}: `));
+      item.appendChild(document.createTextNode(v));
+      statusStrip.appendChild(item);
+    });
+    body.appendChild(statusStrip);
+
+    if (cached && cached.summary) {
+      body.appendChild(renderStructuredAnswer(cached));
+      const claimList = Array.isArray(cached.claim_ids) && cached.claim_ids.length ? cached.claim_ids : ids;
+      if (claimList.length) {
+        const evSec = el("div", { class: "cq-evidence-section" });
+        evSec.appendChild(el("h3", { class: "cq-section-heading" }, `Supporting evidence (${plural(claimList.length, "cited claim")})`));
+        const pills = el("div", { class: "cq-evidence-labels" });
+        claimList.slice(0, 10).forEach((cid) => {
+          const aid = `assertion:${cid}`;
+          const btn = el("button", { class: "cq-evidence-pill", type: "button", title: cid }, claimDisplayLabel(cid));
+          btn.addEventListener("click", () => inspectNode(aid, true));
+          pills.appendChild(btn);
+        });
+        evSec.appendChild(pills);
+
+        const prov = el("details", { class: "cq-provenance" });
+        prov.appendChild(el("summary", null, "View claim IDs and source locators"));
+        const provList = el("ul", { class: "cq-provenance-list" });
+        claimList.forEach((cid) => {
+          const aid = `assertion:${cid}`;
+          const node = state.nodeById.get(aid);
+          const li = el("li");
+          const idBtn = el("button", { class: "btn-link code", type: "button" }, cid);
+          idBtn.addEventListener("click", () => inspectNode(aid, true));
+          li.appendChild(idBtn);
+          if (node && Array.isArray(node.evidence_refs) && node.evidence_refs.length) {
+            const locText = node.evidence_refs.map((r) => [r.source_id, r.revision ? `@${r.revision}` : "", r.locator ? ` (${r.locator})` : ""].join("")).join("; ");
+            li.appendChild(el("span", { class: "hint" }, locText));
+          }
+          provList.appendChild(li);
+        });
+        prov.appendChild(provList);
+        evSec.appendChild(prov);
+        body.appendChild(evSec);
+      }
+      if (cached.gap_note) {
+        const gapBox = el("div", { class: "cq-gap-box", role: "note" });
+        gapBox.appendChild(el("h3", { class: "cq-section-heading" }, "Remaining knowledge gaps"));
+        gapBox.appendChild(el("p", null, cached.gap_note));
+        const gapActs = el("div", { class: "actions" });
+        const gapBtn = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Investigate knowledge gaps");
+        gapBtn.addEventListener("click", () => {
+          const prompt = [
+            `Using building-ontologies (graph fingerprint: ${fp || "unknown"}), resolve the knowledge gaps noted for ${row.id}: "${row.question}"`,
+            `Gaps to address: ${cached.gap_note}`,
+            "1. Locate the active ontology-area.yaml manifest and verify export_fingerprint.",
+            "2. Register any missing authorized sources in sources.yaml with revisions and classification ceilings.",
+            "3. Extract evidenced claims into assertions.json (preserving unreviewed status and existing human overrides).",
+            "4. Update answers.json if needed (never overwrite a human-validated entry), run validation, and regenerate this HTML report.",
+            `Current report: ${window.location.href.split("#")[0]}`,
+          ].join("\n");
+          copyPromptText(prompt, gapBtn, "Investigate knowledge gaps");
+        });
+        gapActs.appendChild(gapBtn);
+        gapBox.appendChild(gapActs);
+        body.appendChild(gapBox);
+      }
+      if (Array.isArray(cached.improvements) && cached.improvements.length) {
+        const impBox = el("div", { class: "cq-improve-box", role: "note" });
+        impBox.appendChild(el("h3", { class: "cq-section-heading" }, "Suggested future improvements"));
+        const ul = el("ul", { class: "cq-bullets" });
+        cached.improvements.forEach((item) => ul.appendChild(el("li", null, String(item))));
+        impBox.appendChild(ul);
+        body.appendChild(impBox);
+      }
+    } else {
+      body.appendChild(el("p", { class: "hint" }, "No cached answer summary yet. Use Investigate further to generate a prompt for an AI agent."));
+    }
+
     const actions = el("div", { class: "actions" });
-    const explore = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Explore this question");
-    explore.addEventListener("click", () => {
-      state.explore.cq = `cq:${row.id}`;
-      call("filters-changed");
-      switchTab("explore");
-    });
-    const review = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Review this question's items");
-    review.addEventListener("click", () => {
-      state.review.cq = `cq:${row.id}`;
-      state.review.page = 0;
-      call("review-filters-changed");
-      switchTab("review");
-    });
-    const copyPrompt = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Copy prompt");
-    copyPrompt.addEventListener("click", async () => {
+    if (!isAdhoc) {
+      const explore = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Explore in graph");
+      explore.addEventListener("click", () => {
+        state.explore.cq = `cq:${row.id}`;
+        call("filters-changed");
+        switchTab("explore");
+      });
+      const review = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Review items");
+      review.addEventListener("click", () => {
+        state.review.cq = `cq:${row.id}`;
+        state.review.page = 0;
+        call("review-filters-changed");
+        switchTab("review");
+      });
+      actions.append(explore, review);
+    }
+    const copyPrompt = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Investigate further");
+    copyPrompt.addEventListener("click", () => {
       const prompt = [
-        `Using querying-ontologies (graph fingerprint: ${fp || "unknown"}), answer ${row.id}: "${row.question}"`,
+        `Using querying-ontologies (graph fingerprint: ${fp || "unknown"}), investigate ${row.id}: "${row.question}"`,
         "Cite exact claim IDs and source revisions from query_ontology.py.",
         "If no current cached answer exists in answers.json, append/update it with status: \"llm_generated\" (never overwrite a human-validated entry).",
       ].join("\n");
-      let ok = false;
-      try {
-        await navigator.clipboard.writeText(prompt);
-        ok = true;
-      } catch (_e) {
-        const ta = document.createElement("textarea");
-        ta.value = prompt;
-        document.body.appendChild(ta);
-        ta.select();
-        ok = document.execCommand("copy");
-        ta.remove();
-      }
-      copyPrompt.textContent = ok ? "Copied prompt" : "Copy failed";
-      setTimeout(() => { copyPrompt.textContent = "Copy prompt"; }, 1800);
+      copyPromptText(prompt, copyPrompt, "Investigate further");
     });
-    actions.append(explore, review, copyPrompt);
+    actions.append(copyPrompt);
     body.appendChild(actions);
     details.appendChild(body);
-    rows.push(details);
-    wrap.appendChild(details);
+    const haystack = `${row.id} ${category} ${(cached && cached.title) || ""} ${row.question} ${priorQuestion} ${JSON.stringify((cached && cached.summary) || "")} ${(cached && cached.gap_note) || ""}`.toLowerCase();
+    const attRank = { disputed: 0, unanswered: 1, partial: 2, answered: 3 }[covStatus];
+    rows.push({ details, covStatus, haystack, dateKey, orderIdx, attRank, isAdhoc, category: category || "Other questions" });
   });
+
+  function renderSorted() {
+    const mode = sortSel.value;
+    const activeCat = catSel ? catSel.value : "all";
+    const q = (search.value || "").trim().toLowerCase();
+    const visible = rows.filter((r) => (activeFilter === "all" || r.covStatus === activeFilter) && (activeCat === "all" || r.category === activeCat) && (!q || r.haystack.includes(q)));
+    wrap.textContent = "";
+
+    if (mode === "category" && hasCategories) {
+      const grouped = new Map();
+      visible.forEach((r) => {
+        if (!grouped.has(r.category)) grouped.set(r.category, []);
+        grouped.get(r.category).push(r);
+      });
+      let firstOpened = false;
+      categories.concat(["Other questions"]).forEach((cat) => {
+        const items = grouped.get(cat);
+        if (!items || !items.length) return;
+        items.sort((a, b) => a.orderIdx - b.orderIdx);
+        const group = el("div", { class: "cq-cat-group" });
+        const h = el("h3", { class: "cq-cat-heading" }, cat);
+        h.appendChild(el("span", { class: "cq-cat-count" }, `(${items.length})`));
+        group.appendChild(h);
+        const acc = el("div", { class: "cq-accordion" });
+        items.forEach((r) => {
+          r.details.hidden = false;
+          if (!firstOpened) { r.details.open = true; firstOpened = true; } else { r.details.open = false; }
+          acc.appendChild(r.details);
+        });
+        group.appendChild(acc);
+        wrap.appendChild(group);
+      });
+    } else {
+      const sorted = [...visible].sort((a, b) => {
+        if (mode === "newest") {
+          if (a.dateKey !== b.dateKey) return b.dateKey.localeCompare(a.dateKey);
+          if (a.isAdhoc !== b.isAdhoc) return a.isAdhoc ? -1 : 1;
+          return b.orderIdx - a.orderIdx;
+        }
+        if (mode === "attention") {
+          if (a.attRank !== b.attRank) return a.attRank - b.attRank;
+          return a.orderIdx - b.orderIdx;
+        }
+        return a.orderIdx - b.orderIdx;
+      });
+      const acc = el("div", { class: "cq-accordion" });
+      sorted.forEach((r, i) => {
+        r.details.hidden = false;
+        r.details.open = i === 0;
+        acc.appendChild(r.details);
+      });
+      if (sorted.length) wrap.appendChild(acc);
+    }
+    emptyMsg.hidden = visible.length > 0;
+  }
+
+  function applyFilter() {
+    renderSorted();
+  }
+
+  renderSorted();
+  search.addEventListener("input", applyFilter);
+  if (catSel) catSel.addEventListener("change", applyFilter);
+  sortSel.addEventListener("change", renderSorted);
   toggleAll.addEventListener("click", () => {
-    const anyClosed = rows.some((d) => !d.open);
-    rows.forEach((d) => { d.open = anyClosed; });
+    const visibleRows = rows.filter((r) => wrap.contains(r.details));
+    const anyClosed = visibleRows.some((r) => !r.details.open);
+    visibleRows.forEach((r) => { r.details.open = anyClosed; });
     toggleAll.textContent = anyClosed ? "Collapse all" : "Expand all";
   });
-  outer.append(controls, wrap);
+
+  if (catSel) toolbarTop.append(search, catSel, sortSel, toggleAll);
+  else toolbarTop.append(search, sortSel, toggleAll);
+  toolbarFilters.append(chipRow);
+  toolbar.append(toolbarTop, toolbarFilters);
+  outer.append(toolbar, wrap, emptyMsg);
   return outer;
+}
+
+// Searchable source inventory for the dedicated Sources & evidence tab.
+function sourceInventory(graph) {
+  const sec = el("section", { class: "brief-section" });
+  sec.appendChild(el("h3", null, "Source inventory"));
+  const sources = graph.nodes.filter((n) => n.type === "source");
+  if (!sources.length) {
+    sec.appendChild(el("p", { class: "hint" }, "No sources are present in this ontology export."));
+    return sec;
+  }
+  const claimsBySource = new Map();
+  graph.nodes.filter((n) => n.type === "assertion").forEach((a) => {
+    (a.evidence_refs || []).forEach((ref) => {
+      const sid = ref.source_id || "";
+      if (sid) claimsBySource.set(sid, (claimsBySource.get(sid) || 0) + 1);
+    });
+  });
+
+  const search = el("input", { type: "search", class: "src-search", placeholder: "Search sources by title, type, or locator…", "aria-label": "Search source inventory" });
+  const tbl = el("table", { class: "data-table" });
+  const head = el("tr");
+  ["Source", "Type", "Revision", "Classification", "Citations"].forEach((h) => head.appendChild(el("th", { scope: "col" }, h)));
+  tbl.appendChild(el("thead")).appendChild(head);
+  const tbody = el("tbody");
+  const rowItems = [];
+
+  sources.sort((a, b) => displayLabel(a, 80).localeCompare(displayLabel(b, 80))).forEach((s) => {
+    const tr = el("tr");
+    const rawId = s.id.replace(/^source:/, "");
+    const titleBtn = el("button", { class: "btn-link", type: "button" }, displayLabel(s, 90));
+    titleBtn.addEventListener("click", () => inspectNode(s.id, true));
+    tr.appendChild(el("td")).appendChild(titleBtn);
+    tr.appendChild(el("td", null, humanize(s.kind || s.category || "source")));
+    tr.appendChild(el("td", null, s.revision || "—"));
+    tr.appendChild(el("td", null, humanize(s.export_classification || "internal")));
+    tr.appendChild(el("td", null, String(claimsBySource.get(rawId) || 0)));
+    tbody.appendChild(tr);
+    rowItems.push({ tr, hay: `${s.id} ${displayLabel(s, 120)} ${s.kind || ""} ${s.locator || ""} ${s.revision || ""}`.toLowerCase() });
+  });
+
+  search.addEventListener("input", () => {
+    const q = (search.value || "").trim().toLowerCase();
+    rowItems.forEach(({ tr, hay }) => { tr.hidden = Boolean(q && !hay.includes(q)); });
+  });
+  tbl.appendChild(tbody);
+  sec.append(search, tbl);
+  return sec;
 }
 
 function readinessMatrix(graph) {
@@ -528,8 +893,10 @@ export function renderOverview() {
   const graph = state.graph;
   const overviewRoot = document.getElementById("view-overview");
   const questionsRoot = document.getElementById("view-questions");
+  const sourcesRoot = document.getElementById("view-sources");
   overviewRoot.textContent = "";
   questionsRoot.textContent = "";
+  if (sourcesRoot) sourcesRoot.textContent = "";
 
   overviewRoot.appendChild(hero(graph));
   narrativeSections(graph).forEach((sec) => overviewRoot.appendChild(sec));
@@ -538,43 +905,60 @@ export function renderOverview() {
 
   renderLearn(graph, { openInGraph });
 
+  // Ask & explore: asking + reading answers (no audit tables here).
   questionsRoot.appendChild(askThisOntology(graph));
-  questionsRoot.appendChild(el("h2", null, "Questions this ontology answers"));
   const qa = userQaSection(graph);
   if (qa) {
-    questionsRoot.appendChild(el("h3", null, "Questions people have asked"));
+    questionsRoot.appendChild(el("h2", null, "Questions people have asked"));
     questionsRoot.appendChild(qa);
   }
-  questionsRoot.appendChild(el("h3", null, "Questions it was built to answer"));
+  const totalQ = (graph.summary.cq_coverage || []).length + (graph.answers || []).filter((a) => a && !a.cq_id && a.question).length;
+  questionsRoot.appendChild(el("h2", null, `Knowledge questions (${totalQ})`));
   questionsRoot.appendChild(cqCards(graph));
 
-  questionsRoot.appendChild(el("h2", null, "Sources & evidence coverage"));
-  questionsRoot.appendChild(el("h3", null, "Sources by type"));
-  questionsRoot.appendChild(kindBars(graph));
-  const readyTable = readinessMatrix(graph);
-  if (readyTable) {
-    questionsRoot.appendChild(el("h3", null, "How each governed concept is evidenced"));
-    questionsRoot.appendChild(readyTable);
-  }
-  if ((graph.summary.conflicts || []).length) {
-    questionsRoot.appendChild(el("h3", null, `Open conflicts (${graph.summary.conflicts.length})`));
-    const tbl = el("table", { class: "data-table" });
-    const head = el("tr");
-    ["What disagrees", "Claim A", "Claim B"].forEach((h) => head.appendChild(el("th", { scope: "col" }, h)));
-    tbl.appendChild(el("thead")).appendChild(head);
-    const body = el("tbody");
-    graph.summary.conflicts.forEach((cf) => {
-      const tr = el("tr");
-      tr.appendChild(el("td", null, cf.message));
-      [cf.assertion_id, cf.target_id].forEach((id) => {
-        const node = state.nodeById.get(conflictTargetId(id));
-        const b = el("button", { class: "btn-link", type: "button", title: id }, node ? displayLabel(node, 80) : id);
-        b.addEventListener("click", () => inspectNode(conflictTargetId(id), true));
-        tr.appendChild(el("td")).appendChild(b);
-      });
-      body.appendChild(tr);
+  // Sources & evidence: dedicated provenance, distribution, inventory, coverage, and conflicts tab.
+  if (sourcesRoot) {
+    const c = graph.summary.counts || {};
+    const srcKinds = new Set(graph.nodes.filter((n) => n.type === "source").map((n) => n.kind || n.category || "source")).size;
+    sourcesRoot.appendChild(el("h1", null, "Sources & evidence"));
+    sourcesRoot.appendChild(el("p", { class: "ix-lead" }, "Understand the origins, authority, and evidence coverage of the knowledge in this ontology. Missing observed evidence does not prove a capability does not exist."));
+    const stats = el("ul", { class: "ix-stats", "aria-label": "Source and evidence summary" });
+    [[c.sources, "knowledge sources"], [srcKinds, "source types"], [c.claims, "source-cited claims"]].forEach(([val, label]) => {
+      const li = el("li");
+      li.appendChild(el("span", { class: "ix-stat-num" }, num(val)));
+      li.appendChild(el("span", { class: "ix-stat-label" }, label));
+      stats.appendChild(li);
     });
-    tbl.appendChild(body);
-    questionsRoot.appendChild(tbl);
+    sourcesRoot.appendChild(stats);
+    sourcesRoot.appendChild(el("h2", null, "Source distribution"));
+    sourcesRoot.appendChild(kindBars(graph));
+    sourcesRoot.appendChild(sourceInventory(graph));
+    const readyTable = readinessMatrix(graph);
+    if (readyTable) {
+      sourcesRoot.appendChild(el("h2", null, "Evidence coverage by concept"));
+      sourcesRoot.appendChild(el("p", { class: "hint" }, "Compares documented requirements (policy), configured/implemented behavior, observed verification evidence, and open conflicts."));
+      sourcesRoot.appendChild(readyTable);
+    }
+    if ((graph.summary.conflicts || []).length) {
+      sourcesRoot.appendChild(el("h2", null, `Open conflicts (${graph.summary.conflicts.length})`));
+      const tbl = el("table", { class: "data-table" });
+      const head = el("tr");
+      ["What disagrees", "Claim A", "Claim B"].forEach((h) => head.appendChild(el("th", { scope: "col" }, h)));
+      tbl.appendChild(el("thead")).appendChild(head);
+      const body = el("tbody");
+      graph.summary.conflicts.forEach((cf) => {
+        const tr = el("tr");
+        tr.appendChild(el("td", null, cf.message));
+        [cf.assertion_id, cf.target_id].forEach((id) => {
+          const node = state.nodeById.get(conflictTargetId(id));
+          const b = el("button", { class: "btn-link", type: "button", title: id }, node ? displayLabel(node, 80) : id);
+          b.addEventListener("click", () => inspectNode(conflictTargetId(id), true));
+          tr.appendChild(el("td")).appendChild(b);
+        });
+        body.appendChild(tr);
+      });
+      tbl.appendChild(body);
+      sourcesRoot.appendChild(tbl);
+    }
   }
 }
