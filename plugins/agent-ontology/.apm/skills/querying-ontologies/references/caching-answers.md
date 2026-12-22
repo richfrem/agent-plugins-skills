@@ -38,9 +38,9 @@ Follow [answers.schema.json](../../publishing-ontologies/assets/answers.schema.j
 
 ## 4. Check it
 
-The exporter does not validate this file against the schema, and it does not filter it by classification. An export with `--omit-restricted` or a lower ceiling still embeds every answer in full. Before exporting:
+The exporter does not validate this file against the schema. It does withhold from the HTML any answer that cites a claim missing from the export, and lists it under `answers_withheld`. In a reduced export it also withholds answers with no `claim_ids`. It cannot tell whether the wording itself gives something away. Before exporting:
 
-1. Read each answer for restricted or personal detail. For a report with a lower ceiling, remove answers that rest on omitted claims from the copy you export.
+1. Read each answer for restricted or personal detail that its cited claims do not cover.
 2. Run this check. It needs no extra packages:
 
 ```sh
