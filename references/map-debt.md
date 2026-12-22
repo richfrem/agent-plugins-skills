@@ -2312,3 +2312,15 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Severity:** S
 - **Repeat:** NO
 - **Status:** OPEN
+
+### 2026-12-22 — `answers.json` is exported without classification filtering or schema validation
+- **Logged date:** 2026-12-22
+- **Cycle/Session ID:** `df1b0fa1-9711-4f9c-8de5-e50488d3bf44`
+- **Artifact affected:** `plugins/agent-ontology/.apm/skills/publishing-ontologies/scripts/export_ontology_graph.py`
+- **Friction observed:** (1) With `--omit-restricted`, a restricted claim is left out of the graph but a cached answer citing it is still embedded in the HTML in full. (2) Entries that break `answers.schema.json` are embedded and the export reports `ok: true`. (3) `paths.answers` in the manifest is ignored. (4) `export_fingerprint` covers only name, version, ceiling and node/edge IDs, so an answer can show `Current` after its evidence, status or overrides change.
+- **Why not fixed now:** The task was documentation only; these change exporter behaviour. `caching-answers.md` documents a manual check.
+- **Recommended fix:** Drop or block answers whose `claim_ids` were omitted, validate entries before embedding, read `paths.answers`, and compare a content hash of the cited claims.
+- **Evidence/repro:** Export a scratch area holding one restricted claim and an answer citing it with `--omit-restricted`, then search the HTML for the answer text.
+- **Severity:** M
+- **Repeat:** NO
+- **Status:** OPEN
