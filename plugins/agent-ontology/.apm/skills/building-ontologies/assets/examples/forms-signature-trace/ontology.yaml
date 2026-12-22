@@ -1,0 +1,71 @@
+# Synthetic cross-domain document-processing ontology fixture.
+ontology:
+  name: forms-signature-trace
+  version: 0.1.0
+  domain: Form submission signature validation across procedure, API, code, DB and agent skill
+  status: draft
+
+competency_questions:
+  - {id: CQ1, question: "Which form versions require a signature, where is that rule enforced, and what evidence supports the mapping?", decision: "Confirm policy vs runtime enforcement before approving automated form intake"}
+  - {id: CQ2, question: "Which database column supplies signature status to the intake validator?", decision: "Map schema inputs to validation guards"}
+  - {id: CQ3, question: "Which agent skill invokes form submission?", decision: "Trace skill-to-API execution boundary"}
+  - {id: CQ4, question: "Where do training materials disagree with current signature policy?", decision: "Update outdated training decks"}
+  - {id: CQ5, question: "Which form submissions may transition from draft to submitted?", decision: "Gate submission tool execution"}
+
+semantic:
+  entities:
+    - id: FormSubmission
+      definition: A submitted intake form instance tied to a specific FormVersion.
+      serves: [CQ1, CQ2, CQ5]
+      evidence: ["docs/procedures/intake-sop.md#L12-L20"]
+      status: observed
+      review: {outcome: validated, by: domain-owner, "on": "2026-12-06"}
+      lifecycle:
+        states: [draft, submitted, rejected]
+        initial: draft
+        transitions:
+          - {from: draft, to: submitted}
+          - {from: draft, to: rejected}
+      attributes:
+        - {name: signature_present, type: boolean, source_of_truth: intake-db, serves: [CQ1, CQ2, CQ5], evidence: ["migrations/014_add_signature_present.sql#L4"], status: observed, review: {outcome: validated, by: domain-owner, "on": "2026-12-06"}}
+    - id: FormVersion
+      definition: A published schema revision of an intake form (e.g., FormV1, FormV2).
+      serves: [CQ1, CQ4]
+      evidence: ["docs/procedures/intake-sop.md#L22-L30"]
+      status: observed
+      review: {outcome: validated, by: domain-owner, "on": "2026-12-06"}
+      attributes:
+        - {name: version_code, type: string, source_of_truth: forms-registry, serves: [CQ1, CQ4], evidence: ["docs/procedures/intake-sop.md#L24"], status: observed, review: {outcome: validated, by: domain-owner, "on": "2026-12-06"}}
+  relationships:
+    - {id: uses_version, from: FormSubmission, to: FormVersion, cardinality: many-to-one, serves: [CQ1], evidence: ["docs/procedures/intake-sop.md#L18"], status: observed, review: {outcome: validated, by: domain-owner, "on": "2026-12-06"}}
+  metrics:
+    - {id: signature_compliance_rate, definition: "Submitted forms with signature_present=true divided by total submissions requiring signature", owner: intake-ops, serves: [CQ1], evidence: ["docs/procedures/intake-sop.md#L60"], status: observed, review: {outcome: validated, by: domain-owner, "on": "2026-12-06"}}
+  axioms:
+    - {id: AX-1, kind: disjoint_with, subject: FormSubmission, object: FormVersion, evidence: ["docs/procedures/intake-sop.md#L12"], status: observed, review: {outcome: validated, by: domain-owner, "on": "2026-12-06"}}
+
+kinetic:
+  guards:
+    - id: G-SIGNATURE-REQUIRED
+      kind: guard
+      entity: FormSubmission
+      path: signature_present
+      check: {min_count: 1, in: [true]}
+      message: Form submission requires signature_present=true.
+      evidence: ["docs/procedures/intake-sop.md#L42-L58"]
+      status: observed
+      review: {outcome: validated, by: domain-owner, "on": "2026-12-06"}
+  actions:
+    - id: submit_form
+      entity: FormSubmission
+      tool: forms-mcp.submit_form
+      risk: medium
+      preconditions: [G-SIGNATURE-REQUIRED]
+      transition: {from: draft, to: submitted}
+      approval: {required: false}
+      serves: [CQ1, CQ3, CQ5]
+      evidence: ["api/openapi.yaml#/paths/~1forms~1submit/post"]
+      status: observed
+      review: {outcome: validated, by: domain-owner, "on": "2026-12-06"}
+
+abox:
+  source: synthetic-local-only

@@ -1,0 +1,23 @@
+flowchart TD
+    N0["M1 · Clerk clicks Close"]
+    N1["I1 · Partner CLOSE"]
+    N2["F1 · Approval recorded?"]
+    N3["I1 · Upstream checks unknown"]
+    N4["C1/B1 · Batch job"]
+    style N4 fill:#a54524,color:#fff
+    N5["D1 · Active hold?"]
+    style N5 fill:#136e66,color:#fff
+    N6["Reject closure"]
+    N7["D1/D2 · CLOSED"]
+    N8["P1 · Approval required on both paths"]
+    style N8 fill:#17365d,color:#fff
+    N0 --> N2
+    N1 --> N3
+    N3 --> N4
+    N2 -->|No| N6
+    N2 -->|Yes| N5
+    N4 -->|No local approval check| N5
+    N5 -->|Yes| N6
+    N5 -->|No| N7
+    N8 -.->|Required| N2
+    N8 -.->|Gap| N4

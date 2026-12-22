@@ -41,6 +41,11 @@ _SKILL_DIRS = [
     ("agent-memory",             "managing-obsidian-vaults"),
     ("agent-memory",             "memory-management"),
 
+    # agent-ontology (3 skills)
+    ("agent-ontology", "building-ontologies"),
+    ("agent-ontology", "publishing-ontologies"),
+    ("agent-ontology", "querying-ontologies"),
+
     # agent-scaffolders (30 skills)
     ("agent-scaffolders",        "audit-plugin"),
     ("agent-scaffolders",        "compile-apm-package"),
@@ -90,6 +95,8 @@ def register(ctx) -> None:
     """Register all skills. Called once by the hermes plugin loader."""
     for plugin_name, skill_name in _SKILL_DIRS:
         skill_path = _PLUGINS_DIR / plugin_name / "skills" / skill_name
+        if not skill_path.exists() and skill_name.endswith("-ontologies"):
+            skill_path = _PLUGINS_DIR / plugin_name / ".apm" / "skills" / skill_name
         if skill_path.exists():
             ctx.register_skill(
                 name=skill_name,

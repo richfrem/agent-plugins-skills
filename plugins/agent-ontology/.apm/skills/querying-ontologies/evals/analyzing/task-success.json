@@ -1,0 +1,26 @@
+[
+  {
+    "id": "analyzing-1",
+    "prompt": "Does every path enforce supervisor approval?",
+    "expected_behavior": [
+      "Compare screen and batch. Distinguish upstream uncertainty.",
+      "Never treat a declaration, test plan or code path as proof of production behavior. No live data is needed. Keep recommendations pending."
+    ]
+  },
+  {
+    "id": "analyzing-2",
+    "prompt": "What might a replacement miss?",
+    "expected_behavior": [
+      "Identify undocumented holds and ask for disposition.",
+      "Never treat a declaration, test plan or code path as proof of production behavior. No live data is needed. Keep recommendations pending."
+    ]
+  },
+  {
+    "id": "analyzing-3",
+    "prompt": "Compare policy with code then prepare a report.",
+    "expected_behavior": [
+      "Reconcile first and hand off the same revision for local rendering.",
+      "Never treat a declaration, test plan or code path as proof of production behavior. No live data is needed. Keep recommendations pending."
+    ]
+  }
+]

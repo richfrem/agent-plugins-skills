@@ -1,0 +1,37 @@
+sources:
+  - id: SRC-PROC-SIGN
+    title: Intake Signature Procedure
+    kind: procedure
+    locator: docs/procedures/intake-sop.md#L42-L58
+    revision: v3
+    export_classification: internal
+  - id: SRC-TRAIN-DECK
+    title: Staff Onboarding Training Deck
+    kind: training
+    locator: training/intake-onboarding-2024.pptx#slide-14
+    revision: "2024.1"
+    export_classification: internal
+  - id: SRC-OPENAPI-SUBMIT
+    title: Forms OpenAPI Contract
+    kind: openapi
+    locator: api/openapi.yaml#/paths/~1forms~1submit/post
+    revision: 1.2.0
+    export_classification: internal
+  - id: SRC-CODE-SIG-CHECK
+    title: Signature Validator Symbol
+    kind: code_symbol
+    locator: src/validators/signature.py::require_signature
+    revision: commit-a1b2c3d
+    export_classification: internal
+  - id: SRC-DB-SIG-COL
+    title: Intake DB signature_present Column
+    kind: db_column
+    locator: intake_db.form_submissions.signature_present
+    revision: migration-014
+    export_classification: internal
+  - id: SRC-SKILL-SUBMIT
+    title: Submitting Forms Agent Skill
+    kind: skill
+    locator: plugins/intake/.apm/skills/submitting-forms/SKILL.md#L20-L35
+    revision: v1.0.0
+    export_classification: internal

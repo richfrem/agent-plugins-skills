@@ -1,0 +1,6 @@
+# Runtime dependency for publishing-ontologies exporters (via shared sibling
+# building-ontologies/scripts/yaml_loader.py). check_publication.py is stdlib-only.
+# Optional RDF/SHACL/PostgreSQL exchange deps live in requirements-exchange.in/.txt.
+# D3.js / Node.js viewer build deps live in package.json / package-lock.json.
+# Security floor (>=, never ==); exact pin lives in requirements.txt.
+pyyaml>=6.0.2

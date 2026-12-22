@@ -1,0 +1,5 @@
+# Runtime dependency for querying-ontologies scripts (via shared sibling
+# building-ontologies/scripts/yaml_loader.py). Everything else is stdlib.
+# Security floor (>=, never ==); exact pin lives in requirements.txt.
+# Test tooling (pytest) is in requirements-dev.in. Recompile with: pip-compile requirements.in
+pyyaml>=6.0.2

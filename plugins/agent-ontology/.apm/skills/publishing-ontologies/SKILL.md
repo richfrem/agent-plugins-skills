@@ -1,0 +1,59 @@
+---
+name: publishing-ontologies
+description: "Publish ontology JSON, HTML and D3 visualizations, verify downstream compatibility, export scoped vocabularies and share semantic or SQL snapshots."
+---
+
+# Publishing Ontologies
+
+Generate default JSON graph exports, offline HTML/D3 reports and learning pages, verify downstream consumer compatibility, and produce scoped semantic/SQL releases and federation mappings.
+
+## Contents
+- [Constraints](#constraints) • [Workflow](#workflow) • [Quick start](#quick-start) • [Verification](#verification) • [References](#references)
+
+## Constraints
+1. **Read-only on facts.** Never modify authoritative ontology YAML/JSON or overrides during publication.
+2. **Preserve contracts.** Keep existing JSON filenames (`ontology.graph.json`, `ontology.html`), paths, IDs, ordering, provenance and default full payload for downstream compatibility.
+3. **Classification & authorization.** Inspect definitions, overrides, examples and diagnostics for sensitive material before publishing; source filtering alone cannot clear free text. Write only authorized local outputs—never upload or replace external publications automatically.
+4. **Separate optional releases.** Keep analysis reports, RDF/SQL releases, mappings and databases outside legacy consumer output directories.
+
+## Workflow
+| Request | Follow |
+|---|---|
+| Offline HTML/D3 report, viewer tabs, customization or learning pages | [report-viewer.md](references/report-viewer.md) (`export_ontology_graph.py`) |
+| Scoped RDF, OWL, SKOS, SHACL, JSON-LD or SQLite snapshots | [sharing/README.md](references/sharing/README.md) and [semantic-interoperability.md](references/semantic-interoperability.md) (`exchange.py`) |
+| PostgreSQL, Fuseki, Apache Jena or federation mappings | [exchange-services.md](references/exchange-services.md) |
+| Downstream JSON/HTML regression check | `scripts/check_publication.py` |
+
+### Viewer report steps
+1. For supplied exports, read as delivered; for a pending merge, finalize in `building-ontologies` first.
+2. Run `check_sensitivity.py` and review free text; use `--omit-restricted` only when omissions are authorized.
+3. Compare JSON and output set against an approved snapshot for identical inputs.
+4. Open local HTML and verify Overview, Explore graph, search, Sources and claims, Claim filter, a citation and Concept details work offline.
+
+## Quick start
+Owned exporters, D3 viewer toolchain, assets and exchange scripts live in this skill (shared core modules `constants.py`, `yaml_loader.py`, `validate_ontology.py`, `assertions.py`, `overrides.py`, `promotion.py` resolve from sibling `../building-ontologies/scripts/` without loading `building-ontologies/SKILL.md`).
+
+**Runtime prerequisites:** `requirements.txt` (`PyYAML`) for exporters; `requirements-exchange.txt` (`rdflib`, `pyshacl`, `psycopg[binary]`) for optional RDF/SHACL/PostgreSQL; `package.json` (`d3 ^7.9.0`, `d3-shape ^3.2.0`, `esbuild ^0.25.0`) only to rebuild `assets/viewer-template.html`. `check_publication.py` is stdlib-only.
+
+```sh
+# Default JSON + offline HTML/D3 export
+python3 scripts/export_ontology_graph.py --manifest "$manifest" --max-classification "$ceiling"
+
+# Scoped SQLite/RDF release (add --rdf for OWL/SKOS/SHACL/JSON-LD)
+python3 scripts/exchange.py build "$area" "$policy" "$destination"
+python3 scripts/exchange.py verify "$destination"
+
+# Byte-equality regression check
+python3 scripts/check_publication.py "$baseline_outputs" "$candidate_outputs"
+```
+
+## Verification
+Confirm `check_publication.py` exits `0` for identical-input regressions (`1` = drift, `2` = invalid inputs) and that evidence links resolve in the viewer. Report exact artifact names, classification ceiling and any omissions. Route factual corrections back to `building-ontologies`.
+
+## Specialist routing
+Routine authorized exports run directly via `scripts/export_ontology_graph.py` or `scripts/exchange.py`. For new publication requirements use the [publication interview](references/sharing/README.md#publication-interview). For sensitive or complex releases, run **`ontology-publication-reviewer`** (`.apm/agents/ontology-publication-reviewer.md`) before release; route factual defects to `building-ontologies` and missing analytical evidence to `querying-ontologies`.
+
+## References
+- **Viewer & presentation:** [report-viewer.md](references/report-viewer.md) · [meta-ontology.mmd](references/meta-ontology.mmd) · [package.json](package.json)
+- **Scoped releases & exchange:** [sharing/README.md](references/sharing/README.md) · [semantic-interoperability.md](references/semantic-interoperability.md) · [exchange-services.md](references/exchange-services.md) · [requirements-exchange.in](requirements-exchange.in)
+- **Diagrams:** [architecture.svg](references/architecture.svg) ([source](references/architecture.mmd)) · [federation.svg](references/federation.svg) ([source](references/federation.mmd))

@@ -1,0 +1,34 @@
+[
+  {
+    "query": "Add this revised chapter to the existing area.",
+    "should_trigger": true
+  },
+  {
+    "query": "Correct this name and keep it after refresh.",
+    "should_trigger": true
+  },
+  {
+    "query": "A newer manual contradicts the signed-off exception.",
+    "should_trigger": true
+  },
+  {
+    "query": "What does the closure policy say?",
+    "should_trigger": false
+  },
+  {
+    "query": "Does every path enforce supervisor approval?",
+    "should_trigger": false
+  },
+  {
+    "query": "Generate the usual HTML report.",
+    "should_trigger": false
+  },
+  {
+    "query": "Share approved vocabulary across ministries.",
+    "should_trigger": false
+  },
+  {
+    "query": "Create a new area from these manuals.",
+    "should_trigger": true
+  }
+]

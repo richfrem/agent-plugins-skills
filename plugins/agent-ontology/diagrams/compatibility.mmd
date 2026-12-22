@@ -1,0 +1,29 @@
+flowchart TD
+    N0["Identical synthetic inputs"]
+    style N0 fill:#17365d,color:#fff
+    N1["Pinned original producer"]
+    N2["Candidate producer"]
+    N3["Frozen JSON baseline"]
+    N4["Default JSON output"]
+    N5["Compare structure and meaning"]
+    style N5 fill:#12695f,color:#fff
+    N6["Frozen strict reader"]
+    N7["Legacy HTML rendering"]
+    N8["Check navigation and citations"]
+    N9["Compatibility evidence"]
+    style N9 fill:#12695f,color:#fff
+    N10["Optional extensions tested separately"]
+    N0 --> N1
+    N0 --> N2
+    N1 --> N3
+    N2 --> N4
+    N3 --> N5
+    N4 --> N5
+    N3 --> N6
+    N4 --> N6
+    N6 --> N7
+    N7 --> N8
+    N8 --> N9
+    N5 --> N9
+    N2 -->|Opt-in| N10
+    N10 --> N9

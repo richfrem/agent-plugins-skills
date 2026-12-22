@@ -1,0 +1,46 @@
+flowchart TD
+    N0["agent-ontology"]
+    style N0 fill:#17365d,color:#fff
+    N1["building-ontologies"]
+    N2["querying-ontologies"]
+    N3["publishing-ontologies"]
+    N4["Build and validate"]
+    N5["Maintain and correct"]
+    N6["Retrieve evidence"]
+    N7["Analyze workflows"]
+    N8["Publish HTML and JSON"]
+    N9["Share and export"]
+    N10["Shared core utilities (single source)"]
+    style N10 fill:#12695f,color:#fff
+    N11["Existing YAML and JSON contracts"]
+    style N11 fill:#12695f,color:#fff
+    N12["Optional RDF, OWL, SKOS, SHACL & SQL"]
+    N13["External HTML publishers"]
+    A1["ontology-evidence-extractor"]
+    A2["ontology-claim-reviewer"]
+    A3["ontology-model-reviewer"]
+    A4["ontology-modernization-analyst"]
+    A5["ontology-publication-reviewer"]
+    N0 --> N1
+    N0 --> N2
+    N0 --> N3
+    N1 --> N4
+    N1 --> N5
+    N1 -.-> A1
+    N1 -.-> A2
+    N1 -.-> A3
+    N2 --> N6
+    N2 --> N7
+    N2 -.-> A4
+    N3 --> N8
+    N3 --> N9
+    N3 -.-> A5
+    N4 --> N10
+    N5 --> N10
+    N6 --> N10
+    N7 --> N10
+    N8 --> N10
+    N9 --> N10
+    N10 --> N11
+    N10 --> N12
+    N11 --> N13

@@ -1,0 +1,6 @@
+# Dev-only (test) requirements for querying-ontologies; NOT needed at runtime.
+# Constrained by requirements.txt so dev tooling never moves a runtime pin.
+-c requirements.txt
+
+# Runs scripts/test_query_ontology.py and scripts/test_modernization.py.
+pytest>=8.0

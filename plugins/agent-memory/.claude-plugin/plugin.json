@@ -1,7 +1,7 @@
 {
   "name": "agent-memory",
   "version": "2.0.0",
-  "description": "Agent Memory & Knowledge: filesystem memory, RLM summary ledgers, vector retrieval, Obsidian vault and wiki workflows, and domain ontologies.",
+  "description": "Agent Memory & Knowledge: filesystem memory, RLM summary ledgers, vector retrieval, and Obsidian vault and wiki workflows.",
   "author": {
     "name": "Richard Fremmerlid"
   },
@@ -19,7 +19,6 @@
     "obsidian",
     "wiki",
     "knowledge-graph",
-    "ontology",
     "canvas",
     "bases"
   ],

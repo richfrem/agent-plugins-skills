@@ -1,0 +1,308 @@
+version: 1
+classification: public
+query: Closure
+scope:
+  service: Fictional registry
+  decision: Can a case close without approval?
+  jurisdiction: Example
+  date: '2025-06-01'
+  release: R1
+  roles:
+  - Clerk
+  - Supervisor
+  - Partner
+  systems:
+  - Registry
+  - Partner
+  exclusions:
+  - Production and case data
+  questions:
+  - Can a case close without approval?
+  - What must the replacement preserve?
+  - Which artifacts need policy review?
+  - What blocks a held case?
+  - Who screens partner events?
+hashes:
+  P1: 4bf2716210165096af95a8381f767e22fbc1adc773f0d7ec4fceac5c8f75a24d
+  M1: 43f73b6765a0dfb97c86d8ce4a0b773ee019857c8b3f0282927c1b2a916c274e
+  T1: 6ae5ac0e83799a93e05ca25ea60be2914ce1ecd6e39628fe61378b8cc3615f1a
+  S1: 45d45d976e6f269a8ef199f2038b51e14a7319432aee2b40b1440ac0b9a2f505
+  F1: 96fe070df073fb2ddb8e13839a5aa39a8abe944765c79b4c075e346be12d331d
+  B1: c8baad1665a3bde1dcdedced01c998059623372a2451a88055e707ba5f76c64c
+  I1: 2d5f1adf949a6f36117ff99b69c9c79b288af4e072da5bcf656f85f9dabc6e81
+  D1: 3d50eba9f7ae84021b867f6dbee6cf87d2e90e754d74305a4c724d37ab1a221f
+  D2: d24615fde5a56c69c54c6b82a5d789563d457f86850cb909925c8054fe513bfa
+  C1: f2de20b592ba72d94433aa4f3b7e5151c46f18bac8633f3514cd1de8eb21061d
+rules:
+- id: Approval
+  condition: No recorded approval and no hold
+- id: Hold
+  condition: Recorded approval and active hold
+claims:
+- id: A-P1
+  layer: normative
+  scope: Example
+  start: '2025-01-01'
+  end: '2025-12-31'
+  paths: &id001
+  - Screen
+  - Batch
+  actor: Policy owner
+  trigger: Closure request
+  preconditions: Every closure including imports
+  action: Evaluate closure
+  result: Recorded supervisor approval is required before every closure, including imports.
+  exceptions: None stated in cited passage
+  confidence: EXTRACTED
+  rationale: Direct passage at P1 within the supplied edition
+  effects:
+    Approval: requires
+- id: A-M1
+  layer: procedural
+  scope: Example
+  start: '2025-01-01'
+  end: '2025-12-31'
+  paths:
+  - Screen
+  actor: Clerk
+  trigger: Closure request
+  preconditions: Within the stated scope
+  action: Evaluate closure
+  result: Obtain supervisor approval and click Close.
+  exceptions: None stated in cited passage
+  confidence: EXTRACTED
+  rationale: Direct passage at M1 within the supplied edition
+  effects:
+    Approval: requires
+- id: A-T1
+  layer: procedural
+  scope: Example
+  start: '2025-01-01'
+  end: '2025-12-31'
+  paths: *id001
+  actor: Trainer
+  trigger: Closure request
+  preconditions: Within the stated scope
+  action: Evaluate closure
+  result: Slide 1. The system always blocks unapproved closure.
+  exceptions: None stated in cited passage
+  confidence: EXTRACTED
+  rationale: Direct passage at T1 within the supplied edition
+  effects:
+    Approval: blocks
+- id: A-S1
+  layer: reported
+  scope: Example
+  start: '2025-01-01'
+  end: '2025-12-31'
+  paths: *id001
+  actor: Analyst
+  trigger: Closure request
+  preconditions: Within the stated scope
+  action: Evaluate closure
+  result: Every route uses the same approval check.
+  exceptions: None stated in cited passage
+  confidence: EXTRACTED
+  rationale: Direct passage at S1 within the supplied edition
+  effects:
+    Approval: blocks
+- id: A-F1
+  layer: implemented
+  scope: Example
+  start: '2025-01-01'
+  end: '2025-12-31'
+  paths:
+  - Screen
+  actor: Form
+  trigger: Closure request
+  preconditions: Clerk requests closure
+  action: Evaluate closure
+  result: IF approval IS NULL THEN reject_request; ELSE close_case(); END IF;
+  exceptions: None stated in cited passage
+  confidence: EXTRACTED
+  rationale: Static reading of F1 only. Reachability and deployment require separate verification
+  effects:
+    Approval: blocks
+    Hold: passes
+  release: R1
+  stage: entry
+  next: A-D1
+  rejects:
+  - Approval
+- id: A-B1
+  layer: implemented
+  scope: Example
+  start: '2025-01-01'
+  end: '2025-12-31'
+  paths:
+  - Batch
+  actor: Handler
+  trigger: Closure request
+  preconditions: Partner event is CLOSE
+  action: Evaluate closure
+  result: void nightly(Event e) { if ("CLOSE".equals(e.type)) close_case(); }
+  exceptions: None stated in cited passage
+  confidence: EXTRACTED
+  rationale: Static reading of B1 only. Reachability and deployment require separate verification
+  effects:
+    Approval: passes
+    Hold: passes
+  release: R1
+  stage: call
+  next: A-D1
+- id: A-I1
+  layer: implemented
+  scope: Example
+  start: '2025-01-01'
+  end: '2025-12-31'
+  paths:
+  - Batch
+  actor: Partner
+  trigger: Closure request
+  preconditions: Within the stated scope
+  action: Evaluate closure
+  result: '{"producer": "Partner", "consumer": "Registry", "purpose": "Status update", "trigger": "Nightly
+    file", "fields": ["reference", "event"], "validation": "unknown", "transformations": "unknown", "owner":
+    "unknown", "retries": "unknown", "errors": "unknown"}'
+  exceptions: None stated in cited passage
+  confidence: EXTRACTED
+  rationale: Direct passage at I1 within the supplied edition
+  effects:
+    Approval: unknown
+  flow:
+    from: Partner
+    to: Registry
+    producer: Partner
+    consumer: Registry
+    purpose: Status update
+    trigger: Nightly file
+    fields:
+    - reference
+    - event
+    validation: unknown
+    transformations: unknown
+    owner: unknown
+    retries: unknown
+    errors: unknown
+  release: R1
+- id: A-D1
+  layer: implemented
+  scope: Example
+  start: '2025-01-01'
+  end: '2025-12-31'
+  paths: *id001
+  actor: Package
+  trigger: Closure request
+  preconditions: Caller reaches close_case
+  action: Evaluate closure
+  result: PROCEDURE close_case IS BEGIN IF active_hold THEN reject_request; ELSE set_state('CLOSED'); END IF;
+    END;
+  exceptions: None stated in cited passage
+  confidence: EXTRACTED
+  rationale: Static reading of D1 only. Reachability and deployment require separate verification
+  effects:
+    Approval: passes
+    Hold: blocks
+  release: R1
+  stage: write
+  next: A-D2
+  rejects:
+  - Hold
+- id: A-D2
+  layer: implemented
+  scope: Example
+  start: '2025-01-01'
+  end: '2025-12-31'
+  paths: *id001
+  actor: Schema
+  trigger: Closure request
+  preconditions: Package attempts the state write
+  action: Evaluate closure
+  result: 'CREATE TABLE cases (approval VARCHAR(20) NULL, state VARCHAR(20)); -- Scoped inventory: no triggers
+    or additional constraints.'
+  exceptions: None stated in cited passage
+  confidence: EXTRACTED
+  rationale: Static reading of D2 only. Reachability and deployment require separate verification
+  effects:
+    Approval: passes
+    Hold: passes
+  release: R1
+  stage: constraint
+  next: Closed
+- id: A-C1
+  layer: implemented
+  scope: Example
+  start: '2025-01-01'
+  end: '2025-12-31'
+  paths:
+  - Batch
+  actor: Scheduler
+  trigger: Closure request
+  preconditions: Nightly job is invoked
+  action: Evaluate closure
+  result: nightly.entry=nightly
+  exceptions: None stated in cited passage
+  confidence: EXTRACTED
+  rationale: Static reading of C1 only. Reachability and deployment require separate verification
+  effects:
+    Approval: passes
+    Hold: passes
+  release: R1
+  stage: entry
+  next: A-B1
+paths:
+- id: Screen
+  order: known
+  steps:
+  - A-F1
+  - A-D1
+  - A-D2
+  terminal: Closed
+  unresolved: []
+  boundary: Deployment unknown
+- id: Batch
+  order: known
+  steps:
+  - A-C1
+  - A-B1
+  - A-D1
+  - A-D2
+  terminal: Closed
+  unresolved: []
+  boundary: I1 upstream screening and deployment unknown
+candidates:
+- id: Review1
+  rule: Approval
+  paths:
+  - Screen
+  owner: Policy owner
+  risk: Unapproved closure
+  question: Confirm the rejection message.
+  disposition: preserve
+  category: proposed target
+  given: No recorded approval and no hold
+  when: Clerk clicks Close
+  then: Reject closure
+- id: Review2
+  rule: Approval
+  paths:
+  - Batch
+  owner: Policy owner
+  risk: Unapproved closure
+  question: How should the partner receive a rejection and retry?
+  disposition: correct
+  category: proposed target
+  given: No recorded approval and no hold
+  when: Partner CLOSE reaches handler
+  then: Reject closure
+- id: Review3
+  rule: Hold
+  paths: *id001
+  owner: Policy owner
+  risk: Loss of an undocumented safeguard
+  question: Should holds block closure, what exceptions exist and who may release a hold?
+  disposition: investigate
+  category: characterization
+  given: Recorded approval and active hold
+  when: Either route requests closure
+  then: R1 rejects closure

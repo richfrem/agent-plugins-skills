@@ -2,6 +2,21 @@
 
 Persistent tracking of architectural friction, structural anomalies, and unclosed loops across sessions.
 
+## DEBT-20261222-ONTOLOGY-PLUGIN (RESOLVED)
+
+- Status: RESOLVED
+- Selecting a bare skill folder next to its owning bundle caused duplicate ownership. Select the named skill through the bundle instead. A direct specialist selector cannot address a transitive skill. See the migration guide for separate selections.
+
+## DEBT-20261222-ONTOLOGY-DISCOVERY (RESOLVED)
+
+- Status: RESOLVED
+- The viewer hides claims until the Sources and claims perspective is active. The pilot and both browser regressions now enable it first. Interface inventories can survive code removal, so the documents-only test excludes the interface too. When LibreOffice is unavailable, verify the Word table by its OOXML cell and a local preview.
+
+## DEBT-20261222-EXCHANGE (RESOLVED)
+
+- Status: RESOLVED
+- Skill tests must add the sibling scripts directory during collection. Release comparison now detaches policy labels before a subsequent edit. The exchange guide records optional service prerequisites and isolated replay commands.
+
 ## DEBT-20261214-TRIAL-RECEIPTS (RESOLVED)
 
 - Status: RESOLVED

@@ -1,0 +1,6 @@
+# Dev-only (test) requirements for publishing-ontologies; NOT needed at runtime.
+# Constrained by requirements.txt so dev tooling never moves a runtime pin.
+-c requirements.txt
+
+# Runs scripts/test_*.py (export, learning nodes, viewer design, exchange).
+pytest>=8.0

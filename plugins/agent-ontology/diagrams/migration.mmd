@@ -1,0 +1,26 @@
+flowchart TD
+    N0["Existing agent-memory project"]
+    style N0 fill:#17365d,color:#fff
+    N1["Inventory paths and pinned versions"]
+    N2["Verify old behavior in isolation"]
+    N3["New plugin in clean sandbox"]
+    N4["Test both installation orders"]
+    N5["Legacy checks pass?"]
+    style N5 fill:#12695f,color:#fff
+    N6["Keep working path and record blocker"]
+    style N6 fill:#924326,color:#fff
+    N7["Document optional installation change"]
+    N8["Verify rollback and area hashes"]
+    N9["Existing JSON and HTML stay usable"]
+    style N9 fill:#12695f,color:#fff
+    N0 --> N1
+    N1 --> N2
+    N1 --> N3
+    N2 --> N4
+    N3 --> N4
+    N4 --> N5
+    N5 -->|No or unknown| N6
+    N5 -->|Yes| N7
+    N7 --> N8
+    N8 --> N9
+    N6 --> N9

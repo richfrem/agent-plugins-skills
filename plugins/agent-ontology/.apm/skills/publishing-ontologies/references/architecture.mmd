@@ -1,0 +1,32 @@
+flowchart TD
+    N0["Documents, code, APIs and databases"]
+    N1["Building Ontologies"]
+    N2["Canonical YAML and JSON"]
+    style N2 fill:#17365d,color:#fff
+    N3["Validation and scope filtering"]
+    style N3 fill:#117568,color:#fff
+    N4["Semantic export"]
+    N5["Relational export"]
+    N6["Graph JSON"]
+    N7["OWL, SKOS, SHACL and JSON-LD"]
+    N8["SQLite"]
+    N9["PostgreSQL"]
+    N10["D3.js viewer"]
+    N11["Apache Jena and Fuseki"]
+    N12["External vocabularies"]
+    N13["Agents and MCP"]
+    N0 --> N1
+    N1 --> N2
+    N2 --> N3
+    N3 --> N4
+    N3 --> N5
+    N3 --> N6
+    N4 --> N7
+    N5 --> N8
+    N5 --> N9
+    N6 --> N10
+    N7 --> N11
+    N7 --> N12
+    N8 --> N13
+    N9 --> N13
+    N11 --> N13

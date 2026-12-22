@@ -1,32 +1,32 @@
 # Agent Memory & Knowledge
 
-Five self-contained skills for filesystem memory, summary ledgers, vector retrieval
-and Obsidian knowledge, plus a shared domain ontology. Version 2 consolidates the former agent-memory and
+Four self-contained skills for filesystem memory, summary ledgers, vector retrieval
+and Obsidian knowledge. Version 2 consolidates the former agent-memory and
 obsidian-wiki-engine plugins.
 
 | Skill | Use it for | Dependencies |
 |---|---|---|
-| [managing-rlm-cache](skills/managing-rlm-cache/SKILL.md) | Configure, search, distill, audit and prune summary ledgers | Standard library for lookup/injection; PyYAML for batch jobs; selected CLI/service for model calls |
-| [managing-vector-db](skills/managing-vector-db/SKILL.md) | Configure, ingest, query, audit and clean ChromaDB indexes | Its own requirements.in/txt, Python SQLite runtime; embeddings may need model downloads |
-| [managing-obsidian-vaults](skills/managing-obsidian-vaults/SKILL.md) | Notes, Bases, Canvas, Markdown, graphs, wiki build/distill/query/lint | Its own requirements.txt; chosen CLI for semantic distillation/lint |
-| [memory-management](skills/memory-management/SKILL.md) | Filesystem memory and session continuity | Standard library and filesystem tools |
-| [building-ontologies](skills/building-ontologies/SKILL.md) | Build a domain ontology (entities, synonyms, rules, guarded actions) shared by RAG, graphs, MCP tools and skills | PyYAML for the validator |
+| [managing-rlm-cache](.apm/skills/managing-rlm-cache/SKILL.md) | Configure, search, distill, audit and prune summary ledgers | Standard library for lookup/injection; PyYAML for batch jobs; selected CLI/service for model calls |
+| [managing-vector-db](.apm/skills/managing-vector-db/SKILL.md) | Configure, ingest, query, audit and clean ChromaDB indexes | Its own requirements.in/txt, Python SQLite runtime; embeddings may need model downloads |
+| [managing-obsidian-vaults](.apm/skills/managing-obsidian-vaults/SKILL.md) | Notes, Bases, Canvas, Markdown, graphs, wiki build/distill/query/lint | Its own requirements.txt; chosen CLI for semantic distillation/lint |
+| [memory-management](.apm/skills/memory-management/SKILL.md) | Filesystem memory and session continuity | Standard library and filesystem tools |
 
 Each skill owns its executable scripts, references and assets as real source files.
 There is no materialization step for this plugin. Interactive setup and operation run directly in the main conversation through
 the owning skills. Dedicated agents and command wrappers are removed.
+
+Building, querying and publishing ontologies now live in [Agent Ontology](../agent-ontology/README.md). See the [migration guide](../agent-ontology/.apm/skills/building-ontologies/references/migrating-from-agent-memory.md) for existing projects.
 
 ## Target layout
 
 ```text
 agent-memory/
   ├── references/                  # plugin governance
-  └── skills/
+  └── .apm/skills/
       ├── managing-rlm-cache/         # scripts, references, assets, evals, dependencies
       ├── managing-vector-db/         # scripts, references, assets, evals, dependencies
       ├── managing-obsidian-vaults/   # scripts, references, assets, evals, dependencies
-      ├── memory-management/         # scripts, references and evals
-      └── building-ontologies/       # scripts, references, assets, evals
+      └── memory-management/         # scripts, references and evals
 ```
 
 ## Install

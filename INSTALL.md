@@ -8,10 +8,10 @@ Each plugin keeps its skills and agents in `plugins/<plugin>/.apm/`, with a `plu
 
 ## Dependencies and install order
 
-The six plugins here are **level 1** packages: none of their `apm.yml` files declares dependencies, so nothing needs installing first.
+All seven plugins are independent. For building-ontologies, select [Agent Ontology](plugins/agent-ontology/README.md). Existing projects can follow the [migration guide](plugins/agent-ontology/.apm/skills/building-ontologies/references/migrating-from-agent-memory.md).
 
 - **Needed by:** `sharepoint-workbench` (level 2) and the `sp-migration` plugin in CSB-Intranet (level 3). Install these plugins before them.
-- **Scope:** install them **globally** (Option 1, section 3). A global install is recorded in `~/.apm/apm.yml`, not in this repo, while the repo's root `apm.yml` is the collection manifest for all six plugins.
+- **Scope:** install them **globally** (Option 1, section 3). A global install is recorded in `~/.apm/apm.yml`, not in this repo, while the repo's root `apm.yml` is the collection manifest for all seven plugins.
 - **One scope only:** if a plugin is installed globally, don't also list it in a project's `apm.yml`, or it is installed twice. Check what is already global first:
 
 ```bash
@@ -49,7 +49,7 @@ apm --version
 
 ### 2. Install directly from GitHub or get a pinned clone
 
-A clone is optional. Install all six plugins from the repository's root collection manifest:
+A clone is optional. Install all seven plugins from the repository's root collection manifest:
 
 ```bash
 apm install https://github.com/richfrem/agent-plugins-skills --global --target claude,copilot,codex,agy
@@ -92,7 +92,7 @@ git checkout <tag-or-commit>
 
 Global installs need the **absolute path** to each plugin folder; a relative path such as `./plugins/<plugin-name>` is rejected. Plugins are the folders under `plugins/` (for example `agent-agentic-os`, `agent-memory`, `dev-utils`).
 
-**All six plugins, one command (recommended on Windows).** Install the plugin folders, not the repo root. This passes every folder under `plugins/` that has an `apm.yml`:
+**All seven plugins, one command (recommended on Windows).** Install the plugin folders, not the repo root. This passes every folder under `plugins/` that has an `apm.yml`:
 
 ```powershell
 $plugins = Get-ChildItem plugins -Directory | Where-Object { Test-Path "$($_.FullName)\apm.yml" } | ForEach-Object { $_.FullName }
@@ -305,7 +305,7 @@ apm install <path-to-clone>/plugins/<plugin-name> --target claude,copilot,agy,co
 ```
 
 ```powershell
-apm install "$PWD\plugins\agent-agentic-os" "$PWD\plugins\agent-exploration-cycle" "$PWD\plugins\agent-extension-authoring" "$PWD\plugins\agent-memory" "$PWD\plugins\agent-orchestration" "$PWD\plugins\dev-utils" --target claude,copilot,agy,codex
+apm install "$PWD\plugins\agent-agentic-os" "$PWD\plugins\agent-exploration-cycle" "$PWD\plugins\agent-extension-authoring" "$PWD\plugins\agent-memory" "$PWD\plugins\agent-ontology" "$PWD\plugins\agent-orchestration" "$PWD\plugins\dev-utils" --target claude,copilot,agy,codex
 ```
 
 To check that a plugin packages cleanly for APM (links valid, test install and uninstall in a throwaway fixture), run the build pipeline; add `--pack` to build the bundle. It writes only to `build/` and never changes the source tree:

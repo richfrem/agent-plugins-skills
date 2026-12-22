@@ -1,0 +1,195 @@
+{
+  "schema_version": "1.0.0",
+  "assertions": [
+    {
+      "id": "A-P1",
+      "label": "Policy owner on closure",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "subject": "resource:P1",
+      "relationship": "governs",
+      "object": "entity:Closure",
+      "established_by": "agent_proposed",
+      "authority_role": "policy",
+      "evidence_refs": [
+        {
+          "source_id": "P1",
+          "revision": "R1",
+          "excerpt": "Recorded supervisor approval is required before every closure, including imports."
+        }
+      ]
+    },
+    {
+      "id": "A-M1",
+      "label": "Clerk on closure",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "subject": "resource:M1",
+      "relationship": "documents",
+      "object": "entity:Closure",
+      "established_by": "agent_proposed",
+      "authority_role": "advisory",
+      "evidence_refs": [
+        {
+          "source_id": "M1",
+          "revision": "R1",
+          "excerpt": "Obtain supervisor approval and click Close."
+        }
+      ]
+    },
+    {
+      "id": "A-T1",
+      "label": "Trainer on closure",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "subject": "resource:T1",
+      "relationship": "documents",
+      "object": "entity:Closure",
+      "established_by": "agent_proposed",
+      "authority_role": "advisory",
+      "evidence_refs": [
+        {
+          "source_id": "T1",
+          "revision": "R1",
+          "excerpt": "Slide 1. The system always blocks unapproved closure."
+        }
+      ]
+    },
+    {
+      "id": "A-S1",
+      "label": "Analyst on closure",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "subject": "resource:S1",
+      "relationship": "documents",
+      "object": "entity:Closure",
+      "established_by": "agent_proposed",
+      "authority_role": "advisory",
+      "evidence_refs": [
+        {
+          "source_id": "S1",
+          "revision": "R1",
+          "excerpt": "Every route uses the same approval check."
+        }
+      ]
+    },
+    {
+      "id": "A-F1",
+      "label": "Form on closure",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "subject": "resource:F1",
+      "relationship": "implements",
+      "object": "entity:Closure",
+      "established_by": "agent_proposed",
+      "authority_role": "configuration",
+      "evidence_refs": [
+        {
+          "source_id": "F1",
+          "revision": "R1",
+          "excerpt": "IF approval IS NULL THEN reject_request; ELSE close_case(); END IF;"
+        }
+      ]
+    },
+    {
+      "id": "A-B1",
+      "label": "Handler on closure",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "subject": "resource:B1",
+      "relationship": "implements",
+      "object": "entity:Closure",
+      "established_by": "agent_proposed",
+      "authority_role": "configuration",
+      "evidence_refs": [
+        {
+          "source_id": "B1",
+          "revision": "R1",
+          "excerpt": "void nightly(Event e) { if (\"CLOSE\".equals(e.type)) close_case(); }"
+        }
+      ]
+    },
+    {
+      "id": "A-I1",
+      "label": "Partner on closure",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "subject": "resource:I1",
+      "relationship": "implements",
+      "object": "entity:Closure",
+      "established_by": "agent_proposed",
+      "authority_role": "configuration",
+      "evidence_refs": [
+        {
+          "source_id": "I1",
+          "revision": "R1",
+          "excerpt": "{\"producer\": \"Partner\", \"consumer\": \"Registry\", \"purpose\": \"Status update\", \"trigger\": \"Nightly file\", \"fields\": [\"reference\", \"event\"], \"validation\": \"unknown\", \"transformations\": \"unknown\", \"owner\": \"unknown\", \"retries\": \"unknown\", \"errors\": \"unknown\"}"
+        }
+      ]
+    },
+    {
+      "id": "A-D1",
+      "label": "Package on closure",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "subject": "resource:D1",
+      "relationship": "implements",
+      "object": "entity:Closure",
+      "established_by": "agent_proposed",
+      "authority_role": "configuration",
+      "evidence_refs": [
+        {
+          "source_id": "D1",
+          "revision": "R1",
+          "excerpt": "PROCEDURE close_case IS BEGIN IF active_hold THEN reject_request; ELSE set_state('CLOSED'); END IF; END;"
+        }
+      ]
+    },
+    {
+      "id": "A-D2",
+      "label": "Schema on closure",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "subject": "resource:D2",
+      "relationship": "implements",
+      "object": "entity:Closure",
+      "established_by": "agent_proposed",
+      "authority_role": "configuration",
+      "evidence_refs": [
+        {
+          "source_id": "D2",
+          "revision": "R1",
+          "excerpt": "CREATE TABLE cases (approval VARCHAR(20) NULL, state VARCHAR(20)); -- Scoped inventory: no triggers or additional constraints."
+        }
+      ]
+    },
+    {
+      "id": "A-C1",
+      "label": "Scheduler on closure",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "subject": "resource:C1",
+      "relationship": "implements",
+      "object": "entity:Closure",
+      "established_by": "agent_proposed",
+      "authority_role": "configuration",
+      "evidence_refs": [
+        {
+          "source_id": "C1",
+          "revision": "R1",
+          "excerpt": "nightly.entry=nightly"
+        }
+      ]
+    }
+  ]
+}
