@@ -54,7 +54,7 @@ python3 scripts/vector.py query --profile handbook --text "When is the inspectio
 python3 scripts/vector.py cleanup --profile handbook
 ```
 
-- Ingest previews by default. After authorization, `--apply` synchronizes additions, changes **and removals**. Add `--download-model` only for an authorized first fetch. Subsequent runs use the local cache. Set FASTEMBED_CACHE_PATH for a persistent cache.
+- Ingest previews by default. After authorization, `--apply` synchronizes additions, changes **and removals**. Add `--download-model` only for an authorized first fetch. Later runs use the local cache in `~/.cache/fastembed`. Set `FASTEMBED_CACHE_PATH` to use another folder, for example one that already holds the model.
 - Audit compares record hashes and index IDs without running inference. Expect zero changed and removed after ingest. An unchanged ingest skips embedding and writing.
 - Query returns IDs and cosine scores. Resolve evidence from the authorized input. Audit again after changing records or model revision. Never reuse stale hits.
 - Cleanup previews missing IDs by count. Only use `--apply` after confirming scope. Pending new or changed records require full input synchronization. Empty input is rejected.

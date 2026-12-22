@@ -17,7 +17,7 @@ from typing import Iterator
 
 import numpy as np
 
-from constants import LOCAL_BATCH, LOCAL_FORMAT, MODEL_OPTIONS, MODEL_PREFIXES
+from constants import LOCAL_BATCH, LOCAL_FORMAT, MODEL_OPTIONS, MODEL_PREFIXES, model_cache
 
 Row = tuple[str, str, str, np.ndarray]
 
@@ -124,7 +124,8 @@ class LocalIndex:
         """Load FastEmbed lazily, apply model task prefixes and normalize vectors."""
         if not hasattr(self, "_encoder"):
             from fastembed import TextEmbedding
-            self._encoder = TextEmbedding(self.model, local_files_only=not download)
+            self._encoder = TextEmbedding(self.model, cache_dir=str(model_cache()),
+                                          local_files_only=not download)
         prefix = MODEL_PREFIXES[self.model][0 if query else 1]
         method = self._encoder.query_embed if query else self._encoder.embed
         result = np.asarray(list(method([prefix + text for text in texts])), dtype=np.float32)

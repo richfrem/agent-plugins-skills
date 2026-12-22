@@ -16,9 +16,9 @@ import numpy as np
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
-from constants import (COLLECTION, ENGLISH, MODEL_OPTIONS, PROFILE_PATH, PROJECT_ROOT_ENV,
+from constants import (COLLECTION, ENGLISH, MODEL_CACHE_ENV, MODEL_OPTIONS, PROFILE_PATH, PROJECT_ROOT_ENV,
                        RELATIONAL, REVIEW, SNAPSHOT)
-from local_store import LocalIndex
+from local_store import LocalIndex, Snapshot
 from select_vector import recommend
 from vector import local, main
 
@@ -88,6 +88,17 @@ class VectorModes(unittest.TestCase):
         for backend, suffix in [(SNAPSHOT, ".npz"), (RELATIONAL, ".sqlite")]:
             with self.subTest(backend=backend):
                 self.check_records(backend, suffix)
+
+    def test_model_cache_is_durable(self) -> None:
+        """Default outside the system temp folder, which is purged, and honour an override."""
+        for override, expected in [(None, Path.home() / ".cache" / "fastembed"), (str(self.root), self.root)]:
+            env = {k: v for k, v in os.environ.items() if k != MODEL_CACHE_ENV}
+            env |= {MODEL_CACHE_ENV: override} if override else {}
+            index = LocalIndex(Snapshot(self.root / "none.npz"), self.source, MODEL_OPTIONS[ENGLISH][0], "1")
+            with patch.dict(os.environ, env, clear=True), patch("fastembed.TextEmbedding") as model:
+                model.return_value.embed.return_value = np.eye(1, MODEL_OPTIONS[ENGLISH][1])
+                index.encode(["one"])
+            self.assertEqual(model.call_args.kwargs, dict(cache_dir=str(expected), local_files_only=True))
 
     def check_records(self, backend: str, suffix: str) -> None:
         """Check preview, retrieval, incremental refresh and stale rejection."""

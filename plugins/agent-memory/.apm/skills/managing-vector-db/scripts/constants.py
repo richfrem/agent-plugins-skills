@@ -27,6 +27,12 @@ def consumer_project_root() -> Path:
     return current
 
 
+def model_cache() -> Path:
+    """Return the model folder. FastEmbed's own default is the temp folder, which the system purges."""
+    override = os.environ.get(MODEL_CACHE_ENV)
+    return Path(override).expanduser() if override else Path.home() / ".cache" / "fastembed"
+
+
 # Ordered workload choices. The first applicable storage constraint wins.
 PROFILE_VERSION = 1
 FLOAT32_BYTES = 4
@@ -74,6 +80,7 @@ MODEL_PREFIXES = {
     MODEL_OPTIONS[LONG][0]: ("search_query: ", "search_document: "),
 }
 LOCAL_BATCH = 64
+MODEL_CACHE_ENV = "FASTEMBED_CACHE_PATH"
 LEGACY_COMMANDS = {
     "ingest": "ingest.py", "query": "query.py",
     "audit": "audit_vector.py", "cleanup": "cleanup.py",
