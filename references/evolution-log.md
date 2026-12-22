@@ -108,3 +108,11 @@ viewer's "Answer and cache" prompt, and nothing said that the export fingerprint
 overrides, or that the exporter neither validates nor classification-filters `answers.json`. Added
 `caching-answers.md` with a check to run by hand. The exporter behaviour itself is unchanged and still needs a fix. Also repaired the
 `learning-nodes.seed.json` link in `acceptance-criteria.md`, which had failed the building-ontologies audit since the split.
+
+## Main page of an area report looked bare (2026-12-22)
+
+An upgraded area's Overview looked unfinished beside the self-model's. Both used the same template: the narrative comes
+from `overview.sections` in the area manifest, which the skills never documented, so nobody knew to write it. Documented
+the block in `report-viewer.md`, added it to the manifest template and made it a step in `upgrading-older-areas.md`.
+Also fixed long identifiers spilling out of Overview cards. Comparing the rendered page with a known good report would
+have caught this during the upgrade.

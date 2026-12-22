@@ -17,7 +17,7 @@ For skill paths and installation, do [migrating-from-agent-memory.md](migrating-
 | `titles.json` missing or short | Extended by `finalize`; existing labels can change, so review the diff |
 | `qa_catalogue.json` | Moved to `answers.json` |
 | Competency questions with no saved answer | Answered in `answers.json` |
-| `ontology-area.yaml` | Small edits: `viewer.family_labels`, outdated counts in `overview` |
+| `ontology-area.yaml` | New `overview.sections` for the main page; `viewer.family_labels`; outdated text in `overview` |
 | Commands and runbooks naming the old skill | Point to building, querying or publishing |
 
 ## 1. Prepare
@@ -46,9 +46,9 @@ python3 scripts/workflow_gate.py finalize --manifest "$area/ontology-area.yaml" 
 - Read the `titles.json` diff. Look for broken acronyms and for old labels that changed. Correct them in `titles.json`.
 - Read the counts in `node-kinds.json`. If a kind is wrong for one concept, correct it and add the ID to `locked`. If a whole group is wrong, add a rule to the `kinds` block in the manifest.
 - Older areas often set `viewer.family_labels` for `resource`, `capability` and `policy` only. Concepts now also appear as `application`, `rule`, `function` and others. Add labels for those, or the page falls back to generic words.
-- Update any counts typed into the `overview` text.
-
 Run `finalize` again after these edits.
+
+**Main page.** Older areas have no `overview.sections`, so their Overview shows only counts, review status and findings. After step 4, write the sections from the saved answers, using the format in [report-viewer.md](../../publishing-ontologies/references/report-viewer.md#main-page-content). Remove typed counts. Check each existing finding against current claims, because an "unresolved" card may since have been answered.
 
 ## 4. Move saved questions
 
@@ -82,6 +82,7 @@ Compare with the baseline. The JSON will not be byte-identical, because labels a
 - [ ] Human decisions and overrides are all still there
 - [ ] Every old question is in `answers.json`, and `qa_catalogue` is empty in the graph once the old file is removed
 - [ ] The cache checks in `caching-answers.md` pass
+- [ ] The Overview has its narrative sections, and every finding opens current evidence
 - [ ] Every tab opens in a browser, with no old cards, generic type names or console errors
 - [ ] The project's updated commands run as written
 
