@@ -68,8 +68,12 @@ CI does not run this plugin's skill tests, so these went unnoticed.
 - **Fix:** sentence punctuation around an ID or a quoted phrase is dropped before matching. Marks inside the text, such as `C++`, are kept.
 - **Lesson:** test search with text as people type it, including quotes, brackets and question marks.
 - **Cleanup:** five older scripts gained type hints and docstrings with no behaviour change. The generated preview's new folder is now git-ignored, which fixes `test_meta_mermaid_in_sync_and_preview_ignored`.
-- **Still open:** the other two publishing tests in the table above need a person to approve new expected counts.
 
 ## 2026-12-22: contract tests failed the conventions check
 - **Cause:** `test_public_contract.py` and `strict_reader.py` lacked headers, type hints and docstrings. Agents may not edit protected tests, so the failure stayed.
 - **Fix:** added them with the owner's approval. A syntax-tree comparison confirmed the test logic is unchanged.
+
+## 2026-12-22: outdated counts in two publishing tests
+- **Cause:** the tests used fixed numbers of tabs and headings, and the page later gained tabs. The failing heading count also hid a second failure: a code comment contained the banned word `innerHTML`.
+- **Fix:** with the owner's approval, the tests now check that each tab matches its panel and has one main heading. The comment was reworded; the `innerHTML` check is unchanged.
+- **Lesson:** test the relationship, not a fixed count. After fixing one failed assertion, run the test again, because later assertions had not run.
