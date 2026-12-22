@@ -8,12 +8,12 @@ A framework-agnostic execution and routing suite for AI agents. Combines structu
 
 | Skill | Role | Description |
 |---|---|---|
-| `orchestrating-agent-work` | Master Orchestrator | Interactive intake and execution planner for DAGs, supervisor/worker loops, and parallel swarms. Analyzes incoming tasks, determines topology, plans artifacts, and coordinates execution. |
+| [`orchestrating-agent-work`](.apm/skills/orchestrating-agent-work/SKILL.md) | Master Orchestrator | Interactive intake and execution planner for DAGs, supervisor/worker loops, and parallel swarms. Analyzes incoming tasks, determines topology, plans artifacts, and coordinates execution. |
 | [`simulating-agent-skills`](.apm/skills/simulating-agent-skills/SKILL.md) | Guided skill rehearsal | Choose external or built-in checks, rehearse with fresh workers, verify file-bound receipts and compare versions using a frozen policy. See [trial results](.apm/skills/simulating-agent-skills/references/validation-report.md). |
-| `evaluating-agent-outcomes` | Shared Evaluator | Repository-independent findings for a work contract: criterion-level acceptance, validity gates, measured cost with unknowns, human-intervention classes, repair recurrence, profile-driven scoring (`scoring.py`), cost tiers and usage-ledger arithmetic (`accounting.py`), zero-token usage measurement (`usage_measure.py`), and specific lessons on an explicit repo-local store. Never grants authority. |
-| `cli-agent` | Multi-LLM Router | Dispatches bounded tasks to six backends (`--cli claude\|codex\|copilot\|agy\|gemini\|llama`) via `run_agent.py`. Manages local llama-server setup, canonical model catalogs, project capability setup, and KV cache optimization. |
-| `agt-security` | Governance & Sandboxing | Microsoft Agent Governance Toolkit (AGT) sandbox validation, boundary verification, and HMAC key rotation. |
-| `maf-adapter` | Framework Adapter | Microsoft Agent Framework (MAF) manifest validation, adapter bindings, and local simulation harness. |
+| [`evaluating-agent-outcomes`](.apm/skills/evaluating-agent-outcomes/SKILL.md) | Shared Evaluator | Repository-independent findings for a work contract: criterion-level acceptance, validity gates, measured cost with unknowns, human-intervention classes, repair recurrence, profile-driven scoring (`scoring.py`), cost tiers and usage-ledger arithmetic (`accounting.py`), zero-token usage measurement (`usage_measure.py`), and specific lessons on an explicit repo-local store. Never grants authority. |
+| [`cli-agent`](.apm/skills/cli-agent/SKILL.md) | Multi-LLM Router | Dispatches bounded tasks to six backends (`--cli claude\|codex\|copilot\|agy\|gemini\|llama`) via `run_agent.py`. Manages local llama-server setup, canonical model catalogs, project capability setup, and KV cache optimization. |
+| [`agt-security`](.apm/skills/agt-security/SKILL.md) | Governance & Sandboxing | Microsoft Agent Governance Toolkit (AGT) sandbox validation, boundary verification, and HMAC key rotation. |
+| [`maf-adapter`](.apm/skills/maf-adapter/SKILL.md) | Framework Adapter | Microsoft Agent Framework (MAF) manifest validation, adapter bindings, and local simulation harness. |
 
 ---
 
@@ -49,25 +49,25 @@ Mode B — Task Delegation (run_agent.py — fast task router)
 
 ---
 
-## 13 Expert Agent Personas (`agents/`)
+## 13 Expert Agent Personas (`.apm/agents/`)
 
 Host sub-agents that also serve as persona templates passed to `run_agent.py`:
 
 | Persona | Domain | Focus |
 |---|---|---|
-| `architect-review.md` | Architecture | C4/SOLID structural review, coupling, layer boundary compliance |
-| `compliance-reviewer.md` | Governance | Repository conventions, coding standards, drift detection |
-| `critical-auditor.md` | Adversarial | Failure-seeking audit of runtime contracts and assumptions |
-| `debate-synthesizer.md` | Adversarial | Dialectical synthesis across conflicting agent proposals |
-| `output-validator.md` | Safety | Output guardrail — hallucination, schema, and policy verification |
-| `performance-analyst.md` | Performance | Bottleneck analysis — Big-O scaling, I/O amplification |
-| `pr-reviewer.md` | Code Quality | Pull request diff review — correctness, blast radius, ship/hold |
-| `red-team-reviewer.md` | Adversarial | Exploit scenarios, privilege escalation, attack surface analysis |
-| `refactor-expert.md` | Code Quality | Code smell taxonomy, refactoring safety, SOLID/DRY cleanup |
-| `security-auditor.md` | Security | OWASP vulnerability audit, risk severity classification |
-| `self-critic.md` | Adversarial | Internal reflection loop — task-fit, completeness, blind spots |
-| `tdd-contract-reviewer.md` | Testing | Specification testability and Red-Green contract verification |
-| `test-writer.md` | Testing | Test suite generation — happy paths, boundaries, edge cases |
+| [`architect-review`](.apm/agents/architect-review.md) | Architecture | C4/SOLID structural review, coupling, layer boundary compliance |
+| [`compliance-reviewer`](.apm/agents/compliance-reviewer.md) | Governance | Repository conventions, coding standards, drift detection |
+| [`critical-auditor`](.apm/agents/critical-auditor.md) | Adversarial | Failure-seeking audit of runtime contracts and assumptions |
+| [`debate-synthesizer`](.apm/agents/debate-synthesizer.md) | Adversarial | Dialectical synthesis across conflicting agent proposals |
+| [`output-validator`](.apm/agents/output-validator.md) | Safety | Output guardrail — hallucination, schema, and policy verification |
+| [`performance-analyst`](.apm/agents/performance-analyst.md) | Performance | Bottleneck analysis — Big-O scaling, I/O amplification |
+| [`pr-reviewer`](.apm/agents/pr-reviewer.md) | Code Quality | Pull request diff review — correctness, blast radius, ship/hold |
+| [`red-team-reviewer`](.apm/agents/red-team-reviewer.md) | Adversarial | Exploit scenarios, privilege escalation, attack surface analysis |
+| [`refactor-expert`](.apm/agents/refactor-expert.md) | Code Quality | Code smell taxonomy, refactoring safety, SOLID/DRY cleanup |
+| [`security-auditor`](.apm/agents/security-auditor.md) | Security | OWASP vulnerability audit, risk severity classification |
+| [`self-critic`](.apm/agents/self-critic.md) | Adversarial | Internal reflection loop — task-fit, completeness, blind spots |
+| [`tdd-contract-reviewer`](.apm/agents/tdd-contract-reviewer.md) | Testing | Specification testability and Red-Green contract verification |
+| [`test-writer`](.apm/agents/test-writer.md) | Testing | Test suite generation — happy paths, boundaries, edge cases |
 
 ---
 

@@ -2357,3 +2357,14 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Severity:** S
 - **Repeat:** YES
 - **Status:** RESOLVED
+
+### 2026-12-22 — Plugin READMEs named skills and agents without linking them
+- **Logged date:** 2026-12-22
+- **Cycle/Session ID:** `df1b0fa1-9711-4f9c-8de5-e50488d3bf44`
+- **Artifact affected:** `plugins/*/README.md`
+- **Friction observed:** An earlier pass checked only for broken links, so most skill tables had no links at all.
+- **Recommended fix / fix applied:** Linked every skill and agent name and added the two missing dev-utils skills. A CI check that each plugin README links all its skills and agents is not added.
+- **Evidence/repro:** For each plugin, search its README for a link to every file under `.apm/skills/` and `.apm/agents/`.
+- **Severity:** S
+- **Repeat:** YES
+- **Status:** RESOLVED

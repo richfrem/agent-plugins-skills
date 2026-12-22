@@ -33,12 +33,12 @@ Each use case marks whether it is **Executable today** (dedicated script/workflo
 
 | # | Use case | How `agent-ontology` helps | Status |
 |---|---|---|---|
-| 1 | **Institutional knowledge discovery** | Combine policies, legislation, procedures, manuals, training, wikis, and expert knowledge into one evidence-backed model | Executable today (`building-ontologies`) |
+| 1 | **Institutional knowledge discovery** | Combine policies, legislation, procedures, manuals, training, wikis, and expert knowledge into one evidence-backed model | Executable today ([`building-ontologies`](.apm/skills/building-ontologies/SKILL.md)) |
 | 2 | **Legacy application modernization** | Analyze source code, Oracle Forms exports/code maps, DDL, stored procedures, triggers, and APIs to recover rules before replacement | Supported workflow (`building` + `querying`) |
 | 3 | **Undocumented business rules** | Surface rules embedded in code or database constraints that are missing from policy or manuals | Executable today (`modernization.py`) |
 | 4 | **Policy and implementation reconciliation** | Compare normative policy, documented procedure, reported testimony, implemented logic, and observed runtime behavior | Executable today (`compare-control`, `modernization.py`) |
 | 5 | **Business process reconstruction** | Map workflows, lifecycle states, exception paths, handoffs, roles, and responsibilities across teams and systems | Supported workflow (`building` + `querying`) |
-| 6 | **Institutional knowledge preservation** | Capture operational knowledge, provenance, and decisions before experienced staff retire or systems are decommissioned | Executable today (`building-ontologies`, `evidence_snapshot.py`) |
+| 6 | **Institutional knowledge preservation** | Capture operational knowledge, provenance, and decisions before experienced staff retire or systems are decommissioned | Executable today ([`building-ontologies`](.apm/skills/building-ontologies/SKILL.md), `evidence_snapshot.py`) |
 | 7 | **Analyst and developer onboarding** | Give new team members a navigable, cited picture of domain terms, systems, processes, and dependencies | Executable today (`export_ontology_graph.py`, `export_learning_page.py`) |
 | 8 | **Terminology and semantic reconciliation** | Track scoped `(system, term)` aliases, conflicting definitions, acronyms, and homonyms without false equivalence | Executable today (`import_aliases.py`, `review_vocabulary.py`) |
 | 9 | **Application and integration landscape discovery** | Model how applications, databases, APIs, interfaces, and capabilities depend on one another | Executable today (`trace-impact`, `audit_graph.py`) |
@@ -46,7 +46,7 @@ Each use case marks whether it is **Executable today** (dedicated script/workflo
 | 11 | **Policy and change impact analysis** | Trace how proposed changes ripple across rules, workflows, systems, interfaces, training, and roles | Executable today (`query_ontology.py --op trace-impact`) |
 | 12 | **Modernization requirements discovery** | Separate genuine business requirements from legacy constraints, defects, and historical choices with pending owner dispositions | Executable today (`modernization.py`, `disposition-template.md`) |
 | 13 | **Human knowledge refinement** | Interactive interviews, expert validation, corrections, Word/JSON overrides, and conflict history | Executable today (`apply_corrections.py`, `overrides.py`) |
-| 14 | **Executive and stakeholder understanding** | Accessible offline HTML/D3 reports, learning pages, diagrams, and interactive exploration | Executable today (`publishing-ontologies`) |
+| 14 | **Executive and stakeholder understanding** | Accessible offline HTML/D3 reports, learning pages, diagrams, and interactive exploration | Executable today ([`publishing-ontologies`](.apm/skills/publishing-ontologies/SKILL.md)) |
 | 15 | **Knowledge interoperability** | Share approved scopes via JSON, HTML/D3, RDF/Turtle, OWL, SKOS, SHACL, JSON-LD, SQLite, and PostgreSQL | Executable today (`exchange.py`); Fuseki/Jena documented as integration guidance |
 
 ---
@@ -67,11 +67,11 @@ Use the smallest number of agents needed—run deterministic scripts directly fo
 
 | Agent | Primary skill | When to invoke | Mutation boundary |
 |---|---|---|---|
-| [ontology-evidence-extractor](.apm/agents/ontology-evidence-extractor.md) | `building-ontologies` | Parallel extraction across large/heterogeneous source batches | Writes assigned staging JSON only |
-| [ontology-claim-reviewer](.apm/agents/ontology-claim-reviewer.md) | `building-ontologies` | Independent check of extracted quotes vs claims (policy/disputed/sample) | Writes assigned review JSON only |
-| [ontology-model-reviewer](.apm/agents/ontology-model-reviewer.md) | `building-ontologies` | Independent semantic, relationship, and graph-quality review (deterministic-first) | Strictly read-only |
-| [ontology-modernization-analyst](.apm/agents/ontology-modernization-analyst.md) | `querying-ontologies` | Complex multi-layer business rule, workflow, and replacement analysis | Strictly read-only |
-| [ontology-publication-reviewer](.apm/agents/ontology-publication-reviewer.md) | `publishing-ontologies` | Sensitive/complex release disclosure, fidelity, and compatibility review | Strictly read-only |
+| [ontology-evidence-extractor](.apm/agents/ontology-evidence-extractor.md) | [`building-ontologies`](.apm/skills/building-ontologies/SKILL.md) | Parallel extraction across large/heterogeneous source batches | Writes assigned staging JSON only |
+| [ontology-claim-reviewer](.apm/agents/ontology-claim-reviewer.md) | [`building-ontologies`](.apm/skills/building-ontologies/SKILL.md) | Independent check of extracted quotes vs claims (policy/disputed/sample) | Writes assigned review JSON only |
+| [ontology-model-reviewer](.apm/agents/ontology-model-reviewer.md) | [`building-ontologies`](.apm/skills/building-ontologies/SKILL.md) | Independent semantic, relationship, and graph-quality review (deterministic-first) | Strictly read-only |
+| [ontology-modernization-analyst](.apm/agents/ontology-modernization-analyst.md) | [`querying-ontologies`](.apm/skills/querying-ontologies/SKILL.md) | Complex multi-layer business rule, workflow, and replacement analysis | Strictly read-only |
+| [ontology-publication-reviewer](.apm/agents/ontology-publication-reviewer.md) | [`publishing-ontologies`](.apm/skills/publishing-ontologies/SKILL.md) | Sensitive/complex release disclosure, fidelity, and compatibility review | Strictly read-only |
 
 Human review outcomes (`review`), overrides (`overrides.json`), modernization dispositions, and publication approvals remain strictly human-owned.
 
