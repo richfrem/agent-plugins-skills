@@ -30,6 +30,8 @@ Index:
     _enrich_allowed_sources            merge source metadata from sources.yaml within scope
     _enrich_allowed_assertions         merge assertion refs from assertions.json within scope
     _load_allowed_companions           load sources/assertions strictly within graph scope
+    _graph_evidence_ids                source and assertion ids carried by the graph
+    _check_current_visibility          refuse a graph whose evidence is no longer visible
     _extract_synonym_terms             extract normalized alias strings from synonym entries
     _collect_ontology_aliases          gather canonical synonyms from ontology.yaml
     _area_source_category              bucket a source by the area manifest rules, then its kind
@@ -87,6 +89,7 @@ from constants import (
     QUERY_STATUS_MATCHED,
     QUERY_STATUS_MISSING_INPUTS,
     QUERY_STATUS_NO_MATCH,
+    QUERY_STATUS_STALE_VISIBILITY,
     QUERY_STOP_WORDS,
 )
 from workspace import (
@@ -350,6 +353,60 @@ def _load_allowed_companions(
     _enrich_allowed_sources(paths.get("sources"), allowed_sources, max_rank)
     _enrich_allowed_assertions(paths.get("assertions"), allowed_sources, allowed_assertions)
     return max_cls, allowed_sources, allowed_assertions
+
+
+# Gather every source and assertion id whose content the exported graph carries.
+def _graph_evidence_ids(graph: dict[str, Any]) -> tuple[set[str], set[str]]:
+    """Return `(source_ids, assertion_ids)` found on graph nodes and edges."""
+    sources: set[str] = set()
+    assertions: set[str] = set()
+    for item in [*graph.get("nodes", []), *graph.get("edges", [])]:
+        if item.get("type") == "source":
+            sources.add(str(item.get("id", "")).removeprefix("source:"))
+        elif item.get("type") == "assertion":
+            assertions.add(str(item.get("id", "")).removeprefix("assertion:"))
+        refs = item.get("evidence_refs") or []
+        sources.update(str(r.get("source_id", "")) for r in refs if isinstance(r, dict))
+    return sources, assertions
+
+
+# Compare the graph's evidence with the current registry before anything is searched.
+def _check_current_visibility(graph: dict[str, Any], paths: dict[str, Path]) -> dict[str, Any] | None:
+    """Return an error payload when graph evidence is not visible today, else None.
+
+    The message names no source, claim or concept, because those may now be hidden.
+    """
+    source_ids, assertion_ids = _graph_evidence_ids(graph)
+    if not source_ids and not assertion_ids:
+        return None
+    blocked = {
+        "ok": False,
+        "status": QUERY_STATUS_STALE_VISIBILITY,
+        "message": (
+            "The exported graph holds evidence whose current visibility is restricted or cannot be "
+            "verified. Validate the area and export the graph again before querying."
+        ),
+    }
+    filtered = (graph.get("summary") or {}).get("filtered") or {}
+    ceiling = CLASSIFICATION_RANK.get(str(filtered.get("max_classification", "internal")))
+    try:
+        sources_doc = load_yaml_file(paths["sources"])
+        current = {
+            str(s.get("id", "")): CLASSIFICATION_RANK.get(str(s.get("export_classification")))
+            for s in sources_doc["sources"]
+        }
+        asn_path = paths.get("assertions")
+        if asn_path and asn_path.exists():
+            for asn in json.loads(asn_path.read_text(encoding="utf-8"))["assertions"]:
+                if str(asn.get("id", "")) in assertion_ids:
+                    source_ids.update(str(r.get("source_id", "")) for r in asn.get("evidence_refs") or [])
+    except Exception:  # any unreadable or malformed input means visibility is unverified
+        return blocked
+    for sid in source_ids:
+        rank = current.get(sid)
+        if ceiling is None or rank is None or rank > ceiling:
+            return blocked
+    return None
 
 
 # Extract clean alias strings from a list of string or `{system, term}` synonyms.
@@ -919,6 +976,9 @@ def query_knowledge_area(
     if gerr is not None or graph is None:
         return gerr or {"ok": False, "status": QUERY_STATUS_MISSING_INPUTS, "message": "Unable to load graph."}
 
+    hidden = _check_current_visibility(graph, paths)
+    if hidden is not None:
+        return hidden
     staleness = _check_graph_staleness(paths["graph"], paths)
     max_cls, allowed_sources, allowed_assertions = _load_allowed_companions(graph, paths)
     expected = _stamp_source_categories(allowed_sources, mdoc.get("viewer"))
@@ -1184,6 +1244,9 @@ def run_analysis(
     graph, gerr = _load_graph_payload(mpath, paths["graph"])
     if gerr is not None or graph is None:
         return gerr or {"ok": False, "status": QUERY_STATUS_MISSING_INPUTS, "message": "Unable to load graph."}
+    hidden = _check_current_visibility(graph, paths)
+    if hidden is not None:
+        return hidden
     staleness = _check_graph_staleness(paths["graph"], paths)
     max_cls, allowed_sources, allowed_assertions = _load_allowed_companions(graph, paths)
     export_meta = _build_export_metadata(mdoc, mpath, paths["graph"], graph, max_cls, staleness)

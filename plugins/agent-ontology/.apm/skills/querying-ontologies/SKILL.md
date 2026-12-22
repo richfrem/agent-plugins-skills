@@ -27,7 +27,7 @@ Retrieve evidence, answer competency questions, trace dependencies, discover bus
 | Ontology education, plugin guidance or architecture questions | Query plugin meta-ontology `../../../meta-ontology/ontology-area.yaml` when working in the source repo (`SKILL.md` always governs execution if they disagree) |
 
 ### Factual retrieval steps (CAG-first over RAG)
-1. Check workspace match, graph freshness, classification and candidate ranking. If several entities share a label, list their types and IDs and ask which applies.
+1. Check workspace match, graph freshness, classification and candidate ranking. If several entities share a label, list their types and IDs and ask which applies. On `stale_visibility`, give no evidence from this area: no cached answer and no direct file reads. Ask for it to be validated and exported again with `building-ontologies` and `publishing-ontologies`.
 2. Check `<area>/answers.json` first: if a cached answer matches the current `export_fingerprint`, check that its `claim_ids` still support it, then reuse it and report its status (`llm_generated` vs `validated`). The fingerprint does not detect changed claim text, evidence or overrides.
 3. If missing or stale, synthesize strictly from `query_ontology.py` (for viewer-copied requests, pass `--request` and check `export_fingerprint`), citing source revision, locator and claim ID. Respect human overrides and contrary evidence.
 4. Save the answer only when asked, following [caching-answers.md](references/caching-answers.md). Never overwrite a `validated` entry.
