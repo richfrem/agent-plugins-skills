@@ -3,7 +3,7 @@ name: managing-vector-db
 plugin: agent-memory
 description: >
   Interview users to choose vector storage and embedding models. Manage NumPy NPZ, SQLite and ChromaDB search.
-  Configure profiles, ingest files, search semantically, audit coverage and clean orphaned chunks.
+  Configure input and output profiles, search passages, audit coverage and clean orphaned chunks.
   Use for vector database maintenance, local Chroma servers and semantic retrieval.
 allowed-tools: Bash, Read, Write
 ---

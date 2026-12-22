@@ -25,8 +25,9 @@ Generate default JSON graph exports, offline HTML/D3 reports and learning pages,
 | Downstream JSON/HTML regression check | `scripts/check_publication.py` |
 
 ### Search indexes (optional)
-- **First time:** offer it once, when users ask questions in words the area does not use. With the user's agreement, set it up as described in `querying-ontologies` ([embeddings.md](../querying-ontologies/references/embeddings.md)).
+- **First time:** offer it once, when users ask questions in words the area does not use. With the user's agreement, set it up as described in `querying-ontologies` (`querying-ontologies` → references/embeddings.md).
 - **After that:** every export of the area's own graph refreshes the existing claim and saved-question indexes. Report `search_index` from the output. A failed refresh never fails the export; searches fall back to keywords.
+- For educational search follow [learning record publication](references/report-viewer.md#local-learning-records). The optional `--learning-records` projection is independent of the native claim and question archives.
 - Never include `outputs/search/` in a release.
 
 ### Viewer report steps

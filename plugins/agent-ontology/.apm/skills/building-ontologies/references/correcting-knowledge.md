@@ -2,7 +2,7 @@
 
 Use this workflow when ad hoc Q&A, review, or onboarding uncovers a **stale claim**, **contradictory guidance**, **outdated skill/guardrail assumption**, or **evidence gap** — and the user asks to fix, reconcile, or update the knowledge.
 
-Ordinary Q&A stays **read-only** (see [querying-ontologies/references/answering-knowledge-questions.md](../../querying-ontologies/references/answering-knowledge-questions.md)). Enter this workflow only when the user asks to investigate, reconcile, or correct a finding.
+Ordinary Q&A stays **read-only** (see `querying-ontologies` → references/answering-knowledge-questions.md). Enter this workflow only when the user asks to investigate, reconcile, or correct a finding.
 
 ---
 

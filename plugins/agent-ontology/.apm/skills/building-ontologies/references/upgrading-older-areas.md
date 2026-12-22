@@ -48,13 +48,13 @@ python3 scripts/workflow_gate.py finalize --manifest "$area/ontology-area.yaml" 
 - Older areas often set `viewer.family_labels` for `resource`, `capability` and `policy` only. Concepts now also appear as `application`, `rule`, `function` and others. Add labels for those, or the page falls back to generic words.
 Run `finalize` again after these edits.
 
-**Main page.** Older areas have no `overview.sections`, so their Overview shows only counts, review status and findings. After step 4, write the sections from the saved answers, using the format in [report-viewer.md](../../publishing-ontologies/references/report-viewer.md#main-page-content). Remove typed counts. Check each existing finding against current claims, because an "unresolved" card may since have been answered.
+**Main page.** Older areas have no `overview.sections`, so their Overview shows only counts, review status and findings. After step 4, write the sections from the saved answers, using the format in report-viewer.md (`publishing-ontologies` → references/report-viewer.md#main-page-content). Remove typed counts. Check each existing finding against current claims, because an "unresolved" card may since have been answered.
 
 ## 4. Move saved questions
 
 A leftover `qa_catalogue.json` is the usual cause of a page that looks half old. The exporter still reads it and shows its entries as old-style cards beside the new list.
 
-Map each entry to [answers.schema.json](../../publishing-ontologies/assets/answers.schema.json):
+Map each entry to `publishing-ontologies` → assets/answers.schema.json:
 
 | `qa_catalogue.json` | `answers.json` |
 |---|---|
@@ -70,7 +70,7 @@ Map each entry to [answers.schema.json](../../publishing-ontologies/assets/answe
 - Never mark an entry `validated`. Only a person does that.
 - Once every entry is moved and compared, ask the owner before deleting `qa_catalogue.json`. Until it is gone, the old cards stay.
 
-Then answer each competency question, using its exact text and its `cq_id`. Follow [caching-answers.md](../../querying-ontologies/references/caching-answers.md), including its checks. Export again so the page picks up the answers.
+Then answer each competency question, using its exact text and its `cq_id`. Follow `querying-ontologies` → references/caching-answers.md, including its checks. Export again so the page picks up the answers.
 
 ## 5. Check
 

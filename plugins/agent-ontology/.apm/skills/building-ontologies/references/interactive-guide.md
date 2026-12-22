@@ -24,7 +24,7 @@ Ask one question, in plain chat, and recommend an option. Do not use a pop-up di
 | 1 | [guided-ingestion.md](guided-ingestion.md), Stage A | Which decisions should it help with? Then [What do you have?](#what-do-you-have) |
 | 2 | [What do you have?](#what-do-you-have), then [guided-ingestion.md](guided-ingestion.md) | Which one source first? |
 | 3 | [refreshing-knowledge.md](refreshing-knowledge.md) | Which area? |
-| 4 | [querying-ontologies/references/answering-knowledge-questions.md](../../querying-ontologies/references/answering-knowledge-questions.md) | What is the question? |
+| 4 | `querying-ontologies` → references/answering-knowledge-questions.md | What is the question? |
 | 5 | [correcting-knowledge.md](correcting-knowledge.md) | Which claim or topic looks wrong? |
 | 6 | [What next?](#what-next) | Nothing; inspect first, then recommend one action |
 
@@ -68,7 +68,7 @@ Schema-first sources still need confirmed competency questions before any claim 
 | **Human decisions**: `overrides.json` | Area folder | A named person, through `overrides.py`; never overwritten by ingestion |
 | **Wave record**: `wave-state.json`, `wave-checklist.md`, `waves/` | Area folder | `workflow_gate.py` only |
 | **Outputs**: `outputs/ontology.graph.json`, `outputs/ontology.html` | Area folder | `export_ontology_graph.py`; never edit by hand |
-| **Search indexes** (optional): `outputs/search/` | Area folder, ignored by git | `querying-ontologies` ([embeddings.md](../../querying-ontologies/references/embeddings.md)); never publish |
+| **Search indexes** (optional): `outputs/search/` | Area folder, ignored by git | Native claims and questions via `querying-ontologies`. Separate optional education profile via `managing-vector-db`. Never publish |
 
 **Git-ignored or committed?** Use a Git-ignored root (for example `temp/knowledge-area-<id>`) for trials, or when any source is restricted or holds personal details. Use a committed folder (for example `ontology/`) when a team will review and reuse the area. Check an ignored root with `git check-ignore`, and pass `--expect-ignored` to `workspace.py init`. Moving from ignored to committed is the user's decision.
 

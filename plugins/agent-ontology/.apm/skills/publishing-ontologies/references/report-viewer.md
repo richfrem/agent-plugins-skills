@@ -23,7 +23,7 @@ The address bar keeps the state (`#view=explore&concept=...&lens=...`), so a lin
 ## Reviewer workflow
 
 1. Open Overview. Read the banner: it states the blocking counts.
-2. Open the Review queue and take the expert through it riskiest first. Route recorded expert decisions (`validated`, `corrected`, `rejected`) back to `building-ontologies` with the manifest, revision, IDs, evidence and classification ([workflow](../../building-ontologies/SKILL.md#workflow)).
+2. Open the Review queue and take the expert through it riskiest first. Route recorded expert decisions (`validated`, `corrected`, `rejected`) back to `building-ontologies` with the manifest, revision, IDs, evidence and classification (workflow (`building-ontologies` → SKILL.md#workflow)).
 3. Use Inspect to read the claim, its source excerpt and the source summary, then record the decision in `review` through the normal route. The report never records decisions.
 
 ## Design rules
@@ -128,4 +128,10 @@ viewer:
 ```
 
 - `families` must be type families the viewer knows (`resource`, `application`, `platform`, `interface`, `capability`, `workflow`, `step`, `function`, `topic`, `policy`, `rule`, `legal`, `access`, `actor`, `schema`, `initiative`, `area`). Unknown families are ignored; a perspective with none left is dropped; `concepts` and `provenance` are reserved keys.
-- Do not write these by hand from memory of another area. Find them with the discovery procedure in [domain-analysis.md](../../building-ontologies/references/domain-analysis.md#discover-perspectives-and-domains-for-this-area) (`../building-ontologies/scripts/suggest_perspectives.py`), then confirm them with the area's owner.
+- Do not write these by hand from memory of another area. Find them with the discovery procedure in domain-analysis.md (`building-ontologies` → references/domain-analysis.md#discover-perspectives-and-domains-for-this-area) (`../building-ontologies/scripts/suggest_perspectives.py`), then confirm them with the area's owner.
+
+## Local learning records
+
+On an authorized canonical export, add `--learning-records` to `export_ontology_graph.py --manifest "$manifest"`. This writes a separate local UTF-8 JSONL collection at `outputs/search/learning/records.jsonl`. Exclude the search folder from Git and distribution before enabling. Only the bundled learning cards contribute menu labels, titles, questions, definitions, analogies and key terms. Area overrides disable the projection. No answer bodies, source files or HTML are ingested.
+
+Existing projections refresh on subsequent canonical exports. If `learning_records` is `sync_required`, use managing-vector-db by name after verifying it is installed. Give it the learning directory as consumer root, records.jsonl as input, profile learning and a new learning.npz or learning.sqlite as output. Preview changes and synchronize through that skill. Never repurpose claims.npz or questions.npz. If disabled or unavailable, stop using previous learning hits. This handoff does not invoke another plugin's scripts.

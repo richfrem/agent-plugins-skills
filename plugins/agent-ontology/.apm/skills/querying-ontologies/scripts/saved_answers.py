@@ -157,11 +157,13 @@ def match_questions(question: str, corpus: dict[str, Any], index_dir: Path | Non
             semantic = semantic_index.score_texts(question, wordings, target)
         except semantic_index.IndexUnavailable as exc:
             reason = str(exc)
-    order = sorted(wordings, key=lambda a: (a not in exact, -(semantic.get(a, 0.0) + keyword[a]), a))
+    phrases = claim_search.quoted_matches(question, wordings)
+    order = sorted(wordings, key=lambda a: (a not in exact, a not in phrases, -(semantic.get(a, 0.0) + keyword[a]), a))
     candidates = []
     for aid in order[:limit]:
         answer = answers[aid]
         candidates.append({
+            **({"exact_phrase": True} if aid in phrases else {}),
             "id": aid,
             "question": answer["question"],
             "scores": {"exact": aid in exact, "keyword": round(keyword[aid], 3),
@@ -196,6 +198,8 @@ def ask(question: str, manifest: Path | None = None, repo: Path | None = None, a
     top = saved["candidates"][0] if saved["candidates"] else None
     packet = {"ok": True, "op": "ask", "question": question, "saved_answers": saved,
               "export_metadata": corpus["export_metadata"]}
+    if corpus.get("learning_context"):
+        packet["learning_context"] = corpus["learning_context"]
     if top and top["same_question"] == "yes" and top["automatic_checks"] == "passed":
         return {**packet, "next_step": "reuse_saved_answer", "claims": None}
     claims = claim_search.search_claims(question, max_assertions=max_assertions, strategy=strategy,
@@ -212,6 +216,8 @@ def format_ask(packet: dict[str, Any]) -> str:
         return f"ERROR ({packet.get('status')}): {packet.get('message')}"
     saved = packet["saved_answers"]
     lines = [f"Next step: {packet['next_step']}", f"Saved questions compared: {saved['saved_questions_compared']}"]
+    if packet.get("learning_context"):
+        lines.append(f"Optional educational records (not evidence): {packet['learning_context']['records']}")
     if saved["fallback_reason"]:
         lines.append(f"Word matching only: {saved['fallback_reason']}")
     for item in saved["candidates"]:

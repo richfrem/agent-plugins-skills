@@ -2,11 +2,11 @@
 
 ![Sources lead to independent claims, path comparison and owner review](discovery.svg)
 
-[Editable diagram](discovery.mmd) · [Run the pilot](closure-pilot.md) · [Discovery template](../../building-ontologies/assets/discovery-template.yaml) · [Completed annotations](../assets/examples/closure/discovery.yaml)
+[Editable diagram](discovery.mmd) · [Run the pilot](closure-pilot.md) · Discovery template (`building-ontologies` → assets/discovery-template.yaml) · [Completed annotations](../assets/examples/closure/discovery.yaml)
 
 ## Start with a decision
 
-Use the [existing interview and resume flow](../../building-ontologies/references/guided-ingestion.md) and [area manifest](../../building-ontologies/references/knowledge-areas.md). Ask which service, decision, task or change matters first. Confirm jurisdiction, date, release, actors, systems, exclusions and the next question. Reuse prior answers. Documents alone can describe obligations and instructions. Code alone can identify possible behavior. In a mixed review, model each source independently before comparing them. Leave missing steps unknown.
+Use the existing interview and resume flow (`building-ontologies` → references/guided-ingestion.md) and area manifest (`building-ontologies` → references/knowledge-areas.md). Ask which service, decision, task or change matters first. Confirm jurisdiction, date, release, actors, systems, exclusions and the next question. Reuse prior answers. Documents alone can describe obligations and instructions. Code alone can identify possible behavior. In a mixed review, model each source independently before comparing them. Leave missing steps unknown.
 
 The optional discovery.yaml sits alongside the four canonical files. Only the new command reads it. Run the normal sensitivity, ingestion, human review and finalize steps. Never give the viewer new field requirements. Keep discovery reports separate from the HTML publishing folder. No database, embedding service, cloud model or live connection is involved.
 
@@ -37,7 +37,7 @@ For scans, encrypted files, old .doc files, binary forms, slide decks and ambigu
 
 ## Revisions and disposition
 
-Keep separate immutable input and report directories per release. Follow [refresh guidance](../../building-ontologies/references/refreshing-knowledge.md), retain dissent and supersedes links, and re-review affected paths. Use --previous OLD/report.json with the same area, decision, jurisdiction and classification for comparable status changes. Review newly added or removed paths separately. A changed source invalidates the affected annotation until its citation and hash are rechecked.
+Keep separate immutable input and report directories per release. Follow refresh guidance (`building-ontologies` → references/refreshing-knowledge.md), retain dissent and supersedes links, and re-review affected paths. Use --previous OLD/report.json with the same area, decision, jurisdiction and classification for comparable status changes. Review newly added or removed paths separately. A changed source invalidates the affected annotation until its citation and hash are rechecked.
 
 Every candidate stays pending with a null requirement ID. Separate characterization tests from proposed targets. Ask the authorized owner to preserve, correct, retire, redesign or investigate in a [separate disposition record](../assets/disposition-template.md). Retain the approval reference and link the resulting requirement and acceptance tests only after formal authorization.
 

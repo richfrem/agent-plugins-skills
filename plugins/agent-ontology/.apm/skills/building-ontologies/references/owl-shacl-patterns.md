@@ -60,4 +60,4 @@ Action preconditions fail closed when required state is absent:
 
 ## Exporting
 
-Follow [semantic exchange](../../publishing-ontologies/references/semantic-interoperability.md) to build OWL and SKOS, export supported invariants as SHACL and inspect fidelity. Action guards, human approvals and authorization stay in the application. A passing SHACL result grants no permission.
+Follow semantic exchange (`publishing-ontologies` → references/semantic-interoperability.md) to build OWL and SKOS, export supported invariants as SHACL and inspect fidelity. Action guards, human approvals and authorization stay in the application. A passing SHACL result grants no permission.

@@ -8,12 +8,14 @@ Keep the existing competency-question workflow (`ontology.yaml` design, review, 
 
 ## 1. Check Saved Answers and Identify the Area (No Path Re-Entry)
 
-Start with `--op ask`. It checks the saved answers, then searches the claims:
+Start with `--op ask`. See [claim ranking and quoted phrases](searching-claims.md) for hybrid retrieval. It checks the saved answers, then searches the claims:
 
 ```bash
 python3 scripts/query_ontology.py --manifest "$manifest" --op ask --query "$question" \
   --also "$rewording_1" --also "$rewording_2" --json
 ```
+
+If the user asks about a learning topic, follow [learning context](embeddings.md#learning-context) when `learning_context` is present. A question match alone does not establish a fact.
 
 | `next_step` | Do this |
 |---|---|
@@ -54,7 +56,7 @@ python3 scripts/query_ontology.py \
 
 - Without `--json` the script prints a short summary with candidate IDs. Use it to choose a concept, then request that concept with `--id`.
 - Cap the packet with `--max-assertions`, `--max-relationships`, `--max-related` and `--max-candidates`. Raise the caps if conflicts, gaps or caveats may be cut off.
-- `stale_graph` compares file timestamps, not content. A checkout or copy can set it; regenerate to clear it. It does not show whether the sources changed (see [refreshing-knowledge.md](../../building-ontologies/references/refreshing-knowledge.md)).
+- `stale_graph` compares file timestamps, not content. A checkout or copy can set it; regenerate to clear it. It does not show whether the sources changed (see `building-ontologies` → references/refreshing-knowledge.md).
 
 ### Typed analysis operations (`--op` and `--request`)
 
@@ -100,7 +102,7 @@ Answer **in chat by default** (the HTML viewer remains available for interactive
 
 ### Source categories
 
-Categories come from the area, using the same rules as the report: a source's own `category`, then `viewer.source_categories` in the manifest, then the source `kind`. Only `viewer.expected_categories` can be reported as gaps. See [report-viewer.md](../../publishing-ontologies/references/report-viewer.md#area-settings).
+Categories come from the area, using the same rules as the report: a source's own `category`, then `viewer.source_categories` in the manifest, then the source `kind`. Only `viewer.expected_categories` can be reported as gaps. See report-viewer.md (`publishing-ontologies` → references/report-viewer.md#area-settings).
 
 The skill ships no categories of its own. An area that declares none reports its source kinds and no gaps.
 
@@ -112,7 +114,7 @@ Use your domain expertise to connect retrieved facts, explain practical implicat
 
 - If current vendor product behavior or a platform-specific rule needs verification and authoritative vendor or platform sources are available (e.g., via a documentation MCP server or local reference docs), consult them and **explicitly label and cite** those findings as *supplementary to the workspace*.
 - If a policy or exception cannot be verified, **leave its applicability open** rather than guessing.
-- Keep the knowledge area untouched. If the user asks to onboard newly found evidence or reconcile a conflict/stale claim, hand off to `building-ontologies` with the manifest, revision, relevant IDs, evidence and classification ([adding-sources-and-discovery.md](../../building-ontologies/references/adding-sources-and-discovery.md) or [correcting-knowledge.md](../../building-ontologies/references/correcting-knowledge.md)).
+- Keep the knowledge area untouched. If the user asks to onboard newly found evidence or reconcile a conflict/stale claim, hand off to `building-ontologies` with the manifest, revision, relevant IDs, evidence and classification (`building-ontologies` → references/adding-sources-and-discovery.md or `building-ontologies` → references/correcting-knowledge.md).
 
 ## Locate implementation evidence
 

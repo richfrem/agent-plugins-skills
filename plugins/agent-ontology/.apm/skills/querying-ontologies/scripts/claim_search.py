@@ -12,7 +12,7 @@ Key Input Dependencies:
 
 Script/Function Index:
     _terms              tokenise text and fold simple plurals
-    _claim_text         searchable text of one claim
+    _claim_fields       searchable fields of one claim
     _with_phrases       add adjacent word pairs so phrases score higher
     _passages           readable text per claim excerpt, used for embeddings
     rank_claims         BM25 scores for claim documents
@@ -24,6 +24,7 @@ Script/Function Index:
 """
 
 import math
+import re
 from collections import Counter
 from itertools import zip_longest
 from pathlib import Path
@@ -31,6 +32,7 @@ from typing import Any
 
 import query_ontology as q
 import semantic_index
+from learning_records import learning_handoff
 
 STRATEGIES = ("lexical", "semantic", "hybrid")
 # Cosine below this is dropped. It removes most unrelated claims, not all, so a hit is only a lead.
@@ -61,7 +63,7 @@ def _terms(text: str) -> list[str]:
 
 
 # Join what a reader would recognise a claim by.
-def _claim_text(asn_id: str, asn: dict[str, Any], labels: dict[str, str], aliases: dict[str, list[str]]) -> str:
+def _claim_fields(asn_id: str, asn: dict[str, Any], labels: dict[str, str], aliases: dict[str, list[str]]) -> list[str]:
     """Return endpoint names, aliases, relationship, label, value and excerpts."""
     label = str(asn.get("label", ""))
     parts: list[str] = [str(asn.get("relationship", "")), "" if label == asn_id else label]
@@ -73,7 +75,21 @@ def _claim_text(asn_id: str, asn: dict[str, Any], labels: dict[str, str], aliase
     if "value" in asn:
         parts.append(str(asn["value"]))
     parts.extend(str(r.get("excerpt", "")) for r in asn.get("evidence_refs", []) if isinstance(r, dict))
-    return " ".join(parts)
+    return parts
+
+
+def quoted_matches(query: str, fields: dict[str, list[str]]) -> set[str]:
+    """Match complete quoted phrases within a field, without stemming or dropping stop words."""
+    phrases = [" ".join(t.casefold().split()) for t in re.findall(r'["“]([^"”]+)["”]', query) if t.strip()]
+    if not phrases:
+        return set()
+    patterns = [re.compile(r"(?<!\w)" + re.escape(t) + r"(?!\w)") for t in phrases]
+    found = set()
+    for key, values in fields.items():
+        normalized = [" ".join(value.casefold().split()) for value in values]
+        if all(any(pattern.search(value) for value in normalized) for pattern in patterns):
+            found.add(key)
+    return found
 
 
 # A pair such as "private endpoint" is rarer than its words, so BM25 rewards the phrase.
@@ -166,11 +182,14 @@ def load_corpus(
     labels = {nid: str(n.get("label", "")) for nid, n in nodes.items()}
     claims = {aid: a for aid, a in assertions.items() if not a.get("superseded_by_override")}
     superseded = set(assertions) - set(claims)
+    fields = {aid: _claim_fields(aid, a, labels, aliases) for aid, a in claims.items()}
     return {
+        "learning_context": learning_handoff(mpath.parent, graph),
         "manifest": mpath, "ceiling": ceiling, "sources": sources, "claims": claims, "labels": labels,
         "superseded": superseded,
         "overridden": {nid for nid, n in nodes.items() if n.get("has_human_override")},
-        "terms": {aid: _with_phrases(_terms(_claim_text(aid, a, labels, aliases))) for aid, a in claims.items()},
+        "fields": fields,
+        "terms": {aid: _with_phrases(_terms(" ".join(parts))) for aid, parts in fields.items()},
         "passages": {aid: _passages(a, labels) for aid, a in claims.items()},
         "conflicts": q._index_conflicts_by_assertion(graph),
         "export_metadata": q._build_export_metadata(mdoc, mpath, paths["graph"], graph, ceiling, staleness),
@@ -186,8 +205,15 @@ def _rank(
     lexical = rank_claims(corpus["terms"], _with_phrases(_terms(query))) if strategy != "semantic" else []
     exact = [aid for aid in corpus["claims"] if aid.lower() in query.lower().split()]
     lexical = [(aid, float("inf"), ["exact id"]) for aid in sorted(exact)] + [r for r in lexical if r[0] not in exact]
+    phrases = quoted_matches(query, corpus.get("fields", {})) if strategy != "semantic" else set()
+    if phrases:
+        missing = phrases.difference(row[0] for row in lexical)
+        lexical.extend((aid, 0.0, []) for aid in sorted(missing))
+        lexical.sort(key=lambda row: (row[0] not in exact, row[0] not in phrases))
     for rank, (aid, _score, matched) in enumerate(lexical, 1):
         detail[aid] = {"keyword_rank": rank, "matched_terms": matched}
+        if aid in phrases:
+            detail[aid]["exact_phrase"] = True
     if strategy == "lexical":
         return [(aid, score) for aid, score, _m in lexical], detail, strategy, None
     try:
@@ -203,7 +229,8 @@ def _rank(
     if strategy == "semantic":
         return near, detail, strategy, None
     order = alternate([r[0] for r in lexical], [r[0] for r in near])
-    return [(aid, None) for aid in sorted(exact) + [a for a in order if a not in exact]], detail, strategy, None
+    order.sort(key=lambda aid: (aid not in exact, aid not in phrases))
+    return [(aid, None) for aid in order], detail, strategy, None
 
 
 # Search all visible claims, after the same visibility check as every other operation.
@@ -235,10 +262,17 @@ def search_claims(
         if others:
             for _ids, more, _used, _reason in others:
                 for aid, values in more.items():
-                    detail.setdefault(aid, values)
+                    existing = detail.setdefault(aid, values)
+                    if values.get("exact_phrase"):
+                        existing["exact_phrase"] = True
+                    if "exact id" in values.get("matched_terms", []):
+                        existing["matched_terms"] = values["matched_terms"]
             ranked = [(aid, None) for aid in alternate(*([r[0] for r in run[0]] for run in [(ranked,), *others]))]
     except semantic_index.IndexUnavailable as exc:
         return {"ok": False, "status": "semantic_unavailable", "message": f"Semantic search cannot run: {exc}."}
+    if others:
+        ranked.sort(key=lambda row: ("exact id" not in detail[row[0]].get("matched_terms", []),
+                                     not detail[row[0]].get("exact_phrase", False)))
     labels = corpus["labels"]
     scores = dict(ranked)
     kept, same = merge_repeats([aid for aid, _score in ranked], corpus)

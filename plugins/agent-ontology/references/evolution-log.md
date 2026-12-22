@@ -56,3 +56,9 @@ CI does not run this plugin's skill tests, so these went unnoticed.
 - **Fix:** `export_fingerprint` misses changed claim text, so saved answers now carry an `evidence_digest` of the claims they cite. Older answers without one go to review.
 - **Lesson:** a script that saves one entry must not rewrite the others. The first version changed character escaping across the whole file.
 - **Confirmation prompt:** on the same 34 rewordings and 34 near-misses, a small model using the prompt sorted all 68 correctly. The same model family wrote the questions, so treat this as an optimistic result.
+
+## 2026-12-22: source ingestion and educational coverage
+- Existing indented source lists broke after an unindented append. Preview and merge now parse the prospective registry before writing.
+- Native claims and saved questions missed explanatory material. Added opt-in publication of common cards and a separate verified learning handoff. No learning text becomes claim evidence.
+- Installed copies could not resolve source-tree and sibling documentation links. Named the owning skills and relative resources without editing installed copies.
+- Prioritize complete quoted phrases in saved-question and claim retrieval. Clarify hybrid search defaults, independent source review, and publication exclusions. Keep educational evidence separate and retain generated answer status.

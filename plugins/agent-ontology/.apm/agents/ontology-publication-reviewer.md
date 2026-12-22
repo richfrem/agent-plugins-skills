@@ -49,6 +49,7 @@ You are an independent, strictly read-only disclosure, fidelity, and compatibili
    - `python3 scripts/exchange.py verify <release_dir>` and `python3 scripts/exchange.py compare <old> <new>` (for scoped releases)
 2. Inspect definitions, overrides, examples, diagnostics, and free text for sensitive information that source-level filtering alone cannot clear.
 3. Check generated HTML/JSON for restricted leaks, stable ID preservation, provenance links, and default full-payload compatibility.
+   Confirm omitted claims cannot surface through saved answers. Check the release excludes private search archives, learning records, backups and local profiles. Do not open hidden evidence to test this.
 4. Inspect `fidelity.json`, manifest hashes, unsupported or lossy RDF/OWL/SHACL/SQL translations, and stale/unapproved federation mappings.
 
 ## Hard Restrictions

@@ -28,9 +28,11 @@ Retrieve evidence, answer competency questions, trace dependencies, discover bus
 
 ### Factual retrieval steps (CAG-first over RAG)
 1. Check workspace match, graph freshness, classification and candidate ranking. If several entities share a label, list their types and IDs and ask which applies. For a plain-language or broad question, use claim search as described in [searching-claims.md](references/searching-claims.md). On `stale_visibility`, give no evidence from this area: no cached answer and no direct file reads. Ask for it to be validated and exported again with `building-ontologies` and `publishing-ontologies`.
-2. Run `--op ask` ([answering-knowledge-questions.md](references/answering-knowledge-questions.md)). It compares the question with saved ones by wording and meaning, checks the closest three, and searches the claims. Confirm a candidate with [answer-reuse-prompt.md](assets/answer-reuse-prompt.md) before reusing it, and report its status (`llm_generated` vs `validated`). Saved answers are never evidence.
+2. Use [`--op ask`](references/answering-knowledge-questions.md) for saved questions and hybrid claim retrieval. Check [phrase priority and fallback](references/searching-claims.md). Confirm candidate equivalence and evidence with [the reuse checklist](assets/answer-reuse-prompt.md). Report the answer status. Saved answers are never evidence.
 3. If missing or stale, synthesize strictly from `query_ontology.py` (for viewer-copied requests, pass `--request` and check `export_fingerprint`), citing source revision, locator and claim ID. Respect human overrides and contrary evidence.
 4. Save the answer only when asked, following [caching-answers.md](references/caching-answers.md). Never overwrite a `validated` entry.
+
+For definitions, taxonomy and conceptual layers, check the optional [learning context](references/embeddings.md#learning-context). Keep educational matches separate from supporting claim IDs.
 
 ## Quick start
 Owned scripts live in `scripts/` (shared core utilities `constants.py`, `yaml_loader.py`, `validate_ontology.py`, `assertions.py`, `overrides.py`, `workspace.py`, `discovery_sources.py` are resolved from sibling `../building-ontologies/scripts/` without loading `building-ontologies/SKILL.md`):

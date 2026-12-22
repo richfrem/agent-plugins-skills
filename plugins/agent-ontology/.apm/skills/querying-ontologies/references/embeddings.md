@@ -46,3 +46,9 @@ The area must have been exported first. In December 2026 the packages did not su
 
 - The folder ignores itself in git. The files hold no readable text, but they are derived from the area. Treat them at its classification and never publish them.
 - To stop using embeddings, delete `<area>/outputs/search/`.
+
+## Learning context
+
+Ask which kinds of knowledge should be searchable before setup. When installed, use managing-vector-db by name for workload selection. The two native archives above retain their own format, freshness checks and visibility rules. Never convert them in place.
+
+For a conceptual question start with `--op ask --json`. Only when `learning_context` is present, use the installed managing-vector-db skill with the returned records file's parent as consumer root, the learning profile and group education. Request the top three passages with text. Verify profile input equals the returned path. Resolve each hit by the stable node ID in `overview.learning.nodes`. Cite the card as educational guidance. Do not use these IDs in `claim_ids` or infer deployed behavior. If a profile is missing or stale, report that and read the current card directly. Route real evidence gaps to building-ontologies, then publish and refresh.

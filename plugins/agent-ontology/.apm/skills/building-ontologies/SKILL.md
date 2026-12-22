@@ -54,6 +54,9 @@ python3 scripts/structured_handoff.py validate --manifest <area>/ontology-area.y
 python3 scripts/structured_handoff.py import --manifest <area>/ontology-area.yaml --bundle handoff.json
 ```
 
+## After adding knowledge
+Keep source registration and claim verification here. Preview the merge, then validate the updated registry and assertions before publishing. Vector ingestion cannot add facts. If installed, use managing-vector-db by name to interview for search needs. Distinguish claim evidence, saved-question matching and explanatory learning cards. Hand the validated area to publishing-ontologies and keep each output separate.
+
 ## Verification
 `validate_ontology.py <area>/ontology.yaml` exits `0` (clean), `1` (errors), or `2` (unreadable). Completion criteria: [acceptance-criteria.md](references/acceptance-criteria.md). Run `scripts/check_sensitivity.py --area-dir <area>` before export. Maintainers: `python3 -m pytest tests -q` and `evals/`.
 
@@ -67,4 +70,4 @@ Small batches run directly in this skill. Delegate bounded work to `.apm/agents/
 - **Ingestion & modeling:** [adding-sources-and-discovery.md](references/adding-sources-and-discovery.md) · [domain-analysis.md](references/domain-analysis.md) · [technologies-and-interfaces.md](references/technologies-and-interfaces.md) · [relationship-labels.md](references/relationship-labels.md) · [resolving-unknowns.md](references/resolving-unknowns.md)
 - **Prompts & workflows:** [subagent-extraction-prompt.md](references/subagent-extraction-prompt.md) · [claim-review-prompt.md](references/claim-review-prompt.md) · [ontology-workflow.mmd](references/ontology-workflow.mmd) · [workflows/](references/workflows/)
 - **Templates & migration:** [ontology-template.yaml](assets/ontology-template.yaml) · [workspace-manifest-template.yaml](assets/workspace-manifest-template.yaml) · [aliases-template.json](assets/aliases-template.json) · [override-template.json](assets/override-template.json) · [refresh-runbook-template.md](assets/refresh-runbook-template.md) · [migrating-from-agent-memory.md](references/migrating-from-agent-memory.md) · [upgrading-older-areas.md](references/upgrading-older-areas.md)
-- **Worked areas & maintenance:** [agent-ontology (self-model)](../../../meta-ontology/ontology-area.yaml) · [order-fulfilment](assets/examples/order-fulfilment/ontology.yaml) · [forms-signature-trace](assets/examples/forms-signature-trace/ontology-area.yaml) · [simulation-rehearsals.md](references/simulation-rehearsals.md)
+- **Worked areas & maintenance:** agent-ontology self-model (source checkout only, plugins/agent-ontology/meta-ontology/ontology-area.yaml) · [order-fulfilment](assets/examples/order-fulfilment/ontology.yaml) · [forms-signature-trace](assets/examples/forms-signature-trace/ontology-area.yaml) · [simulation-rehearsals.md](references/simulation-rehearsals.md)

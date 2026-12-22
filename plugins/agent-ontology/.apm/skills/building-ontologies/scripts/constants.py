@@ -305,3 +305,9 @@ def humanize_id(nid: str) -> str:
     tail = str(nid).split(":", 1)[-1]
     tail = _CAMEL_ACRONYM.sub(r"\1 \2", _CAMEL_LOWER.sub(r"\1 \2", tail))
     return re.sub(r"[_\-]+", " ", tail).strip()
+
+# Optional educational passages are separate from claims and saved questions.
+LEARNING_RELATIVE = "outputs/search/learning/records.jsonl"
+LEARNING_FIELDS = ("title", "question", "definition", "analogy")
+LEARNING_GROUP = "education"
+LEARNING_PREFIX = "overview.learning.nodes/"

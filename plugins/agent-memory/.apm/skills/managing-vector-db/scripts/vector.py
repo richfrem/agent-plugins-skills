@@ -27,6 +27,7 @@ def arguments() -> argparse.Namespace:
     parser.add_argument("--text")
     parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT)
     parser.add_argument("--group")
+    parser.add_argument("--include-text", action="store_true", help="Include approved source passages for local hits")
     parser.add_argument("--since", type=int, help="Chroma incremental hours")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--download-model", action="store_true")
@@ -34,7 +35,7 @@ def arguments() -> argparse.Namespace:
     if args.mode == "query":
         if not (args.text or "").strip() or args.limit < 1:
             parser.error("query needs --text and a positive limit")
-    elif args.text or args.group:
+    elif args.text or args.group or args.include_text:
         parser.error("--text and --group are query options")
     if args.apply and args.mode not in ("ingest", "cleanup"):
         parser.error("--apply is only for ingestion or cleanup")
@@ -45,7 +46,7 @@ def arguments() -> argparse.Namespace:
 
 def chroma(args: argparse.Namespace) -> None:
     """Forward supported flags to the original profile-aware CLI."""
-    if args.group or args.download_model:
+    if args.group or args.download_model or args.include_text:
         raise ValueError("Use Chroma's own profile and model settings")
     if args.mode == "ingest" and (not args.apply or not args.since or args.since < 1):
         raise ValueError("Use --since HOURS --apply for incremental Chroma ingestion")
@@ -80,6 +81,9 @@ def local(args: argparse.Namespace, profile: dict, root: Path) -> dict:
                   changed=len(index.changed), removed=len(index.removed), applied=False)
     if args.mode == "query":
         result["hits"] = index.search(args.text, args.limit, args.group)
+        if getattr(args, "include_text", False):
+            for hit in result["hits"]:
+                hit["text"], hit["group"] = index.records[hit["id"]]
     elif args.apply:
         if args.mode == "cleanup" and index.changed:
             raise ValueError("Ingest pending changes before cleanup")

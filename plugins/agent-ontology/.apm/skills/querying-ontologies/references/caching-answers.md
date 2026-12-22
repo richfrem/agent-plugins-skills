@@ -19,15 +19,15 @@ Run `--op ask` ([how to read it](answering-knowledge-questions.md)). It compares
 
 ## 2. Gather evidence
 
-- Run claim search with the question, then with two or three rewordings ([searching-claims.md](searching-claims.md)). Use a short `--query` lookup for a named concept.
+- Inspect the hybrid claims returned by `--op ask`. If a fact is missing, try a quoted phrase or a focused rewording ([searching-claims.md](searching-claims.md)). Use a short `--query` lookup for a named concept.
 - Try the area's own words and common synonyms before reporting a gap.
 - Do not rely on `--cq` alone. Claims are often tagged unevenly, so relevant evidence can sit under another question or none. Search by topic too.
-- If the packet looks cut off, raise `--max-assertions` and `--max-relationships`.
+- If the packet looks cut off, raise `--max-assertions`. The separate concept lookup also supports `--max-relationships`.
 - Look for conflicts and overrides on every concept you cite.
 
 ## 3. Write the entry
 
-Follow [answers.schema.json](../../publishing-ontologies/assets/answers.schema.json). Plain text only.
+Follow `publishing-ontologies` → assets/answers.schema.json. Plain text only.
 
 - Start `summary` with the direct answer. Use `table`, `bullets` or `sections` only where they help.
 - List in `claim_ids` only claims that support what you wrote.
