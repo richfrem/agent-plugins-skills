@@ -91,3 +91,9 @@ CI does not run this plugin's skill tests, so these went unnoticed.
 - **Problem:** eight parallel reviewers read all the skill files. Ten scripts opened fixed file names, so an area that renames its files in the manifest was partly ignored. One audit still used the old default graph path. Several guides named old tabs, paths and test folders.
 - **Fix:** scripts find area files with one helper, `workspace.area_file`. `scratch/` now ignores itself in git. The guides match the scripts.
 - **Lesson:** when a manifest can name a file, never open it by a fixed name.
+
+## 2026-12-22: keep records in history/
+
+- **Problem:** imports and bulk changes saved ledgers, proposals and snapshots beside the maintained files. A large area had more than 40 of them.
+- **Fix:** new records go in `history/`. Records an older version left at the top are still found and updated there, so no area needs moving.
+- **Changed checks:** four tests expect the new folder.

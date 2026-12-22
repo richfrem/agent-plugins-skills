@@ -48,7 +48,7 @@ def test_cli_applies_map_and_dry_run_leaves_files(tmp_path: Path) -> None:
     after = json.loads((area / "assertions.json").read_text(encoding="utf-8"))
     assert after["assertions"][0]["object"] == "organization:Approvers"
     assert json.loads((area / "concept_descriptions.json").read_text(encoding="utf-8")) == {"organization:Approvers": "The approvers"}
-    assert (area / "retype-ledger.json").exists()
+    assert (area / "history" / "retype-ledger.json").exists()
 
 
 def test_merge_into_existing_node_needs_approval(tmp_path: Path) -> None:

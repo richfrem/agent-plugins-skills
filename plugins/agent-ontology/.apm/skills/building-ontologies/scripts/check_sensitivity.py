@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from constants import CLASSIFICATION_RANK
-from workspace import area_file
+from workspace import DEFAULT_PATHS, area_file
 from yaml_loader import load_yaml_file
 
 BUILTIN_PATTERNS: dict[str, re.Pattern[str]] = {
@@ -116,7 +116,8 @@ def scan_area(
     extra = {f"forbidden_pattern[{i}]": re.compile(p) for i, p in enumerate(cfg.get("forbidden_patterns") or [])}
     docs: list[tuple[str, Any]] = []
     for name in SCANNED:
-        path = area / name
+        key = Path(name).stem
+        path = area_file(area, key) if key in DEFAULT_PATHS else area / name
         if path.exists():
             docs.append((name, load_yaml_file(path) if name.endswith(".yaml") else json.loads(path.read_text(encoding="utf-8"))))
     viewer = manifest.get("viewer") if isinstance(manifest.get("viewer"), dict) else {}

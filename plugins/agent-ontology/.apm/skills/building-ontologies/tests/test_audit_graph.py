@@ -87,3 +87,11 @@ def test_paths_come_from_the_manifest_or_the_standard_layout(tmp_path) -> None:
     manifest.write_text("id: demo\npaths: {graph: elsewhere/g.json, aliases: names/aliases.json}\n")
     assert load_area(manifest)["graph"] == (tmp_path / "elsewhere" / "g.json").resolve()
     assert area_file(tmp_path, "aliases") == tmp_path / "names" / "aliases.json"
+
+
+def test_records_go_in_history_unless_an_older_one_exists(tmp_path) -> None:
+    from workspace import history_file
+
+    assert history_file(tmp_path, "retype-ledger.json") == tmp_path / "history" / "retype-ledger.json"
+    (tmp_path / "retype-ledger.json").write_text("[]")
+    assert history_file(tmp_path, "retype-ledger.json") == tmp_path / "retype-ledger.json"

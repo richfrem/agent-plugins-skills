@@ -5,7 +5,7 @@
 Default target: manual topic and slide nodes (`TopicN`, `SlideNumber`) whose every claim is
 `node applies_to organization:*` (a title linked to an organization, nothing more). A node is kept when it appears in
 corrections.json (a human override) or has any other claim (a rule, a requirement, a link to a system).
-Removed claims go to purge-ledger.json; the node's entries are removed from concept_descriptions.json, titles.json
+Removed claims go to history/purge-ledger.json; the node's entries are removed from concept_descriptions.json, titles.json
 and node-kinds.json. Dry run by default; back the area up first.
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from workspace import area_file
+from workspace import area_file, history_file
 
 DEFAULT_PATTERN = r"Topic\d+|SlideNumber"
 
@@ -88,11 +88,12 @@ def main(argv: list[str] | None = None) -> int:
             elif isinstance(v, list):
                 nk[key] = [x for x in v if x not in drop]
         _save(area / "node-kinds.json", nk)
-    ledger = area / "purge-ledger.json"
+    ledger = history_file(area, "purge-ledger.json")
+    ledger.parent.mkdir(exist_ok=True)
     old = _load(ledger) if ledger.exists() else []
     old.append({"nodes": sorted(drop), "claims": gone})
     _save(ledger, old)
-    print("written; ledger: purge-ledger.json")
+    print(f"written; ledger: {ledger.relative_to(area).as_posix()}")
     return 0
 
 

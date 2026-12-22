@@ -7,7 +7,7 @@ description: "Build, extend, maintain and validate ontologies. Use for intake, m
 
 Build, maintain, correct and validate one ontology area. Route read-only questions and modernization analysis to `querying-ontologies`, and HTML reports, D3 visualization, exports and sharing to `publishing-ontologies`.
 
-**Where files go.** Ask the user only for the area folder. Inside it, the YAML and JSON files at the top are maintained by people, `report/` holds the generated graph and page, and `search-index/` holds local search files that ignore themselves in Git. Check results go in `scratch/`, which can be deleted. Existing areas keep the paths in their `ontology-area.yaml`. Never save anything else there, and delete your own trial copies and backups before finishing.
+**Where files go.** Ask the user only for the area folder. Inside it, the YAML and JSON files at the top are maintained by people, `report/` holds the generated graph and page, and `search-index/` holds local search files that ignore themselves in Git. `history/` holds records of imports and bulk changes; keep it in Git. `scratch/` holds check results and can be deleted. Existing areas keep the paths in their `ontology-area.yaml`. Never save anything else there, and delete your own trial copies and backups before finishing.
 
 ## Contents
 - [Constraints](#constraints) • [Workflow](#workflow) • [Quick start](#quick-start) • [Verification](#verification) • [References](#references)

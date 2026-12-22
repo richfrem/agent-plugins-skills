@@ -58,7 +58,7 @@ python3 scripts/check_publication.py "$baseline_outputs" "$candidate_outputs"
 Confirm `check_publication.py` exits `0` for identical-input regressions (`1` = drift, `2` = invalid inputs) and that evidence links resolve in the viewer. Report exact artifact names, classification ceiling and any omissions. Route factual corrections back to `building-ontologies`.
 
 ## Specialist routing
-Routine authorized exports run directly via `scripts/export_ontology_graph.py` or `scripts/exchange.py`. For new publication requirements use the [publication interview](references/sharing/README.md#publication-interview). For sensitive or complex releases, run **`ontology-publication-reviewer`** (`.apm/agents/ontology-publication-reviewer.md`) before release; route factual defects to `building-ontologies` and missing analytical evidence to `querying-ontologies`.
+Routine authorized exports run directly via `scripts/export_ontology_graph.py` or `scripts/exchange.py`. For new publication requirements use the [publication interview](references/sharing/README.md#publication-interview). For sensitive or complex releases, run **`ontology-publication-reviewer`** (`agents/ontology-publication-reviewer.md` in this plugin) before release; route factual defects to `building-ontologies` and missing analytical evidence to `querying-ontologies`.
 
 ## References
 - **Viewer & presentation:** [report-viewer.md](references/report-viewer.md) · [meta-ontology.mmd](references/meta-ontology.mmd) · [package.json](package.json)

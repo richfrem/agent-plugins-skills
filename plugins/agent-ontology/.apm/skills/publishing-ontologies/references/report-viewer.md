@@ -25,7 +25,7 @@ The address bar keeps the state (`#view=explore&concept=...&lens=...`), so a lin
 ## Reviewer workflow
 
 1. Open Overview. Read the banner: it states the blocking counts.
-2. Open the Review queue and take the expert through it riskiest first. Route recorded expert decisions (`validated`, `corrected`, `rejected`) back to `building-ontologies` with the manifest, revision, IDs, evidence and classification (workflow (`building-ontologies` → SKILL.md#workflow)).
+2. Open the Review queue and take the expert through it riskiest first. Route recorded expert decisions (`validated`, `corrected`, `rejected`) back to `building-ontologies` with the manifest, revision, IDs, evidence and classification (see [its workflow](../../building-ontologies/SKILL.md#workflow)).
 3. Use Inspect to read the claim, its source excerpt and the source summary, then record the decision in `review` through the normal route. The report never records decisions.
 
 ## Design rules

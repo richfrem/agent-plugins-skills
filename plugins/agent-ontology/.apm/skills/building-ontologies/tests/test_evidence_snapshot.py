@@ -84,7 +84,7 @@ def test_states(tmp_path: Path) -> None:
         bundle["scope"].update(state=state, revision=digest(record))
         result = ingest(area, bundle, record, PROFILE, False)
         assert result["ok"]
-    assert len(list(area.parent.glob("evidence-*.json"))) == 4
+    assert len(list((area.parent / "history").glob("evidence-*.json"))) == 4
 
 
 # A preserved record is insufficient if the claim store loses its evidence.

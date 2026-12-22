@@ -13,7 +13,7 @@ A system that a manual or other document also supports is kept and reported for 
     python3 filter_inventory_scope.py --area-dir <area> --inventory <app-inventory.json> \
         --source-prefix <inventory-source-id-prefix> --allow-owner <CODE> [--allow-owner <CODE> ...] [--dry-run]
 
-Writes `scope-filter.json` (the allowed owners and every dropped node) next to the area files.
+Writes `history/scope-filter.json` (the allowed owners and every dropped node).
 Extraction files under `extractions/` are cleaned too, so a later merge does not bring them back.
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from workspace import area_file
+from workspace import area_file, history_file
 
 
 # Lower-case letters and digits only, so "AB-WEB" and "ABWEB" compare equal.
@@ -191,8 +191,10 @@ def main(argv: list[str] | None = None) -> int:
             data["claims"] = after
             save(path, data)
     scope = {"allowed_owners": sorted(allowed), "dropped": drop, "kept_for_review": review}
-    save(area / "scope-filter.json", scope)
-    print(f"Wrote {area / 'scope-filter.json'}")
+    record = history_file(area, "scope-filter.json")
+    record.parent.mkdir(exist_ok=True)
+    save(record, scope)
+    print(f"Wrote {record}")
     return 0
 
 

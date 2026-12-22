@@ -58,6 +58,7 @@ from constants import EXIT_ERRORS, EXIT_OK, EXIT_UNREADABLE
 from yaml_loader import DuplicateKeyError, load_yaml_file, yaml
 
 MANIFEST_FILENAME = "ontology-area.yaml"
+HISTORY_FOLDER = "history"
 DEFAULT_SEARCH_ROOTS = (
     "temp", "docs/ontologies", "ontologies", "ontology", "analysis/ontology",
 )
@@ -82,6 +83,13 @@ def area_file(area: Path, key: str) -> Path:
     doc = yaml.safe_load(manifest.read_text(encoding="utf-8")) if manifest.is_file() else None
     paths = (doc.get("paths") if isinstance(doc, dict) else None) or {}
     return area / (paths.get(key) or DEFAULT_PATHS[key])
+
+
+# Keep records of imports and bulk changes out of the way of the files people maintain.
+def history_file(area: Path, name: str) -> Path:
+    """Return the path for a record in `history/`, or where an older version already saved it."""
+    older = area / name
+    return older if older.exists() else area / HISTORY_FOLDER / name
 
 
 # Empty companion files a first `ingest_claims.py merge` or export needs; existing files are kept.

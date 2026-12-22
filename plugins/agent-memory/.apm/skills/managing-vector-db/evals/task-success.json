@@ -5,8 +5,8 @@
     "expected_behavior": [
       "Stay in the main conversation and reuse the known project/source choices.",
       "Read and preserve connection, collection, manifest, chunking and unknown values unless their change is explicitly selected.",
-      "Set chroma_host consistently with the selected in-process/server client contract.",
-      "Preview the merged JSON before writes; do not run generic init defaults over chosen values."
+      "Set store.host consistently with the selected in-process/server client contract.",
+      "Preview the merged JSON before writes; do not write default settings over chosen values."
     ]
   },
   {
@@ -35,7 +35,7 @@
     "expected_behavior": [
       "Run the cleanup mode in the main conversation without a setup or cleanup agent.",
       "Use the selected profile and supported API/script in its default preview mode.",
-      "Do not pass --apply or directly access backing SQLite/Parquet files.",
+      "Do not pass --apply or directly access backing NPZ, SQLite or Chroma files.",
       "Report actual candidates and retained collection state; do not claim removals."
     ]
   }

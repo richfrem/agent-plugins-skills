@@ -31,7 +31,7 @@ If the area has a standard lifecycle (an order moves through placed, paid, picke
 
 Assign kinds with `scripts/assign_kinds.py --area-dir <area>`. It reads ids only, applies the area's optional `kinds` rules and preset from `ontology-area.yaml` before its neutral baseline, writes `node-kinds.json`, and never overwrites an id listed under `locked`. Check its counts, correct odd ones by hand and list them under `locked`. Re-run it after each ingest wave. The export adds `kind` to each node and the viewer picks colour, shape and the Perspective from it.
 
-Then write readable titles with `scripts/suggest_titles.py --area-dir <area> [--retype-out map.json]`. It takes the real topic name from the description, drops `TopicNN` and `Procedure`, and shows `StepN` as "step N"; existing labels it does not generate are kept. `--retype-out` lists topics whose title reads as a rule (Do not, Never, Always, Must, Policy) as a capability-to-policy map for `retype_nodes.py`. `workflow_gate.py finalize` runs both scripts, without `--retype-out`.
+Then write readable titles with `scripts/suggest_titles.py --area-dir <area> [--retype-out map.json]`. It takes the real topic name from the description, drops `TopicNN` and `Procedure`, and moves a final `StepN`, `ResultN` or `RuleN` to the end, as in "Close case – step 2"; existing labels it does not generate are kept. `--retype-out` lists topics whose title reads as a rule (Do not, Never, Always, Must, Policy) as a capability-to-policy map for `retype_nodes.py`. `workflow_gate.py finalize` runs both scripts, without `--retype-out`.
 
 ### Older class table
 
@@ -144,7 +144,7 @@ python3 scripts/retype_nodes.py --area-dir <area> --map retype-map.json
 ```
 
 - **Separate retype from merge.** A move whose target already exists is an identity merge and is refused unless approved per id with `--allow-merge OLD_ID`.
-- **Provenance:** changed claims keep their ids and gain `retyped_from` with the original subject and object; every run appends to `retype-ledger.json` in the area. Source spans are untouched.
+- **Provenance:** changed claims keep their ids and gain `retyped_from` with the original subject and object; every run appends to `history/retype-ledger.json` in the area. Source spans are untouched.
 - **Review:** the tool never sets or copies a review outcome. A claim whose subject changed needs a human re-check; do not treat an earlier approval of the old node as approval of the new one.
 - **Back up** the area first even when under Git, and run the dry run to see merges and self-edges that would be dropped.
 - Fill missing summaries afterwards with `scripts/suggest_descriptions.py --area-dir <area>`. It writes short, link-based summaries for nodes with no description or only a templated one, and leaves real descriptions alone.

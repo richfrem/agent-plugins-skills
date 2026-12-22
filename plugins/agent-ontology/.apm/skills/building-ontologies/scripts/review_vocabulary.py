@@ -17,9 +17,19 @@ from pathlib import Path
 import yaml
 
 from audit_graph import META, load_area
-from yaml_loader import DuplicateKeyError, load_yaml_file
-from audit_relationships import CONTRACT, audit, node_name, node_type, off_contract, smell
+from audit_relationships import (
+    CONTRACT,
+    audit,
+    node_name,
+    node_type,
+    off_contract,
+    smell,
+)
 from constants import ASSERTION_RELATIONSHIPS, EXIT_OK, EXIT_UNREADABLE
+from workspace import HISTORY_FOLDER
+from yaml_loader import DuplicateKeyError, load_yaml_file
+
+PROPOSALS = "handoff-aliases-*.proposed.json"
 
 Row = dict[str, object]
 
@@ -172,7 +182,7 @@ def read_area(manifest: Path) -> Row:
     graph = json.loads(paths["graph"].read_text(encoding="utf-8"))
     claims = json.loads(paths["assertions"].read_text(encoding="utf-8"))
     proposals = []
-    for path in sorted(paths["area"].glob("handoff-aliases-*.proposed.json")):
+    for path in sorted([*paths["area"].glob(PROPOSALS), *(paths["area"] / HISTORY_FOLDER).glob(PROPOSALS)]):
         doc = json.loads(path.read_text(encoding="utf-8"))
         proposals.extend({**item, "proposal_file": path.name} for item in records(doc["aliases"]))
     return review(records(graph["nodes"]), records(claims["assertions"]), semantic, proposals)
