@@ -97,3 +97,14 @@ all plugins to one command. `syncing-repos` gained `install_pending.py --clean`,
 removes unmodified files the old lockfile recorded, and it flags skills still on an old version after an install.
 Automatic backups and rollback were removed: the state can be rebuilt from source. First real clean install:
 2 min 25 s, 527 old files removed. Which part of the old state causes the slowness is not known.
+
+## Upgrading older ontology areas and saving answers (2026-12-22)
+
+Regenerating an area built with an earlier skill version gave a report that mixed old and new styles. The template
+was current; the area still had the legacy saved-questions file, no `answers.json`, and labels for the old type names
+only. The migration guide covered skill paths, not area content. Added `upgrading-older-areas.md` to
+`building-ontologies`. Saving answers also exposed gaps in `querying-ontologies`: its read-only rule contradicted the
+viewer's "Answer and cache" prompt, and nothing said that the export fingerprint ignores claim text, evidence and
+overrides, or that the exporter neither validates nor classification-filters `answers.json`. Added
+`caching-answers.md` with a check to run by hand. The exporter behaviour itself is unchanged and still needs a fix. Also repaired the
+`learning-nodes.seed.json` link in `acceptance-criteria.md`, which had failed the building-ontologies audit since the split.

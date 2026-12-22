@@ -138,6 +138,6 @@ For the education-only page without the self-model, run `python3 scripts/export_
 
 ## Existing projects & installation
 
-[Migration guide and assessment prompt](.apm/skills/building-ontologies/references/migrating-from-agent-memory.md) · [Architecture and migration diagrams](diagrams/INDEX.md)
+[Migration guide and assessment prompt](.apm/skills/building-ontologies/references/migrating-from-agent-memory.md) · [Upgrade an older area](.apm/skills/building-ontologies/references/upgrading-older-areas.md) · [Architecture and migration diagrams](diagrams/INDEX.md)
 
 **Install all three skills together.** `querying-ontologies` and `publishing-ontologies` import shared core utilities from `building-ontologies`, and `building-ontologies/scripts/workflow_gate.py` invokes `publishing-ontologies/scripts/export_ontology_graph.py` during `finalize`. Keep the same area, revision, and classification across tasks. Store optional reports and releases outside legacy publication directories.

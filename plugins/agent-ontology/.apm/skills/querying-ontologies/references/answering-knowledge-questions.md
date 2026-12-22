@@ -8,7 +8,7 @@ Keep the existing competency-question workflow (`ontology.yaml` design, review, 
 
 ## 1. Identify the Target Knowledge Area (No Path Re-Entry)
 
-Check `<area>/answers.json` first (**CAG over RAG**): if a cached entry answers the question and matches the current `export_fingerprint`, reuse it and state its status (`llm_generated` vs `validated`). Otherwise run deterministic retrieval below; when answering a new or stale question, you may append/update `<area>/answers.json` conforming to [answers.schema.json](../../publishing-ontologies/assets/answers.schema.json) with `status: "llm_generated"` (never overwrite a `validated` entry without asking). Prefer a concise `summary` plus optional structured `table`, `bullets`, `sections`, and `gap_note` (plain text only—never raw HTML) so answers read as scannable knowledge articles.
+Check `<area>/answers.json` first (**CAG over RAG**). If an entry answers the question, matches the current `export_fingerprint` and its `claim_ids` still support it, reuse it and state its status (`llm_generated` vs `validated`). Otherwise run the retrieval below. Save the result only when the user asks, following [caching-answers.md](caching-answers.md).
 
 Never make the user re-enter file paths when the knowledge area already exists:
 
@@ -20,6 +20,8 @@ Never make the user re-enter file paths when the knowledge area already exists:
 ---
 
 ## 2. Retrieve Evidence Deterministically First
+
+For a question that spans several concepts, run one lookup per concept and combine the results.
 
 Extract a **short lookup term** from the user's question (e.g., `"order cancellation"` from *"What do we know about order cancellation?"*, or `"order"` if broad) and pass the full user intent to your synthesis step:
 

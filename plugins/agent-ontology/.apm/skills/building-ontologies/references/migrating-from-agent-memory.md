@@ -10,7 +10,7 @@ Use `plugins/agent-ontology/.apm/skills/` for all ontology work. Update project 
 
 Replace `plugins/agent-memory/.apm/skills/building-ontologies` with `plugins/agent-ontology/.apm/skills/building-ontologies` in source paths, CI and wrappers. Keep building-ontologies available for the shared scripts. Agent Memory is independent.
 
-Leave areas, IDs, evidence, overrides and published JSON and HTML unchanged. Script names and arguments are unchanged. Keep optional reports outside legacy publication directories.
+For this path change, leave areas, IDs, evidence, overrides and published JSON and HTML unchanged. To bring an older area up to the current report afterwards, follow [upgrading-older-areas.md](upgrading-older-areas.md). Script names and arguments are unchanged. Keep optional reports outside legacy publication directories.
 
 ## Read-only assessment
 

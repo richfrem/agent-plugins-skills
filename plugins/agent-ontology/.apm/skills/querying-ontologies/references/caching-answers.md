@@ -1,0 +1,75 @@
+# Saving answers in answers.json
+
+Use this when the user wants an answer saved to the report, or pastes a prompt from **Ask & explore** in "Answer and cache" mode. For a plain question, answer in chat and save nothing.
+
+## What you may change
+
+Only `<area>/answers.json`, and the HTML regenerated from it. Keep `ontology.yaml`, `sources.yaml`, `assertions.json` and `overrides.json` read-only. If the question needs new evidence, record the gap and hand it to `building-ontologies`.
+
+## 1. Look for an existing answer
+
+Compare the question with the entries in `answers.json` and the competency questions in `ontology.yaml`. Match on meaning, not only wording.
+
+- **Validated entry:** never overwrite it. If it looks wrong, tell the user.
+- **Same question, still sound:** reuse it and state its status.
+- **Same question, out of date:** update that entry and keep its `id`.
+- **New question:** add an entry with a new, unique `id`. Set `cq_id` only for a competency question.
+
+**"Current" is a weak signal.** `export_fingerprint` covers the ontology name, version, classification ceiling and the node and edge IDs. It does not cover claim text, evidence, review status, conflicts or overrides. Before relying on a cached answer, open its `claim_ids` and check that they still support it.
+
+## 2. Gather evidence
+
+- Split a broad question into its concepts and run one short lookup for each. A long sentence as one `--query` often finds nothing useful.
+- Try the area's own words and common synonyms before reporting a gap.
+- Do not rely on `--cq` alone. Claims are often tagged unevenly, so relevant evidence can sit under another question or none. Search by topic too.
+- If the packet looks cut off, raise `--max-assertions` and `--max-relationships`.
+- Look for conflicts and overrides on every concept you cite.
+
+## 3. Write the entry
+
+Follow [answers.schema.json](../../publishing-ontologies/assets/answers.schema.json). Plain text only.
+
+- Start `summary` with the direct answer. Use `table`, `bullets` or `sections` only where they help.
+- List in `claim_ids` only claims that support what you wrote.
+- Say whether something is required by policy, set in configuration or observed. A design document does not prove that something is running.
+- If the ontology answers only part of the question, say which part. Put the rest in `gap_note`, with the source that would close it.
+- Label general knowledge as general knowledge, or leave it out.
+- Set `status: "llm_generated"`, `generated_by`, `generated_on` and the graph's current `export_fingerprint`.
+
+## 4. Check it
+
+The exporter does not validate this file against the schema, and it does not filter it by classification. An export with `--omit-restricted` or a lower ceiling still embeds every answer in full. Before exporting:
+
+1. Read each answer for restricted or personal detail. For a report with a lower ceiling, remove answers that rest on omitted claims from the copy you export.
+2. Run this check. It needs no extra packages:
+
+```sh
+python3 - "$area" <<'PY'
+import json, pathlib, sys
+area = pathlib.Path(sys.argv[1])
+load = lambda name: json.loads((area / name).read_text(encoding="utf-8"))
+raw = load("assertions.json")
+known = {c["id"] for c in (raw["assertions"] if isinstance(raw, dict) else raw)}
+answers = load("answers.json")["answers"]
+ids = [a.get("id") for a in answers]
+problems = [f"duplicate id: {i}" for i in sorted({str(i) for i in ids if ids.count(i) > 1})]
+for a in answers:
+    problems += [f"{a.get('id')}: missing {k}" for k in ("id", "question", "summary", "status") if not a.get(k)]
+    problems += [f"{a.get('id')}: unknown claim {c}" for c in a.get("claim_ids", []) if c not in known]
+print("\n".join(problems) or f"{len(answers)} answers OK")
+sys.exit(bool(problems))
+PY
+```
+
+This checks required fields and claim IDs, not the full schema. If `jsonschema` is available, validate against the schema as well.
+
+## 5. Regenerate and confirm
+
+Use `publishing-ontologies` to regenerate the same HTML file the user is viewing, with the same classification options as before. `answers.json` must sit beside `ontology-area.yaml`; the exporter ignores a different path in the manifest.
+
+Then confirm that:
+- the new question appears once, with its table, gaps and claim links
+- the graph JSON has no change caused by the answer
+- no other answer changed
+
+Tell the user the answer, its gaps and where it was saved. Ask them to use **Reload report**.
