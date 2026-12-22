@@ -22,8 +22,8 @@ before assuming this repo owns it.
 Current scale (read from `plugins/` — verify with `find plugins -name SKILL.md | wc -l` and
 `find plugins/*/agents -maxdepth 1 -name '*.md' | wc -l` before quoting a number elsewhere;
 `plugins/spec-kitty-plugin` was removed 2026-09-05, never part of this count):
-- **6 plugins**
-- **39 skills** (active SKILL.md definitions across plugins)
+- **7 plugins**
+- **41 skills** (active SKILL.md definitions across plugins)
 - **19 agent definitions** (`agents/*.md` across plugins)
 
 ## 2. Project Structure
@@ -33,7 +33,8 @@ Current scale (read from `plugins/` — verify with `find plugins -name SKILL.md
 ├── plugins/                        # CANONICAL SOURCE — authoritative for all skills/agents
 │   ├── agent-agentic-os/           # Control plane, setup + skill improvement lab (3 skills)
 │   ├── agent-orchestration/        # Execution topologies, multi-LLM CLI routing, outcome evaluation (6 skills, 13 agents)
-│   ├── agent-memory/               # Memory, RLM, vector retrieval, Obsidian wiki and domain ontologies (5 skills)
+│   ├── agent-ontology/             # Building, querying and publishing ontologies (3 skills)
+│   ├── agent-memory/               # Memory, RLM, vector retrieval and Obsidian wiki (4 skills)
 │   ├── agent-extension-authoring/  # Plugin/skill/subagent/instruction authoring, Copilot Studio agents & APM and Cowork packaging, marketplace conversion (10 skills)
 │   ├── dev-utils/                  # GitHub issues + worktrees, context bundling, links, conventions, ADRs, symlinks, HuggingFace (8 skills)
 │   ├── agent-exploration-cycle/   # Business discovery workflow + SQLite state engine (5 skills)
@@ -132,12 +133,11 @@ Three self-contained skills, each a router with modes. `running-control-plane` (
 
 Unified execution topologies (DAGs, supervisor/worker loops, parallel swarms via `orchestrating-agent-work`) and multi-backend task routing (`run_agent.py` to Claude, Copilot, Gemini, Agy, Codex, and direct local llama-server via `cli-agent`, plus `agt-security` sandboxing and `maf-adapter` framework validation). **Learning loop (three shared responsibilities):** `orchestrating-agent-work` owns the outcome loop (contract, lesson retrieval, redispatch, integration within authorization); `cli-agent` enforces launch boundaries in `run_agent.py` (ownership claim, cwd boundary, timeout, clean-context policy, executable check) and returns a structured result; `evaluating-agent-outcomes` returns criterion-level findings, validity limits, measured cost (unknown stays unknown), intervention classes and lessons on an explicit repo-local store. Consumers such as Sanctuary add policy through thin adapters; reusable logic has one implementation. Includes 13 expert agent personas (architect-review, security-auditor, tdd-contract-reviewer, red-team-reviewer, etc.) which form the Phase 1 adversarial review trio per `engineering-lifecycle-policy.md` §3.
 
-### 4.4. Plugin: agent-memory (5 skills)
+### 4.4. Plugin: agent-memory (4 skills)
 Agent Memory & Knowledge combines filesystem memory, RLM summary ledgers, ChromaDB
-semantic retrieval, the Obsidian vault/wiki pipeline and domain ontologies. `memory-management` remains
+semantic retrieval and the Obsidian vault/wiki pipeline. `memory-management` remains
 filesystem-native; `managing-rlm-cache`, `managing-vector-db` and
 `managing-obsidian-vaults` own their scripts, assets and references directly.
-`building-ontologies` builds a domain ontology (competency questions, semantic and kinetic layers, closed-world guards, human-reviewed provenance) that keeps documents, graphs, MCP tools and skills on one vocabulary; its validator gates promotion on a human review outcome.
 Wiki distillation and lint share one engine inside the Obsidian skill. The three-layer
 wiki summary format remains distinct from RLM file-summary ledgers. Consumer profiles
 stay under `.agent/learning/`; optional interoperability reads project data or uses
@@ -145,6 +145,12 @@ explicit CLI contracts rather than importing sibling skills. The skills own main
 dedicated memory agents and command wrappers are retired. Skill-specific documents
 and diagrams live under references/, with executable templates in assets/. No copy
 manifest is needed by this plugin.
+
+### 4.4.1. Plugin: agent-ontology (3 skills)
+
+`building-ontologies` builds a domain ontology (competency questions, semantic and kinetic layers, closed-world guards, human-reviewed provenance) that keeps documents, graphs, MCP tools and skills on one vocabulary; its validator gates promotion on a human review outcome. [Optional exchange](plugins/agent-ontology/.apm/skills/publishing-ontologies/references/semantic-interoperability.md) derives scoped SQLite, PostgreSQL and RDF releases from reviewed YAML and JSON without changing the viewer or default query path.
+
+[Agent Ontology](plugins/agent-ontology/README.md) contains building-ontologies, querying-ontologies and publishing-ontologies. Maintenance, query, analysis, publishing and sharing keep the same area and revision. The [diagrams](plugins/agent-ontology/diagrams/INDEX.md) show the shared contract and upgrade checks. No code or skill directories are mirrored.
 
 ### 4.5. Plugin: agent-extension-authoring (10 skills)
 Tooling for creating and auditing ecosystem components: `authoring-skills`, `authoring-plugins`,

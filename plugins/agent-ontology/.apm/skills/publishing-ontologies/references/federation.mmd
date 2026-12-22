@@ -1,0 +1,24 @@
+flowchart TD
+    N0["Shared ontology registry"]
+    style N0 fill:#17365d,color:#fff
+    N1["Shared government vocabulary"]
+    style N1 fill:#117568,color:#fff
+    N2["Versioning and governance"]
+    N3["Cross-domain discovery"]
+    N4["Justice"]
+    N5["Finance"]
+    N6["Identity"]
+    N7["Police"]
+    N8["Crown"]
+    N9["Courts"]
+    N0 --> N1
+    N0 --> N2
+    N0 --> N3
+    N1 --> N4
+    N1 --> N5
+    N1 --> N6
+    N4 --> N7
+    N4 --> N8
+    N4 --> N9
+    N7 -. "Reviewed SKOS mapping" .-> N8
+    N8 -. "Reviewed SKOS mapping" .-> N9

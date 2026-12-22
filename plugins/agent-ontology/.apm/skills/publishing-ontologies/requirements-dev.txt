@@ -1,0 +1,11 @@
+# Exact pins aligned with building-ontologies/requirements-dev.txt (regenerate via pip-compile or uv pip compile).
+iniconfig==2.3.1
+    # via pytest
+packaging==26.4
+    # via pytest
+pluggy==1.7.0
+    # via pytest
+pygments==2.21.0
+    # via pytest
+pytest==9.2.0
+    # via -r requirements-dev.in

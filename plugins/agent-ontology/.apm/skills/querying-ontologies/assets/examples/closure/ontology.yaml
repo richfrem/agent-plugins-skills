@@ -1,0 +1,43 @@
+ontology:
+  name: closure
+  version: 1.0.0
+  domain: Case closure
+  status: draft
+competency_questions:
+- id: CQ1
+  question: Can a case close without approval?
+  decision: Review closure controls
+- id: CQ2
+  question: What must the replacement preserve?
+  decision: Review closure controls
+- id: CQ3
+  question: Which artifacts need policy review?
+  decision: Review closure controls
+- id: CQ4
+  question: What blocks a held case?
+  decision: Review closure controls
+- id: CQ5
+  question: Who screens partner events?
+  decision: Review closure controls
+semantic:
+  entities:
+  - id: Closure
+    definition: Decision to close a case
+    serves:
+    - CQ1
+    - CQ2
+    - CQ3
+    - CQ4
+    - CQ5
+    evidence:
+    - evidence/policy.pdf#page=1
+    status: reported
+    attributes: []
+  relationships: []
+  metrics: []
+  axioms: []
+kinetic:
+  guards: []
+  actions: []
+abox:
+  source: none

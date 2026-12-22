@@ -1,0 +1,23 @@
+flowchart TD
+    N0["Policy and procedure"]
+    N1["Training and interviews"]
+    N2["Code and database definitions"]
+    N3["Interfaces and system inventory"]
+    N4["Claims linked to evidence"]
+    style N4 fill:#17365d,color:#fff
+    N5["Reconstruct each workflow path"]
+    N6["Compare intent with implementation"]
+    style N6 fill:#136e66,color:#fff
+    N7["Discrepancies and unknowns"]
+    N8["Owner review needed"]
+    N9["Pending decisions and tests"]
+    style N9 fill:#17365d,color:#fff
+    N0 --> N4
+    N1 --> N4
+    N2 --> N4
+    N3 --> N4
+    N4 --> N5
+    N5 --> N6
+    N6 --> N7
+    N7 --> N8
+    N8 --> N9

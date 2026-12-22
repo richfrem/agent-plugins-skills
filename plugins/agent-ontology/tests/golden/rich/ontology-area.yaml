@@ -1,0 +1,13 @@
+git_ignored: false
+id: forms-signature-trace
+paths:
+  assertions: assertions.json
+  graph: outputs/ontology.graph.json
+  ontology: ontology.yaml
+  overrides: overrides.json
+  report: outputs/ontology.html
+  review_log: review-log.md
+  sources: sources.yaml
+repo_relative_root: plugins/agent-memory/.apm/skills/building-ontologies/assets/examples/forms-signature-trace
+schema_version: 1
+title: Forms signature validation trace

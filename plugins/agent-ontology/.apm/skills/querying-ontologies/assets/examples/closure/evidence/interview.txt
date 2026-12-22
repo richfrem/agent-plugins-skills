@@ -1,0 +1,1 @@
+Every route uses the same approval check.

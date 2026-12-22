@@ -1,0 +1,7 @@
+name: agent-ontology
+version: 1.0.0
+description: Evidence-based ontology discovery, retrieval, modernization and local exchange.
+author: Richard Fremmerlid
+license: MIT
+repository: https://github.com/richfrem/agent-plugins-skills
+targets: [claude, copilot, codex, antigravity]

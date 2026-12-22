@@ -1,0 +1,7 @@
+# Optional RDF/SHACL/PostgreSQL exchange deps for exchange.py.
+# Constrained by requirements.txt so optional exchange deps never move a core runtime pin.
+-c requirements.txt
+
+rdflib>=7,<8
+pyshacl>=0.30
+psycopg[binary]>=3.2

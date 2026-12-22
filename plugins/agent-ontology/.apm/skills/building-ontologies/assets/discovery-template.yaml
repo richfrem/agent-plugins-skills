@@ -1,0 +1,19 @@
+# Optional sibling of ontology-area.yaml. Fill from reviewed local evidence.
+version: 1
+classification: internal
+query: Decision
+scope:
+  service: Replace with service
+  decision: Which paths enforce the decision?
+  jurisdiction: Replace with jurisdiction
+  date: '2025-01-01'
+  release: R1
+  roles: [unknown]
+  systems: [unknown]
+  exclusions: [production, personal information]
+  questions: [Which dependency could change the conclusion?]
+hashes: {} # source ID to reviewed SHA-256 of original bytes
+rules: [] # id and precise scenario condition
+claims: [] # existing assertion IDs plus the annotation fields in the worked example
+paths: [] # id, steps, order, terminal, unresolved, boundary
+candidates: [] # pending only, never add approval fields

@@ -1,0 +1,15 @@
+{
+  "name": "publishing-ontologies-viewer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Build-time toolchain for the offline D3 ontology review viewer (assets/viewer-template.html).",
+  "scripts": {
+    "build:viewer": "node scripts/viewer/build.mjs"
+  },
+  "devDependencies": {
+    "d3": "^7.9.0",
+    "esbuild": "^0.25.0",
+    "d3-shape": "^3.2.0"
+  },
+  "dependencies": {}
+}

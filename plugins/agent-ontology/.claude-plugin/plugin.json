@@ -1,0 +1,9 @@
+{
+  "name": "agent-ontology",
+  "version": "1.0.0",
+  "description": "Evidence-based ontology discovery, retrieval, modernization and local exchange.",
+  "author": {"name": "Richard Fremmerlid"},
+  "license": "MIT",
+  "repository": "https://github.com/richfrem/agent-plugins-skills",
+  "keywords": ["ontology", "evidence", "modernization", "semantic-web"]
+}

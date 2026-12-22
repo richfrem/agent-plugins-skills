@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "overrides": [
+    {
+      "id": "OVR-1",
+      "domain": "forms",
+      "target_id": "form_version:FormV1",
+      "supersedes_assertion_ids": [
+        "ASN-V1-TRAINING"
+      ],
+      "statement": "Signature obligatoire",
+      "rationale": "Synthetic review",
+      "authority_role": "human_override",
+      "decided_by": "Fixture owner",
+      "decided_on": "2026-12-06",
+      "status": "active"
+    }
+  ]
+}

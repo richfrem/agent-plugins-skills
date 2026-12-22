@@ -1,0 +1,26 @@
+[
+  {
+    "id": "maintaining-1",
+    "prompt": "Add this revised chapter to the existing area.",
+    "expected_behavior": [
+      "Identify dependent assertions and agree scope before merging.",
+      "Start with detection only. Never infer an expert decision, overwrite an override, drop dissent or mark a baseline current before a completed refresh."
+    ]
+  },
+  {
+    "id": "maintaining-2",
+    "prompt": "Correct this name and keep it after refresh.",
+    "expected_behavior": [
+      "Preserve the stable ID and obtain an explicit correction.",
+      "Start with detection only. Never infer an expert decision, overwrite an override, drop dissent or mark a baseline current before a completed refresh."
+    ]
+  },
+  {
+    "id": "maintaining-3",
+    "prompt": "A newer manual contradicts the signed-off exception.",
+    "expected_behavior": [
+      "Keep both citations and the prior override. Escalate the disagreement.",
+      "Start with detection only. Never infer an expert decision, overwrite an override, drop dissent or mark a baseline current before a completed refresh."
+    ]
+  }
+]

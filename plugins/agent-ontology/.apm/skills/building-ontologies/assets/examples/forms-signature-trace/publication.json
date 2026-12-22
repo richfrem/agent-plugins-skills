@@ -1,0 +1,17 @@
+{
+  "namespace":"https://example.org/vocab",
+  "publisher":"Example",
+  "owner":"Forms team",
+  "release":"1",
+  "classification":"public",
+  "profile":"vocabulary",
+  "review":"approved",
+  "terms":[
+    {"id":"FormVersion","labels":{"en":"Version","fr":"Version du formulaire"},"aliases":[{"lang":"en","text":"Form"}],"classification":"public","review":"approved"},
+    {"id":"FormSubmission","aliases":[{"lang":"en","text":"Form"}],"classification":"public","review":"approved"},
+    {"id":"FormSubmission.signature_present","classification":"public","review":"approved"},
+    {"id":"uses_version","classification":"public","review":"approved"},
+    {"id":"AX-1","classification":"public","review":"approved"},
+    {"id":"G-SIGNATURE-REQUIRED","classification":"public","review":"approved"}
+  ]
+}

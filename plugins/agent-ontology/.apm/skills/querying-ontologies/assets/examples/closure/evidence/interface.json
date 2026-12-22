@@ -1,0 +1,1 @@
+{"producer": "Partner", "consumer": "Registry", "purpose": "Status update", "trigger": "Nightly file", "fields": ["reference", "event"], "validation": "unknown", "transformations": "unknown", "owner": "unknown", "retries": "unknown", "errors": "unknown"}

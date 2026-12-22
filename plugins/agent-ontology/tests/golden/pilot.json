@@ -1,0 +1,2100 @@
+{
+  "diagnostics": {
+    "blocked": [],
+    "errors": [
+      {
+        "code": "PROMOTION_UNREVIEWED",
+        "message": "cannot promote 'entity:Closure': no human `review` outcome recorded",
+        "where": "semantic.entities[0] (Closure)"
+      }
+    ],
+    "warnings": []
+  },
+  "edges": [
+    {
+      "id": "edge:assertion:A-B1->about->resource:B1",
+      "source": "assertion:A-B1",
+      "target": "resource:B1",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:A-B1->addresses->cq:CQ1",
+      "source": "assertion:A-B1",
+      "target": "cq:CQ1",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:A-B1->evidenced_by->source:B1",
+      "source": "assertion:A-B1",
+      "target": "source:B1",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:A-B1->implements->entity:Closure",
+      "label": "implements",
+      "source": "assertion:A-B1",
+      "target": "entity:Closure",
+      "type": "implements"
+    },
+    {
+      "id": "edge:assertion:A-C1->about->resource:C1",
+      "source": "assertion:A-C1",
+      "target": "resource:C1",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:A-C1->addresses->cq:CQ1",
+      "source": "assertion:A-C1",
+      "target": "cq:CQ1",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:A-C1->evidenced_by->source:C1",
+      "source": "assertion:A-C1",
+      "target": "source:C1",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:A-C1->implements->entity:Closure",
+      "label": "implements",
+      "source": "assertion:A-C1",
+      "target": "entity:Closure",
+      "type": "implements"
+    },
+    {
+      "id": "edge:assertion:A-D1->about->resource:D1",
+      "source": "assertion:A-D1",
+      "target": "resource:D1",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:A-D1->addresses->cq:CQ1",
+      "source": "assertion:A-D1",
+      "target": "cq:CQ1",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:A-D1->evidenced_by->source:D1",
+      "source": "assertion:A-D1",
+      "target": "source:D1",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:A-D1->implements->entity:Closure",
+      "label": "implements",
+      "source": "assertion:A-D1",
+      "target": "entity:Closure",
+      "type": "implements"
+    },
+    {
+      "id": "edge:assertion:A-D2->about->resource:D2",
+      "source": "assertion:A-D2",
+      "target": "resource:D2",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:A-D2->addresses->cq:CQ1",
+      "source": "assertion:A-D2",
+      "target": "cq:CQ1",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:A-D2->evidenced_by->source:D2",
+      "source": "assertion:A-D2",
+      "target": "source:D2",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:A-D2->implements->entity:Closure",
+      "label": "implements",
+      "source": "assertion:A-D2",
+      "target": "entity:Closure",
+      "type": "implements"
+    },
+    {
+      "id": "edge:assertion:A-F1->about->resource:F1",
+      "source": "assertion:A-F1",
+      "target": "resource:F1",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:A-F1->addresses->cq:CQ1",
+      "source": "assertion:A-F1",
+      "target": "cq:CQ1",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:A-F1->evidenced_by->source:F1",
+      "source": "assertion:A-F1",
+      "target": "source:F1",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:A-F1->implements->entity:Closure",
+      "label": "implements",
+      "source": "assertion:A-F1",
+      "target": "entity:Closure",
+      "type": "implements"
+    },
+    {
+      "id": "edge:assertion:A-I1->about->resource:I1",
+      "source": "assertion:A-I1",
+      "target": "resource:I1",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:A-I1->addresses->cq:CQ1",
+      "source": "assertion:A-I1",
+      "target": "cq:CQ1",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:A-I1->evidenced_by->source:I1",
+      "source": "assertion:A-I1",
+      "target": "source:I1",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:A-I1->implements->entity:Closure",
+      "label": "implements",
+      "source": "assertion:A-I1",
+      "target": "entity:Closure",
+      "type": "implements"
+    },
+    {
+      "id": "edge:assertion:A-M1->about->resource:M1",
+      "source": "assertion:A-M1",
+      "target": "resource:M1",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:A-M1->addresses->cq:CQ1",
+      "source": "assertion:A-M1",
+      "target": "cq:CQ1",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:A-M1->documents->entity:Closure",
+      "label": "documents",
+      "source": "assertion:A-M1",
+      "target": "entity:Closure",
+      "type": "documents"
+    },
+    {
+      "id": "edge:assertion:A-M1->evidenced_by->source:M1",
+      "source": "assertion:A-M1",
+      "target": "source:M1",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:A-P1->about->resource:P1",
+      "source": "assertion:A-P1",
+      "target": "resource:P1",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:A-P1->addresses->cq:CQ1",
+      "source": "assertion:A-P1",
+      "target": "cq:CQ1",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:A-P1->evidenced_by->source:P1",
+      "source": "assertion:A-P1",
+      "target": "source:P1",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:A-P1->governs->entity:Closure",
+      "label": "governs",
+      "source": "assertion:A-P1",
+      "target": "entity:Closure",
+      "type": "governs"
+    },
+    {
+      "id": "edge:assertion:A-S1->about->resource:S1",
+      "source": "assertion:A-S1",
+      "target": "resource:S1",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:A-S1->addresses->cq:CQ1",
+      "source": "assertion:A-S1",
+      "target": "cq:CQ1",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:A-S1->documents->entity:Closure",
+      "label": "documents",
+      "source": "assertion:A-S1",
+      "target": "entity:Closure",
+      "type": "documents"
+    },
+    {
+      "id": "edge:assertion:A-S1->evidenced_by->source:S1",
+      "source": "assertion:A-S1",
+      "target": "source:S1",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:A-T1->about->resource:T1",
+      "source": "assertion:A-T1",
+      "target": "resource:T1",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:A-T1->addresses->cq:CQ1",
+      "source": "assertion:A-T1",
+      "target": "cq:CQ1",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:A-T1->documents->entity:Closure",
+      "label": "documents",
+      "source": "assertion:A-T1",
+      "target": "entity:Closure",
+      "type": "documents"
+    },
+    {
+      "id": "edge:assertion:A-T1->evidenced_by->source:T1",
+      "source": "assertion:A-T1",
+      "target": "source:T1",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:entity:Closure->serves->cq:CQ1",
+      "label": "serves",
+      "source": "entity:Closure",
+      "target": "cq:CQ1",
+      "type": "serves"
+    },
+    {
+      "id": "edge:entity:Closure->serves->cq:CQ2",
+      "label": "serves",
+      "source": "entity:Closure",
+      "target": "cq:CQ2",
+      "type": "serves"
+    },
+    {
+      "id": "edge:entity:Closure->serves->cq:CQ3",
+      "label": "serves",
+      "source": "entity:Closure",
+      "target": "cq:CQ3",
+      "type": "serves"
+    },
+    {
+      "id": "edge:entity:Closure->serves->cq:CQ4",
+      "label": "serves",
+      "source": "entity:Closure",
+      "target": "cq:CQ4",
+      "type": "serves"
+    },
+    {
+      "id": "edge:entity:Closure->serves->cq:CQ5",
+      "label": "serves",
+      "source": "entity:Closure",
+      "target": "cq:CQ5",
+      "type": "serves"
+    },
+    {
+      "assertion_id": "A-B1",
+      "authority_role": "configuration",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "void nightly(Event e) { if (\"CLOSE\".equals(e.type)) close_case(); }",
+          "revision": "R1",
+          "source_id": "B1"
+        }
+      ],
+      "id": "edge:resource:B1->implements->entity:Closure#A-B1",
+      "label": "Handler on closure",
+      "needs_re_review": false,
+      "source": "resource:B1",
+      "target": "entity:Closure",
+      "type": "implements",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "A-C1",
+      "authority_role": "configuration",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "nightly.entry=nightly",
+          "revision": "R1",
+          "source_id": "C1"
+        }
+      ],
+      "id": "edge:resource:C1->implements->entity:Closure#A-C1",
+      "label": "Scheduler on closure",
+      "needs_re_review": false,
+      "source": "resource:C1",
+      "target": "entity:Closure",
+      "type": "implements",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "A-D1",
+      "authority_role": "configuration",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "PROCEDURE close_case IS BEGIN IF active_hold THEN reject_request; ELSE set_state('CLOSED'); END IF; END;",
+          "revision": "R1",
+          "source_id": "D1"
+        }
+      ],
+      "id": "edge:resource:D1->implements->entity:Closure#A-D1",
+      "label": "Package on closure",
+      "needs_re_review": false,
+      "source": "resource:D1",
+      "target": "entity:Closure",
+      "type": "implements",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "A-D2",
+      "authority_role": "configuration",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "CREATE TABLE cases (approval VARCHAR(20) NULL, state VARCHAR(20)); -- Scoped inventory: no triggers or additional constraints.",
+          "revision": "R1",
+          "source_id": "D2"
+        }
+      ],
+      "id": "edge:resource:D2->implements->entity:Closure#A-D2",
+      "label": "Schema on closure",
+      "needs_re_review": false,
+      "source": "resource:D2",
+      "target": "entity:Closure",
+      "type": "implements",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "A-F1",
+      "authority_role": "configuration",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "IF approval IS NULL THEN reject_request; ELSE close_case(); END IF;",
+          "revision": "R1",
+          "source_id": "F1"
+        }
+      ],
+      "id": "edge:resource:F1->implements->entity:Closure#A-F1",
+      "label": "Form on closure",
+      "needs_re_review": false,
+      "source": "resource:F1",
+      "target": "entity:Closure",
+      "type": "implements",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "A-I1",
+      "authority_role": "configuration",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "{\"producer\": \"Partner\", \"consumer\": \"Registry\", \"purpose\": \"Status update\", \"trigger\": \"Nightly file\", \"fields\": [\"reference\", \"event\"], \"validation\": \"unknown\", \"transformations\": \"unknown\", \"owner\": \"unknown\", \"retries\": \"unknown\", \"errors\": \"unknown\"}",
+          "revision": "R1",
+          "source_id": "I1"
+        }
+      ],
+      "id": "edge:resource:I1->implements->entity:Closure#A-I1",
+      "label": "Partner on closure",
+      "needs_re_review": false,
+      "source": "resource:I1",
+      "target": "entity:Closure",
+      "type": "implements",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "A-M1",
+      "authority_role": "advisory",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Obtain supervisor approval and click Close.",
+          "revision": "R1",
+          "source_id": "M1"
+        }
+      ],
+      "id": "edge:resource:M1->documents->entity:Closure#A-M1",
+      "label": "Clerk on closure",
+      "needs_re_review": false,
+      "source": "resource:M1",
+      "target": "entity:Closure",
+      "type": "documents",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "A-P1",
+      "authority_role": "policy",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Recorded supervisor approval is required before every closure, including imports.",
+          "revision": "R1",
+          "source_id": "P1"
+        }
+      ],
+      "id": "edge:resource:P1->governs->entity:Closure#A-P1",
+      "label": "Policy owner on closure",
+      "needs_re_review": false,
+      "source": "resource:P1",
+      "target": "entity:Closure",
+      "type": "governs",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "A-S1",
+      "authority_role": "advisory",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Every route uses the same approval check.",
+          "revision": "R1",
+          "source_id": "S1"
+        }
+      ],
+      "id": "edge:resource:S1->documents->entity:Closure#A-S1",
+      "label": "Analyst on closure",
+      "needs_re_review": false,
+      "source": "resource:S1",
+      "target": "entity:Closure",
+      "type": "documents",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "A-T1",
+      "authority_role": "advisory",
+      "cq_ids": [
+        "CQ1"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Slide 1. The system always blocks unapproved closure.",
+          "revision": "R1",
+          "source_id": "T1"
+        }
+      ],
+      "id": "edge:resource:T1->documents->entity:Closure#A-T1",
+      "label": "Trainer on closure",
+      "needs_re_review": false,
+      "source": "resource:T1",
+      "target": "entity:Closure",
+      "type": "documents",
+      "unresolved_note": null
+    }
+  ],
+  "mode": "draft",
+  "nodes": [
+    {
+      "concept_degree": 0,
+      "decision": "Review closure controls",
+      "id": "cq:CQ1",
+      "label": "CQ1: Can a case close without approval?",
+      "promotion_status": "eligible",
+      "review_state": "n/a",
+      "type": "competency_question"
+    },
+    {
+      "concept_degree": 0,
+      "decision": "Review closure controls",
+      "id": "cq:CQ2",
+      "label": "CQ2: What must the replacement preserve?",
+      "promotion_status": "eligible",
+      "review_state": "n/a",
+      "type": "competency_question"
+    },
+    {
+      "concept_degree": 0,
+      "decision": "Review closure controls",
+      "id": "cq:CQ3",
+      "label": "CQ3: Which artifacts need policy review?",
+      "promotion_status": "eligible",
+      "review_state": "n/a",
+      "type": "competency_question"
+    },
+    {
+      "concept_degree": 0,
+      "decision": "Review closure controls",
+      "id": "cq:CQ4",
+      "label": "CQ4: What blocks a held case?",
+      "promotion_status": "eligible",
+      "review_state": "n/a",
+      "type": "competency_question"
+    },
+    {
+      "concept_degree": 0,
+      "decision": "Review closure controls",
+      "id": "cq:CQ5",
+      "label": "CQ5: Who screens partner events?",
+      "promotion_status": "eligible",
+      "review_state": "n/a",
+      "type": "competency_question"
+    },
+    {
+      "concept_degree": 10,
+      "definition": "Decision to close a case",
+      "display_label": "Closure",
+      "evidence": [
+        "evidence/policy.pdf#page=1"
+      ],
+      "id": "entity:Closure",
+      "label": "Closure",
+      "layer": "semantic",
+      "promotion_status": "unreviewed",
+      "review_state": "unreviewed",
+      "type": "entity"
+    },
+    {
+      "concept_degree": 1,
+      "display_label": "B1",
+      "id": "resource:B1",
+      "kind": "application",
+      "label": "B1",
+      "review_state": "n/a",
+      "type": "resource"
+    },
+    {
+      "concept_degree": 1,
+      "display_label": "C1",
+      "id": "resource:C1",
+      "kind": "application",
+      "label": "C1",
+      "review_state": "n/a",
+      "type": "resource"
+    },
+    {
+      "concept_degree": 1,
+      "display_label": "D1",
+      "id": "resource:D1",
+      "kind": "application",
+      "label": "D1",
+      "review_state": "n/a",
+      "type": "resource"
+    },
+    {
+      "concept_degree": 1,
+      "display_label": "D2",
+      "id": "resource:D2",
+      "kind": "application",
+      "label": "D2",
+      "review_state": "n/a",
+      "type": "resource"
+    },
+    {
+      "concept_degree": 1,
+      "display_label": "F1",
+      "id": "resource:F1",
+      "kind": "application",
+      "label": "F1",
+      "review_state": "n/a",
+      "type": "resource"
+    },
+    {
+      "concept_degree": 1,
+      "display_label": "I1",
+      "id": "resource:I1",
+      "kind": "application",
+      "label": "I1",
+      "review_state": "n/a",
+      "type": "resource"
+    },
+    {
+      "concept_degree": 1,
+      "display_label": "M1",
+      "id": "resource:M1",
+      "kind": "application",
+      "label": "M1",
+      "review_state": "n/a",
+      "type": "resource"
+    },
+    {
+      "concept_degree": 1,
+      "display_label": "P1",
+      "id": "resource:P1",
+      "kind": "application",
+      "label": "P1",
+      "review_state": "n/a",
+      "type": "resource"
+    },
+    {
+      "concept_degree": 1,
+      "display_label": "S1",
+      "id": "resource:S1",
+      "kind": "application",
+      "label": "S1",
+      "review_state": "n/a",
+      "type": "resource"
+    },
+    {
+      "concept_degree": 1,
+      "display_label": "T1",
+      "id": "resource:T1",
+      "kind": "application",
+      "label": "T1",
+      "review_state": "n/a",
+      "type": "resource"
+    },
+    {
+      "authority_role": "configuration",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "void nightly(Event e) { if (\"CLOSE\".equals(e.type)) close_case(); }",
+          "revision": "R1",
+          "source_id": "B1"
+        }
+      ],
+      "id": "assertion:A-B1",
+      "label": "Handler on closure",
+      "needs_re_review": false,
+      "object": "entity:Closure",
+      "relationship": "implements",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "resource:B1",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "configuration",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "nightly.entry=nightly",
+          "revision": "R1",
+          "source_id": "C1"
+        }
+      ],
+      "id": "assertion:A-C1",
+      "label": "Scheduler on closure",
+      "needs_re_review": false,
+      "object": "entity:Closure",
+      "relationship": "implements",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "resource:C1",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "configuration",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "PROCEDURE close_case IS BEGIN IF active_hold THEN reject_request; ELSE set_state('CLOSED'); END IF; END;",
+          "revision": "R1",
+          "source_id": "D1"
+        }
+      ],
+      "id": "assertion:A-D1",
+      "label": "Package on closure",
+      "needs_re_review": false,
+      "object": "entity:Closure",
+      "relationship": "implements",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "resource:D1",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "configuration",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "CREATE TABLE cases (approval VARCHAR(20) NULL, state VARCHAR(20)); -- Scoped inventory: no triggers or additional constraints.",
+          "revision": "R1",
+          "source_id": "D2"
+        }
+      ],
+      "id": "assertion:A-D2",
+      "label": "Schema on closure",
+      "needs_re_review": false,
+      "object": "entity:Closure",
+      "relationship": "implements",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "resource:D2",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "configuration",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "IF approval IS NULL THEN reject_request; ELSE close_case(); END IF;",
+          "revision": "R1",
+          "source_id": "F1"
+        }
+      ],
+      "id": "assertion:A-F1",
+      "label": "Form on closure",
+      "needs_re_review": false,
+      "object": "entity:Closure",
+      "relationship": "implements",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "resource:F1",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "configuration",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "{\"producer\": \"Partner\", \"consumer\": \"Registry\", \"purpose\": \"Status update\", \"trigger\": \"Nightly file\", \"fields\": [\"reference\", \"event\"], \"validation\": \"unknown\", \"transformations\": \"unknown\", \"owner\": \"unknown\", \"retries\": \"unknown\", \"errors\": \"unknown\"}",
+          "revision": "R1",
+          "source_id": "I1"
+        }
+      ],
+      "id": "assertion:A-I1",
+      "label": "Partner on closure",
+      "needs_re_review": false,
+      "object": "entity:Closure",
+      "relationship": "implements",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "resource:I1",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "advisory",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Obtain supervisor approval and click Close.",
+          "revision": "R1",
+          "source_id": "M1"
+        }
+      ],
+      "id": "assertion:A-M1",
+      "label": "Clerk on closure",
+      "needs_re_review": false,
+      "object": "entity:Closure",
+      "relationship": "documents",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "resource:M1",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "policy",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Recorded supervisor approval is required before every closure, including imports.",
+          "revision": "R1",
+          "source_id": "P1"
+        }
+      ],
+      "id": "assertion:A-P1",
+      "label": "Policy owner on closure",
+      "needs_re_review": false,
+      "object": "entity:Closure",
+      "relationship": "governs",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "resource:P1",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "advisory",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Every route uses the same approval check.",
+          "revision": "R1",
+          "source_id": "S1"
+        }
+      ],
+      "id": "assertion:A-S1",
+      "label": "Analyst on closure",
+      "needs_re_review": false,
+      "object": "entity:Closure",
+      "relationship": "documents",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "resource:S1",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "advisory",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Slide 1. The system always blocks unapproved closure.",
+          "revision": "R1",
+          "source_id": "T1"
+        }
+      ],
+      "id": "assertion:A-T1",
+      "label": "Trainer on closure",
+      "needs_re_review": false,
+      "object": "entity:Closure",
+      "relationship": "documents",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "resource:T1",
+      "type": "assertion"
+    },
+    {
+      "concept_degree": 0,
+      "export_classification": "public",
+      "id": "source:B1",
+      "kind": "code_symbol",
+      "label": "nightly.java",
+      "locator": "evidence/nightly.java#L1",
+      "review_state": "n/a",
+      "revision": "R1",
+      "type": "source"
+    },
+    {
+      "concept_degree": 0,
+      "export_classification": "public",
+      "id": "source:C1",
+      "kind": "manifest",
+      "label": "batch.conf",
+      "locator": "evidence/batch.conf#L1",
+      "review_state": "n/a",
+      "revision": "R1",
+      "type": "source"
+    },
+    {
+      "concept_degree": 0,
+      "export_classification": "public",
+      "id": "source:D1",
+      "kind": "code_symbol",
+      "label": "package.plsql",
+      "locator": "evidence/package.plsql#L1",
+      "review_state": "n/a",
+      "revision": "R1",
+      "type": "source"
+    },
+    {
+      "concept_degree": 0,
+      "export_classification": "public",
+      "id": "source:D2",
+      "kind": "db_column",
+      "label": "schema.sql",
+      "locator": "evidence/schema.sql#L1",
+      "review_state": "n/a",
+      "revision": "R1",
+      "type": "source"
+    },
+    {
+      "concept_degree": 0,
+      "export_classification": "public",
+      "id": "source:F1",
+      "kind": "code_symbol",
+      "label": "form.plsql",
+      "locator": "evidence/form.plsql#L1",
+      "review_state": "n/a",
+      "revision": "R1",
+      "type": "source"
+    },
+    {
+      "concept_degree": 0,
+      "export_classification": "public",
+      "id": "source:I1",
+      "kind": "manifest",
+      "label": "interface.json",
+      "locator": "evidence/interface.json#L1",
+      "review_state": "n/a",
+      "revision": "R1",
+      "type": "source"
+    },
+    {
+      "concept_degree": 0,
+      "export_classification": "public",
+      "id": "source:M1",
+      "kind": "procedure",
+      "label": "manual.docx",
+      "locator": "evidence/manual.docx#table=2/row=2/cell=2",
+      "review_state": "n/a",
+      "revision": "R1",
+      "type": "source"
+    },
+    {
+      "concept_degree": 0,
+      "export_classification": "public",
+      "id": "source:P1",
+      "kind": "pdf",
+      "label": "policy.pdf",
+      "locator": "evidence/policy.pdf#page=1/section=4",
+      "review_state": "n/a",
+      "revision": "R1",
+      "type": "source"
+    },
+    {
+      "concept_degree": 0,
+      "export_classification": "public",
+      "id": "source:S1",
+      "kind": "analysis",
+      "label": "interview.txt",
+      "locator": "evidence/interview.txt#L1",
+      "review_state": "n/a",
+      "revision": "R1",
+      "type": "source"
+    },
+    {
+      "concept_degree": 0,
+      "export_classification": "public",
+      "id": "source:T1",
+      "kind": "training",
+      "label": "slide.md",
+      "locator": "evidence/slide.md#L1",
+      "review_state": "n/a",
+      "revision": "R1",
+      "type": "source"
+    }
+  ],
+  "ontology": {
+    "abox_source": "none",
+    "domain": "Case closure",
+    "name": "closure",
+    "status": "draft",
+    "version": "1.0.0"
+  },
+  "overview": {
+    "example": {
+      "aliases": [],
+      "concept_id": "entity:Closure",
+      "degree": 10,
+      "description": "Decision to close a case",
+      "name": "Closure",
+      "neighbours": [
+        {
+          "direction": "in",
+          "disputed": false,
+          "id": "resource:B1",
+          "name": "B1",
+          "relationship": "implements",
+          "type": "resource"
+        },
+        {
+          "direction": "in",
+          "disputed": false,
+          "id": "resource:M1",
+          "name": "M1",
+          "relationship": "documents",
+          "type": "resource"
+        },
+        {
+          "direction": "in",
+          "disputed": false,
+          "id": "resource:P1",
+          "name": "P1",
+          "relationship": "governs",
+          "type": "resource"
+        },
+        {
+          "direction": "in",
+          "disputed": false,
+          "id": "resource:C1",
+          "name": "C1",
+          "relationship": "implements",
+          "type": "resource"
+        },
+        {
+          "direction": "in",
+          "disputed": false,
+          "id": "resource:D1",
+          "name": "D1",
+          "relationship": "implements",
+          "type": "resource"
+        },
+        {
+          "direction": "in",
+          "disputed": false,
+          "id": "resource:D2",
+          "name": "D2",
+          "relationship": "implements",
+          "type": "resource"
+        }
+      ],
+      "sentences": [
+        {
+          "assertion_id": "assertion:A-T1",
+          "disputed": false,
+          "excerpt": "Slide 1. The system always blocks unapproved closure.",
+          "object": "Closure",
+          "relationship": "documents",
+          "review_state": "unreviewed",
+          "source_id": "T1",
+          "source_title": "slide.md",
+          "subject": "T1"
+        },
+        {
+          "assertion_id": "assertion:A-P1",
+          "disputed": false,
+          "excerpt": "Recorded supervisor approval is required before every closure, including imports.",
+          "object": "Closure",
+          "relationship": "governs",
+          "review_state": "unreviewed",
+          "source_id": "P1",
+          "source_title": "policy.pdf",
+          "subject": "P1"
+        },
+        {
+          "assertion_id": "assertion:A-M1",
+          "disputed": false,
+          "excerpt": "Obtain supervisor approval and click Close.",
+          "object": "Closure",
+          "relationship": "documents",
+          "review_state": "unreviewed",
+          "source_id": "M1",
+          "source_title": "manual.docx",
+          "subject": "M1"
+        }
+      ],
+      "type": "entity"
+    },
+    "learning": {
+      "menus": [
+        {
+          "description": "Meaning, hierarchy, instances, metrics, and serving.",
+          "id": "stack",
+          "label": "The 5-Layer Stack",
+          "order": 1,
+          "parent_id": null
+        },
+        {
+          "description": "Ontology, taxonomy, and knowledge graph.",
+          "id": "stack-meaning",
+          "label": "Meaning & Graph",
+          "order": 2,
+          "parent_id": "stack"
+        },
+        {
+          "description": "Semantic model and semantic layer.",
+          "id": "stack-metrics",
+          "label": "Metrics & Serving",
+          "order": 3,
+          "parent_id": "stack"
+        },
+        {
+          "description": "Why contracts beat guessing and where ontologies still fail.",
+          "id": "agents",
+          "label": "LLMs & Guardrails",
+          "order": 4,
+          "parent_id": null
+        },
+        {
+          "description": "Partial completeness, gap inference, soft rules, and governance.",
+          "id": "reality",
+          "label": "Real-World Nuance",
+          "order": 5,
+          "parent_id": null
+        },
+        {
+          "description": "Five ways ontology work goes wrong, and how to spot and fix each.",
+          "id": "errors",
+          "label": "Common Errors",
+          "order": 6,
+          "parent_id": null
+        },
+        {
+          "description": "How the current area's concepts and claims plug into the meta-model.",
+          "id": "area-proof",
+          "label": "Area Proof (Optional)",
+          "order": 7,
+          "parent_id": null
+        }
+      ],
+      "meta_edges": [
+        {
+          "id": "e1",
+          "note": "Hierarchy is a subset of ontology.",
+          "relation": "bridges",
+          "source": "taxonomy",
+          "strength": "structural",
+          "target": "ontology"
+        },
+        {
+          "id": "e2",
+          "note": "Permitted classes and links constrain instances.",
+          "relation": "validates",
+          "source": "ontology",
+          "strength": "contractual",
+          "target": "knowledge-graph"
+        },
+        {
+          "id": "e3",
+          "note": "Entity definitions anchor metric grain.",
+          "relation": "serves",
+          "source": "ontology",
+          "strength": "contractual",
+          "target": "semantic-model"
+        },
+        {
+          "id": "e4",
+          "note": "Definitions feed governed delivery.",
+          "relation": "feeds",
+          "source": "semantic-model",
+          "strength": "structural",
+          "target": "semantic-layer"
+        },
+        {
+          "id": "e5",
+          "note": "Constrains agent traversal and resolution.",
+          "relation": "governs",
+          "source": "ontology",
+          "strength": "contractual",
+          "target": "llm-guardrails"
+        },
+        {
+          "id": "e6",
+          "note": "Surfaces soft rules, overrides, and gaps.",
+          "relation": "contrasts_with",
+          "source": "normative-reality",
+          "strength": "empirical",
+          "target": "ontology"
+        },
+        {
+          "id": "e7",
+          "note": "Grounds the meta-model in area assertions.",
+          "relation": "serves",
+          "source": "area-worked-example",
+          "strength": "empirical",
+          "target": "knowledge-graph"
+        },
+        {
+          "id": "e8",
+          "note": "Strict rules meet overlapping real cases.",
+          "relation": "contrasts_with",
+          "source": "textbook-vs-reality",
+          "strength": "empirical",
+          "target": "ontology"
+        },
+        {
+          "id": "e9",
+          "note": "Orders soft rules from hard to observed.",
+          "relation": "bridges",
+          "source": "normative-spectrum",
+          "strength": "structural",
+          "target": "normative-reality"
+        },
+        {
+          "id": "e10",
+          "note": "Missing and disputed links become hypotheses.",
+          "relation": "feeds",
+          "source": "knowledge-graph",
+          "strength": "empirical",
+          "target": "gap-inference"
+        },
+        {
+          "id": "e11",
+          "note": "Owners and versions for every definition.",
+          "relation": "governs",
+          "source": "governance-drift",
+          "strength": "contractual",
+          "target": "ontology"
+        },
+        {
+          "id": "e12",
+          "note": "History shows what to revise.",
+          "relation": "feeds",
+          "source": "governance-drift",
+          "strength": "advisory",
+          "target": "meta-ontology-evolution"
+        },
+        {
+          "id": "e13",
+          "note": "Lessons update the shared seed and area overrides.",
+          "relation": "governs",
+          "source": "meta-ontology-evolution",
+          "strength": "advisory",
+          "target": "ontology"
+        },
+        {
+          "id": "e14",
+          "note": "Only hard norms may block an agent's action.",
+          "relation": "governs",
+          "source": "normative-spectrum",
+          "strength": "contractual",
+          "target": "llm-guardrails"
+        },
+        {
+          "id": "e15",
+          "note": "What an ontology turns into when scope, real-world checks, use or ownership are missing.",
+          "relation": "degrades_to",
+          "source": "ontology",
+          "strength": "advisory",
+          "target": "common-ontology-errors"
+        },
+        {
+          "id": "e16",
+          "note": "Unowned models drift until they fail.",
+          "relation": "governs",
+          "source": "governance-drift",
+          "strength": "advisory",
+          "target": "common-ontology-errors"
+        },
+        {
+          "id": "e17",
+          "note": "An unused or unreviewed ontology gives the model no protection.",
+          "relation": "degrades_to",
+          "source": "common-ontology-errors",
+          "strength": "advisory",
+          "target": "llm-guardrails"
+        }
+      ],
+      "meta_resource": true,
+      "nodes": [
+        {
+          "analogy": "A city's building plans plus its traffic laws: what may be built, what connects to what, and which moves are not allowed.",
+          "definition": "An ontology is a written agreement about the things your work deals with and how they relate. For example: a customer places an order, and an order must have at least one item. Once that is written down, people and computer tools can use the same words and mean the same thing.",
+          "governance": {
+            "change_summary": "Plain-language definition for newcomers, with an everyday example.",
+            "history": [
+              {
+                "change_summary": "Added LLM contract, bridge-role entailment, and meta-graph hooks.",
+                "last_changed": "2026-12-19",
+                "owner_role": "Domain Architect",
+                "version": "2.0.0"
+              }
+            ],
+            "last_changed": "2026-12-19",
+            "owner_role": "Domain Architect",
+            "version": "2.1.0"
+          },
+          "id": "ontology",
+          "key_terms": [
+            "Class",
+            "Bridge role",
+            "Rule / constraint",
+            "Entailment",
+            "TBox",
+            "Disjointness"
+          ],
+          "llm_contract": {
+            "prevents": [
+              "Hallucinated join paths",
+              "Conflating cross-system IDs like S-1042 and E-7731"
+            ],
+            "still_fails_on": [
+              "Missing source records",
+              "Ambiguous user phrasing before grounding"
+            ]
+          },
+          "maturity": "core",
+          "media": [
+            {
+              "alt": "The ontology checks the facts in the knowledge graph and gives meaning to the semantic model's calculations",
+              "caption": "The ontology sets the rules; the records and the numbers follow them.",
+              "kind": "mermaid",
+              "mermaid": "flowchart LR\n  Ontology[Ontology: allowed kinds of things and their rules] -->|checks facts in| KG[Knowledge graph: the actual records]\n  Ontology -->|gives meaning to| SM[Semantic model: how numbers are calculated]",
+              "repaired_from": "Earlier primer diagram (removed an unlinked orphan node)"
+            }
+          ],
+          "menu_id": "stack-meaning",
+          "parent_id": "stack",
+          "pitfalls": [
+            "Confusing open-world axioms with closed-world action gates."
+          ],
+          "question": "What kinds of things exist, how do they connect, and what follows from the rules?",
+          "title": "Ontology",
+          "worked_example": {
+            "counterexample": "Treating a raw table column name as proof of identity.",
+            "scenario": "GraduateTA bridges Student and Employee; ontology rules propagate role implications and flag same-section self-grading.",
+            "takeaway": "Connects allowed types and derives consequences rather than acting as a flat glossary."
+          }
+        },
+        {
+          "analogy": "Folders inside folders on a computer.",
+          "definition": "A taxonomy sorts things into groups, from general to specific. A cat is a mammal, and a mammal is an animal. It tells you what kind of thing something is, but not how it connects to anything else.",
+          "governance": {
+            "change_summary": "Plain-language definition for newcomers, with an everyday example.",
+            "last_changed": "2026-12-19",
+            "owner_role": "Domain Architect",
+            "version": "2.1.0"
+          },
+          "id": "taxonomy",
+          "key_terms": [
+            "Hierarchy",
+            "is-a",
+            "Subtype",
+            "Depth limit"
+          ],
+          "maturity": "core",
+          "menu_id": "stack-meaning",
+          "parent_id": "ontology",
+          "question": "What are the different kinds of things?",
+          "title": "Taxonomy",
+          "worked_example": {
+            "counterexample": "Forcing GraduateTA into a single tree branch.",
+            "scenario": "Person -> Student / Employee.",
+            "takeaway": "Organizes categories cleanly but cannot express multi-role bridges or cross-entity rules alone."
+          }
+        },
+        {
+          "analogy": "A library catalogue: it tells you which books exist, where they are and how they relate, and a librarian fetches the one you're allowed to see. Nobody photocopies the whole library for you.",
+          "definition": "A knowledge graph holds the real information: actual customers, actual orders, actual documents, and how each one links to the others. If the ontology says customers place orders, the knowledge graph shows that Sam placed order 1042 last Tuesday. The records themselves can stay where they are, behind the systems that already protect them; the graph only needs to know how to reach them safely.",
+          "faq": [
+            {
+              "a": "Yes. You can describe the kinds of things, how they connect and the rules before any real records exist. This is called working schema-first, or middle-out. You note where the data will come from later, or mark it as not yet known (abox.source: external or unknown), and test the design with a few made-up examples (check_vertical_slice.py).",
+              "q": "Can you have an ontology without any data yet?"
+            },
+            {
+              "a": "A lot. It tells the AI which word means which thing, who owns what and where to send a question, which links between things are allowed, where written policy and the actual system disagree, and which actions need someone's approval first. None of that needs the private records themselves.",
+              "q": "What use is the graph if the AI never sees the raw data?"
+            },
+            {
+              "a": "Sensitive records stay behind lookup tools that always behave the same way (query_ontology.py). Each piece of evidence carries a sensitivity level, and the tool refuses anything above the level allowed for that request. Where a quote is needed, only a short, trimmed excerpt is returned. The AI never gets a full copy of the tables, so a mistake can only expose a small, known amount.",
+              "q": "How does this keep private data safe?"
+            }
+          ],
+          "governance": {
+            "change_summary": "Added schema-first, value-without-raw-data and privacy answers; privacy-safe example.",
+            "history": [
+              {
+                "change_summary": "Plain-language definition for newcomers, with an everyday example.",
+                "last_changed": "2026-12-19",
+                "owner_role": "Domain Architect",
+                "version": "2.1.0"
+              }
+            ],
+            "last_changed": "2026-12-19",
+            "owner_role": "Domain Architect",
+            "version": "2.2.0"
+          },
+          "id": "knowledge-graph",
+          "key_terms": [
+            "ABox",
+            "Triple",
+            "Entity resolution",
+            "Provenance",
+            "Schema-first",
+            "Classification ceiling",
+            "Redacted excerpt"
+          ],
+          "llm_contract": {
+            "prevents": [
+              "Mixing up two records that look alike.",
+              "Following a link between things that isn't allowed.",
+              "Dumping private records into a prompt to get an answer."
+            ],
+            "still_fails_on": [
+              "Records nobody has linked yet.",
+              "Lookup tools that are set up too generously."
+            ]
+          },
+          "maturity": "core",
+          "menu_id": "stack-meaning",
+          "parent_id": "ontology",
+          "question": "What is true about the particular things?",
+          "title": "Knowledge Graph",
+          "worked_example": {
+            "counterexample": "Pasting the whole customer and order tables into the prompt so the AI can \"work it out\".",
+            "scenario": "An AI assistant is asked how many open orders a customer has. It doesn't read the order table. It asks a lookup tool, which checks the person is allowed to see that customer, counts the orders and returns the number with a note of where it came from.",
+            "takeaway": "The assistant gets a verified answer and a source, and the customer's private details never enter the conversation."
+          }
+        },
+        {
+          "analogy": "Standardized recipe card for a metric.",
+          "definition": "A semantic model writes down how each important number is worked out. For \"orders this month\", it says which orders count, which don't, and which dates to use. That way two reports showing the same number always agree.",
+          "governance": {
+            "change_summary": "Plain-language definition for newcomers, with an everyday example.",
+            "last_changed": "2026-12-19",
+            "owner_role": "Domain Architect",
+            "version": "2.1.0"
+          },
+          "id": "semantic-model",
+          "key_terms": [
+            "Metric",
+            "Grain",
+            "COUNT DISTINCT",
+            "Filter predicate"
+          ],
+          "maturity": "core",
+          "menu_id": "stack-metrics",
+          "parent_id": "stack",
+          "question": "What do the business numbers mean?",
+          "title": "Semantic Model",
+          "worked_example": {
+            "counterexample": "Summing raw enrollment rows directly.",
+            "scenario": "Enrolled students counts distinct student_id where status = 'enrolled' for the target term, excluding dropped and waitlist rows.",
+            "takeaway": "Prevents ad-hoc SQL drift."
+          }
+        },
+        {
+          "analogy": "Single tap feeding both the bar and the kitchen.",
+          "definition": "A semantic layer is the one place that dashboards, reports and AI tools go to get those numbers. Because they all ask the same place, nobody ends up with their own slightly different version.",
+          "governance": {
+            "change_summary": "Plain-language definition for newcomers, with an everyday example.",
+            "last_changed": "2026-12-19",
+            "owner_role": "Domain Architect",
+            "version": "2.1.0"
+          },
+          "id": "semantic-layer",
+          "key_terms": [
+            "Serving boundary",
+            "Governance",
+            "Metric parity",
+            "Access control"
+          ],
+          "maturity": "core",
+          "menu_id": "stack-metrics",
+          "parent_id": "semantic-model",
+          "question": "Who gets those numbers, and how?",
+          "title": "Semantic Layer",
+          "worked_example": {
+            "counterexample": "Letting an agent invent a separate SQL query.",
+            "scenario": "Dashboard and AI agent both receive 1,240 enrolled students from one governed source.",
+            "takeaway": "Eliminates report-vs-agent number discrepancies."
+          }
+        },
+        {
+          "analogy": "A satellite navigator that knows the one-way streets, instead of a driver guessing turns from memory.",
+          "definition": "An ontology gives a language model a fixed list of names, the connections it may follow, and the rules it must check before acting, so it looks things up instead of guessing. It only helps when the model is actually made to query it and the content has been reviewed.",
+          "governance": {
+            "change_summary": "Explicit guardrail steps, layer precedence and honest limits.",
+            "last_changed": "2026-12-19",
+            "owner_role": "Domain Architect",
+            "version": "2.1.0"
+          },
+          "id": "llm-guardrails",
+          "key_terms": [
+            "Canonical vocabulary",
+            "Entity resolution",
+            "Valid traversal",
+            "Layer precedence",
+            "Closed-world gate",
+            "Provenance / citation"
+          ],
+          "llm_contract": {
+            "prevents": [
+              "Canonical vocabulary: synonyms and look-alike IDs resolve to one named thing, so the model stops mixing up two records or inventing a third.",
+              "Valid traversal: only relationships the ontology defines can be followed, which blocks made-up join paths.",
+              "Layer separation: each statement is tagged policy, configuration, runtime behaviour, verification or advisory; a reviewed human override ranks first, so the model cannot let a guess outrank a rule.",
+              "Closed-world gates: before any write or state change, required facts must be present and checked; missing means stop, not assume.",
+              "Auditable answers: every claim carries its source citation, and conflicting sources are shown as conflicts rather than silently merged."
+            ],
+            "still_fails_on": [
+              "Questions the model answers without querying the ontology at all.",
+              "Content nobody has reviewed: a wrong rule is enforced as confidently as a right one.",
+              "Facts missing from the records, and vague questions asked before the terms are resolved."
+            ]
+          },
+          "maturity": "evolved",
+          "media": [
+            {
+              "alt": "A question flows through vocabulary, allowed relationships, layer precedence and a closed-world gate before a cited answer",
+              "caption": "Each step narrows what the model may say or do; skipping the query skips every step.",
+              "kind": "mermaid",
+              "mermaid": "flowchart TD\n  Q[User question] -->|names resolved by| V[Canonical vocabulary]\n  V -->|paths limited by| T[Allowed relationships]\n  T -->|ranked by| L[Layer precedence: human override first]\n  L -->|write checked by| G[Closed-world gate]\n  G -->|answer cites| C[Sources and conflicts]"
+            }
+          ],
+          "menu_id": "agents",
+          "parent_id": null,
+          "pitfalls": [
+            "Assuming the model consulted the ontology when no tool call or retrieval forced it to.",
+            "Treating advisory or unreviewed statements as rules."
+          ],
+          "question": "How does an ontology make an AI model's answers more accurate, and where does that stop?",
+          "title": "How Ontologies Guide LLMs",
+          "worked_example": {
+            "counterexample": "Letting the assistant guess that two records belong together because the names look alike.",
+            "scenario": "Someone asks an AI assistant about \"Sam Lee\". The school's records list Sam as a student, and the payroll records list Sam as a staff member, under two different ID numbers.",
+            "takeaway": "With an ontology, the assistant first checks whether those two records are the same person, then answers using only links it is allowed to follow, and says where each fact came from."
+          }
+        },
+        {
+          "analogy": "A neural-like web of weighted signals anchored by named owners and tripwires.",
+          "definition": "Captures incomplete coverage, abductive gap/conflict leads, governance versioning, and the spectrum from hard invariants to guidelines and actual practice.",
+          "epistemic_profile": {
+            "epistemic_tags": [
+              "asserted",
+              "entailed",
+              "gap_inferred",
+              "conflict_flagged",
+              "override"
+            ],
+            "norm_spectrum": [
+              "invariant",
+              "policy",
+              "procedure",
+              "guideline",
+              "principle",
+              "observed_variance"
+            ],
+            "supports_partial_completeness": true,
+            "variance_notes": "Human interpretation, overrides, and drift require explicit metadata."
+          },
+          "governance": {
+            "change_summary": "Captured soft rules, gap inference, and versioning.",
+            "last_changed": "2026-12-19",
+            "owner_role": "Data Governance Lead",
+            "version": "2.0.0"
+          },
+          "id": "normative-reality",
+          "key_terms": [
+            "Partial completeness",
+            "Gap inference",
+            "Modality spectrum",
+            "Version log",
+            "Box's law"
+          ],
+          "maturity": "evolved",
+          "menu_id": "reality",
+          "parent_id": null,
+          "question": "How do partial models, missing data, and human variance behave in real life?",
+          "title": "Soft Rules, Gaps & Neural Reality",
+          "worked_example": {
+            "counterexample": "Treating an informal workaround as a permanent axiom.",
+            "scenario": "An active employee ID missing a student record flags a gap hypothesis for review; a policy waiver records why practice diverged from procedure.",
+            "takeaway": "Useful models expose uncertainty and change history instead of pretending to be 100% rigid."
+          }
+        },
+        {
+          "analogy": "Lab bench showing the blueprint in action.",
+          "definition": "Shows one concept from this report with its neighbouring concepts and verbatim source quotes, as proof that the meta-model holds for real claims. The concept comes from the area's own data, not from this learning resource.",
+          "id": "area-worked-example",
+          "key_terms": [
+            "Direct edge",
+            "Excerpt",
+            "Source revision",
+            "Review state"
+          ],
+          "maturity": "area_specific",
+          "menu_id": "area-proof",
+          "parent_id": null,
+          "question": "How does a real concept in this report connect to claims and sources?",
+          "title": "Area proof",
+          "worked_example": {
+            "counterexample": "Forcing every reader to scroll past the claim cards before reaching the primer.",
+            "scenario": "The report's featured concept links to the systems, rules and records it depends on, each link backed by a quoted source with its revision and review state.",
+            "takeaway": "Evidence-backed claim cards stay available here without blocking the learning flow."
+          }
+        },
+        {
+          "analogy": "A street map shows the roads, but locals know which shortcuts are fine, which signs everyone ignores, and which road is closed half the year. You need both to get around.",
+          "definition": "Textbooks describe ontologies as clean, fixed rules: every thing fits one box, and every rule is either true or false. Real work is rarely like that. People interpret rules differently. Much of what guides them is a guideline or a habit, not a hard rule. Some things nobody has written down, some things people were never trained on, and some \"rules\" are really goals the team is still working towards. A useful ontology keeps the hard rules clear and also records how firm everything else is.",
+          "epistemic_profile": {
+            "epistemic_tags": [
+              "asserted",
+              "conflict_flagged",
+              "override"
+            ],
+            "norm_spectrum": [
+              "invariant",
+              "policy",
+              "guideline",
+              "principle",
+              "observed_variance"
+            ],
+            "supports_partial_completeness": true,
+            "variance_notes": "Borrow an idea from neural networks: instead of a rule being simply on or off, give it a weight. A transformer's \"attention\" decides which words matter most for this sentence; in the same way, the situation in front of you decides which rules and guidelines weigh most. Keep the hard rules as hard rules, and say which kind of knowledge answered each question."
+          },
+          "governance": {
+            "change_summary": "Reframed around black-and-white textbook rules versus interpretation, guidelines, gaps and aspirations; added the weighting / attention idea.",
+            "history": [
+              {
+                "change_summary": "Added textbook-versus-reality contrast.",
+                "last_changed": "2026-12-19",
+                "owner_role": "Ontology maintainer",
+                "version": "2.1.0"
+              }
+            ],
+            "last_changed": "2026-12-19",
+            "owner_role": "Ontology maintainer",
+            "version": "2.2.0"
+          },
+          "id": "textbook-vs-reality",
+          "key_terms": [
+            "Hard rule vs. guideline",
+            "Interpretation",
+            "Knowledge gap",
+            "Aspiration",
+            "Weighting",
+            "Attention (from neural nets)",
+            "Overlapping roles"
+          ],
+          "llm_contract": {
+            "prevents": [
+              "Stating a guideline or a goal as if it were a hard rule.",
+              "Forcing a person or thing into one category when it really belongs to two (a student who is also an employee).",
+              "Hiding that two sources disagree, or that nobody knows the answer yet."
+            ],
+            "still_fails_on": [
+              "Habits and exceptions nobody has written down.",
+              "How much weight to give a guideline in a case nobody has seen before. A person still has to decide."
+            ]
+          },
+          "maturity": "evolved",
+          "media": [
+            {
+              "alt": "Left: two separate circles, Student and Employee, with nobody in both. Right: the same two circles overlapping, with TA (a teaching assistant who is both) in the overlap.",
+              "caption": "Separate on paper, overlapping in practice: one person can be both.",
+              "kind": "image",
+              "repaired_from": "Original diagram for this seed; not redrawn from an earlier image.",
+              "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NDAgMjQwIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNSI+CjxyZWN0IHdpZHRoPSI2NDAiIGhlaWdodD0iMjQwIiBmaWxsPSIjRkZGRkZGIi8+Cjx0ZXh0IHg9IjE1MCIgeT0iMjgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIiBmaWxsPSIjMjUyNDIzIj5UZXh0Ym9vazogc2VwYXJhdGUgZ3JvdXBzPC90ZXh0Pgo8Y2lyY2xlIGN4PSI4NiIgY3k9IjEyMiIgcj0iNTgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAxMzM2NiIgc3Ryb2tlLXdpZHRoPSIyIi8+CjxjaXJjbGUgY3g9IjIxNCIgY3k9IjEyMiIgcj0iNTgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzYwNUU1QyIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtZGFzaGFycmF5PSI2IDQiLz4KPHRleHQgeD0iODYiIHk9IjEyNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzI1MjQyMyI+U3R1ZGVudDwvdGV4dD4KPHRleHQgeD0iMjE0IiB5PSIxMjciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMyNTI0MjMiPkVtcGxveWVlPC90ZXh0Pgo8dGV4dCB4PSIxNTAiIHk9IjIyMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzYwNUU1QyI+Tm9ib2R5IGlzIGluIGJvdGg8L3RleHQ+CjxsaW5lIHgxPSIzMDAiIHkxPSI0MCIgeDI9IjMwMCIgeTI9IjIyMiIgc3Ryb2tlPSIjOUY5RDlDIi8+Cjx0ZXh0IHg9IjQ3MCIgeT0iMjgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIiBmaWxsPSIjMjUyNDIzIj5SZWFsaXR5OiBvdmVybGFwcGluZyByb2xlczwvdGV4dD4KPGNpcmNsZSBjeD0iNDEwIiBjeT0iMTIyIiByPSI3OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDEzMzY2IiBzdHJva2Utd2lkdGg9IjIiLz4KPGNpcmNsZSBjeD0iNTMwIiBjeT0iMTIyIiByPSI3OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNjA1RTVDIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNCIvPgo8dGV4dCB4PSIzODIiIHk9IjEyNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzI1MjQyMyI+U3R1ZGVudDwvdGV4dD4KPHRleHQgeD0iNTYwIiB5PSIxMjciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMyNTI0MjMiPkVtcGxveWVlPC90ZXh0Pgo8dGV4dCB4PSI0NzAiIHk9IjEyNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC13ZWlnaHQ9ImJvbGQiIGZpbGw9IiMwMTMzNjYiPlRBPC90ZXh0Pgo8dGV4dCB4PSI0NzAiIHk9IjIyMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzYwNUU1QyI+T25lIHBlcnNvbiwgdHdvIHJvbGVzPC90ZXh0Pgo8L3N2Zz4="
+            },
+            {
+              "alt": "One case connects to five kinds of guidance: hard rule, guideline, interpretation, knowledge gap and aspiration, each with a different strength",
+              "caption": "Like attention in a neural network, the case decides how much each kind of guidance should count.",
+              "kind": "mermaid",
+              "mermaid": "flowchart LR\n  Case[The case in front of you] -->|always applies| Law[Hard rule]\n  Case -->|usually followed| Guide[Guideline or habit]\n  Case -->|people read it differently| Interp[Interpretation]\n  Case -->|nobody wrote it down| Gap[Knowledge or training gap]\n  Case -->|what we want to be true| Goal[Aspiration]"
+            }
+          ],
+          "menu_id": "reality",
+          "parent_id": "normative-reality",
+          "pitfalls": [
+            "Turning every guideline into a hard rule so the model looks tidy.",
+            "Throwing out the hard rules because real life has exceptions.",
+            "Treating a goal the team is working towards as how things work today."
+          ],
+          "question": "Textbooks make ontologies sound black and white. Why is real work so much greyer?",
+          "title": "Textbook vs. Reality",
+          "worked_example": {
+            "counterexample": "Writing \"must answer in 10 days\" as a hard rule because the guide says \"must\". The model then calls most real cases a violation.",
+            "scenario": "A guide says a request \"must\" be answered in 10 days. In practice, staff treat it as a target. Experienced staff know complex cases take longer, new staff were never told, and the goal is to get to 10 days for most requests next year.",
+            "takeaway": "Record it as it really is: a target, not a hard rule, with the usual exceptions, the training gap, and the goal written down. An AI tool can then say \"usually 10 days\" instead of promising it."
+          }
+        },
+        {
+          "analogy": "Building code, house rules, a recipe, a tip, a value, and what the cook actually did.",
+          "definition": "Orders norms from invariants that must always hold, through policies, procedures, guidelines and principles, to observed variance in what people actually do, and records for each level who enforces it and who may grant an exception.",
+          "epistemic_profile": {
+            "epistemic_tags": [
+              "asserted",
+              "override"
+            ],
+            "norm_spectrum": [
+              "invariant",
+              "policy",
+              "procedure",
+              "guideline",
+              "principle",
+              "observed_variance"
+            ],
+            "supports_partial_completeness": true,
+            "variance_notes": "Enforcement weakens and override authority widens from left to right."
+          },
+          "governance": {
+            "change_summary": "Added the normative spectrum with enforcement and override authority.",
+            "last_changed": "2026-12-19",
+            "owner_role": "Ontology maintainer",
+            "version": "2.1.0"
+          },
+          "id": "normative-spectrum",
+          "key_terms": [
+            "Invariant",
+            "Policy",
+            "Procedure",
+            "Guideline",
+            "Principle",
+            "Observed variance",
+            "Override authority"
+          ],
+          "maturity": "evolved",
+          "media": [
+            {
+              "alt": "Six norm levels in a row from invariant to observed variance, each softer than the last.",
+              "caption": "Rules get softer as you go down; the last step is what people actually do.",
+              "kind": "mermaid",
+              "mermaid": "flowchart LR\n  INV[Invariant: always blocks] -->|softens to| POL[Policy: owner may waive]\n  POL -->|softens to| PROC[Procedure: steps]\n  PROC -->|softens to| GUI[Guideline: advice]\n  GUI -->|softens to| PRIN[Principle: value]\n  PRIN -->|measured as| OBS[Observed variance]"
+            }
+          ],
+          "menu_id": "reality",
+          "parent_id": "normative-reality",
+          "pitfalls": [
+            "Marking a rule low risk to avoid approval."
+          ],
+          "question": "How hard is this rule, and who may override it?",
+          "title": "The Normative Spectrum",
+          "worked_example": {
+            "counterexample": "Enforcing a guideline as a gate, or ignoring an invariant because practice drifted.",
+            "scenario": "Every order needs an owner (invariant); refunds over a limit need a lead's approval (policy); the refund steps (procedure); prefer store credit (guideline); treat customers fairly (principle); staff often skip the credit offer (observed variance).",
+            "takeaway": "Only the hard end of the spectrum may block an action; the soft end informs and is measured."
+          }
+        },
+        {
+          "analogy": "A detective noticing the dog that did not bark.",
+          "definition": "Uses abductive reasoning on what the graph lacks or disputes to propose hypotheses, tagged gap_inferred or conflict_flagged, that a person must confirm before they become facts.",
+          "epistemic_profile": {
+            "epistemic_tags": [
+              "gap_inferred",
+              "conflict_flagged"
+            ],
+            "norm_spectrum": [
+              "observed_variance"
+            ],
+            "supports_partial_completeness": true,
+            "variance_notes": "A hypothesis carries its evidence and its uncertainty until reviewed."
+          },
+          "governance": {
+            "change_summary": "Added abductive gap and conflict inference.",
+            "last_changed": "2026-12-19",
+            "owner_role": "Ontology maintainer",
+            "version": "2.1.0"
+          },
+          "id": "gap-inference",
+          "key_terms": [
+            "Abduction",
+            "Hypothesis",
+            "gap_inferred",
+            "conflict_flagged",
+            "Review queue"
+          ],
+          "maturity": "evolved",
+          "media": [
+            {
+              "alt": "A missing link or conflict suggests a hypothesis, which is tagged and sent to expert review before it becomes a fact.",
+              "caption": "Inference proposes; people decide.",
+              "kind": "mermaid",
+              "mermaid": "flowchart LR\n  MISS[Missing link or conflict] -->|suggests| HYP[Hypothesis]\n  HYP -->|tagged| TAG[gap_inferred or conflict_flagged]\n  TAG -->|goes to| REV[Expert review]\n  REV -->|confirms or rejects| FACT[Fact or dropped]"
+            }
+          ],
+          "menu_id": "reality",
+          "parent_id": "normative-reality",
+          "pitfalls": [
+            "Promoting a hypothesis without review."
+          ],
+          "question": "What does a missing link or a contradiction suggest, and how sure are we?",
+          "title": "Gap & Conflict Inference",
+          "worked_example": {
+            "counterexample": "Filling the missing link automatically because it is probably true.",
+            "scenario": "An employee record has no matching student record although the person teaches a section; the graph raises a gap hypothesis that a student link is missing, and flags a conflict where two sources give different start dates.",
+            "takeaway": "Gaps and conflicts become review items, never silent facts."
+          }
+        },
+        {
+          "analogy": "A building's permit file: every change stamped, dated and signed.",
+          "definition": "Keeps an owner, a version and a change history (governance.history) for each element, and reads facts within the time window they held, so drift between sources, rules and practice is visible instead of overwritten.",
+          "epistemic_profile": {
+            "epistemic_tags": [
+              "asserted",
+              "override"
+            ],
+            "norm_spectrum": [
+              "policy",
+              "procedure"
+            ],
+            "supports_partial_completeness": true,
+            "variance_notes": "Drift is a finding to review, not an error to hide."
+          },
+          "governance": {
+            "change_summary": "Added governance history and time-windowed lineage.",
+            "last_changed": "2026-12-19",
+            "owner_role": "Ontology maintainer",
+            "version": "2.1.0"
+          },
+          "id": "governance-drift",
+          "key_terms": [
+            "Owner",
+            "Version",
+            "governance.history",
+            "Lineage",
+            "Valid time"
+          ],
+          "maturity": "evolved",
+          "media": [
+            {
+              "alt": "Three versions of one definition, each superseding the last, all kept in the governance history.",
+              "caption": "Nothing is overwritten; each version stays with its owner and date.",
+              "kind": "mermaid",
+              "mermaid": "flowchart LR\n  V1[Version 1: owner A] -->|superseded by| V2[Version 2: owner A]\n  V2 -->|superseded by| V3[Version 3: owner B]\n  V3 -->|kept in| HIST[governance.history]"
+            }
+          ],
+          "menu_id": "reality",
+          "parent_id": "normative-reality",
+          "pitfalls": [
+            "Losing the earlier owner when a definition is reassigned."
+          ],
+          "question": "Who owns this definition, what changed, and was it true at the time?",
+          "title": "Governance & Drift",
+          "worked_example": {
+            "counterexample": "Editing the definition in place so earlier decisions can no longer be explained.",
+            "scenario": "A refund limit rose from one amount to another in a new policy version; claims from before the change keep the old limit and the old version, and later claims cite the new one.",
+            "takeaway": "History explains today's answer and keeps yesterday's answer reproducible."
+          }
+        },
+        {
+          "analogy": "A field guide revised after every expedition, with an appendix for each region.",
+          "definition": "Routes generic lessons from audits, reviews and failed answers back into this bundled seed, and area-specific wording into the area's override file, each change validated, versioned and kept in governance.history.",
+          "epistemic_profile": {
+            "epistemic_tags": [
+              "asserted",
+              "override"
+            ],
+            "norm_spectrum": [
+              "procedure",
+              "guideline"
+            ],
+            "supports_partial_completeness": true,
+            "variance_notes": "The seed and each override evolve on their own version lines."
+          },
+          "governance": {
+            "change_summary": "Added the feedback loop from audits into the seed and area overrides.",
+            "last_changed": "2026-12-19",
+            "owner_role": "Ontology maintainer",
+            "version": "2.1.0"
+          },
+          "id": "meta-ontology-evolution",
+          "key_terms": [
+            "Seed",
+            "Area override",
+            "Validation",
+            "Patch",
+            "Version"
+          ],
+          "maturity": "evolved",
+          "media": [
+            {
+              "alt": "An audit finding is routed either into a seed patch or an area override; both are validated or merged and appear in the export.",
+              "caption": "Lessons flow back into the model: generic ones to the seed, local ones to the area.",
+              "kind": "mermaid",
+              "mermaid": "flowchart LR\n  AUD[Audit or review finding] -->|generic| SEED[Seed patch]\n  AUD -->|area specific| OVR[Area override]\n  SEED -->|validated| CHK[generate_learning_nodes --check]\n  OVR -->|merged by id| EXP[Export]\n  CHK -->|bundled in| EXP"
+            }
+          ],
+          "menu_id": "reality",
+          "parent_id": "normative-reality",
+          "pitfalls": [
+            "Skipping validation after a patch."
+          ],
+          "question": "How do lessons from audits and reviews change this learning model and an area's own wording?",
+          "title": "How This Model Evolves",
+          "worked_example": {
+            "counterexample": "Writing one area's systems and names into the shared seed.",
+            "scenario": "A review finds that readers confuse guards with axioms; the generic explanation is patched into the seed with a new version, while an area adds its own example in its override file.",
+            "takeaway": "Generic lessons improve every report; local wording stays local."
+          }
+        },
+        {
+          "analogy": "A city map that took years to draw, but shows none of the real streets, and nobody updates it when a road closes.",
+          "anti_patterns": [
+            {
+              "fix": "Pick the few questions people need answered now. Describe only what those need, then add more later.",
+              "name": "Trying to cover everything",
+              "symptom": "Months go by and there is still nothing anyone can use."
+            },
+            {
+              "fix": "Add the links between things and the rules they follow, so answers can be checked.",
+              "name": "Just a list of names",
+              "symptom": "You have a tidy tree of categories, but nothing says how they connect or what rules apply."
+            },
+            {
+              "fix": "Now and then, walk through one real case with the people who do the work, or compare the model with a system's setup or a document. When records are available, note where they come from (abox.source), but they are not required.",
+              "name": "Never compared with real cases",
+              "symptom": "Starting from the structure is fine, and a model of how systems and processes fit together is useful on its own. The trouble starts when nobody ever holds it up against a real example, so small mistakes stay hidden."
+            },
+            {
+              "fix": "Give tools a way to look things up in it, and make them do that before they answer.",
+              "name": "Nobody uses it",
+              "symptom": "It's written down, but no AI tool, search or report actually reads it."
+            },
+            {
+              "fix": "Name a person to look after it, review it regularly, and record who approved each change.",
+              "name": "Nobody owns it",
+              "symptom": "No one is responsible for keeping definitions right, so they slowly go out of date."
+            }
+          ],
+          "definition": "Most ontologies that fail aren't wrong. They fail because they try to cover too much, stop at a list of names, are never compared with a real case, sit unused, or have nobody looking after them. You can spot each of these early, and each one has a fix.",
+          "governance": {
+            "change_summary": "New topic: five common failure modes.",
+            "last_changed": "2026-12-19",
+            "owner_role": "Domain Architect",
+            "version": "1.0.0"
+          },
+          "id": "common-ontology-errors",
+          "key_terms": [
+            "Scope",
+            "Middle-out",
+            "Real-case check",
+            "Steward",
+            "Retrieval path"
+          ],
+          "maturity": "core",
+          "media": [
+            {
+              "alt": "An ontology effort branching into five failure modes",
+              "caption": "Any one of these is enough to stall the work.",
+              "kind": "mermaid",
+              "mermaid": "flowchart LR\n  O[Ontology effort] -->|too big| S[Trying to cover everything]\n  O -->|too shallow| T[Just a list of names]\n  O -->|never compared| A[Never compared with real cases]\n  O -->|no one reads it| U[Nobody uses it]\n  O -->|no owner| M[Nobody owns it]"
+            }
+          ],
+          "menu_id": "errors",
+          "parent_id": null,
+          "pitfalls": [
+            "Fixing one failure mode while ignoring the others, for example adding an owner to a model nobody queries."
+          ],
+          "question": "What usually goes wrong when teams build an ontology?",
+          "title": "Common Ontology Errors",
+          "worked_example": {
+            "counterexample": "Deciding the project failed because ontologies don't work. The idea was fine; it was never tested against reality or put to use.",
+            "scenario": "A team spends a year describing every department. What they end up with is a long list of category names. Nobody checks it with the people who do the work, and no AI tool or report ever looks at it.",
+            "takeaway": "Start small. Pick one real question, describe just enough to answer it, check it against a few real cases, make a tool use it, and put someone in charge of it."
+          }
+        }
+      ],
+      "schema_version": "2.1.0"
+    },
+    "title": "Case closure"
+  },
+  "qa_catalogue": [],
+  "schema_version": "1.0.0",
+  "summary": {
+    "conflicts": [],
+    "counts": {
+      "blocked": 0,
+      "claims": 10,
+      "claims_unreviewed": 10,
+      "claims_validated": 0,
+      "concepts": 11,
+      "conflicts": 0,
+      "gating_elements": 1,
+      "links": 10,
+      "questions": 5,
+      "sources": 10,
+      "stale_claims": 0
+    },
+    "cq_coverage": [
+      {
+        "assertion_ids": [
+          "A-B1",
+          "A-C1",
+          "A-D1",
+          "A-D2",
+          "A-F1",
+          "A-I1",
+          "A-M1",
+          "A-P1",
+          "A-S1",
+          "A-T1"
+        ],
+        "element_count": 1,
+        "id": "CQ1",
+        "question": "Can a case close without approval?",
+        "summary_note": "1 model element(s), 10 assertion(s)"
+      },
+      {
+        "assertion_ids": [],
+        "element_count": 1,
+        "id": "CQ2",
+        "question": "What must the replacement preserve?",
+        "summary_note": "1 model element(s), 0 assertion(s)"
+      },
+      {
+        "assertion_ids": [],
+        "element_count": 1,
+        "id": "CQ3",
+        "question": "Which artifacts need policy review?",
+        "summary_note": "1 model element(s), 0 assertion(s)"
+      },
+      {
+        "assertion_ids": [],
+        "element_count": 1,
+        "id": "CQ4",
+        "question": "What blocks a held case?",
+        "summary_note": "1 model element(s), 0 assertion(s)"
+      },
+      {
+        "assertion_ids": [],
+        "element_count": 1,
+        "id": "CQ5",
+        "question": "Who screens partner events?",
+        "summary_note": "1 model element(s), 0 assertion(s)"
+      }
+    ],
+    "export_fingerprint": "2a7b8c1a181e",
+    "filtered": {
+      "max_classification": "internal",
+      "omitted_assertions": 0,
+      "omitted_sources": 0
+    },
+    "human_overrides_count": 0,
+    "ok": false,
+    "promotion_ready": false,
+    "provenance": {
+      "agent_proposed": 10,
+      "configuration": 6,
+      "observation": 0,
+      "parser_extracted": 0,
+      "policy": 1,
+      "verification": 0
+    },
+    "readiness": "schema_valid",
+    "resolved_conflicts": [],
+    "review": {
+      "corrected": 0,
+      "rejected": 0,
+      "total": 1,
+      "unreviewed": 1,
+      "validated": 0
+    },
+    "stale_assertions_count": 0
+  },
+  "viewer": {}
+}

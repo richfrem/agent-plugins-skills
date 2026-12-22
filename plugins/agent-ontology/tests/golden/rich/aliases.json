@@ -1,0 +1,14 @@
+{
+  "entity:FormSubmission": [
+    {
+      "literal_form": "Formulaire",
+      "predicate": "exact"
+    }
+  ],
+  "entity:FormVersion": [
+    {
+      "literal_form": "Formulaire",
+      "predicate": "exact"
+    }
+  ]
+}
