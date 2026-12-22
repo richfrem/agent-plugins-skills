@@ -1,12 +1,12 @@
 schema_version: 1
 id: closure
 title: Case closure
-repo_relative_root: plugins/agent-ontology/.apm/skills/building-ontologies/assets/examples/closure
+repo_relative_root: plugins/agent-ontology/.apm/skills/querying-ontologies/assets/examples/closure
 git_ignored: false
 paths:
   ontology: ontology.yaml
   sources: sources.yaml
   assertions: assertions.json
   review_log: review-log.md
-  graph: outputs/ontology.graph.json
-  report: outputs/ontology.html
+  graph: report/ontology.graph.json
+  report: report/index.html

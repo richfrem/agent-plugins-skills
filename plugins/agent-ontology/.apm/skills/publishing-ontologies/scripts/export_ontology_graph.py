@@ -816,6 +816,9 @@ def main(argv: list[str] | None = None) -> int:
         if io_paths["ontology"] is None:
             print("Provide --manifest or --ontology", file=sys.stderr)
             return EXIT_ERRORS
+        if io_paths["out_json"] is None and io_paths["out_html"] is None:
+            print("Nothing to write: set paths.graph and paths.report in the manifest, or pass --out-json or --out-html", file=sys.stderr)
+            return EXIT_ERRORS
         doc = load_yaml_file(io_paths["ontology"])
         sources_by_id, assertions, asn_errors = load_and_validate_assertions(
             io_paths["sources"], io_paths["assertions"]

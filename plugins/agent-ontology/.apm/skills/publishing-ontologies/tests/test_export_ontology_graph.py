@@ -25,6 +25,7 @@ Index:
     test_classification_filter_direct_and_multihop direct source object + 2-hop chain stripped cleanly
     test_concept_degree_invariant_to_cqs_and_citations adding CQs/citations leaves concept_degree unchanged
     test_end_to_end_resume_two_sessions ignored dir -> HTML -> revised procedure -> two fresh sessions
+    test_export_never_writes_nothing_silently a run that has nowhere to write fails
 """
 
 import copy
@@ -429,3 +430,18 @@ def test_exporter_embeds_aliases_into_graph_and_html(tmp_path: Path) -> None:
     assert "provenance" in graph["summary"]
     assert graph["overview"]["title"] == "Alias Export"
 
+
+# An export that writes no file must never report success.
+def test_export_never_writes_nothing_silently(tmp_path: Path) -> None:
+    """Fail, and create nothing, when neither the area nor the command names an output."""
+    area = shutil.copytree(FORMS_DIR, tmp_path / "area")
+    manifest = area / "ontology-area.yaml"
+    doc = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+    del doc["paths"]["graph"], doc["paths"]["report"]
+    manifest.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    before = sorted(area.rglob("*"))
+    for source in (("--manifest", str(manifest)), ("--ontology", str(area / "ontology.yaml"))):
+        rc, _, err = _run(EXPORTER, *source)
+        assert rc == 1
+        assert "Nothing to write" in err
+    assert sorted(area.rglob("*")) == before

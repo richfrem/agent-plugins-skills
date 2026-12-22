@@ -360,10 +360,10 @@ def test_fuseki(sample):
 
 def test_exchange_isolated_from_publication_and_version_drift(sample):
     area, policy, dest = sample
-    (area / "outputs").mkdir()
+    (area / "report").mkdir()
     with pytest.raises(ValueError):
-        ex.build(area, policy, area / "outputs" / "release")
-    assert not list((area / "outputs").iterdir())
+        ex.build(area, policy, area / "report" / "release")
+    assert not list((area / "report").iterdir())
     ex.build(area, policy, dest)
     meta = dest / "manifest.json"
     value = json.loads(meta.read_text())

@@ -34,6 +34,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from strict_reader import read
@@ -81,11 +82,12 @@ def run(area: Path, script: str, *args: str) -> str:
 def publish(area: Path) -> Path:
     """Finalize the area and return the exported graph path."""
     run(area, "workflow_gate.py", "finalize", "--no-wave")
-    out = area / "outputs"
-    assert sorted(p.name for p in out.iterdir()) == [
-        "ontology.graph.json",
-        "ontology.html",
-    ]
+    # The rich fixture is an older area that names its own output paths.
+    if yaml.safe_load((area / "ontology-area.yaml").read_text())["id"] == "closure":
+        out, names = area / "report", ["index.html", "ontology.graph.json"]
+    else:
+        out, names = area / "outputs", ["ontology.graph.json", "ontology.html"]
+    assert sorted(p.name for p in out.iterdir()) == names
     return out / "ontology.graph.json"
 
 

@@ -54,8 +54,8 @@ def cli(area, script, *args):
 
 def publish(area):
     cli(area, "workflow_gate.py", "finalize", "--no-wave")
-    assert (area / "outputs/ontology.html").stat().st_size > 10000
-    return json.loads((area / "outputs/ontology.graph.json").read_text())
+    assert (area / "report/index.html").stat().st_size > 10000
+    return json.loads((area / "report/ontology.graph.json").read_text())
 
 
 def test_original_contract(tmp_path):
@@ -234,7 +234,7 @@ def test_browser(tmp_path, example, term):
         page.set_default_timeout(5000)
         errors = []
         page.on("pageerror", errors.append)
-        page.goto((a / "outputs/ontology.html").as_uri())
+        page.goto((a / "report/index.html").as_uri())
         page.click("#tab-explore")
         page.wait_for_selector("#graph-svg .node")
         assert page.locator("#graph-svg .edge").count() > 0

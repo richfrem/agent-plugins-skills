@@ -1,5 +1,11 @@
 # agent-ontology evolution log
 
+## 2026-12-22: examples and exporter now follow the area layout
+
+- **Cause:** example areas name their own paths, so copies kept creating the old folder. The exporter wrote nothing and reported success when an area named no outputs.
+- **Fix:** both examples write to `report/`, and the closure example names its real location. The exporter now fails and says what to set when it has nowhere to write.
+- **Contract test:** expects `report/` for the closure example and still checks that an older area keeps its own paths.
+
 ## 2026-12-22: removed the old self-hosting report
 
 - **Cause:** a report from a one-time test run sat among the maintained ontology files and pointed at temporary paths that no longer apply.
