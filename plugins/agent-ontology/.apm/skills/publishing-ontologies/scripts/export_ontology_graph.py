@@ -767,6 +767,28 @@ def _refresh_search_index(manifest: str | None, out_json: Path | None) -> str | 
     return f"not refreshed, keyword search will be used: {(result.stderr.strip().splitlines() or ['unknown error'])[-1]}"
 
 
+# A saved answer is free text written from its claims, so it is only as visible as they are.
+def split_releasable_answers(
+    answers: list[Any], graph: dict[str, Any]
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Return `(answers_to_embed, withheld_ids)`; withhold any answer citing a claim not in `graph`."""
+    visible = {n["id"].removeprefix("assertion:") for n in graph["nodes"] if n.get("type") == "assertion"}
+    filtered = graph["summary"].get("filtered") or {}
+    omitted = bool(filtered.get("omitted_sources") or filtered.get("omitted_assertions"))
+    kept: list[dict[str, Any]] = []
+    withheld: list[str] = []
+    for answer in answers:
+        if not isinstance(answer, dict):
+            continue
+        cited = answer.get("claim_ids") or []
+        # Without citations nothing shows what the text rests on, so it cannot go in a reduced export.
+        if set(map(str, cited)) <= visible and (cited or not omitted):
+            kept.append(answer)
+        else:
+            withheld.append(str(answer.get("id", "?")))
+    return kept, withheld
+
+
 # Command line entry point.
 def main(argv: list[str] | None = None) -> int:
     """Load inputs, build graph, write JSON and/or HTML, and return exit code."""
@@ -863,6 +885,7 @@ def main(argv: list[str] | None = None) -> int:
     if io_paths["out_json"]:
         io_paths["out_json"].parent.mkdir(parents=True, exist_ok=True)
         io_paths["out_json"].write_text(json.dumps(graph, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    answers_withheld: list[str] = []
     if io_paths["out_html"]:
         io_paths["out_html"].parent.mkdir(parents=True, exist_ok=True)
         html_graph = slim_graph(graph) if args.html_payload == "slim" else dict(graph)
@@ -871,12 +894,15 @@ def main(argv: list[str] | None = None) -> int:
             raw_ans = json.loads(answers_path.read_text(encoding="utf-8"))
             ans_list = raw_ans.get("answers", []) if isinstance(raw_ans, dict) else []
             if isinstance(ans_list, list) and ans_list:
-                html_graph["answers"] = [a for a in ans_list if isinstance(a, dict)]
+                kept_answers, answers_withheld = split_releasable_answers(ans_list, graph)
+                if kept_answers:
+                    html_graph["answers"] = kept_answers
         io_paths["out_html"].write_text(render_html(html_graph), encoding="utf-8")
     search_index = _refresh_search_index(args.manifest, io_paths["out_json"])
     print(json.dumps({
         "ok": True,
         **({"search_index": search_index} if search_index else {}),
+        **({"answers_withheld": answers_withheld} if answers_withheld else {}),
         "nodes": len(graph["nodes"]),
         "edges": len(graph["edges"]),
         "out_json": str(io_paths["out_json"]) if io_paths["out_json"] else None,

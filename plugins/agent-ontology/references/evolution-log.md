@@ -41,3 +41,9 @@
 | `test_meta_mermaid_in_sync_and_preview_ignored` | Real gap. The root `.gitignore` still names the old `building-ontologies/outputs/` folder, so the generated page in `publishing-ontologies/outputs/` could be committed. | Add the new folder to `.gitignore` |
 
 CI does not run this plugin's skill tests, so these went unnoticed.
+
+## 2026-12-22: saved answers could carry hidden evidence into the HTML
+
+- **Cause:** the exporter filtered sources and claims by classification but embedded every entry of `answers.json`.
+- **Fix:** an answer that cites a claim missing from the export is withheld and reported as `answers_withheld`. In a reduced export, answers with no citations are withheld too.
+- **Limits:** the exporter cannot judge wording, so a person still reads answers before a release. Copies already shared are not changed.
