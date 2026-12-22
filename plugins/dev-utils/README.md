@@ -20,14 +20,14 @@ Developer utilities as 10 self-contained skills. Each skill carries its own scri
 ```
 dev-utils/
 ├── .claude-plugin/plugin.json    # Claude Code plugin manifest
-├── plugin.yaml                   # Plugin manifest (skills list, platforms)
+├── apm.yml                       # APM package manifest
 ├── README.md                     # This file
 ├── requirements.in / .txt        # Python dependencies (standard library only)
-├── agents/                       # Host sub-agents: coding-conventions-agent, link-checker-agent
-├── rules/                        # Installed rules: coding-conventions, dependency-management,
-│                                 #   git-operations
+├── .apm/agents/                  # Host sub-agents: coding-conventions-agent, link-checker-agent
+├── .apm/skills/<skill>/          # SKILL.md, scripts/, references/, assets/, tests/, evals/
+├── rules/                        # Rules: coding-conventions, dependency-management, git-operations
 ├── references/                   # Plugin governance: evolution-log, map-debt, self-evolution-profile
-└── skills/<skill>/               # SKILL.md, scripts/, references/, assets/, tests/, evals/
+└── tests/                        # Plugin-level tests
 ```
 
 ## Testing

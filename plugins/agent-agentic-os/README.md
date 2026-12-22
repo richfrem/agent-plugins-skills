@@ -25,27 +25,24 @@ for reliable execution.
 
 **Not a fit:**
 - Single-session tasks (your primary AI's native auto-memory is sufficient)
-- Enterprise multi-machine deployments (see [vision.md](./skills/running-control-plane/references/architecture/vision.md))
+- Enterprise multi-machine deployments (see [vision.md](./.apm/skills/running-control-plane/references/architecture/vision.md))
 - Framework-agnostic portability requirements
 
 ---
 
-## Two Skills
+## Three Skills
 
-This plugin ships two skills. Neither requires the other, though the lab's evolution work registers
-itself with the control plane, and the control plane's evolution cycle runs the lab's evaluator. Each
-is a router: its modes were separate skills before version 2.0.0, and each mode's full workflow is a
-reference loaded when that mode starts. See [the skill map](./skills/running-control-plane/references/agentic-os-skill-map.md)
+Each skill is a router: a mode's full workflow is a reference loaded when that mode starts.
+`setting-up-agentic-os` needs `running-control-plane` installed beside it. See [the skill map](./.apm/skills/running-control-plane/references/agentic-os-skill-map.md)
 and, for the comparison of the two improvement paths, `two-improvement-paths` in the lab skill.
 
-| | `running-control-plane` | `improving-skills-in-lab` |
-|---|---|---|
-| Use it to | Deliver real engineering work under signed approval gates; set up and check the substrate | Measure and improve one skill or agent against evals |
-| Modes | `intake`, `init`, `mode`, `health`, `signing-setup`, `simulator`, `worktree` | `plan`, `setup`, `loop`, `score`, `log`, `backport`, `memory` |
-| Start with | `init` once per project, then `intake` per task | the interview in `SKILL.md` (one conversation, then `plan`) |
-| State | `context/control_plane.db` | `evals/results.tsv`, improvement ledger, `context/events.jsonl` |
-| Human authority | SSH-signed approval at plan, code-acceptance and closure | Human review of the lab diff before backport |
-| Switch | `control_plane_mode.py enable / disable` (per clone) | install or leave out with APM `--skill` |
+| | `running-control-plane` | `setting-up-agentic-os` | `improving-skills-in-lab` |
+|---|---|---|---|
+| Use it to | Deliver engineering work under signed approval gates | Set up a project and the approval signing key | Measure and improve one skill or agent against evals |
+| Modes | `intake`, `mode`, `health`, `simulator`, `worktree` | `init`, `signing-setup` | `plan`, `setup`, `loop`, `score`, `log`, `backport`, `memory` |
+| Start with | `intake` per task | `init` once per project | the interview in `SKILL.md`, then `plan` |
+
+`context/control_plane.db` holds task state. The lab records results in `evals/results.tsv`. Turn gating on or off per clone with `control_plane_mode.py enable` or `disable`.
 
 > **Skills are installed per client or globally.** Before relying on a skill, confirm it is installed:
 > check `apm list` or your active client harness.
@@ -80,13 +77,15 @@ Full workflows: [references/usage.md](./references/usage.md).
 
 ```text
 agent-agentic-os/
-├── skills/
-│   ├── running-control-plane/    intake, init, mode, health, signing-setup, simulator, worktree
+├── .apm/skills/
+│   ├── running-control-plane/    intake, mode, health, simulator, worktree
+│   ├── setting-up-agentic-os/    init, signing-setup
 │   └── improving-skills-in-lab/  plan, setup, loop, score, log, backport, memory
-├── hooks/                        session_start.py, update_memory.py, scripts/ (Stop hooks)
+├── .apm/hooks/                   hooks.json, session_start.py, update_memory.py, scripts/ (Stop hooks)
 ├── rules/                        11 governance rules (copied into .agent/rules/ by init)
 ├── references/                   plugin governance and architecture (below)
-└── plugin.yaml, .claude-plugin/plugin.json
+├── apm.yml                       package manifest
+└── .claude-plugin/plugin.json
 ```
 
 Each skill is a router whose modes were separate skills before version 2.0.0; a mode's workflow is a
@@ -111,7 +110,7 @@ Hook interpreter: hooks run `$APM_HOOK_PYTHON` when it is set, otherwise the fir
 | [usage.md](./references/usage.md) | Day-to-day workflow, experiment log close steps, append commands |
 | [summary.md](./references/summary.md) | Architecture, OS analogy, three-tier lazy loading, scope and limitations |
 | [how-it-works.md](./references/how-it-works.md) | Learning loop, memory, agent coordination, research, governed task lifecycle |
-| [agentic-os-skill-map.md](./skills/running-control-plane/references/agentic-os-skill-map.md) | The two skills, their modes, and how they relate |
+| [agentic-os-skill-map.md](./.apm/skills/running-control-plane/references/agentic-os-skill-map.md) | The three skills, their modes, and how they relate |
 | [acknowledgments.md](./references/acknowledgments.md) | Projects whose ideas shaped Agentic OS (Superpowers, research) |
 
 ## Part of the Plugin Triad
