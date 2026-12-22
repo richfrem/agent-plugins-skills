@@ -1,5 +1,11 @@
 # agent-ontology evolution log
 
+## 2026-12-22: the self-model lagged behind the plugin, and source files were not searchable
+
+- **Cause:** claims were not refreshed after new features merged. The search indexes held claims and saved questions, and nothing said that the source files themselves were not included.
+- **Fix:** added ten quoted claims for the new features and moved changed sources to the current revision. Older claims on those sources are now marked for re-review. The guides now offer full-text search of the sources through `managing-vector-db`, with its file list in the area folder.
+- **Lesson:** ask which files should be searchable while setting up an area, and save the answer beside it.
+
 ## 2026-12-22: examples and exporter now follow the area layout
 
 - **Cause:** example areas name their own paths, so copies kept creating the old folder. The exporter wrote nothing and reported success when an area named no outputs.

@@ -129,7 +129,7 @@ class VectorIndex:
 
     def _scope(self, only: Sequence[str]) -> list[str]:
         """Make the paths relative to the project, and refuse any outside it."""
-        root, paths = self.profile.root, []
+        root, paths = self.preparer.root, []
         for path in only:
             full = (root / path).resolve()
             if not full.is_relative_to(root):

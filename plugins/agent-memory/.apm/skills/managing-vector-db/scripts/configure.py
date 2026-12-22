@@ -24,15 +24,13 @@ from pathlib import Path
 from typing import Any
 
 from constants import (
-    COLLECTION, DECISION_NAME, FILES, INDEX_FOLDER, MANIFEST_NAME, MODEL_PINS, PROFILE_SCHEMA, PROFILE_VERSION, STORE_SUFFIX, consumer_project_root, profiles_path,
+    COLLECTION, DECISION_NAME, FILES, FILES_PROFILE, INDEX_FOLDER, MANIFEST_NAME, MODEL_PINS, PROFILE_SCHEMA, PROFILE_VERSION, STORE_SUFFIX, consumer_project_root, profiles_path,
 )
+from project_files import DEFAULT_EXCLUDES, DEFAULT_EXTENSIONS
 from vector_config import read_profiles
 
 DEFAULT_MANIFEST = {
-    "description": "Files to index", "include": ["./"],
-    "exclude": [".git/", ".agent/", ".vector_data/", f"{INDEX_FOLDER}/", "__pycache__/", "node_modules/",
-                "vector_profiles.json", MANIFEST_NAME, DECISION_NAME],
-    "extensions": [".md", ".py", ".js", ".ts", ".xml", ".sql", ".json"]}
+    "description": "Files to index", "include": ["./"], "exclude": DEFAULT_EXCLUDES, "extensions": DEFAULT_EXTENSIONS}
 
 
 def inside(root: Path, path: str, what: str) -> str:
@@ -116,6 +114,9 @@ def add(args: argparse.Namespace, root: Path) -> dict[str, Any]:
     if not args.profile.strip() or args.profile in data["profiles"]:
         raise ValueError(f"Profile '{args.profile}' already exists or has no name. Choose another name")
     entry = assemble(args, root)
+    if entry["source"]["kind"] != FILES and args.profile == FILES_PROFILE:
+        raise ValueError("Prepared records need --profile, a name that says what they hold")
+    others = sorted(item.name for item in (root / INDEX_FOLDER).glob("*") if not item.name.startswith("."))
     if previous:
         for name, other in read_profiles(root)["profiles"].items():
             if all(other["store"].get(key) == entry["store"].get(key) for key in ("path", "collection")):
@@ -133,6 +134,7 @@ def add(args: argparse.Namespace, root: Path) -> dict[str, Any]:
             ignore.parent.mkdir(exist_ok=True)
             ignore.write_text("*\n", encoding="utf-8")
     return {"path": str(path), "profile": args.profile, "settings": entry, "creates_manifest": creates,
+            "other_search_files": others,
             "advice": git_advice(root, entry["store"]["path"]), "applied": args.apply}
 
 
@@ -140,7 +142,7 @@ def main() -> None:
     """Add one profile."""
     parser = argparse.ArgumentParser(description="Add a vector profile from a saved decision")
     parser.add_argument("--decision", default=DECISION_NAME, help=f"Saved by select_vector.py; default: {DECISION_NAME}")
-    parser.add_argument("--profile", required=True)
+    parser.add_argument("--profile", default=FILES_PROFILE, help=f"Name of the index; default: {FILES_PROFILE}")
     parser.add_argument("--input", help=f"JSONL file of records, or a manifest of project files; default: {MANIFEST_NAME}")
     parser.add_argument("--index", help=f"New .npz or .sqlite file, or a Chroma folder; default: {INDEX_FOLDER}/PROFILE")
     parser.add_argument("--collection", help="Chroma collection; default: the profile name")

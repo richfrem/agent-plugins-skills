@@ -41,6 +41,8 @@ def source_digest(passages: Sequence[Passage]) -> str:
 class Preparer(ABC):
     """Reads one profile's input."""
 
+    root: Path  # source names are relative to this folder
+
     @abstractmethod
     def settings(self) -> dict[str, Any]:
         """Return the settings that shape passages. Changing them needs a rebuild."""
@@ -71,9 +73,9 @@ class FilePreparer(Preparer):
 
     def __init__(self, settings: dict[str, Any], root: Path, name: str) -> None:
         """Read the manifest. Summaries come from a paired profile, if there is one."""
-        self.root = root
         self.sizes = {key: int(settings.get(key, default)) for key, default in SIZES.items()}
         self.selection = load_manifest(root / settings["manifest"], root)
+        self.root = self.selection.project_root
         self.summaries = load_summaries(root, name)
 
     def settings(self) -> dict[str, Any]:
@@ -83,7 +85,8 @@ class FilePreparer(Preparer):
     def manifest(self) -> str:
         """Hash the parts of the manifest that choose files."""
         chosen = self.selection
-        return digest_of([chosen.include_dirs, chosen.exclude_patterns, chosen.extensions or DEFAULT_EXTENSIONS])
+        parts = [chosen.include_dirs, chosen.exclude_patterns, chosen.extensions or DEFAULT_EXTENSIONS]
+        return digest_of(parts + [chosen.data["root"]] if "root" in chosen.data else parts)
 
     def _summary(self, source: str) -> str | None:
         """Return the optional summary that is embedded with a file."""
@@ -134,6 +137,7 @@ class RecordPreparer(Preparer):
 
     def __init__(self, settings: dict[str, Any], root: Path, name: str) -> None:
         """Read and check every record."""
+        self.root = root
         self.sources: dict[str, list[Passage]] = {}
         seen = set()
         with (root / settings["path"]).open(encoding="utf-8") as stream:

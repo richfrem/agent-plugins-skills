@@ -1,0 +1,37 @@
+{
+  "description": "Files to index",
+  "root": "../../..",
+  "include": [
+    "plugins/agent-ontology/.apm/",
+    "plugins/agent-ontology/README.md",
+    "plugins/agent-ontology/apm.yml",
+    "plugins/agent-ontology/diagrams/"
+  ],
+  "exclude": [
+    ".git/",
+    ".agent/",
+    ".venv/",
+    ".vector_data/",
+    "search-index/",
+    "__pycache__/",
+    "node_modules/",
+    "vendor/",
+    "tests/",
+    "evals/",
+    "package-lock.json",
+    "vector_profiles.json",
+    "vector_manifest.json",
+    "vector_decision.json",
+    "assets/examples/",
+    "viewer-template.html"
+  ],
+  "extensions": [
+    ".md",
+    ".mmd",
+    ".py",
+    ".js",
+    ".json",
+    ".yaml",
+    ".yml"
+  ]
+}

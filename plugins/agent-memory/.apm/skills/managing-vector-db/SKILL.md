@@ -30,6 +30,7 @@ For an explicit ingest/query/audit request, use its mode directly.
 
 ## Constraints
 
+- Recommend a store and model, show the alternatives, and wait for the user's choice before building. Never add a second index silently.
 - Always select the intended profile; preserve existing manifests and collection settings.
 - For Chroma, default to in-process storage. Use server mode only for concurrent writers.
 - Bind Chroma servers to `127.0.0.1`; never expose the service on public interfaces.
@@ -47,6 +48,7 @@ For an explicit ingest/query/audit request, use its mode directly.
 | Prepared JSONL records, or files another skill owns | [Prepared records](references/local-indexes.md) |
 | Where files go, settings and how the scripts fit together | [Architecture](references/architecture.md) |
 | Set up a project or install dependencies | [Guided setup](references/interactive-setup.md), [dependencies](references/dependencies.md) |
+| Choose which files to index, or check what is selected | [Choose the project files](references/interactive-setup.md#choose-the-project-files) (`select_files.py`) |
 | Index new or changed input, or rebuild | [Ingest](references/vector-db-ingest.md) |
 | Search | [Search](references/vector-db-search.md) |
 | Compare input with the index | [Audit](references/vector-db-audit.md) |
@@ -64,7 +66,7 @@ python3 scripts/query.py "how does session memory persist" --profile wiki --limi
 python3 scripts/audit_vector.py --profile wiki
 ```
 
-**Where files go.** Ask the user only for the main project folder. Inside it, `vector_profiles.json` (settings), `vector_manifest.json` (files to index) and `vector_decision.json` (reasons) belong in Git. Indexes of every kind go in `search-index/`, which ignores itself.
+**Where files go.** Ask the user for the main project folder and which files to index. Inside that folder, `vector_profiles.json` (settings), `vector_manifest.json` (files to index) and `vector_decision.json` (reasons) belong in Git. Indexes of every kind go in `search-index/`, which ignores itself.
 An existing `.agent/learning/vector_profiles.json` still works. For a new profile, run `select_vector.py`, then `configure.py`, and tell the user the full paths.
 RLM enrichment reads consumer cache data without importing another skill.
 For source discovery, use managing-rlm-cache first if it is installed and configured.

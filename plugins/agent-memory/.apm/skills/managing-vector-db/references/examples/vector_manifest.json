@@ -18,6 +18,12 @@
   ],
   "extensions": [
     ".md",
-    ".py"
+    ".mmd",
+    ".py",
+    ".js",
+    ".json",
+    ".yaml",
+    ".yml",
+    ".sql"
   ]
 }

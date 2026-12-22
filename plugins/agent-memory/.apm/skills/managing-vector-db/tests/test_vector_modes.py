@@ -18,6 +18,8 @@ from backend import build, open_backend
 from constants import (COLLECTION, ENGLISH, FASTEMBED, FILES, MODEL_CACHE_ENV, MODEL_OPTIONS, PROFILE_PATH,
                        PROJECT_ROOT_ENV, RECORDS, RELATIONAL, REVIEW, SNAPSHOT)
 from embedders import FastEmbedder, SentenceTransformerEmbedder
+from preparers import FilePreparer
+from project_files import load_manifest, read_file
 from select_vector import recommend
 from vector import main
 from vector_config import convert
@@ -46,6 +48,30 @@ class VectorModes(unittest.TestCase):
             (dict(language="multilingual", passage="long"), REVIEW),
         ]:
             self.assertEqual(recommend(argparse.Namespace(**(self.inputs | options)))["backend"], expected)
+
+    def test_recommendation_names_the_answer_behind_it(self) -> None:
+        """A wrong answer is easy to spot, and the user is asked before anything is built."""
+        for options, cause in [(dict(updates="row-updates"), "row-updates"), (dict(search="sql"), "'sql'"),
+                               (dict(records=1000), "memory budget")]:
+            result = recommend(argparse.Namespace(**(self.inputs | options)))
+            self.assertIn(cause, result["reason"])
+            self.assertIn("after they choose", result["next_step"])
+
+    def test_standard_name_and_existing_search_files(self) -> None:
+        """Project files get one name everywhere, and the preview shows what is already there."""
+        (self.root / "search-index").mkdir()
+        (self.root / "search-index/claims.npz").write_bytes(b"x")
+        env = {**os.environ, PROJECT_ROOT_ENV: str(self.root)}
+        command = [sys.executable, str(SCRIPTS / "configure.py")]
+        for kind, code in [(FILES, 0), (RECORDS, 2)]:
+            (self.root / "vector_decision.json").write_text(json.dumps(recommend(argparse.Namespace(**self.inputs, input=kind))))
+            done = subprocess.run([*command, *(["--input", self.source.name] if code else [])], env=env, capture_output=True, text=True)
+            self.assertEqual(done.returncode, code)
+            if not code:
+                shown = json.loads(done.stdout)
+                self.assertEqual((shown["settings"]["store"]["path"], shown["other_search_files"]),
+                                 ("search-index/source-files.npz", ["claims.npz"]))
+        self.assertIn("a name that says what they hold", done.stderr)
 
     def test_profile_preview_and_merge(self) -> None:
         """Keep unrelated settings and reject collisions on resume."""
@@ -192,6 +218,59 @@ class VectorModes(unittest.TestCase):
         self.assertEqual(sorted(path.name for path in self.root.glob("vector_*")),
                          ["vector_decision.json", "vector_manifest.json", "vector_profiles.json"])
         self.assertEqual((self.root / "search-index/.gitignore").read_text(), "*\n")
+
+    def test_files_are_suggested_then_saved_once(self) -> None:
+        """Suggest folders from the same repository, leave out ignored files, and never replace a manifest."""
+        area = self.root / "area"
+        for name, text in {"src/deep/a.py": "LIMIT = 7\n", "src/flow.mmd": "graph", "src/x.bin": "x", "src/tests/t.py": "x",
+                           "src/private/p.md": "x", ".gitignore": "private/\n", "area/notes.md": "n"}.items():
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text(text)
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        command = [sys.executable, str(SCRIPTS / "select_files.py")]
+        env = {**os.environ, PROJECT_ROOT_ENV: str(area)}
+
+        def run(*options: str) -> subprocess.CompletedProcess:
+            """Run the command in the area."""
+            return subprocess.run([*command, *options], env=env, capture_output=True, text=True)
+
+        shown = json.loads(run("--start", "../src").stdout)
+        self.assertEqual((shown["files"], shown["by_type"], shown["types_left_out"]), (2, {".py": 1, ".mmd": 1}, {".bin": 1}))
+        self.assertEqual(shown["suggestion"]["root"], "..")
+        self.assertFalse((area / "vector_manifest.json").exists())
+        self.assertEqual(run("--start", "../src", "--apply").returncode, 0)
+        self.assertEqual(json.loads(run().stdout)["files"], 2)
+        self.assertIn("exists", run("--start", "../src", "--apply").stderr)
+        self.assertEqual(FilePreparer({"manifest": "vector_manifest.json"}, area, "p").stamps().keys(),
+                         {"src/deep/a.py", "src/flow.mmd"})
+
+    def test_a_manifest_cannot_leave_the_repository(self) -> None:
+        """Refuse another project, with or without a repository."""
+        area = self.root / "repo/area"
+        area.mkdir(parents=True)
+        (self.root / "other").mkdir()
+        path = area / "vector_manifest.json"
+        for repository in (False, True):
+            if repository:
+                subprocess.run(["git", "init", "-q", str(self.root / "repo")], check=True)
+            for data in ({"root": "../..", "include": ["other/"]}, {"include": ["../../other/"]}):
+                path.write_text(json.dumps(data))
+                with self.assertRaisesRegex(ValueError, "same Git repository|outside"):
+                    load_manifest(path, area)
+        path.write_text(json.dumps({"root": "..", "include": ["area/"]}))
+        self.assertEqual(load_manifest(path, area).project_root, self.root / "repo")
+
+    def test_top_level_python_code_is_searchable(self) -> None:
+        """Keep constants and comments, which belong to no function, and name a diagram in words."""
+        path = self.root / "c.py"
+        path.write_text('"""About."""\nLIMIT = 7\n\n# Explains f.\n@cache\ndef f():\n    return LIMIT\n')
+        text = read_file(path)
+        self.assertIn("LIMIT = 7", text)
+        self.assertIn("# Explains f.\n@cache", text)
+        self.assertEqual((text.count("About."), text.count("return LIMIT")), (1, 1))
+        diagram = self.root / "order-flow.mmd"
+        diagram.write_text("graph LR")
+        self.assertIn("Diagram: order flow", read_file(diagram))
 
     def test_registry_refuses_unknown_names(self) -> None:
         """Name the choices."""
