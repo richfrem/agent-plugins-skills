@@ -2,10 +2,9 @@
 name: managing-vector-db
 plugin: agent-memory
 description: >
-  Interactive ChromaDB setup wizard and vector-index operations in the main conversation.
-  Configure profiles, ingest files,
-  search semantically, audit coverage, clean orphaned chunks and launch a local
-  server. Use for vector database maintenance and phase-two semantic retrieval.
+  Interview users to choose vector storage and embedding models. Manage NumPy NPZ, SQLite and ChromaDB search.
+  Configure profiles, ingest files, search semantically, audit coverage and clean orphaned chunks.
+  Use for vector database maintenance, local Chroma servers and semantic retrieval.
 allowed-tools: Bash, Read, Write
 ---
 
@@ -22,11 +21,11 @@ Read the matching workflow. Run commands from this skill's folder with
 
 Treat slash-invocation arguments as supplied requirements; do not ask for them again.
 
-For setup or layer upgrades, read [guided setup](references/interactive-setup.md) before configuring anything.
+For setup or layer upgrades, use the [selection interview](references/selection.md) and [guided setup](references/interactive-setup.md).
 Stay in the main conversation, reuse supplied answers and ask one unresolved question per turn.
 Recommend standalone/in-process defaults; confirm only missing scope and conflicting or destructive changes.
 Preview merged profiles and dependency needs, then perform the authorized work and validate actual results.
-Continue selected sibling-skill modes in this session; never fork a setup agent or repeat the interview.
+Continue selected modes in this session. Do not restart the interview or delegate it unless explicitly requested.
 For an explicit ingest/query/audit request, use its mode directly.
 
 ## Constraints
@@ -34,7 +33,7 @@ For an explicit ingest/query/audit request, use its mode directly.
 - Always select the intended profile; preserve existing manifests and collection settings.
 - Default to in-process storage. Use server mode only for concurrent writers.
 - Bind servers to `127.0.0.1`; never expose the service on public interfaces.
-- Access collections through the scripts/API, never edit SQLite or Parquet backing files.
+- Use the selected adapter. Never edit backing files directly or substitute one NPZ format for another.
 - Audits are read-only. Preview cleanup and confirm deletion scope before applying changes.
 - Report profile, affected files/chunks, failures and retrieval evidence.
 - Install this skill's locked dependencies only when requested. RLM and wiki skills are optional.
@@ -43,14 +42,21 @@ For an explicit ingest/query/audit request, use its mode directly.
 
 | Request | Read first |
 |---|---|
-| Configure profiles / dependencies | [Guided setup](references/interactive-setup.md), [initialize](references/vector-db-init.md), [bootstrap guide](references/vector-db-bootstrap-guide.md) |
-| Index new/changed sources or rebuild | [Ingest](references/vector-db-ingest.md) |
-| Retrieve related concepts/chunks | [Search](references/vector-db-search.md) |
-| Compare manifest and indexed coverage | [Audit](references/vector-db-audit.md) |
-| Remove orphaned chunks | [Cleanup](references/vector-db-cleanup.md) |
-| Launch/inspect localhost service | [Server lifecycle](references/vector-db-launch.md) |
+| Choose storage, embedding model and inputs | [Decision trees](references/selection.md) and [retrieval design](references/rag_design_choices.md) |
+| Local NPZ / SQLite operations and consumer-owned formats | [Local indexes](references/local-indexes.md) |
+| Chroma profiles / dependencies | [Guided setup](references/interactive-setup.md), [initialize](references/vector-db-init.md), [bootstrap guide](references/vector-db-bootstrap-guide.md) |
+| Chroma — index new/changed sources or rebuild | [Ingest](references/vector-db-ingest.md) |
+| Chroma — retrieve related concepts/chunks | [Search](references/vector-db-search.md) |
+| Chroma — compare manifest and indexed coverage | [Audit](references/vector-db-audit.md) |
+| Chroma — remove orphaned chunks | [Cleanup](references/vector-db-cleanup.md) |
+| Chroma — launch/inspect localhost service | [Server lifecycle](references/vector-db-launch.md) |
 
 ## Quick start
+
+Inspect the consumer's settings first. Use `python3 scripts/select_vector.py --help` for new profiles.
+Use `scripts/configure_local.py` to preview or add local profiles and `scripts/vector.py` for named operations. Untagged legacy profiles retain Chroma.
+Keep consumer-owned indexes in their native workflow. The commands below are Chroma examples only. Use the original scripts for full or file-scoped ingestion.
+The dispatcher supports `ingest --since HOURS --apply`, `query --text QUERY`, `audit` and `cleanup` with `--profile NAME` for Chroma.
 
 ```bash
 python3 scripts/init.py

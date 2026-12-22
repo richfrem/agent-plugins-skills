@@ -1,5 +1,7 @@
 # Vector DB Audit (`vector-db-audit`)
 
+**Chroma workflow only.** Check [backend selection](selection.md) first. For NumPy, SQLite or an application-owned format use [local workflows](local-indexes.md).
+
 Systematically audit the Vector Database to identify indexing coverage gaps between the project manifest and document chunks in ChromaDB collections.
 
 ## Contents

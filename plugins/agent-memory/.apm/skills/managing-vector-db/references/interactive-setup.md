@@ -1,16 +1,22 @@
 # Guided vector search setup
 
-Conduct this wizard in the main conversation. Do not launch an agent or fork the
-interview. Carry supplied answers and approvals across skill transitions. Explicit
+Conduct this wizard in the main conversation. Do not delegate the interview unless explicitly requested. Carry supplied answers and approvals across skill transitions. Explicit
 query/ingest/audit requests use their existing mode without a new setup interview.
 
 ## Contents
 
+- [Select first](#select-first)
 - [Scope](#scope)
 - [Dependencies and storage](#dependencies-and-storage)
 - [Interview and profiles](#interview-and-profiles)
 - [Apply and verify](#apply-and-verify)
 - [Continue or resume](#continue-or-resume)
+
+## Select first
+
+Use the [workload interview](selection.md) before dependency checks. Record the source, exclusions, output location, refresh policy, model and selected backend. Resume saved decisions without re-asking. Use [local setup](local-indexes.md) for NPZ or SQLite. If the consumer already owns a format, keep its workflow. Stop at advice for lexical-only or unresolved decisions.
+
+The remaining instructions apply to Chroma document profiles only. The integration choices below are independent of the storage decision.
 
 ## Scope
 
@@ -66,6 +72,7 @@ Each profile must include a manifest path; the loader rejects one without it:
   "default_profile": "knowledge",
   "profiles": {
     "knowledge": {
+      "backend": "chroma",
       "description": "Project semantic index",
       "manifest": ".agent/learning/vector_knowledge_manifest.json",
       "child_collection": "knowledge_children",
@@ -125,8 +132,7 @@ AGENT_MEMORY_VECTOR_QUERY explicitly. --vdb-profile chooses a profile, not a scr
 ## Continue or resume
 
 Retain the shared conversation's root, scope, content choices and answers while
-continuing a selected sibling mode. Never dispatch a setup agent or restart the
-combination interview. A later layer addition changes only its necessary profiles.
+continuing a selected sibling mode. Keep the same interview context. A later layer addition changes only its necessary profiles.
 
 If retrieval guidance is requested, update the project's authoritative instructions
 for installed/configured layers only; preserve existing bridges and other content.

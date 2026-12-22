@@ -25,6 +25,7 @@ import os
 from pathlib import Path
 from datetime import datetime
 from typing import Optional, List, Dict, Any
+from constants import COLLECTION
 
 # Default file extensions to index if manifest is empty
 DEFAULT_EXTENSIONS = [".md", ".txt", ".py", ".json", ".yaml", ".yml", ".sql", ".xml"]
@@ -163,6 +164,9 @@ class VectorConfig:
         data = self._read_profiles_data(profiles_path)
         profile = self._resolve_profile(data, profile_name)
         
+        if profile.get("backend", COLLECTION) != COLLECTION:
+            raise SystemExit("Use scripts/vector.py for non-Chroma profiles")
+
         # Identity & Paths
         self.description = profile.get("description", "")
         self.child_collection = profile.get("child_collection", "vector_child_v1")

@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "profiles": {
+    "handbook": {
+      "backend": "numpy-npz",
+      "provider": "fastembed",
+      "records": "data/passages.jsonl",
+      "index": ".vector_data/handbook.npz",
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "revision": "approved-v1"
+    },
+    "handbook-db": {
+      "backend": "sqlite",
+      "provider": "fastembed",
+      "records": "data/passages.jsonl",
+      "index": ".vector_data/handbook-db.sqlite",
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "revision": "approved-v1"
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # Vector DB Initialization (`vector-db-init`)
 
+**Chroma workflow only.** Check [backend selection](selection.md) first. For NumPy, SQLite or an application-owned format use [local workflows](local-indexes.md).
+
 Prepares the local environment and manifests for ChromaDB vector embeddings and semantic search.
 
 ## Contents
@@ -28,7 +30,7 @@ python3 scripts/init.py
 ## Operational Parameters
 
 Settings configured in `.agent/learning/vector_profiles.json`:
-- `chroma_host`: Empty string for in-process direct disk mode; IP:port for server mode.
+- `chroma_host`: Empty string for in-process direct disk mode; 127.0.0.1 for server mode with a separate chroma_port.
 - `batch_size`: Embedding batch size (default: 1,000 files).
 - `embedding_model`: `nomic-ai/nomic-embed-text-v1.5`.
 - `parent_chunk_size`: 2,000 chars; `child_chunk_size`: 400 chars.
@@ -37,7 +39,7 @@ Settings configured in `.agent/learning/vector_profiles.json`:
 
 1. **Dependency Verification**: Ensure dependencies are installed in virtualenv.
 2. **Target Discovery**: Identify project directories to index (e.g. `docs/`, `plugins/`).
-3. **Manifest Generation**: Write `.agent/learning/vector_knowledge_manifest.json`.
+3. **Manifest Generation**: Write `.agent/learning/vector_wiki_manifest.json`.
 4. **Scaffold Profile**: Run `python3 scripts/init.py` to create the profile configuration.
 5. **Next Steps**: Guide user to run `vector-db-ingest` to index content.
 
@@ -46,7 +48,7 @@ Settings configured in `.agent/learning/vector_profiles.json`:
 Confirm configuration file generation and validity:
 
 ```bash
-test -f .agent/learning/vector_profiles.json && echo "Profile configured"
+test -f "$AGENT_MEMORY_PROJECT_ROOT"/.agent/learning/vector_profiles.json && echo "Profile configured"
 ```
 
 ## References

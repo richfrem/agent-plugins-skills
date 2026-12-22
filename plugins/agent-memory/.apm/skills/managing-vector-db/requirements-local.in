@@ -1,0 +1,3 @@
+# Optional local embedding and exact retrieval runtime (Python 3.13)
+fastembed>=0.10.0
+numpy>=2.5.0

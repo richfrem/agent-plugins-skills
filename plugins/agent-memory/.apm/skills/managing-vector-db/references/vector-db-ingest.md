@@ -1,5 +1,7 @@
 # Vector DB Ingest (`vector-db-ingest`)
 
+**Chroma workflow only.** Check [backend selection](selection.md) first. For NumPy, SQLite or an application-owned format use [local workflows](local-indexes.md).
+
 Ingests and indexes repository files into the ChromaDB vector store for semantic retrieval.
 
 ## Contents
@@ -30,7 +32,7 @@ python3 scripts/ingest.py --profile wiki --since 24
    - Specific file: `python3 scripts/ingest.py --profile wiki --file path/to/file.md`
    - Specific directory: `python3 scripts/ingest.py --profile wiki --folder path/to/folder`
    - Incremental: `python3 scripts/ingest.py --profile wiki --since 24`
-   - Full rebuild: `python3 scripts/ingest.py --profile wiki --full`
+   - Full rebuild purges the collection. Require explicit authorization before running `python3 scripts/ingest.py --profile wiki --full`
 3. **Report Output**: State target profile, number of chunks created, and total runtime.
 
 ## Verification

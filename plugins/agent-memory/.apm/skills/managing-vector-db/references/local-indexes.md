@@ -1,0 +1,55 @@
+# Local NumPy and SQLite workflows
+
+## Contents
+
+- [Ownership](#ownership)
+- [Setup](#setup)
+- [Operate](#operate)
+- [Recovery](#recovery)
+
+## Ownership
+
+First [select the workload](selection.md). For an ontology area, verify the installed querying-ontologies skill supports its embedding workflow and use it by name. Its claim and question archives have distinct evidence rules. Never open them with the generic writer or import the raw area as JSONL. If no compatible owner is installed, report that gap.
+
+## Setup
+
+For general pre-chunked records use Python 3.13 and the [local lock](../requirements-local.txt) in an isolated environment. No Chroma, LangChain or server is needed. Install only within scope. Point AGENT_MEMORY_PROJECT_ROOT at the consumer root. Compare [the local profile examples](examples/local-profiles.json) with its `.agent/learning/vector_profiles.json`. Keep the default and unrelated profiles. Use a distinct new output file per profile. Set revision to the operator-controlled model and preprocessing revision. It is an invalidation key, not a model downloader pin.
+
+Each records file is a complete authorized UTF-8 JSONL snapshot, one unique string ID and one nonempty passage per line. Optional group labels allow exact filtering. Pre-split long text to the model's tested token budget. Example input follows.
+
+```json
+{"id":"manual-7","text":"The inspection is due every spring.","group":"maintenance"}
+```
+
+Save the selector result outside the intake scope. For a new profile preview the exact choices below, then append `--apply` to the same command after review. Existing names, shared destinations and pre-existing output files are refused. Resume an existing profile directly.
+
+```sh
+python3 scripts/configure_local.py --decision "$decision" --profile handbook \
+  --records data/passages.jsonl --index .vector_data/handbook.npz --revision approved-v1
+```
+
+For a SQLite selection use an unused `.sqlite` path. The records file and output resolve relative to the consumer root. The decision path is absolute or relative to the current directory.
+
+Preview each profile's source path, row count, changes, removals and destination. A partial input may prune valid records. Verify path ownership and maintain one writer per profile. Keep private indexes and model caches out of source control. For large corpora allow memory for the JSONL records and ID map even when SQLite streams vectors.
+
+## Operate
+
+Run from the skill folder. Replace the example profile name as needed.
+
+```sh
+python3 scripts/vector.py ingest --profile handbook
+python3 scripts/vector.py ingest --profile handbook --apply
+python3 scripts/vector.py audit --profile handbook
+python3 scripts/vector.py query --profile handbook --text "When is the inspection?" --group maintenance --limit 3
+python3 scripts/vector.py cleanup --profile handbook
+```
+
+- Ingest previews by default. After authorization, `--apply` synchronizes additions, changes **and removals**. Add `--download-model` only for an authorized first fetch. Subsequent runs use the local cache. Set FASTEMBED_CACHE_PATH for a persistent cache.
+- Audit compares record hashes and index IDs without running inference. Expect zero changed and removed after ingest. An unchanged ingest skips embedding and writing.
+- Query returns IDs and cosine scores. Resolve evidence from the authorized input. Audit again after changing records or model revision. Never reuse stale hits.
+- Cleanup previews missing IDs by count. Only use `--apply` after confirming scope. Pending new or changed records require full input synchronization. Empty input is rejected.
+- No background service starts. Schedule refresh through the owning application after accepted changes. Keep the old index available during a backend transition and compare fresh retrieval before switching profiles.
+
+## Recovery
+
+If the profile, model or index is missing, inspect the chosen profile and [dependencies](dependencies.md). For an incompatible format or changed dimensions, build in a new location. Never repair another application's database directly. If the model is unavailable offline, report lexical-only operation where supported. Do not substitute a different backend.

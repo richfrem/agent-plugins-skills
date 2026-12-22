@@ -25,3 +25,58 @@ def consumer_project_root() -> Path:
         if any((candidate / marker).exists() for marker in PROJECT_MARKERS):
             return candidate
     return current
+
+
+# Ordered workload choices. The first applicable storage constraint wins.
+PROFILE_VERSION = 1
+FLOAT32_BYTES = 4
+MIB = 1024 ** 2
+SNAPSHOT = "numpy-npz"
+RELATIONAL = "sqlite"
+COLLECTION = "chroma"
+REVIEW = "review"
+ENGLISH = "english"
+MULTILINGUAL = "multilingual"
+LONG = "long"
+LEXICAL = "lexical"
+PARAPHRASES = "paraphrases"
+SQL = "sql"
+MULTI = "multi-writer"
+FILTERED = "filtered-ann"
+ROWS = "row-updates"
+EXACT = "exact"
+BATCH = "batch"
+SHORT = "short"
+SINGLE = "single-writer"
+LOCAL = "local-only"
+SERVICE = "localhost-allowed"
+INTERVIEW = {
+    "language": (ENGLISH, MULTILINGUAL),
+    "passage": (SHORT, LONG),
+    "matching": (LEXICAL, PARAPHRASES),
+    "updates": (BATCH, ROWS),
+    "access": (SINGLE, MULTI),
+    "search": (EXACT, SQL, FILTERED),
+    "deployment": (LOCAL, SERVICE),
+}
+MODEL_OPTIONS = {
+    ENGLISH: ("BAAI/bge-small-en-v1.5", 384),
+    MULTILINGUAL: ("intfloat/multilingual-e5-large", 1024),
+    LONG: ("nomic-ai/nomic-embed-text-v1.5", 768),
+}
+PROFILE_PATH = Path(".agent/learning/vector_profiles.json")
+LOCAL_PROVIDER = "fastembed"
+LOCAL_FORMAT = "vector-records-v1"
+LOCAL_SUFFIX = {SNAPSHOT: ".npz", RELATIONAL: ".sqlite"}
+MODEL_PREFIXES = {
+    MODEL_OPTIONS[ENGLISH][0]: ("", ""),
+    MODEL_OPTIONS[MULTILINGUAL][0]: ("query: ", "passage: "),
+    MODEL_OPTIONS[LONG][0]: ("search_query: ", "search_document: "),
+}
+LOCAL_BATCH = 64
+LEGACY_COMMANDS = {
+    "ingest": "ingest.py", "query": "query.py",
+    "audit": "audit_vector.py", "cleanup": "cleanup.py",
+}
+PROFILE_SCHEMA = 2
+DEFAULT_LIMIT = 5

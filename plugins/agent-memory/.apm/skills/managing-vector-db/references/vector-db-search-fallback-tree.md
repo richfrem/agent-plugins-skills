@@ -1,15 +1,7 @@
-# Procedural Fallback Tree: Vector DB Agent
+# Retrieval recovery by backend
 
-If the primary database wrappers (`scripts/query.py`, `scripts/ingest.py`) fail, execute the following triage steps exactly in order:
-
-## 1. Connection Refused (Server Down)
-If the python scripts exit with an HTTP `Connection refused` referencing port `8110`:
-- **Action**: Do not attempt to read the database manually. It means the background `chroma` server is not running on the operating system. You must either start the server manually (`vector-db-launch`) or instruct the user they must boot it up according to their profile initialization.
-
-## 2. Invalid Profile Configuration
-If `scripts/query.py` or `scripts/ingest.py` crash stating the requested `--profile` name does not exist in `.agent/learning/vector_profiles.json`:
-- **Action**: Do not attempt to write the profile manually into the configuration JSON. You must execute the `vector-db-init` initialization script to guide the user organically through generating a sanitized profile structure.
-
-## 3. Langchain Classic Storage Missing
-If the ingestion tool throws a `ModuleNotFoundError` specifically noting `langchain.storage` or `langchain-classic` is missing:
-- **Action**: Do not attempt to rewrite the ingestion logic. You specify that the `langchain-classic` package must be Pip installed because it contains the legacy FileStore components required by the Parent-Child retriever architecture.
+1. Resolve the consumer root, scope and named profile. If the backend is unknown, stop and [inspect the selection](selection.md). Never silently change storage, model or classification. An existing untagged legacy profile uses Chroma.
+2. For application-owned indexes, use the owner's audit and refresh workflow. If visibility is uncertain, return no evidence. When only embeddings are unavailable report any lexical fallback explicitly.
+3. For [local adapters](local-indexes.md), check the local dependency lock, input readability, output ownership, model cache and revision. Run a read-only audit. Preview sync and review any removals before applying. If dimensions or format changed, use a fresh destination.
+4. For Chroma, verify the configured manifest and collection. Check the Chroma dependency lock for LangChain or SQLite runtime errors. Only server profiles need [localhost service diagnostics](vector-db-launch.md). Do not start a server for an in-process collection.
+5. On zero results report the profile, authorized scope, filters and coverage gaps. Check a known positive example and distinguish an unavailable index from a genuine miss. Never inspect backing files as a search shortcut.

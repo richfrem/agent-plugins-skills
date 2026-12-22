@@ -9,7 +9,8 @@
             "parent_collection": "parent_documents_v5",
             "chroma_data_path": ".vector_data",
             "chroma_host": "127.0.0.1",
-            "chroma_port": 8110
+            "chroma_port": 8110,
+            "backend": "chroma"
         }
     }
 }

@@ -9,6 +9,10 @@
 
 ## Ownership
 
+Selection uses only Python's standard library. Generic NPZ and SQLite profiles use `requirements-local.in` and the compiled `requirements-local.txt` (FastEmbed and NumPy). Use Python 3.13. SQLite uses the standard library. Consumer-owned formats use their own approved dependencies.
+
+The following install, validation and troubleshooting steps apply only to Chroma profiles. Never require Chroma for another backend.
+
 This skill owns its requirements.in and compiled requirements.txt. The original
 agent-memory vector dependency set and its version floors are preserved here.
 No requirement file imports a sibling skill's requirements. APM copies the skill
@@ -65,3 +69,13 @@ Compare installed package versions with this skill's lockfile before claiming th
 locked environment is tested. A working workstation import proves availability in
 that environment; it does not prove a fresh lockfile installation. Initial embedding
 model downloads and actual ingestion are separate from configuration checks.
+
+## Local lock maintenance
+
+Compile the local lock separately with Python 3.13. If pip-tools fails with the pip `allow_editables` signature mismatch, use the repository-supported equivalent from this directory.
+
+```sh
+uv pip compile --python-version 3.13 --output-file requirements-local.txt requirements-local.in
+```
+
+Run the offline adapter checks with `python -m unittest discover -s tests -v` in the local environment. They do not exercise a live Chroma service.

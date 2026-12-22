@@ -18,6 +18,7 @@ Usage:
     python init.py
 """
 
+from constants import COLLECTION
 import argparse
 import os
 import sys
@@ -53,14 +54,17 @@ def install_dependencies() -> None:
 
 def _get_default_profile_settings(existing_profile: dict) -> dict:
     """Return the default configuration dictionary merged with the existing settings."""
+    if existing_profile.get("backend", COLLECTION) != COLLECTION:
+        raise SystemExit("Use guided setup for a non-Chroma profile")
     profile = dict(existing_profile)
     profile["description"] = profile.get("description", "High-performance semantic index for code and documentation.")
     profile["manifest"] = profile.get("manifest", ".agent/learning/vector_wiki_manifest.json")
     profile["child_collection"] = profile.get("child_collection", "vector_child_v1")
     profile["parent_collection"] = profile.get("parent_collection", "vector_parent_v1")
     profile["chroma_data_path"] = profile.get("chroma_data_path", ".agent/learning/vector_db")
-    profile["chroma_host"] = "" 
-    profile["chroma_port"] = 8110
+    profile.setdefault("backend", COLLECTION)
+    profile.setdefault("chroma_host", "")
+    profile.setdefault("chroma_port", 8110)
     profile["batch_size"] = profile.get("batch_size", 1000)
     profile["embedding_model"] = profile.get("embedding_model", "nomic-ai/nomic-embed-text-v1.5")
     profile["parent_chunk_size"] = profile.get("parent_chunk_size", 2000)
@@ -102,19 +106,20 @@ def configure_profile() -> None:
         try:
             with open(profiles_path, "r", encoding="utf-8") as f:
                 loaded = json.load(f)
-                if isinstance(loaded, dict):
-                    profiles_data = loaded
-        except Exception:
-            pass
+                if not isinstance(loaded, dict) or not isinstance(loaded.get("profiles"), dict):
+                    raise ValueError("Invalid profile map")
+                profiles_data = loaded
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"Cannot load existing profiles: {exc}") from exc
             
     KNOWLEDGE_PROFILE = "wiki"
     existing_profile = profiles_data.get("profiles", {}).get(KNOWLEDGE_PROFILE, {})
     
-    print("[ARCH] Defaulting to In-Process Persistence (Direct disk access).")
+    print("[ARCH] Preserving existing settings. New Chroma profiles run in process.")
     profile = _get_default_profile_settings(existing_profile)
 
     profiles_data["profiles"][KNOWLEDGE_PROFILE] = profile
-    profiles_data["default_profile"] = KNOWLEDGE_PROFILE
+    profiles_data.setdefault("default_profile", KNOWLEDGE_PROFILE)
         
     with open(profiles_path, "w", encoding="utf-8") as f:
         json.dump(profiles_data, f, indent=4)

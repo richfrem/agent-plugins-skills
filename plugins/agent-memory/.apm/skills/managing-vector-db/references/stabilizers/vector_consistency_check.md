@@ -1,5 +1,7 @@
 # Code File: vector_consistency_check.py
 
+**Chroma workflow only.** Check [backend selection](../selection.md) first. For NumPy, SQLite or an application-owned format use [local workflows](../local-indexes.md).
+
 ## Contents
 
 - [Module Description](#module-description)

@@ -11,6 +11,8 @@ project selected separately. These are links to canonical files, not copies.
 
 ## References
 
+Start with [workload and model selection](selection.md). Use [generic local workflows](local-indexes.md) with [local profile examples](examples/local-profiles.json). The vector-db command guides, legacy acceptance criteria and stabilizers below document the Chroma integration.
+
 - [references/acceptance-criteria.md](acceptance-criteria.md)
 - [references/dependencies.md](dependencies.md)
 - [references/diagrams/architecture_sequence.mmd](diagrams/architecture_sequence.mmd)
@@ -35,6 +37,11 @@ project selected separately. These are links to canonical files, not copies.
 
 ## Scripts and verification
 
+- [Workload selector](../scripts/select_vector.py)
+- [Local setup](../scripts/configure_local.py)
+- [Profile dispatcher](../scripts/vector.py)
+- [Exact storage adapters](../scripts/local_store.py)
+
 - [scripts/audit_vector.py](../scripts/audit_vector.py)
 - [scripts/cleanup.py](../scripts/cleanup.py)
 - [scripts/constants.py](../scripts/constants.py)
@@ -47,6 +54,9 @@ project selected separately. These are links to canonical files, not copies.
 - [scripts/vector_consistency_check.py](../scripts/vector_consistency_check.py)
 
 ## Dependencies
+
+- [Local intent](../requirements-local.in) and [local lock](../requirements-local.txt)
+- Chroma workflow files follow.
 
 - [requirements.in](../requirements.in)
 - [requirements.txt](../requirements.txt)

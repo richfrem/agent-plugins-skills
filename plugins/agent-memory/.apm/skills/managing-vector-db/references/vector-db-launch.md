@@ -1,5 +1,7 @@
 # Vector DB Launch (`vector-db-launch`)
 
+**Chroma workflow only.** Check [backend selection](selection.md) first. For NumPy, SQLite or an application-owned format use [local workflows](local-indexes.md).
+
 Starts and verifies the ChromaDB background HTTP service for multi-agent concurrency.
 
 ## Contents

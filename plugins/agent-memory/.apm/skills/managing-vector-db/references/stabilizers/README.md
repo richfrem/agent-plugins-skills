@@ -1,5 +1,7 @@
 # Vector Consistency Stabilizer
 
+**Chroma workflow only.** Check [backend selection](../selection.md) first. For NumPy, SQLite or an application-owned format use [local workflows](../local-indexes.md).
+
 ## Contents
 
 - [Overview](#overview)

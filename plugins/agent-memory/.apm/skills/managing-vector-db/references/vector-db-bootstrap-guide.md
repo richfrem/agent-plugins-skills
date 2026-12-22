@@ -1,5 +1,7 @@
 # Vector DB Bootstrap Guide
 
+**Chroma workflow only.** Check [backend selection](selection.md) first. For NumPy, SQLite or an application-owned format use [local workflows](local-indexes.md).
+
 Step-by-step setup, configuration, and manifest initialization guide for the ChromaDB Vector Database.
 
 ## Contents
@@ -75,24 +77,25 @@ Format the manifest schema and display before writing:
 }
 ```
 
-Write to `.agent/learning/vector_knowledge_manifest.json`.
+Write to `.agent/learning/vector_wiki_manifest.json`.
 
 ---
 
 ## Step 3: Scaffold Profile
 
-Run the initialization script to scaffold `.agent/learning/vector_profiles.json`:
+For a new wiki profile only, run the initialization script to scaffold `.agent/learning/vector_profiles.json`:
 ```bash
 python ./scripts/init.py
 ```
 
-Ensure default profile configuration points to the canonical manifest:
+Verify the wiki profile points at the selected manifest. A fresh setup includes these fields. Preserve the existing default when adding a profile.
 ```json
 {
   "version": 2,
   "profiles": {
     "wiki": {
-      "manifest": ".agent/learning/vector_knowledge_manifest.json"
+      "backend": "chroma",
+      "manifest": ".agent/learning/vector_wiki_manifest.json"
     }
   },
   "default_profile": "wiki"
@@ -104,10 +107,10 @@ Ensure default profile configuration points to the canonical manifest:
 ## Step 4: Verification and Next Steps
 
 Confirm files generated:
-1. `.agent/learning/vector_knowledge_manifest.json`
+1. `.agent/learning/vector_wiki_manifest.json`
 2. `.agent/learning/vector_profiles.json`
 
 Next actions:
-- Ingest content: `vector-db-ingest` (`python ./scripts/ingest.py --profile wiki --full`)
+- Preview matched files. Use [ingestion](vector-db-ingest.md) with the approved scope. A full rebuild purges the existing collection.
 - Search content: `vector-db-search` (`python ./scripts/query.py "query" --profile wiki`)
 - Audit coverage: `vector-db-audit`

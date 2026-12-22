@@ -158,7 +158,7 @@ def parse_json_to_markdown(file_path: Path) -> str:
         filename = file_path.name
         markdown_output = f"# JSON Data: {filename}\n\n"
         
-        def summarize_obj(obj, indent=0):
+        def summarize_obj(obj: Any, indent: int = 0) -> str:
             """Recursively construct a schema summary string for nested JSON objects."""
             summary = ""
             spacing = "  " * indent

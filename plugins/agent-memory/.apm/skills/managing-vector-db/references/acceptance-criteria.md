@@ -10,7 +10,13 @@
 - Prefer in-process persistence; a server starts only when needed, binds to localhost and is checked before duplicate launch.
 - Keep vector dependencies optional for the other skills. Dependency installation, database writes and model downloads require the selected workflow's authorization.
 
+## Backend verification
+
+For the [selector](selection.md), verify an exact-only case, an incompatible combination and a memory-bound case. For [local profiles](local-indexes.md), test both backends with the same inputs, offline reopen, scoped retrieval, stale refusal, unchanged refresh and cleanup preview. Keep consumer-owned formats separate.
+
 ## Preserved Mode Criteria
+
+The following criteria apply to the original Chroma commands.
 
 - [Initialization](vector-db-init-acceptance-criteria.md)
 - [Search and database sovereignty](vector-db-search-acceptance-criteria.md)
