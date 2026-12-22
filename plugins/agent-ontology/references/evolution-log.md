@@ -7,3 +7,9 @@
 - **Lesson:** a freshness warning is not an access control. Check visibility against current records before any search or ranking.
 - **Test fixtures:** a fixture graph must list the same sources as its `sources.yaml`.
 - **Still open:** `answers.json` and already generated HTML can keep text from a source that was reclassified later.
+
+## 2026-12-22: claims were only reachable through one concept
+
+- **Cause:** lookup ranks concepts and returns claims for the top one, so broad questions missed relevant claims.
+- **Fix:** `--op search` ranks every visible claim with keyword ranking (BM25, standard library only) after the same visibility check.
+- **Still open:** no meaning-based matching; common words in a question can outrank the subject. Measure misses before adding embeddings.
