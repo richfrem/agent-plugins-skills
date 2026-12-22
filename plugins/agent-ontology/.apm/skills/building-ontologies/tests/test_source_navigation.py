@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-_SELF = Path(__file__).resolve().parent
+_SELF = Path(__file__).resolve().parent.parent / "scripts"
 _SKILLS = _SELF.parents[1]
 for _p in (_SELF, _SKILLS / "querying-ontologies" / "scripts", _SKILLS / "publishing-ontologies" / "scripts"):
     if _p.is_dir() and str(_p) not in sys.path:

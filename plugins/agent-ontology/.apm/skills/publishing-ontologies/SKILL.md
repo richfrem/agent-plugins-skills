@@ -12,7 +12,7 @@ Generate default JSON graph exports, offline HTML/D3 reports and learning pages,
 
 ## Constraints
 1. **Read-only on facts.** Never modify authoritative ontology YAML/JSON or overrides during publication.
-2. **Preserve contracts.** Keep existing JSON filenames (`ontology.graph.json`, `ontology.html`), paths, IDs, ordering, provenance and default full payload for downstream compatibility.
+2. **Preserve contracts.** Keep existing JSON filenames (`ontology.graph.json`, `ontology.html`), paths, IDs, ordering, provenance and default full payload for downstream compatibility. Optional `<area>/answers.json` embeds into `ontology.html` only (`LLM generated` / `Current` vs `Stale` badges + `Copy prompt` button on CQ cards), leaving `ontology.graph.json` byte-identical.
 3. **Classification & authorization.** Inspect definitions, overrides, examples and diagnostics for sensitive material before publishing; source filtering alone cannot clear free text. Write only authorized local outputs—never upload or replace external publications automatically.
 4. **Separate optional releases.** Keep analysis reports, RDF/SQL releases, mappings and databases outside legacy consumer output directories.
 

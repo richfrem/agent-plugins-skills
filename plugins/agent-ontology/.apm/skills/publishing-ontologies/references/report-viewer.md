@@ -44,7 +44,7 @@ Run from the `publishing-ontologies/` skill directory:
 ```bash
 npm install                                  # D3/esbuild viewer toolchain, first time only
 node scripts/viewer/build.mjs                # writes assets/viewer-template.html
-python3 -m pytest scripts -q                 # includes test_viewer_design.py
+python3 -m pytest tests -q                 # includes test_viewer_design.py
 python3 scripts/export_ontology_graph.py --manifest <area>/ontology-area.yaml
 ```
 
@@ -57,6 +57,15 @@ Every export includes the skill's learning resource ([schema](../assets/learning
 To read the learning topics without any area, write them as a page of their own (from `publishing-ontologies/`): `python3 scripts/export_ontology_graph.py --meta-only` (or `python3 scripts/export_learning_page.py`) writes `outputs/meta-ontology.html` in `publishing-ontologies/`, which is git-ignored; `--out` writes elsewhere and `--input` takes a patched copy of the seed. Never commit the page: the seed, the schema and `references/meta-ontology.mmd` are the tracked sources, and the command warns when the `.mmd` no longer matches the seed. It uses the same offline viewer, shows only the "Learn ontologies" tab, and leaves out the area-proof topic.
 
 ## Area settings
+
+## Interactive knowledge exploration (`Ask this ontology`)
+
+The generated offline HTML includes a domain-neutral **Ask this ontology** prompt generator at the top of **Questions & coverage** (plus **`Copy prompt`** on **Questions & coverage** and **Explore graph** CQ accordions, and **`Copy analysis request`** on **Concept details**). It runs entirely offline with no backend, API keys, or network calls, deriving suggested questions from `cq_coverage` (or optional `overview.suggested_questions` in `ontology-area.yaml`).
+
+- **Answer only (read-only):** routes the external agent to `querying-ontologies` (`answers.json` CAG-first check matching `export_fingerprint`, then `query_ontology.py`). Never modifies canonical files.
+- **Answer and extend knowledge:** routes to `querying-ontologies`, then `building-ontologies` to reuse/add a CQ, record evidenced claims, preserve provenance/overrides/unreviewed status, validate, and regenerate the report.
+- **Cached summaries (`answers.json`):** optional companion file embedded into `ontology.html` only (leaving `ontology.graph.json` byte-identical). New summaries are flagged `llm_generated` until a human sets `validated`, and badge `Current` vs `Stale — graph updated` against `export_fingerprint`.
+- **Fallback:** if clipboard access is blocked on `file://`, the generated prompt stays selectable in a `<textarea>`.
 
 Optional, in `ontology-area.yaml`:
 

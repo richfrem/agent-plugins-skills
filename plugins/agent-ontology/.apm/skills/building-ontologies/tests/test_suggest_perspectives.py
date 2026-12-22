@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from suggest_perspectives import DEFAULT_PERSPECTIVES, KIND_FAMILY, TYPE_FAMILY, family_of, render_yaml, suggest
 
-CONFIG_JS = Path(__file__).resolve().parent / "viewer" / "src" / "config.js"
+CONFIG_JS = Path(__file__).resolve().parents[2] / "publishing-ontologies" / "scripts" / "viewer" / "src" / "config.js"
 
 
 # Read the `key: "value"` pairs of one exported object in config.js.

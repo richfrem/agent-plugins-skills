@@ -1,0 +1,159 @@
+ontology:
+  name: agent-ontology-self-model
+  version: 0.1.0
+  domain: Operational domain ontology of the agent-ontology plugin itself (institutional knowledge discovery, preservation, modernization, governance, and interoperability)
+  status: draft
+
+competency_questions:
+  - {id: CQ1, question: "What organizational problems does agent-ontology solve and how does it differ from a conventional database ontology?", decision: "Frame product positioning and scope"}
+  - {id: CQ2, question: "Which skill and specialist agents should handle a given build, query, modernization, or publishing task?", decision: "Route user requests with minimal context"}
+  - {id: CQ3, question: "How do the three skills, shared core modules, assets, and dependency manifests depend on one another?", decision: "Assess impact of changing scripts or schemas"}
+  - {id: CQ4, question: "How is an ontology built from policies, manuals, code, and schemas without live production data?", decision: "Execute schema-first discovery safely"}
+  - {id: CQ5, question: "How are evidence provenance, conflicting claims, terminology, and model quality verified?", decision: "Ensure semantic and evidentiary rigor"}
+  - {id: CQ6, question: "How do humans review, correct, and override ontology facts while preserving history across refreshes?", decision: "Enforce human-only approval boundaries"}
+  - {id: CQ7, question: "How does the plugin support legacy modernization, undocumented business-rule recovery, and policy-vs-code reconciliation?", decision: "Separate current state from future requirements"}
+  - {id: CQ8, question: "How are offline HTML/D3 reports, JSON graph exports, RDF/OWL/SKOS/SHACL, and SQL projections produced and governed?", decision: "Select safe publication format and clearance"}
+  - {id: CQ9, question: "How are backward compatibility, stable IDs, and restricted-information boundaries protected?", decision: "Authorize release without breaking consumers"}
+  - {id: CQ10, question: "Where are the real gaps between documented intent, implemented executables, and runtime verification?", decision: "Prioritize follow-up improvements"}
+
+semantic:
+  entities:
+    - id: AgentOntologyPlugin
+      definition: Standalone APM plugin focused on institutional knowledge discovery, organizational understanding, knowledge preservation, and legacy modernization—not primarily a transactional database query or SPARQL engine.
+      serves: [CQ1, CQ2, CQ3, CQ10]
+      evidence: ["SRC-README (plugins/agent-ontology/README.md#L1-L15)", "SRC-APM (plugins/agent-ontology/apm.yml)"]
+      status: observed
+      attributes:
+        - {name: version, type: string, source_of_truth: plugins/agent-ontology/apm.yml, serves: [CQ3], evidence: ["SRC-APM (apm.yml)"], status: observed}
+        - {name: install_requirement, type: string, source_of_truth: plugins/agent-ontology/README.md, serves: [CQ3], evidence: ["SRC-README (install all three skills together)"], status: observed}
+    - id: OntologySkill
+      definition: One of the three cohesive operational skills in agent-ontology (building-ontologies, querying-ontologies, publishing-ontologies) owning its workflows, scripts, assets, tests, and dependency manifests.
+      serves: [CQ2, CQ3, CQ4, CQ7, CQ8]
+      evidence: ["SRC-BUILD-SKILL", "SRC-QUERY-SKILL", "SRC-PUB-SKILL"]
+      status: observed
+      attributes:
+        - {name: owner_scope, type: string, source_of_truth: skill-SKILL.md, serves: [CQ2, CQ3], evidence: ["SRC-BUILD-SKILL", "SRC-QUERY-SKILL", "SRC-PUB-SKILL"], status: observed}
+        - {name: python_runtime_dep, type: string, source_of_truth: skill-requirements.in, serves: [CQ3, CQ8], evidence: ["SRC-DEPS-PUB", "SRC-DEPS-QUERY"], status: observed}
+    - id: SpecialistAgent
+      definition: A registered subagent definition under .apm/agents/ justified by context isolation, sandboxed tool restrictions, or independent adversarial review (model inherit; never a pointer wrapper or human approver).
+      serves: [CQ2, CQ5, CQ7, CQ9]
+      evidence: ["SRC-AGENTS (plugins/agent-ontology/.apm/agents/)"]
+      status: observed
+      attributes:
+        - {name: mutation_boundary, type: string, source_of_truth: agent-frontmatter-tools, serves: [CQ5, CQ6, CQ9], evidence: ["SRC-AGENTS"], status: observed}
+    - id: HumanAuthorityRole
+      definition: A real human governance role (domain SME, business process owner, policy authority, system owner, data steward, security/privacy authority, modernization decision-maker, or publication authority). One person may fill multiple roles; approval is never inferred from title.
+      serves: [CQ6, CQ7, CQ9]
+      evidence: ["SRC-INTERACTIVE (interactive-guide.md#Human authority roles)"]
+      status: observed
+    - id: CoreUtility
+      definition: A single-source deterministic Python module retained under building-ontologies/scripts/ (constants.py, yaml_loader.py, validate_ontology.py, assertions.py, overrides.py, promotion.py, workspace.py, discovery_sources.py, workflow_gate.py, check_sensitivity.py).
+      serves: [CQ3, CQ4, CQ5, CQ6, CQ9]
+      evidence: ["SRC-CONSTANTS", "SRC-WORKFLOW-GATE"]
+      status: observed
+    - id: KnowledgeArtifact
+      definition: A canonical or generated file produced or consumed across the ontology lifecycle (ontology.yaml, sources.yaml, assertions.json, overrides.json, aliases.json, ontology-area.yaml, structured-handoff JSON, ontology.graph.json, ontology.html, scoped exchange releases).
+      serves: [CQ4, CQ5, CQ6, CQ8, CQ9]
+      evidence: ["SRC-BUILD-SKILL", "SRC-PUB-SKILL", "SRC-CONTRACT-TEST"]
+      status: observed
+      lifecycle:
+        states: [draft, verified, reviewed, published, stale]
+        initial: draft
+        transitions:
+          - {from: draft, to: verified}
+          - {from: verified, to: reviewed}
+          - {from: reviewed, to: published}
+          - {from: published, to: stale}
+          - {from: stale, to: verified}
+      attributes:
+        - {name: review_state, type: string, source_of_truth: area-ontology-and-assertions, serves: [CQ6, CQ9], evidence: ["SRC-BUILD-SKILL (Constraint 6)"], status: observed}
+        - {name: classification_ceiling, type: string, source_of_truth: ontology-area.yaml, serves: [CQ8, CQ9], evidence: ["SRC-PUB-SKILL (Constraint 3)"], status: observed}
+    - id: BusinessUseCase
+      definition: One of the 15 institutional knowledge, modernization, onboarding, reconciliation, governance, or interoperability problems that agent-ontology is designed to address.
+      serves: [CQ1, CQ4, CQ7, CQ8, CQ10]
+      evidence: ["SRC-README (Primary use cases table)"]
+      status: observed
+      attributes:
+        - {name: support_status, type: string, source_of_truth: plugins/agent-ontology/README.md, serves: [CQ1, CQ10], evidence: ["SRC-README"], status: observed}
+    - id: PublicationFormat
+      definition: A downstream representation generated from canonical ontology artifacts (JSON graph, offline HTML/D3, learning page, RDF/Turtle, OWL, SKOS, SHACL, JSON-LD, SQLite, PostgreSQL, or documented-only Fuseki/Jena guidance).
+      serves: [CQ8, CQ9, CQ10]
+      evidence: ["SRC-PUB-SKILL", "SRC-EXCHANGE-REF", "SRC-SERVICES-REF"]
+      status: observed
+    - id: GovernanceControl
+      definition: A deterministic or human-gated safeguard enforcing provenance, fail-closed guards, classification limits, human-only review outcomes, override precedence, or golden contract compatibility.
+      serves: [CQ5, CQ6, CQ9, CQ10]
+      evidence: ["SRC-BUILD-SKILL", "SRC-CONTRACT-TEST", "SRC-PUB-SKILL"]
+      status: observed
+    - id: CompatibilityContract
+      definition: Automated regression contract ensuring identical-input byte equality against golden baselines, strict reader acceptance, override survival across refreshes, and redaction in migration assessment.
+      serves: [CQ3, CQ9, CQ10]
+      evidence: ["SRC-CONTRACT-TEST (tests/test_public_contract.py)"]
+      status: observed
+  relationships:
+    - {id: contains_skill, from: AgentOntologyPlugin, to: OntologySkill, cardinality: one-to-many, serves: [CQ2, CQ3], evidence: ["SRC-README"], status: observed}
+    - {id: delegates_to, from: OntologySkill, to: SpecialistAgent, cardinality: one-to-many, serves: [CQ2, CQ5], evidence: ["SRC-AGENTS"], status: observed}
+    - {id: uses_core, from: OntologySkill, to: CoreUtility, cardinality: many-to-many, serves: [CQ3], evidence: ["SRC-WORKFLOW-GATE", "SRC-QUERY-SKILL", "SRC-PUB-SKILL"], status: observed}
+    - {id: produces_artifact, from: OntologySkill, to: KnowledgeArtifact, cardinality: one-to-many, serves: [CQ4, CQ8], evidence: ["SRC-BUILD-SKILL", "SRC-PUB-SKILL"], status: observed}
+    - {id: governs_artifact, from: HumanAuthorityRole, to: KnowledgeArtifact, cardinality: many-to-many, serves: [CQ6, CQ9], evidence: ["SRC-INTERACTIVE", "SRC-BUILD-SKILL"], status: observed}
+    - {id: enforces_control, from: GovernanceControl, to: KnowledgeArtifact, cardinality: many-to-many, serves: [CQ5, CQ6, CQ9], evidence: ["SRC-BUILD-SKILL", "SRC-PUB-SKILL"], status: observed}
+    - {id: supports_use_case, from: OntologySkill, to: BusinessUseCase, cardinality: many-to-many, serves: [CQ1, CQ7], evidence: ["SRC-README"], status: observed}
+    - {id: exports_format, from: OntologySkill, to: PublicationFormat, cardinality: one-to-many, serves: [CQ8], evidence: ["SRC-PUB-SKILL", "SRC-EXCHANGE-REF"], status: observed}
+    - {id: protects_contract, from: CompatibilityContract, to: KnowledgeArtifact, cardinality: many-to-many, serves: [CQ9], evidence: ["SRC-CONTRACT-TEST"], status: observed}
+  metrics:
+    - {id: skill_count, definition: "Exactly three cohesive skills in agent-ontology (building, querying, publishing)", owner: plugin-maintainer, serves: [CQ3], evidence: ["SRC-README"], status: observed}
+    - {id: registered_agent_count, definition: "Five registered specialist agents passing audit_sub_agent.py --strict", owner: plugin-maintainer, serves: [CQ2, CQ10], evidence: ["SRC-AGENTS"], status: observed}
+  axioms:
+    - {id: AX-1, kind: disjoint_with, subject: SpecialistAgent, object: HumanAuthorityRole, evidence: ["SRC-BUILD-SKILL (Constraint 6)", "SRC-INTERACTIVE"], status: observed}
+    - {id: AX-2, kind: disjoint_with, subject: AgentOntologyPlugin, object: PublicationFormat, evidence: ["SRC-README (formats are supporting capabilities)"], status: observed}
+
+kinetic:
+  guards:
+    - id: G-VERIFIED-BEFORE-REVIEW
+      kind: guard
+      entity: KnowledgeArtifact
+      path: review_state
+      check: {min_count: 1, in: [verified, reviewed]}
+      message: Artifacts must be deterministically verified before human review or publication.
+      evidence: ["SRC-WORKFLOW-GATE"]
+      status: observed
+    - id: G-CLASSIFICATION-SET
+      kind: guard
+      entity: KnowledgeArtifact
+      path: classification_ceiling
+      check: {min_count: 1, in: [public, internal, restricted]}
+      message: Every publication requires an explicit classification ceiling.
+      evidence: ["SRC-PUB-SKILL (Constraint 3)"]
+      status: observed
+    - id: INV-REVIEW-HUMAN-ONLY
+      kind: invariant
+      entity: KnowledgeArtifact
+      path: review_state
+      check: {min_count: 1}
+      message: Every artifact tracks its review state explicitly; agents never self-approve.
+      evidence: ["SRC-BUILD-SKILL (Constraint 6)"]
+      status: observed
+  actions:
+    - id: finalize_area
+      entity: KnowledgeArtifact
+      tool: manual
+      risk: medium
+      preconditions: [G-VERIFIED-BEFORE-REVIEW]
+      transition: {from: draft, to: verified}
+      approval: {required: false}
+      serves: [CQ4, CQ5]
+      evidence: ["SRC-WORKFLOW-GATE"]
+      status: observed
+    - id: publish_scoped_release
+      entity: KnowledgeArtifact
+      tool: manual
+      risk: high
+      preconditions: [G-CLASSIFICATION-SET, G-VERIFIED-BEFORE-REVIEW]
+      transition: {from: reviewed, to: published}
+      approval: {required: true, approver_role: publication-authority}
+      serves: [CQ8, CQ9]
+      evidence: ["SRC-PUB-SKILL", "SRC-EXCHANGE-REF"]
+      status: observed
+
+abox:
+  source: plugins/agent-ontology/ (source files inventoried in sources.yaml; no live transactional records)

@@ -12,7 +12,7 @@ Build, maintain, correct and validate one ontology area. Route read-only questio
 
 ## Constraints
 1. **Competency questions first.** Confirm 5-10 questions or decisions before modeling. Every entity, attribute, relationship, metric and action carries `serves: [CQ ids]`; drop what serves none.
-2. **TBox and ABox stay apart.** Definitions, relationships, rules and actions live in `ontology.yaml`. Instance rows stay in `abox.source`, never embedded.
+2. **TBox and ABox stay apart.** Definitions, relationships, rules and actions live in `ontology.yaml`. Instance rows stay in `abox.source`, never embedded. Optional cached LLM answers live separately in `answers.json` (flagged `llm_generated` until human-validated).
 3. **Semantic layer:** canonical entities, `(system, term)` scoped aliases, one `source_of_truth` per attribute, typed directed relationships, lifecycle states and metrics.
 4. **Kinetic layer:** each action maps to one MCP tool, API or `tool: manual`, with closed-world same-entity `kind: guard` preconditions, a state transition and a human approval gate (`kinetic.actions: []` is valid).
 5. **Axioms are never gates.** `axioms` are open-world meaning. `guards` and `invariants` fail closed: value checks need `min_count >= 1`; explicit absence uses `max_count: 0`.
@@ -40,8 +40,8 @@ Never commit, push or merge unless asked. To build or extend a model:
 1. Copy [ontology-template.yaml](assets/ontology-template.yaml) and fill the semantic layer ([semantic-vs-kinetic.md](references/semantic-vs-kinetic.md)) and actions ([owl-shacl-patterns.md](references/owl-shacl-patterns.md)).
 2. With no live rows, stress-test actions on a scratch synthetic ABox with `check_vertical_slice.py`.
 3. Validate with `validate_ontology.py` and fix every error before presenting.
-4. After merging claims, run `workflow_gate.py finalize --manifest <area>/ontology-area.yaml` (runs checks, audits and default export in one call) and explain new islands, orphans and one-link nodes.
-5. Run `review_vocabulary.py`, propose area-specific domains/perspectives with `suggest_perspectives.py`, and record human review decisions (`--require-review` / `--check-promotion`).
+4. After merging claims, run `workflow_gate.py finalize --manifest <area>/ontology-area.yaml` (runs checks, audits and default export in one call). Inspect `islands`, `orphans`, `off_contract_pairs`, `overloaded_labels`, `smell_claims`, and `with_edge_sentence` (plus `scratch/audit-relationships.json` for details) before showing the HTML.
+5. Run `review_vocabulary.py` (check `collisions`, `schema_only`, `graph_only_entities`, and edge directions per [relationship-labels.md](references/relationship-labels.md)), propose area-specific domains/perspectives with `suggest_perspectives.py`, and record human review decisions (`--require-review` / `--check-promotion`).
 
 ## Quick start
 ```bash
@@ -54,7 +54,7 @@ python3 scripts/structured_handoff.py import --manifest <area>/ontology-area.yam
 ```
 
 ## Verification
-`validate_ontology.py <area>/ontology.yaml` exits `0` (clean), `1` (errors), or `2` (unreadable). Completion criteria: [acceptance-criteria.md](references/acceptance-criteria.md). Run `scripts/check_sensitivity.py --area-dir <area>` before export. Maintainers: `python3 -m pytest scripts -q` and `evals/`.
+`validate_ontology.py <area>/ontology.yaml` exits `0` (clean), `1` (errors), or `2` (unreadable). Completion criteria: [acceptance-criteria.md](references/acceptance-criteria.md). Run `scripts/check_sensitivity.py --area-dir <area>` before export. Maintainers: `python3 -m pytest tests -q` and `evals/`.
 
 ## Specialist agents (use only when justified)
 Small batches run directly in this skill. Delegate bounded work to `.apm/agents/` when isolation or independent review helps (handoff carries manifest, revision, CQs, IDs, locators, classification):
@@ -66,4 +66,4 @@ Small batches run directly in this skill. Delegate bounded work to `.apm/agents/
 - **Ingestion & modeling:** [adding-sources-and-discovery.md](references/adding-sources-and-discovery.md) · [domain-analysis.md](references/domain-analysis.md) · [technologies-and-interfaces.md](references/technologies-and-interfaces.md) · [relationship-labels.md](references/relationship-labels.md) · [resolving-unknowns.md](references/resolving-unknowns.md)
 - **Prompts & workflows:** [subagent-extraction-prompt.md](references/subagent-extraction-prompt.md) · [claim-review-prompt.md](references/claim-review-prompt.md) · [ontology-workflow.mmd](references/ontology-workflow.mmd) · [workflows/](references/workflows/)
 - **Templates & migration:** [ontology-template.yaml](assets/ontology-template.yaml) · [workspace-manifest-template.yaml](assets/workspace-manifest-template.yaml) · [aliases-template.json](assets/aliases-template.json) · [override-template.json](assets/override-template.json) · [refresh-runbook-template.md](assets/refresh-runbook-template.md) · [migrating-from-agent-memory.md](references/migrating-from-agent-memory.md)
-- **Worked areas & maintenance:** [order-fulfilment](assets/examples/order-fulfilment/ontology.yaml) · [forms-signature-trace](assets/examples/forms-signature-trace/ontology-area.yaml) · [simulation-rehearsals.md](references/simulation-rehearsals.md)
+- **Worked areas & maintenance:** [agent-ontology (self-model)](assets/examples/agent-ontology/ontology-area.yaml) · [order-fulfilment](assets/examples/order-fulfilment/ontology.yaml) · [forms-signature-trace](assets/examples/forms-signature-trace/ontology-area.yaml) · [simulation-rehearsals.md](references/simulation-rehearsals.md)

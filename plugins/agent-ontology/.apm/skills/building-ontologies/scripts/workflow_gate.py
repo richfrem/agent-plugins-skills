@@ -509,6 +509,9 @@ def finalize_area(manifest: Path, export_flags: tuple[str, ...] = (), no_wave: b
         "ok": True, "validation_errors": 0, "validation_warnings": len(checked["warnings"]),
         "islands": graph["islands"], "orphans": len(graph["orphans"]),
         "near_duplicate_ids": len(graph["near_duplicate_ids"]), "smell_claims": labels["smell_claims"],
+        "off_contract_pairs": len(labels.get("off_contract", [])),
+        "overloaded_labels": len(labels.get("overloaded_labels", [])),
+        "with_edge_sentence": labels.get("with_edge_sentence", 0),
         "nodes": final["nodes"], "edges": final["edges"], "wave_recorded": in_wave,
         "reports": [stored_path(area, graph_file), stored_path(area, labels_file)],
     }

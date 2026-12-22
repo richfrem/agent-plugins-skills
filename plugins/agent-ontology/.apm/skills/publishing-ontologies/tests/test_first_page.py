@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from first_page import first_page_counts, humanize_id, readable_excerpt, worked_example
 
-SRC = Path(__file__).resolve().parent / "viewer" / "src"
+SRC = Path(__file__).resolve().parent.parent / "scripts" / "viewer" / "src"
 
 
 def _graph() -> tuple[list[dict], list[dict]]:
@@ -81,7 +81,7 @@ def test_first_page_has_one_h1_and_safe_links() -> None:
 
 # The optional analogy is defined in the text defaults, shown in the Learn guide's intro, and can be hidden.
 def test_guide_analogy_is_optional() -> None:
-    src = Path(__file__).resolve().parent / "viewer" / "src"
+    src = Path(__file__).resolve().parent.parent / "scripts" / "viewer" / "src"
     text = (src / "intro_text.js").read_text(encoding="utf-8")
     analogy = (src / "analogy.js").read_text(encoding="utf-8")
     learn = (src / "learn.js").read_text(encoding="utf-8")

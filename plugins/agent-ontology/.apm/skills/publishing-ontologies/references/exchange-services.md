@@ -65,7 +65,7 @@ Install requirements.txt, requirements-dev.txt and requirements-exchange.txt. Se
 export ONTOLOGY_DSN="host=$work dbname=postgres"
 initdb -D "$work/pg" -E UTF8
 pg_ctl -D "$work/pg" -l "$work/server.log" -o "-k $work -h ''" start
-DISPOSABLE_POSTGRES=1 python3 -m pytest scripts/test_exchange.py -q -rs
+DISPOSABLE_POSTGRES=1 python3 -m pytest tests/test_exchange.py -q -rs
 pg_ctl -D "$work/pg" stop
 ```
 

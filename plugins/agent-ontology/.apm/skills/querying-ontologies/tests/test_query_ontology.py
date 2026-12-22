@@ -30,7 +30,7 @@ import sys
 import time
 from pathlib import Path
 
-_SELF = Path(__file__).resolve().parent
+_SELF = Path(__file__).resolve().parent.parent / "scripts"
 _SKILLS = _SELF.parents[1]
 for _p in (_SELF, _SKILLS / "building-ontologies" / "scripts", _SKILLS / "publishing-ontologies" / "scripts"):
     if _p.is_dir() and str(_p) not in sys.path:

@@ -23,11 +23,13 @@ Retrieve evidence, answer competency questions, trace dependencies, discover bus
 | Dependency or upstream/downstream impact trace | `query_ontology.py --op trace-impact --id "$concept_id" --direction upstream --max-hops 2` |
 | Business rules, workflow reconstruction or evidence reconciliation | [analyzing/README.md](references/analyzing/README.md) and [operational-discovery.md](references/operational-discovery.md) (`modernization.py`) |
 | Worked policy-vs-code modernization pilot | [closure-pilot.md](references/closure-pilot.md) |
+| Ontology education, plugin guidance or architecture questions | Query shipped meta-ontology `../building-ontologies/assets/examples/agent-ontology/ontology-area.yaml` (`SKILL.md` always governs execution if they disagree) |
 
-### Factual retrieval steps
+### Factual retrieval steps (CAG-first over RAG)
 1. Check workspace match, graph freshness, classification and candidate ranking. If several entities share a label, list their types and IDs and ask which applies.
-2. For viewer-copied requests, pass `--request` and verify the export fingerprint.
-3. Separate what is established, disputed and missing. Cite the shortest supporting source revision, locator and claim ID. Respect recorded human overrides and preserve contrary evidence.
+2. Check `<area>/answers.json` first: if a cached answer matches the current `export_fingerprint`, reuse it and report its status (`llm_generated` vs `validated`).
+3. If missing or stale, synthesize strictly from `query_ontology.py` (for viewer-copied requests, pass `--request` and check `export_fingerprint`), citing source revision, locator and claim ID. Respect human overrides and contrary evidence.
+4. Optionally append/update `<area>/answers.json` with `status: "llm_generated"` and the current `export_fingerprint` (never overwrite a `validated` entry without asking).
 
 ## Quick start
 Owned scripts live in `scripts/` (shared core utilities `constants.py`, `yaml_loader.py`, `validate_ontology.py`, `assertions.py`, `overrides.py`, `workspace.py`, `discovery_sources.py` are resolved from sibling `../building-ontologies/scripts/` without loading `building-ontologies/SKILL.md`):
