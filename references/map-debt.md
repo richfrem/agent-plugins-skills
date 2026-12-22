@@ -2346,3 +2346,14 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Severity:** S
 - **Repeat:** NO
 - **Status:** RESOLVED
+
+### 2026-12-22 — Plugin READMEs kept pre-APM paths
+- **Logged date:** 2026-12-22
+- **Cycle/Session ID:** `df1b0fa1-9711-4f9c-8de5-e50488d3bf44`
+- **Artifact affected:** `plugins/{agent-agentic-os,agent-exploration-cycle,dev-utils}/README.md`
+- **Friction observed:** Links and layout diagrams still pointed at `skills/` instead of `.apm/skills/`, and named a retired skill. No CI check covers README links.
+- **Recommended fix / fix applied:** Corrected the three READMEs. A link check in CI would stop this recurring; not added.
+- **Evidence/repro:** Resolve each relative link in `plugins/*/README.md`.
+- **Severity:** S
+- **Repeat:** YES
+- **Status:** RESOLVED

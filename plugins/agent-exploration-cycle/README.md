@@ -61,14 +61,14 @@ When engineering finds an unknown unknown, `handing-off-to-engineering` scopes a
 ## Process diagrams
 
 Mermaid sources live in the owning skill's `references/`:
-[end-to-end](skills/running-exploration-cycle/references/process-overview.mmd) •
-[one-screen view](skills/running-exploration-cycle/references/high-level-process.mmd) •
-[orchestrator loop](skills/running-exploration-cycle/references/orchestrator-loop.mmd) •
-[capture loop](skills/capturing-business-requirements/references/capture-loop.mmd) •
-[prototyping chain](skills/building-interactive-prototypes/references/prototyping-chain.mmd) •
-[handoff junction](skills/handing-off-to-engineering/references/handoff-junction.mmd) •
-[rescue path](skills/reengineering-vibe-code/references/vibe-reengineering.mmd).
-The process in table form: [process-definition.md](skills/running-exploration-cycle/references/process-definition.md).
+[end-to-end](.apm/skills/running-exploration-cycle/references/process-overview.mmd) •
+[one-screen view](.apm/skills/running-exploration-cycle/references/high-level-process.mmd) •
+[orchestrator loop](.apm/skills/running-exploration-cycle/references/orchestrator-loop.mmd) •
+[capture loop](.apm/skills/capturing-business-requirements/references/capture-loop.mmd) •
+[prototyping chain](.apm/skills/building-interactive-prototypes/references/prototyping-chain.mmd) •
+[handoff junction](.apm/skills/handing-off-to-engineering/references/handoff-junction.mmd) •
+[rescue path](.apm/skills/reengineering-vibe-code/references/vibe-reengineering.mmd).
+The process in table form: [process-definition.md](.apm/skills/running-exploration-cycle/references/process-definition.md).
 
 ## Dispatch and models
 
@@ -76,7 +76,7 @@ Cheap, many-pass work (capture passes, audits, synthesis) can be delegated. Whic
 
 ## Install and use
 
-Installed with APM, like every plugin in this repository: see [INSTALL.md](../../INSTALL.md). There are no external runtime dependencies. For a structured engineering workflow after handoff, this repository's own control plane starts at the `os-control-intake` skill; any other process can consume the framework-neutral handoff package.
+Installed with APM, like every plugin in this repository: see [INSTALL.md](../../INSTALL.md). There are no external runtime dependencies. For a structured engineering workflow after handoff, this repository's own control plane starts at the `intake` mode of the `running-control-plane` skill; any other process can consume the framework-neutral handoff package.
 
 **Experts:** see the [BAE Quick Start](BAE-start-guide.md). **Agents:** the entry point is the `running-exploration-cycle` skill; say "let's explore this idea". The concept in depth: [OVERVIEW.md](OVERVIEW.md).
 
@@ -84,10 +84,11 @@ Installed with APM, like every plugin in this repository: see [INSTALL.md](../..
 
 ```
 agent-exploration-cycle/
-├── agents/        4 independent audit and certification agents
-├── hooks/         SessionStart (injects the bootstrap) and SessionEnd (friction signal)
-├── references/    plugin governance: map debt, evolution log, self-evolution profile
-└── skills/<skill>/{SKILL.md, references/, assets/, scripts/, evals/}
+├── .apm/agents/        4 independent audit and certification agents
+├── .apm/hooks/         SessionStart (injects the bootstrap) and SessionEnd (friction signal)
+├── .apm/skills/<skill>/{SKILL.md, references/, assets/, scripts/, evals/}
+├── references/         plugin governance: map debt, evolution log, self-evolution profile
+└── apm.yml             package manifest
 ```
 
 Every skill is self-contained: its scripts, templates and references live inside it, and each retired skill or agent survives as a reference in the skill that absorbed it.
