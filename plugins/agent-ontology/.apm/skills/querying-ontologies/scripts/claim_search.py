@@ -323,7 +323,7 @@ def format_search(packet: dict[str, Any]) -> str:
     if not packet.get("ok"):
         return f"ERROR ({packet.get('status')}): {packet.get('message')}"
     lines = [f"Search: {packet['query']} | {packet['total_matches']} matches in {packet['claims_searched']} claims"
-             f" | Strategy: {packet['strategy']} | Stale graph: {packet['export_metadata']['stale_graph']}"]
+             f" | Strategy: {packet['strategy']} | Stale graph: {q.stale_text(packet['export_metadata'])}"]
     if packet["fallback_reason"]:
         lines.append(f"Keyword search only: {packet['fallback_reason']}")
     for rank, item in enumerate(packet["results"], 1):

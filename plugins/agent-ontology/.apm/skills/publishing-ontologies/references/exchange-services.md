@@ -35,7 +35,7 @@ Run `python3 scripts/exchange.py compare OLD NEW` within an area. Inspect added,
 }
 ```
 
-Run `python3 scripts/exchange.py federate governance.json AREA_A AREA_B` with vocabulary releases. Only approved pairs activate. Check stale row indexes (zero-based) before using the returned turtle string. Re-review on checksum changes. Cycles and contradictory approved predicates for a pair fail. Keep rationale private. A shared abbreviation may just be an alias. Use exactMatch only after confirming equivalent meaning across all transitive links. Never chain closeMatch, infer owl:sameAs or fetch remote IRIs. Use relatedMatch for associations. Local definitions remain independent.
+Run `python3 scripts/exchange.py federate governance.json RELEASE_A RELEASE_B` with two built vocabulary release folders. Only approved pairs activate. Check stale row indexes (zero-based) before using the returned turtle string. Re-review on checksum changes. Cycles and contradictory approved predicates for a pair fail. Keep rationale private. A shared abbreviation may just be an alias. Use exactMatch only after confirming equivalent meaning across all transitive links. Never chain closeMatch, infer owl:sameAs or fetch remote IRIs. Use relatedMatch for associations. Local definitions remain independent.
 
 ## Apache Jena
 

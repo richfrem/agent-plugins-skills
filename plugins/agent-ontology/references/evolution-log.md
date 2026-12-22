@@ -1,5 +1,24 @@
 # agent-ontology evolution log
 
+## 2026-12-22: Checking saved answers, tested on real questions
+
+A cheap worker checked each saved answer with one shared prompt: one answer first, then two batches, with the prompt fixed between batches. Every saved answer needed a correction. A new question was then answered with the finished process.
+
+| Friction seen | Change |
+|---|---|
+| No process for checking an answer | `checking-answers.md`, `answer-review-prompt.md` and `saved_answers.py review-prompt` |
+| New facts from a registered file had to be edited into JSON by hand | `ingest_claims.py merge --source-id` |
+| `rename` merged claims it had not touched, and one lost its ID | It now merges only claims the rename changed |
+| Nothing showed whether saved quotes still match their files | `ingest_claims.py check-quotes` |
+| A claim said the opposite of its quote, and workers proposed too many claims | The prompt asks for a true sentence, shows a good and a bad example, and allows at most three |
+| Facts came from model training, with no source | Every fact needs a claim, a file or an opened outside source |
+| "Stale graph" did not say what had changed | The warning names the newer inputs |
+| Guides disagreed on claim review and on where to start with documents; the federation command named the wrong inputs | Guides aligned with each other and with the code |
+| The prompt copied from the report told agents to edit `answers.json` by hand | It is shorter and points to the skill's steps |
+| An answer about another skill had no claims, because that skill was not a registered source | Its guides and selection script are now sources and are in the file search list; the answer cites them |
+| A relative `--repo-root` saved `..` as the repository name, so the file could not be opened later | Merge saves the folder's real name, and a test covers it |
+| The report kept showing old answers | The saving checklist ends with regenerating it |
+
 ## 2026-12-22: the self-model lagged behind the plugin, and source files were not searchable
 
 - **Cause:** claims were not refreshed after new features merged. The search indexes held claims and saved questions, and nothing said that the source files themselves were not included.

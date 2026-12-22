@@ -14,6 +14,7 @@ Key Input Dependencies:
 Usage:
     python3 saved_answers.py match --manifest <area>/ontology-area.yaml --question "..."
     python3 saved_answers.py save  --manifest <area>/ontology-area.yaml --entry entry.json
+    python3 saved_answers.py review-prompt --manifest <area>/ontology-area.yaml --id CQ1 --repo-root <repo> --out-dir <folder outside the area>
 
 Script/Function Index:
     load_answers          read answers.json
@@ -23,6 +24,7 @@ Script/Function Index:
     match_questions       closest saved questions with scores and checks
     ask                   saved questions first, then claim search
     save_answer           validate, stamp and store one answer
+    review_prompt         fill in the prompt that checks one saved or new answer
     main                  command line
 """
 
@@ -31,6 +33,8 @@ import hashlib
 import json
 import math
 import os
+import re
+import shlex
 import sys
 import tempfile
 from collections import Counter
@@ -43,6 +47,8 @@ import semantic_index
 
 ANSWERS_FILE = "answers.json"
 MAX_CANDIDATES = 3
+REVIEW_PROMPT = Path(__file__).resolve().parents[1] / "assets" / "answer-review-prompt.md"
+NO_FILE_INDEX = "no search index was given; search the files listed in the area's sources.yaml by keyword"
 REQUIRED_FIELDS = ("id", "question", "summary", "claim_ids")
 ALLOWED_FIELDS = frozenset(
     "id cq_id title category previous_question question summary table bullets sections claim_ids "
@@ -300,8 +306,46 @@ def refresh_questions(corpus: dict[str, Any], index_dir: Path | None = None, dow
     return f"refreshed ({meta['embedded']} newly embedded)"
 
 
+# One command fills the prompt, so every check runs the same way.
+def review_prompt(
+    manifest: Path, repo_root: Path, out_dir: Path, answer_id: str | None, question: str | None, file_search: str | None
+) -> dict[str, Any]:
+    """Write `prompt.md`, `node_ids.txt` and `cqs.txt` for checking one answer to `out_dir`."""
+    import ingest_claims
+
+    corpus, err = claim_search.load_corpus(manifest)
+    if err is not None or corpus is None:
+        return err or {"ok": False, "status": "missing_inputs", "message": "Unable to load the area."}
+    manifest, repo_root, out_dir = manifest.resolve(), repo_root.resolve(), out_dir.resolve()
+    if out_dir.is_relative_to(manifest.parent):
+        return {"ok": False, "status": "invalid_out_dir", "message": "use a folder outside the area"}
+    saved = None
+    if answer_id:
+        shown = visible_questions(corpus)[0]
+        saved = next((a for a in load_answers(manifest.parent)["answers"] if a.get("id") == answer_id and answer_id in shown), None)
+        if saved is None:
+            return {"ok": False, "status": "not_found", "message": f"no visible saved answer {answer_id}"}
+        question = saved["question"]
+    block = re.search(r"```text\n(.*?)\n```", REVIEW_PROMPT.read_text(encoding="utf-8"), re.S)
+    if block is None:
+        raise ValueError(f"no prompt block in {REVIEW_PROMPT.name}")
+    python, scripts = shlex.quote(sys.executable), Path(__file__).resolve().parent
+    values = {
+        "repo": str(repo_root), "output_dir": str(out_dir), "question": str(question),
+        "saved_entry": json.dumps(saved, indent=1, ensure_ascii=False) if saved else "none",
+        "claim_search": f"{python} {shlex.quote(str(scripts / 'query_ontology.py'))} --manifest {shlex.quote(str(manifest))} --op ask --query",
+        "file_search": f'{file_search} "WORDS"' if file_search else NO_FILE_INDEX,
+        "claim_check": f"{python} {shlex.quote(str(Path(ingest_claims.__file__).resolve()))} verify --repo-root {shlex.quote(str(repo_root))} --extraction",
+    }
+    # One pass, so braces inside a saved answer are left alone.
+    text = re.sub(r"\{(" + "|".join(values) + r")\}", lambda m: values[m[1]], block[1])
+    ingest_claims.write_context(manifest, out_dir)
+    (out_dir / "prompt.md").write_text(text + "\n", encoding="utf-8")
+    return {"ok": True, "status": "written", "prompt": str(out_dir / "prompt.md"), "saved_status": saved.get("status") if saved else None}
+
+
 def main(argv: list[str] | None = None) -> int:
-    """Match a question or save an answer."""
+    """Match a question, save an answer or write a review prompt."""
     parser = argparse.ArgumentParser(description="Match and save answers in answers.json.")
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("match", "save"):
@@ -310,8 +354,21 @@ def main(argv: list[str] | None = None) -> int:
         sub.add_argument("--index-dir", type=Path, help="Default: <area>/search-index")
         sub.add_argument("--question" if name == "match" else "--entry", required=True,
                          help="New question" if name == "match" else "JSON file holding one answer, or - for stdin")
+    review = commands.add_parser("review-prompt", help="Fill in the prompt that checks one answer")
+    review.add_argument("--manifest", required=True, type=Path)
+    which = review.add_mutually_exclusive_group(required=True)
+    which.add_argument("--id", help="Saved answer to check")
+    which.add_argument("--question", help="New question to answer")
+    review.add_argument("--repo-root", required=True, type=Path)
+    review.add_argument("--out-dir", required=True, type=Path, help="Folder outside the area for the prompt and the result")
+    review.add_argument("--file-search", help="Command that searches the source files; the words are added at the end")
     args = parser.parse_args(argv)
-    if args.command == "save":
+    if args.command == "review-prompt":
+        try:
+            packet = review_prompt(args.manifest, args.repo_root, args.out_dir, args.id, args.question, args.file_search)
+        except (OSError, ValueError) as exc:
+            packet = {"ok": False, "status": "not_written", "message": str(exc)}
+    elif args.command == "save":
         try:
             raw = sys.stdin.read() if args.entry == "-" else Path(args.entry).read_text(encoding="utf-8")
             packet = save_answer(json.loads(raw), args.manifest, args.index_dir)
