@@ -21,3 +21,23 @@
 - **Lesson:** rewording a question helped more than changing the ranking method.
 - **Lesson:** reciprocal rank fusion buried claims that were strong in only one list. Alternating between lists did better here.
 - **Still open:** test on fresh questions with a human judge, and score written answers, before changing the default.
+
+## 2026-12-22: semantic index lifecycle, tested on the plugin's own ontology first
+
+- **Added:** export refreshes an existing index; unchanged claims reuse their vectors; an existing `.gitignore` is kept.
+- **Why reuse was needed:** a full build of about 6,400 claims took about a minute on several cores, too much to repeat on every export.
+- **Pilot, 41 claims, 10 fresh questions:** answers scored 3.5 with keyword search, 7.5 with hybrid, 9 with hybrid and rewordings. On a 6,400-claim area, written answers scored the same with keyword and hybrid; rewording was what helped. One AI judge, small samples. Keyword stays the default.
+- **Fusion:** reciprocal rank fusion and alternating were close on fresh questions (alternating 8, RRF 7 of 22; 16 and 14 with rewordings; equal on the small area). Kept alternating. Exact IDs come first in both.
+- **Cut-off:** 0.63, tuned on one large area, dropped half the right answers in a small one. Now 0.55.
+- **Lesson:** search cannot find what was never recorded. Three questions answered in the plugin's own references had no claim in its ontology.
+- **Still open:** `export_fingerprint` does not change when claim text changes, and answers cached from a source that is later restricted stay in the HTML.
+
+### Known failing publishing tests (not caused by this work)
+
+| Test | Cause | Proposed fix |
+|---|---|---|
+| `test_first_page_has_one_h1_and_safe_links` | Outdated count. `overview.js` now builds three tabs, each with its own heading; only one tab shows at a time. | Check one heading per tab |
+| `test_tabs_aria_valid` | Outdated count. The page has 7 tabs and 7 matching panels; the test expects 6. | Compare tabs with panels instead of a fixed number |
+| `test_meta_mermaid_in_sync_and_preview_ignored` | Real gap. The root `.gitignore` still names the old `building-ontologies/outputs/` folder, so the generated page in `publishing-ontologies/outputs/` could be committed. | Add the new folder to `.gitignore` |
+
+CI does not run this plugin's skill tests, so these went unnoticed.

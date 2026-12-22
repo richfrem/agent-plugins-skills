@@ -33,8 +33,9 @@ import query_ontology as q
 import semantic_index
 
 STRATEGIES = ("lexical", "semantic", "hybrid")
-# Cosine below this is treated as unrelated, so a nearest neighbour cannot force an answer.
-MIN_COSINE = 0.63
+# Cosine below this is dropped. It removes most unrelated claims, not all, so a hit is only a lead.
+# A stricter value lost real matches in a small area.
+MIN_COSINE = 0.55
 BM25_K1 = 1.2
 BM25_B = 0.75
 # Words that carry a question's grammar, not its subject. Concept lookup keeps its own shorter list.

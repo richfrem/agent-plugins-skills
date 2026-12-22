@@ -18,7 +18,9 @@ Script/Function Index:
     index_path          where an area's index lives
     corpus_digest       hash of the exact text that was embedded
     embed               turn text into unit vectors with the local model
-    build_index         embed all passages and write one file atomically
+    _reusable_vectors   vectors already stored for unchanged passages
+    _keep_out_of_git    ignore the index without touching existing ignore rules
+    build_index         embed new or changed passages and write one file atomically
     score_claims        best cosine score per claim for a query
     main                build command
 """
@@ -33,7 +35,7 @@ from pathlib import Path
 from typing import Any
 
 MODEL_NAME = "BAAI/bge-small-en-v1.5"
-INDEX_FORMAT = 1
+INDEX_FORMAT = 2
 INDEX_FILE = "claims.npz"
 MODEL_CACHE = Path(os.environ.get("ONTOLOGY_MODEL_CACHE", Path.home() / ".cache" / "ontology-search"))
 
@@ -88,24 +90,55 @@ def embed(model: Any, texts: list[str], is_query: bool = False) -> Any:
     return rows / np.clip(np.linalg.norm(rows, axis=1, keepdims=True), 1e-12, None)
 
 
+# Key by passage text: a claim whose wording and evidence are unchanged keeps its vector.
+def _reusable_vectors(target: Path, model_sha: str) -> dict[str, Any]:
+    """Return `{passage_hash: vector}` from the current index if the same model built it."""
+    import numpy as np
+
+    try:
+        with np.load(target, allow_pickle=False) as data:
+            meta = json.loads(str(data["meta"]))
+            if (meta.get("format"), meta.get("model"), meta.get("model_sha256")) != (INDEX_FORMAT, MODEL_NAME, model_sha):
+                return {}
+            return dict(zip(data["hashes"].tolist(), data["vectors"]))
+    except Exception:  # no index yet, or an unreadable one: embed everything
+        return {}
+
+
+def _keep_out_of_git(folder: Path) -> None:
+    """Add an ignore rule for the index, preserving any existing `.gitignore`."""
+    ignore = folder / ".gitignore"
+    current = ignore.read_text(encoding="utf-8") if ignore.exists() else ""
+    if not {"*", INDEX_FILE} & {line.strip() for line in current.splitlines()}:
+        gap = "\n" if current and not current.endswith("\n") else ""
+        ignore.write_text(f"{current}{gap}{INDEX_FILE}\n" if current else "*\n", encoding="utf-8")
+
+
 # Write to a temporary file first so an interrupted build leaves the old index intact.
 def build_index(passages: dict[str, list[str]], ceiling: str, target: Path, download: bool = False) -> dict[str, Any]:
-    """Embed `passages` and replace the index at `target`."""
+    """Embed new or changed passages, reuse the rest, and replace the index at `target`."""
     model = _load_model(download)
     import numpy as np
 
+    model_sha = _model_sha256()
     owners = [aid for aid in sorted(passages) for _ in passages[aid]]
-    vectors = embed(model, [text for aid in sorted(passages) for text in passages[aid]])
+    texts = [text for aid in sorted(passages) for text in passages[aid]]
+    hashes = [hashlib.sha256(text.encode("utf-8")).hexdigest() for text in texts]
+    known = _reusable_vectors(target, model_sha)
+    todo = {key: text for key, text in zip(hashes, texts) if key not in known}
+    if todo:
+        known.update(zip(todo, embed(model, list(todo.values()))))
+    vectors = np.array([known[key] for key in hashes], dtype=np.float32)
     if len(vectors) != len(owners) or not np.isfinite(vectors).all():
         raise IndexUnavailable("the model returned missing or invalid vectors")
-    meta = {"format": INDEX_FORMAT, "model": MODEL_NAME, "model_sha256": _model_sha256(),
-            "digest": corpus_digest(passages, ceiling), "claims": len(passages), "vectors": len(owners)}
+    meta = {"format": INDEX_FORMAT, "model": MODEL_NAME, "model_sha256": model_sha,
+            "digest": corpus_digest(passages, ceiling), "claims": len(passages), "vectors": len(owners), "embedded": len(todo)}
     target.parent.mkdir(parents=True, exist_ok=True)
-    (target.parent / ".gitignore").write_text("*\n", encoding="utf-8")
+    _keep_out_of_git(target.parent)
     handle, tmp = tempfile.mkstemp(dir=target.parent, suffix=".npz")
     os.close(handle)
     try:
-        np.savez(tmp, vectors=vectors, owners=np.array(owners), meta=np.array(json.dumps(meta)))
+        np.savez(tmp, vectors=vectors, owners=np.array(owners), hashes=np.array(hashes), meta=np.array(json.dumps(meta)))
         os.replace(tmp, target)
     finally:
         Path(tmp).unlink(missing_ok=True)
@@ -156,7 +189,7 @@ def main(argv: list[str] | None = None) -> int:
     except IndexUnavailable as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
-    print(f"Indexed {meta['claims']} claims ({meta['vectors']} vectors) in {target}")
+    print(f"Indexed {meta['claims']} claims ({meta['vectors']} vectors, {meta['embedded']} newly embedded) in {target}")
     return 0
 
 

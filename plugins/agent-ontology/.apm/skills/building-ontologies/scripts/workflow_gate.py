@@ -513,6 +513,7 @@ def finalize_area(manifest: Path, export_flags: tuple[str, ...] = (), no_wave: b
         "overloaded_labels": len(labels.get("overloaded_labels", [])),
         "with_edge_sentence": labels.get("with_edge_sentence", 0),
         "nodes": final["nodes"], "edges": final["edges"], "wave_recorded": in_wave,
+        **({"search_index": final["search_index"]} if final.get("search_index") else {}),
         "reports": [stored_path(area, graph_file), stored_path(area, labels_file)],
     }
 

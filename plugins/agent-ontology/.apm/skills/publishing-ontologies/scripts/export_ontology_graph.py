@@ -32,6 +32,7 @@ Index:
 import argparse
 import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -744,6 +745,28 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# Refresh an existing vector index so nobody has to remember a second command.
+def _refresh_search_index(manifest: str | None, out_json: Path | None) -> str | None:
+    """Return None if the area has no index, else `refreshed` or why it was not."""
+    if not manifest or out_json is None:
+        return None
+    from workspace import DEFAULT_PATHS
+
+    area_dir = Path(manifest).resolve().parent
+    doc = load_yaml_file(Path(manifest))
+    declared = (doc.get("paths") or {}).get("graph") if isinstance(doc, dict) else None
+    graph_path = (area_dir / (declared or DEFAULT_PATHS["graph"])).resolve()
+    if out_json.resolve() != graph_path or not (area_dir / "outputs" / "search" / "claims.npz").exists():
+        return None
+    script = Path(__file__).resolve().parents[2] / "querying-ontologies" / "scripts" / "semantic_index.py"
+    if not script.is_file():
+        return "not refreshed: querying-ontologies is not installed"
+    result = subprocess.run([sys.executable, str(script), "--manifest", str(manifest)], capture_output=True, text=True)
+    if result.returncode == 0:
+        return "refreshed"
+    return f"not refreshed, keyword search will be used: {(result.stderr.strip().splitlines() or ['unknown error'])[-1]}"
+
+
 # Command line entry point.
 def main(argv: list[str] | None = None) -> int:
     """Load inputs, build graph, write JSON and/or HTML, and return exit code."""
@@ -850,8 +873,10 @@ def main(argv: list[str] | None = None) -> int:
             if isinstance(ans_list, list) and ans_list:
                 html_graph["answers"] = [a for a in ans_list if isinstance(a, dict)]
         io_paths["out_html"].write_text(render_html(html_graph), encoding="utf-8")
+    search_index = _refresh_search_index(args.manifest, io_paths["out_json"])
     print(json.dumps({
         "ok": True,
+        **({"search_index": search_index} if search_index else {}),
         "nodes": len(graph["nodes"]),
         "edges": len(graph["edges"]),
         "out_json": str(io_paths["out_json"]) if io_paths["out_json"] else None,

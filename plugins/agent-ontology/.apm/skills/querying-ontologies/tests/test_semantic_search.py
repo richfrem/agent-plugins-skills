@@ -106,3 +106,38 @@ def test_repeated_evidence_is_shown_once(tmp_path: Path) -> None:
 
 def test_alternate_keeps_a_claim_strong_in_one_list() -> None:
     assert alternate(["a", "b"], ["c", "b", "d"]) == ["a", "c", "b", "d"]
+
+
+def test_rebuild_embeds_only_changed_claims(tmp_path: Path) -> None:
+    corpus = load_corpus(_area(tmp_path))[0]
+    target = tmp_path / "claims.npz"
+    passages = corpus["passages"]
+    assert semantic_index.build_index(passages, "internal", target)["embedded"] == 2
+    assert semantic_index.build_index(passages, "internal", target)["embedded"] == 0
+    changed = {**passages, "A1": ["gizmo is new text"]}
+    assert semantic_index.build_index(changed, "internal", target)["embedded"] == 1
+    fresh = tmp_path / "fresh.npz"
+    semantic_index.build_index(changed, "internal", fresh)
+    with np.load(target) as reused, np.load(fresh) as full:
+        assert np.allclose(reused["vectors"], full["vectors"]) and (reused["owners"] == full["owners"]).all()
+    semantic_index.build_index({"A2": passages["A2"]}, "internal", target)
+    with np.load(target) as pruned:
+        assert pruned["owners"].tolist() == ["A2"]
+
+
+def test_different_model_files_reuse_nothing(tmp_path: Path, monkeypatch) -> None:
+    passages = load_corpus(_area(tmp_path))[0]["passages"]
+    target = tmp_path / "claims.npz"
+    semantic_index.build_index(passages, "internal", target)
+    monkeypatch.setattr(semantic_index, "_model_sha256", lambda: "other")
+    assert semantic_index.build_index(passages, "internal", target)["embedded"] == 2
+
+
+@pytest.mark.parametrize(("before", "after"), [
+    (None, "*\n"), ("*.tmp\n!keep.md", "*.tmp\n!keep.md\nclaims.npz\n"), ("*\n!notes.md\n", "*\n!notes.md\n"),
+])
+def test_existing_gitignore_is_preserved(tmp_path: Path, before: str | None, after: str) -> None:
+    if before is not None:
+        (tmp_path / ".gitignore").write_text(before)
+    semantic_index.build_index({"A1": ["widget"]}, "internal", tmp_path / "claims.npz")
+    assert (tmp_path / ".gitignore").read_text() == after

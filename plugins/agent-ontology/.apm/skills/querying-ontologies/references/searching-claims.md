@@ -35,11 +35,13 @@ It needs a one-time setup. Ask the user first, because it installs packages and 
 
 ```bash
 pip install -r requirements-semantic.txt
-python3 scripts/semantic_index.py --manifest "$manifest" --download-model   # first time
-python3 scripts/semantic_index.py --manifest "$manifest"                    # after each export
+python3 scripts/semantic_index.py --manifest "$manifest" --download-model
 ```
 
+- **No second command to remember.** Once the index exists, exporting the area with `publishing-ontologies` refreshes it. Unchanged claims keep their vectors, so only new or edited claims are embedded. The export prints `search_index: refreshed`, or why it was not.
 - Questions and claims are embedded on this machine and are not sent anywhere.
 - The packages need a Python version that `onnxruntime` supports. In December 2026 that excluded 3.15; 3.13 was tested.
 - The index goes to `<area>/outputs/search/` and ignores itself in git. It contains no claim text, but it is derived from claims, so handle it at the area's classification and do not publish it.
+- An unrelated question can still return weak matches. If none of them answers it, say the area does not cover it.
+- To stop using it, delete `<area>/outputs/search/`.
 - If the claims, their visibility or the model change, the index is refused and hybrid falls back to keyword search.

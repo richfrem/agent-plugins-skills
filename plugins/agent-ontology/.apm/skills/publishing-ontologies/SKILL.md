@@ -24,6 +24,11 @@ Generate default JSON graph exports, offline HTML/D3 reports and learning pages,
 | PostgreSQL, Fuseki, Apache Jena or federation mappings | [exchange-services.md](references/exchange-services.md) |
 | Downstream JSON/HTML regression check | `scripts/check_publication.py` |
 
+### Semantic search index (optional)
+- **First time:** offer it once, when users ask questions in words the area does not use. With the user's agreement, set it up as described in `querying-ontologies` ([searching-claims.md](../querying-ontologies/references/searching-claims.md)).
+- **After that:** every export of the area's own graph refreshes an existing index. Report `search_index` from the output. A failed refresh never fails the export; searches fall back to keywords.
+- Never include `outputs/search/` in a release.
+
 ### Viewer report steps
 1. For supplied exports, read as delivered; for a pending merge, finalize in `building-ontologies` first.
 2. Run `check_sensitivity.py` and review free text; use `--omit-restricted` only when omissions are authorized.

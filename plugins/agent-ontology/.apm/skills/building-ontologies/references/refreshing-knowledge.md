@@ -27,7 +27,7 @@ During active delivery, treat refresh as a **continuous bidirectional feedback l
 4. **Agree the scope** with the user and wait. Large areas are refreshed in batches.
 5. **Re-extract** only the changed material, following [guided-ingestion.md](guided-ingestion.md).
 6. **Record revisions** as described in "Revising an existing source" in [adding-sources-and-discovery.md](adding-sources-and-discovery.md).
-7. **Validate, regenerate and spot-check** with `validate_ontology.py`, `export_ontology_graph.py` and `query_ontology.py` on the affected topics.
+7. **Validate, regenerate and spot-check** with `validate_ontology.py`, `export_ontology_graph.py` and `query_ontology.py` on the affected topics. If the area has a semantic index, the export refreshes it too. Read `search_index` in the output: anything other than `refreshed` means searches use keywords only until it is fixed.
 8. **Save baselines** for the repositories you refreshed, and update the runbook's last-refreshed record.
 
 ## Detecting change by source type
