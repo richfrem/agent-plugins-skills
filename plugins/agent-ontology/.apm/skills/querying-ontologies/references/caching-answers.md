@@ -8,14 +8,14 @@ Only `<area>/answers.json`, and the HTML regenerated from it. Keep `ontology.yam
 
 ## 1. Look for an existing answer
 
-Compare the question with the entries in `answers.json` and the competency questions in `ontology.yaml`. Match on meaning, not only wording.
+Run `--op ask` ([how to read it](answering-knowledge-questions.md)). It compares the question with every saved one by exact wording, keywords, phrases and, when set up, meaning. Judge the candidates with [answer-reuse-prompt.md](../assets/answer-reuse-prompt.md). Also check the competency questions in `ontology.yaml`.
 
 - **Validated entry:** never overwrite it. If it looks wrong, tell the user.
 - **Same question, still sound:** reuse it and state its status.
 - **Same question, out of date:** update that entry and keep its `id`.
 - **New question:** add an entry with a new, unique `id`. Set `cq_id` only for a competency question.
 
-**"Current" is a weak signal.** `export_fingerprint` covers the ontology name, version, classification ceiling and the node and edge IDs. It does not cover claim text, evidence, review status, conflicts or overrides. Before relying on a cached answer, open its `claim_ids` and check that they still support it.
+**"Current" is a weak signal.** `export_fingerprint` covers the ontology name, version, classification ceiling and the node and edge IDs. It does not cover claim text, evidence, review status, conflicts or overrides. `evidence_digest` does, for the claims an answer cites. Answers saved before it existed are always sent to review: open their `claim_ids` and check that they still support the answer.
 
 ## 2. Gather evidence
 
@@ -34,14 +34,22 @@ Follow [answers.schema.json](../../publishing-ontologies/assets/answers.schema.j
 - Say whether something is required by policy, set in configuration or observed. A design document does not prove that something is running.
 - If the ontology answers only part of the question, say which part. Put the rest in `gap_note`, with the source that would close it.
 - Label general knowledge as general knowledge, or leave it out.
-- Set `status: "llm_generated"`, `generated_by`, `generated_on` and the graph's current `export_fingerprint`.
+- Leave out `status`, `export_fingerprint` and `evidence_digest`. The save script writes them.
+
+Put the entry in a JSON file outside the area and save it:
+
+```bash
+python3 scripts/saved_answers.py save --manifest "$manifest" --entry "$entry_file"
+```
+
+An existing `id` updates that entry. The script refuses missing or unknown fields, claims that are hidden or replaced, a duplicate question under another `id`, and any change to a validated answer. It then updates the question embeddings and leaves the claim embeddings alone. Saving stamps the evidence as checked, so never save an old answer again without checking its claims.
 
 ## 4. Check it
 
-The exporter does not validate this file against the schema. It does withhold from the HTML any answer that cites a claim missing from the export, and lists it under `answers_withheld`. In a reduced export it also withholds answers with no `claim_ids`. It cannot tell whether the wording itself gives something away. Before exporting:
+The save script checks the entry it saves. The exporter does not validate this file against the schema. It does withhold from the HTML any answer that cites a claim missing from the export, and lists it under `answers_withheld`. In a reduced export it also withholds answers with no `claim_ids`. It cannot tell whether the wording itself gives something away. Before exporting:
 
 1. Read each answer for restricted or personal detail that its cited claims do not cover.
-2. Run this check. It needs no extra packages:
+2. If the file was edited by hand, run this check. It needs no extra packages:
 
 ```sh
 python3 - "$area" <<'PY'

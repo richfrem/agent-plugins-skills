@@ -3,9 +3,10 @@ semantic_index.py
 =================
 
 Purpose:
-    Build and read a local vector index of the claims visible in a knowledge
-    area. Optional: keyword search works without it. Embedding runs on this
-    machine; claim text is never sent anywhere.
+    Build and read two local vector indexes for a knowledge area:
+    claims.npz (evidence) and questions.npz (saved questions). They are kept
+    apart because saved answers are not evidence. Optional: keyword matching
+    works without them. Embedding runs on this machine; no text is sent anywhere.
 
 Key Input Dependencies:
     requirements-semantic.txt (fastembed, numpy). Imported only when used.
@@ -22,6 +23,7 @@ Script/Function Index:
     _keep_out_of_git    ignore the index without touching existing ignore rules
     build_index         embed new or changed passages and write one file atomically
     score_claims        best cosine score per claim for a query
+    score_texts         the same for a small set, embedding anything missing in memory
     main                build command
 """
 
@@ -37,6 +39,7 @@ from typing import Any
 MODEL_NAME = "BAAI/bge-small-en-v1.5"
 INDEX_FORMAT = 2
 INDEX_FILE = "claims.npz"
+QUESTIONS_FILE = "questions.npz"
 MODEL_CACHE = Path(os.environ.get("ONTOLOGY_MODEL_CACHE", Path.home() / ".cache" / "ontology-search"))
 
 
@@ -45,9 +48,9 @@ class IndexUnavailable(Exception):
 
 
 # Keep the derived index beside the other outputs unless told otherwise.
-def index_path(area_dir: Path, index_dir: Path | None = None) -> Path:
+def index_path(area_dir: Path, index_dir: Path | None = None, name: str = INDEX_FILE) -> Path:
     """Return the index file path for an area."""
-    return (index_dir or area_dir / "outputs" / "search") / INDEX_FILE
+    return (index_dir or area_dir / "outputs" / "search") / name
 
 
 # A text, visibility or model-name change gives a different digest.
@@ -105,13 +108,13 @@ def _reusable_vectors(target: Path, model_sha: str) -> dict[str, Any]:
         return {}
 
 
-def _keep_out_of_git(folder: Path) -> None:
+def _keep_out_of_git(folder: Path, name: str) -> None:
     """Add an ignore rule for the index, preserving any existing `.gitignore`."""
     ignore = folder / ".gitignore"
     current = ignore.read_text(encoding="utf-8") if ignore.exists() else ""
-    if not {"*", INDEX_FILE} & {line.strip() for line in current.splitlines()}:
+    if not {"*", name} & {line.strip() for line in current.splitlines()}:
         gap = "\n" if current and not current.endswith("\n") else ""
-        ignore.write_text(f"{current}{gap}{INDEX_FILE}\n" if current else "*\n", encoding="utf-8")
+        ignore.write_text(f"{current}{gap}{name}\n" if current else "*\n", encoding="utf-8")
 
 
 # Write to a temporary file first so an interrupted build leaves the old index intact.
@@ -134,7 +137,7 @@ def build_index(passages: dict[str, list[str]], ceiling: str, target: Path, down
     meta = {"format": INDEX_FORMAT, "model": MODEL_NAME, "model_sha256": model_sha,
             "digest": corpus_digest(passages, ceiling), "claims": len(passages), "vectors": len(owners), "embedded": len(todo)}
     target.parent.mkdir(parents=True, exist_ok=True)
-    _keep_out_of_git(target.parent)
+    _keep_out_of_git(target.parent, target.name)
     handle, tmp = tempfile.mkstemp(dir=target.parent, suffix=".npz")
     os.close(handle)
     try:
@@ -170,11 +173,25 @@ def score_claims(query: str, passages: dict[str, list[str]], ceiling: str, targe
     return best
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Build the index for one area."""
-    from claim_search import load_corpus
+# Saved questions are few, so a missing or outdated index costs little: embed the gap in memory.
+def score_texts(query: str, passages: dict[str, list[str]], target: Path) -> dict[str, float]:
+    """Return `{id: best cosine}`; reads `target` for known vectors and writes nothing."""
+    model = _load_model()
+    known = _reusable_vectors(target, _model_sha256())
+    keys = {text: hashlib.sha256(text.encode("utf-8")).hexdigest() for texts in passages.values() for text in texts}
+    todo = [text for text, key in keys.items() if key not in known]
+    if todo:
+        known.update(zip((keys[t] for t in todo), embed(model, todo)))
+    asked = embed(model, [query], is_query=False)[0]
+    return {aid: max(float(known[keys[t]] @ asked) for t in texts) for aid, texts in passages.items() if texts}
 
-    parser = argparse.ArgumentParser(description="Build the optional local vector index for claim search.")
+
+def main(argv: list[str] | None = None) -> int:
+    """Build both indexes for one area."""
+    from claim_search import load_corpus
+    from saved_answers import refresh_questions
+
+    parser = argparse.ArgumentParser(description="Build the optional local vector indexes for claims and saved questions.")
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--index-dir", type=Path, help="Default: <area>/outputs/search")
     parser.add_argument("--download-model", action="store_true", help="Allow the public model to be downloaded once")
@@ -190,6 +207,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     print(f"Indexed {meta['claims']} claims ({meta['vectors']} vectors, {meta['embedded']} newly embedded) in {target}")
+    try:
+        questions = refresh_questions(corpus, args.index_dir)
+    except (OSError, ValueError) as exc:
+        questions = f"not refreshed: {exc}"
+    print(f"Saved questions: {questions}")
+    if not questions.startswith("refreshed"):
+        print(f"ERROR: saved questions {questions}", file=sys.stderr)
+        return 1
     return 0
 
 

@@ -1286,7 +1286,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--area", help="Knowledge area id or title (used with --repo)")
     parser.add_argument("--query", default="", help="Short concept/keyword query extracted from the user question")
     parser.add_argument("--id", dest="concept_id", default=None, help="Exact concept node ID (e.g. resource:OrderService)")
-    parser.add_argument("--op", default="query", choices=["query", "search", "compare-control", "trace-impact", "evidence-gaps", "readiness"], help="Analysis operation")
+    parser.add_argument("--op", default="query", choices=["query", "ask", "search", "compare-control", "trace-impact", "evidence-gaps", "readiness"], help="Analysis operation")
     parser.add_argument("--cq", help="Optional competency question ID filter (e.g. CQ6)")
     parser.add_argument("--direction", default="both", choices=["upstream", "downstream", "both"], help="Traversal direction for trace-impact")
     parser.add_argument("--max-hops", type=int, default=2, help="Max hops for trace-impact")
@@ -1295,7 +1295,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-relationships", type=int, default=DEFAULT_MAX_RELATIONSHIPS)
     parser.add_argument("--max-assertions", type=int, default=DEFAULT_MAX_ASSERTIONS)
     parser.add_argument("--max-related", type=int, default=DEFAULT_MAX_RELATED)
-    parser.add_argument("--strategy", default="lexical", choices=["lexical", "semantic", "hybrid"], help="Ranking for --op search")
+    parser.add_argument("--strategy", choices=["lexical", "semantic", "hybrid"], help="Claim ranking; default hybrid for --op ask, lexical for --op search")
+    parser.add_argument("--also", action="append", default=[], help="A rewording to search as well (repeatable; --op ask or search)")
     parser.add_argument("--index-dir", type=Path, help="Vector index folder for semantic or hybrid search")
     parser.add_argument("--json", action="store_true", help="Emit structured JSON retrieval packet")
     return parser
@@ -1316,6 +1317,21 @@ def main(argv: list[str] | None = None) -> int:
     if op in ("query", "compare-control", "trace-impact") and not query.strip():
         print(json.dumps({"ok": False, "status": "missing_query", "message": f"--query, --id, or --request concept_id is required for op={op}"}), file=sys.stderr)
         return 1
+    if op == "ask":
+        from saved_answers import ask, format_ask
+
+        packet = ask(
+            str(req.get("query") or args.query),
+            manifest=Path(args.manifest) if args.manifest else None,
+            repo=Path(args.repo) if args.repo else None,
+            area=args.area or req.get("area_id"),
+            also=args.also,
+            max_assertions=args.max_assertions,
+            strategy=args.strategy or "hybrid",
+            index_dir=args.index_dir,
+        )
+        print(json.dumps(packet, indent=2, sort_keys=True) if args.json else format_ask(packet))
+        return EXIT_OK if packet.get("ok") else EXIT_ERRORS
     if op == "search":
         from claim_search import format_search, search_claims
 
@@ -1325,8 +1341,9 @@ def main(argv: list[str] | None = None) -> int:
             repo=Path(args.repo) if args.repo else None,
             area=args.area or req.get("area_id"),
             max_assertions=args.max_assertions,
-            strategy=args.strategy,
+            strategy=args.strategy or "lexical",
             index_dir=args.index_dir,
+            also=args.also,
         )
         print(json.dumps(packet, indent=2, sort_keys=True) if args.json else format_search(packet))
         return EXIT_OK if packet.get("ok") else EXIT_ERRORS

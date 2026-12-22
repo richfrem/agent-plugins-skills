@@ -165,8 +165,10 @@ def load_corpus(
     nodes = {str(n["id"]): n for n in graph.get("nodes", [])}
     labels = {nid: str(n.get("label", "")) for nid, n in nodes.items()}
     claims = {aid: a for aid, a in assertions.items() if not a.get("superseded_by_override")}
+    superseded = set(assertions) - set(claims)
     return {
         "manifest": mpath, "ceiling": ceiling, "sources": sources, "claims": claims, "labels": labels,
+        "superseded": superseded,
         "overridden": {nid for nid, n in nodes.items() if n.get("has_human_override")},
         "terms": {aid: _with_phrases(_terms(_claim_text(aid, a, labels, aliases))) for aid, a in claims.items()},
         "passages": {aid: _passages(a, labels) for aid, a in claims.items()},
@@ -213,16 +215,28 @@ def search_claims(
     max_assertions: int = q.DEFAULT_MAX_ASSERTIONS,
     strategy: str = "lexical",
     index_dir: Path | None = None,
+    also: list[str] | None = None,
+    corpus: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Return ranked claims with citations, or an error payload."""
+    """Return ranked claims with citations, or an error payload.
+
+    `also` holds rewordings: each is searched on its own and the best of every list is kept.
+    """
     if not _terms(query) or max_assertions < 1 or strategy not in STRATEGIES:
         return {"ok": False, "status": "invalid_request",
                 "message": "Search needs query words, a known --strategy and --max-assertions of at least 1."}
-    corpus, err = load_corpus(manifest, repo, area)
-    if err is not None or corpus is None:
-        return err or {"ok": False, "status": q.QUERY_STATUS_MISSING_INPUTS, "message": "Unable to load the area."}
+    if corpus is None:
+        corpus, err = load_corpus(manifest, repo, area)
+        if err is not None or corpus is None:
+            return err or {"ok": False, "status": q.QUERY_STATUS_MISSING_INPUTS, "message": "Unable to load the area."}
     try:
         ranked, detail, used, reason = _rank(query, corpus, strategy, index_dir)
+        others = [_rank(text, corpus, strategy, index_dir) for text in also or [] if _terms(text)]
+        if others:
+            for _ids, more, _used, _reason in others:
+                for aid, values in more.items():
+                    detail.setdefault(aid, values)
+            ranked = [(aid, None) for aid in alternate(*([r[0] for r in run[0]] for run in [(ranked,), *others]))]
     except semantic_index.IndexUnavailable as exc:
         return {"ok": False, "status": "semantic_unavailable", "message": f"Semantic search cannot run: {exc}."}
     labels = corpus["labels"]

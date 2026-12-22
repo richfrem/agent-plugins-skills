@@ -6,6 +6,7 @@ Use the `querying-ontologies` skill (`references/answering-knowledge-questions.m
 
 1. Resolve the active knowledge area in this repo (or use `--manifest` / `--repo .`).
 2. Translate `$ARGUMENTS` (or a pasted JSON `--request` from `ontology.html`) into the matching `python3 scripts/query_ontology.py` call:
+   - Plain-language question (saved answers, then claims): `--op ask --query "<question>" --also "<rewording>" --json`
    - Concept lookup: `--query "<term>" --json`
    - Policy vs configuration vs observation / conflict check: `--op compare-control --query "<term>" --json`
    - Dependency / blast-radius trace: `--op trace-impact --query "<term>" --max-hops 2 --json`

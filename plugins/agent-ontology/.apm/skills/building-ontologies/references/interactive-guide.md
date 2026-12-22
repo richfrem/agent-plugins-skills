@@ -68,6 +68,7 @@ Schema-first sources still need confirmed competency questions before any claim 
 | **Human decisions**: `overrides.json` | Area folder | A named person, through `overrides.py`; never overwritten by ingestion |
 | **Wave record**: `wave-state.json`, `wave-checklist.md`, `waves/` | Area folder | `workflow_gate.py` only |
 | **Outputs**: `outputs/ontology.graph.json`, `outputs/ontology.html` | Area folder | `export_ontology_graph.py`; never edit by hand |
+| **Search indexes** (optional): `outputs/search/` | Area folder, ignored by git | `querying-ontologies` ([embeddings.md](../../querying-ontologies/references/embeddings.md)); never publish |
 
 **Git-ignored or committed?** Use a Git-ignored root (for example `temp/knowledge-area-<id>`) for trials, or when any source is restricted or holds personal details. Use a committed folder (for example `ontology/`) when a team will review and reuse the area. Check an ignored root with `git check-ignore`, and pass `--expect-ignored` to `workspace.py init`. Moving from ignored to committed is the user's decision.
 

@@ -47,3 +47,12 @@ CI does not run this plugin's skill tests, so these went unnoticed.
 - **Cause:** the exporter filtered sources and claims by classification but embedded every entry of `answers.json`.
 - **Fix:** an answer that cites a claim missing from the export is withheld and reported as `answers_withheld`. In a reduced export, answers with no citations are withheld too.
 - **Limits:** the exporter cannot judge wording, so a person still reads answers before a release. Copies already shared are not changed.
+
+## 2026-12-22: saved questions were matched by reading, with no check that they still held
+
+- **Added:** `--op ask` compares a new question with the saved ones by exact wording, keywords, phrases and meaning, checks the closest three, then searches claims. `saved_answers.py save` stores an answer and updates `questions.npz` only.
+- **Pilot, 17 saved questions, 34 rewordings written by another model:** the right question was in the top three for 26 with words alone and for 34 with embeddings. It came first for 18 and 25.
+- **Lesson:** similarity cannot decide that two questions are the same. Near-misses scored a median of 0.81 and true rewordings 0.77. The script marks only identical wording as the same; the agent confirms the rest.
+- **Fix:** `export_fingerprint` misses changed claim text, so saved answers now carry an `evidence_digest` of the claims they cite. Older answers without one go to review.
+- **Lesson:** a script that saves one entry must not rewrite the others. The first version changed character escaping across the whole file.
+- **Confirmation prompt:** on the same 34 rewordings and 34 near-misses, a small model using the prompt sorted all 68 correctly. The same model family wrote the questions, so treat this as an optimistic result.

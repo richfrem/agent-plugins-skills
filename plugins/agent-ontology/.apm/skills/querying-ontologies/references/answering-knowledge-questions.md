@@ -6,9 +6,26 @@ Keep the existing competency-question workflow (`ontology.yaml` design, review, 
 
 ---
 
-## 1. Identify the Target Knowledge Area (No Path Re-Entry)
+## 1. Check Saved Answers and Identify the Area (No Path Re-Entry)
 
-Check `<area>/answers.json` first (**CAG over RAG**). If an entry answers the question, matches the current `export_fingerprint` and its `claim_ids` still support it, reuse it and state its status (`llm_generated` vs `validated`). Otherwise run the retrieval below. Save the result only when the user asks, following [caching-answers.md](caching-answers.md).
+Start with `--op ask`. It checks the saved answers, then searches the claims:
+
+```bash
+python3 scripts/query_ontology.py --manifest "$manifest" --op ask --query "$question" \
+  --also "$rewording_1" --also "$rewording_2" --json
+```
+
+| `next_step` | Do this |
+|---|---|
+| `reuse_saved_answer` | The same question is saved and every automatic check passed. Reuse it from `answers.json` and state its status (`llm_generated` or `validated`). |
+| `confirm_a_candidate_or_answer_from_claims` | Judge the candidates (up to three) with [answer-reuse-prompt.md](../assets/answer-reuse-prompt.md). Reuse one only if it asks the same thing and its claims support it. Otherwise answer from `claims`. |
+| `answer_from_claims` | Nothing is saved yet. Answer from `claims`. |
+
+- A high score never proves that two questions are the same.
+- `review_reasons` says why an answer cannot be reused as it stands: changed or missing evidence, a changed area, a dispute, or a human override.
+- `withheld` counts saved answers that cite claims you may not see. Do not go and read them.
+- Cite claims, never a saved answer.
+- Save the result only when the user asks, following [caching-answers.md](caching-answers.md).
 
 Never make the user re-enter file paths when the knowledge area already exists:
 
