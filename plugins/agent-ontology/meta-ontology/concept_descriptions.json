@@ -1,0 +1,9 @@
+{
+  "capability:ManagingVectorDbSkill": "The skill that sets up, fills, searches and checks vector indexes.",
+  "capability:VectorStoreSelection": "Recommending a store and embedding model for vector search from the user's answers.",
+  "policy:UserChoosesVectorStore": "The agent recommends a vector store, and the user decides before anything is built.",
+  "resource:ChromaVectorStore": "A vector index in Chroma collections, suited to filtered approximate search.",
+  "resource:NumpyVectorStore": "A vector index kept in one NumPy NPZ file, rewritten on each update.",
+  "resource:SourceFileIndex": "An optional local index of the text of source files, kept beside the claim and question indexes.",
+  "resource:SqliteVectorStore": "A vector index kept in a SQLite file, suited to frequent changes to single records."
+}

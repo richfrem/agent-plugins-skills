@@ -197,3 +197,22 @@ def test_schema_and_script_allow_the_same_fields() -> None:
     if "$ref" in item:
         item = schema["$defs"][item["$ref"].split("/")[-1]]
     assert set(item["properties"]) == saved_answers.ALLOWED_FIELDS
+
+
+def test_review_prompt_is_filled_in_outside_the_area(tmp_path: Path) -> None:
+    """The prompt names the question, saved answer and commands; braces in an answer stay as they are."""
+    manifest = _saved(tmp_path, _entry(summary="Use {repo} literally."))
+    out = tmp_path.parent / f"{tmp_path.name}-review"
+    manifest.write_text("id: demo\nname: demo\npaths:\n  ontology: ontology.yaml\n  sources: sources.yaml\n"
+                        "  assertions: assertions.json\n  graph: report/ontology.graph.json\n", encoding="utf-8")
+    (tmp_path / "ontology.yaml").write_text(
+        "competency_questions: [{id: CQ1, question: q}]\nsemantic: {entities: []}\n", encoding="utf-8")
+    done = saved_answers.review_prompt(manifest, tmp_path, out, "Q1", None, "search-files")
+    text = (out / "prompt.md").read_text(encoding="utf-8")
+    assert done["ok"] and "What does the widget need?" in text and "Use {repo} literally." in text
+    assert 'search-files "WORDS"' in text and "{claim_search}" not in text and "{output_dir}" not in text
+    assert (out / "node_ids.txt").exists() and (out / "cqs.txt").exists()
+    assert saved_answers.review_prompt(manifest, tmp_path, out, None, "A new one?", None)["saved_status"] is None
+    assert '"none": none' in (out / "prompt.md").read_text(encoding="utf-8")
+    assert saved_answers.review_prompt(manifest, tmp_path, out, "Nope", None, None)["status"] == "not_found"
+    assert saved_answers.review_prompt(manifest, tmp_path, manifest.parent / "x", "Q1", None, None)["status"] == "invalid_out_dir"

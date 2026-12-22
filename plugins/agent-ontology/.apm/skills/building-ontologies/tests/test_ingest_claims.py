@@ -30,7 +30,11 @@ Index:
     test_twins_found_across_extractions  parallel workers minting the same concept twice are grouped
     test_rename_applies_map_and_drops_self_edges  canonical rename rewrites files and removes self-edges
     test_twins_catch_inserted_word       CollectHubOutputs and CollectHubTerraformOutputs are grouped
+    test_claims_added_to_registered_source  --source-id appends, keeps the registry, refuses a changed or wrong file
+    test_check_quotes_reports_changed_text  exact, formatting-only and missing quotes are told apart
+    test_rename_leaves_unrelated_duplicates_alone  existing duplicates keep their own IDs
     test_rename_in_assertions_keeps_format  area-level rename changes only the renamed lines
+    test_relative_repo_root_keeps_repo_name  `..` as the repo root never ends up in a saved path
 """
 
 import json
@@ -391,3 +395,68 @@ def test_extraction_cannot_claim_a_human_decision(tmp_path: Path, field: str, va
     assert ic.verify_extraction(extraction, tmp_path, {"CQ1"}) == []
     claim[field] = value
     assert any("human decision" in p for p in ic.verify_extraction(extraction, tmp_path, {"CQ1"}))
+
+
+def test_claims_added_to_registered_source(tmp_path: Path) -> None:
+    """A later claim joins the same source under its revision; a wrong or changed file is refused."""
+    repo, manifest = _make_fixture(tmp_path)
+    assert ic.merge_extraction(manifest, repo, _extraction(), "T", "public", False)["ok"]
+    sources = manifest.parent / "sources.yaml"
+    before = sources.read_text(encoding="utf-8")
+    row = yaml.safe_load(before)["sources"][0]
+    extraction = _extraction()
+    extraction["claims"][0] |= {"label": "A label", "description": "A description."}
+
+    def add(source_id: str) -> dict:
+        return ic.merge_extraction(manifest, repo, extraction, "T", "public", False, attach_to=source_id)
+
+    assert add(row["id"])["ok"]
+    assert sources.read_text(encoding="utf-8") == before
+    claims = json.loads((manifest.parent / "assertions.json").read_text(encoding="utf-8"))["assertions"]
+    assert len({c["id"] for c in claims}) == len(claims) == 2
+    assert claims[1]["label"] == "A label"
+    assert (claims[1]["evidence_refs"][0]["source_id"], claims[1]["evidence_refs"][0]["revision"]) == (row["id"], row["revision"])
+    assert "not registered" in add("SRC-NONE")["problems"][0]
+    sources.write_text(before.replace(row["locator"], "docs/other.md"), encoding="utf-8")
+    assert "not docs/appgw.md" in add(row["id"])["problems"][0]
+    sources.write_text(before, encoding="utf-8")
+    (repo / "docs" / "appgw.md").write_text(DOC + "\nMore.\n", encoding="utf-8")
+    assert "changed after revision" in add(row["id"])["problems"][0]
+
+
+def test_check_quotes_reports_changed_text(tmp_path: Path) -> None:
+    """Exact, formatting-only and missing quotes are told apart, and nothing is written."""
+    repo, manifest = _make_fixture(tmp_path)
+    assert ic.merge_extraction(manifest, repo, _extraction(), "T", "public", False)["ok"]
+    doc = repo / "docs" / "appgw.md"
+    assert ic.check_quotes(manifest, repo) == {
+        "ok": True, "exact": 1, "formatting_only": [], "not_found": [], "source_not_readable": []}
+    doc.write_text(DOC.replace("WAF_v2", "`WAF_v2`"), encoding="utf-8")
+    assert len(ic.check_quotes(manifest, repo)["formatting_only"]) == 1
+    doc.write_text("# Gone\n", encoding="utf-8")
+    assert len(ic.check_quotes(manifest, repo)["not_found"]) == 1
+    doc.unlink()
+    assert len(ic.check_quotes(manifest, repo)["source_not_readable"]) == 1
+
+
+def test_rename_leaves_unrelated_duplicates_alone(tmp_path: Path) -> None:
+    """Claims that already shared a link keep their IDs; only claims the rename touched are merged."""
+    def claim(aid: str, subject: str) -> dict:
+        return {"id": aid, "subject": subject, "relationship": "requires", "object": "resource:B", "authority_role": "policy"}
+
+    path = tmp_path / "assertions.json"
+    path.write_text(json.dumps({"assertions": [
+        claim("A1", "resource:A"), claim("A2", "resource:A"), claim("A3", "resource:C"), claim("A4", "resource:Old"),
+    ]}), encoding="utf-8")
+    ic.rename_in_assertions(path, {"resource:Old": "resource:C"})
+    assert [c["id"] for c in json.loads(path.read_text(encoding="utf-8"))["assertions"]] == ["A1", "A2", "A3"]
+
+
+def test_relative_repo_root_keeps_repo_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A repo root given as `..` saves the folder's real name, so the file can be opened again."""
+    repo, manifest = _make_fixture(tmp_path)
+    monkeypatch.chdir(repo / "docs")
+    assert ic.merge_extraction(manifest, Path(".."), _extraction(), "T", "public", False)["ok"]
+    row = yaml.safe_load((manifest.parent / "sources.yaml").read_text(encoding="utf-8"))["sources"][0]
+    assert row["locator"] == f"{repo.name}/docs/appgw.md"
+    assert ic.check_quotes(manifest, Path(".."))["ok"]

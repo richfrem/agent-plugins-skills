@@ -28,6 +28,7 @@ During active delivery, treat refresh as a **continuous bidirectional feedback l
 5. **Re-extract** only the changed material, following [guided-ingestion.md](guided-ingestion.md).
 6. **Record revisions** as described in "Revising an existing source" in [adding-sources-and-discovery.md](adding-sources-and-discovery.md).
 7. **Validate, regenerate and spot-check** with `scripts/validate_ontology.py`, `../publishing-ontologies/scripts/export_ontology_graph.py` and `../querying-ontologies/scripts/query_ontology.py` on the affected topics. If the area has search indexes, the export refreshes both (claims and saved questions). Saved answers whose evidence changed are marked for review the next time someone asks. Read `search_index` in the output: anything other than `refreshed` means searches use keywords only until it is fixed.
+   Also run `ingest_claims.py check-quotes --manifest <ontology-area.yaml> --repo-root <repo>`. It lists claims whose quote is no longer in the file.
 8. **Save baselines** for the repositories you refreshed, and update the runbook's last-refreshed record.
 
 ## Detecting change by source type

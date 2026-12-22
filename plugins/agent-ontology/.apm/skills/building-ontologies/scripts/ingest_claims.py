@@ -22,7 +22,9 @@ Usage:
     python3 ingest_claims.py twins --manifest <ontology-area.yaml> --extraction-dir <dir>
     python3 ingest_claims.py rename [--extraction-dir <dir>] [--assertions <area>/assertions.json] --map <rename-map.json>
     python3 ingest_claims.py pre-extract --repo-root <repo> --path <repo-relative file> [--cq CQ1] [--out <file.json>]
+    python3 ingest_claims.py check-quotes --manifest <ontology-area.yaml> --repo-root <repo>
     python3 ingest_claims.py merge --manifest <ontology-area.yaml> --repo-root <reference-repos/repo> --extraction <file.json> --id-prefix PCTD [--classification public] [--kind doc] [--revision <v>] [--allow-twins] [--require-wave] [--dry-run] [--json]
+    python3 ingest_claims.py merge ... --source-id SRC-README   # add claims to a file that is already registered
 
 Index:
     MAX_EXCERPT_CHARS                  verbatim excerpt length cap
@@ -30,12 +32,14 @@ Index:
     slugify                            stable ID fragment from a repo-relative path
     verify_extraction                  return problems for one extraction (no writes)
     build_records                      turn a verified extraction into source + assertion records
+    check_quotes                       report saved quotes that are no longer in their source files
     set_summary                        backfill a summary onto an already-merged source
     write_context                      write node_ids.txt and cqs.txt for subagents
     render_prompt                      write one worker prompt file from the reference prompt block
     find_twins                         list near-duplicate node IDs across extractions and the area
     rename_nodes                       apply an ID rename map to extractions and drop self-edges
     rename_in_assertions               apply an ID rename map to an area's assertions.json
+    _attach_to_source                  point new claims at a source that is already registered
     merge_extraction                   append records to the area files (or dry-run)
     main                               CLI entry point
 """
@@ -201,7 +205,7 @@ def _locator(extraction: dict[str, Any], repo_root: Path) -> str:
     declared = extraction.get("locator")
     if isinstance(declared, str) and declared.strip() and "/Users/" not in declared:
         return " ".join(declared.split())
-    return f"{repo_root.name}/{extraction['path']}"
+    return f"{repo_root.resolve().name}/{extraction['path']}"
 
 
 # Find 1-based line number of `excerpt` in `raw_text`, or None if wrapped/unmatched.
@@ -289,8 +293,9 @@ def build_records(
             "cq_ids": claim["cq_ids"],
             "evidence_refs": [ref],
         }
-        if claim.get("confidence"):
-            rec["confidence"] = claim["confidence"]
+        for key in ("confidence", "label", "description"):
+            if claim.get(key):
+                rec[key] = claim[key]
         assertions.append(rec)
     return source, assertions
 
@@ -350,16 +355,49 @@ def _append_registry_entry(text: str, source: dict[str, Any]) -> str:
     return candidate
 
 
+# Quotes are only safe under the recorded revision if the file is still the same.
+def _attach_to_source(
+    source_id: str, path: str, repo_root: Path, sources_file: Path, assertions_file: Path,
+    assertions: list[dict[str, Any]],
+) -> list[str]:
+    """Point `assertions` at a registered source and number them after its claims; return problems."""
+    import yaml
+
+    rows = yaml.safe_load(sources_file.read_text(encoding="utf-8"))["sources"] or []
+    source = next((s for s in rows if s["id"] == source_id), None)
+    if source is None:
+        return [f"source {source_id} is not registered"]
+    if source.get("locator") not in (path, f"{repo_root.resolve().name}/{path}"):
+        return [f"source {source_id} is {source.get('locator')}, not {path}"]
+    revision = str(source["revision"])
+    same = subprocess.run(["git", "-C", str(repo_root), "diff", "--quiet", revision, "--", path], capture_output=True)
+    if same.returncode != 0:
+        return [f"{path} changed after revision {revision} of {source_id}, or that revision is unknown; "
+                "revise the source first (adding-sources-and-discovery.md, Revising an existing source)"]
+    used = {a["id"] for a in json.loads(assertions_file.read_text(encoding="utf-8"))["assertions"]}
+    for claim in assertions:
+        stem, number = claim["id"].rsplit("-", 1)
+        n = int(number)
+        while f"{stem}-{n:02d}" in used:
+            n += 1
+        claim["id"] = f"{stem}-{n:02d}"
+        used.add(claim["id"])
+        for ref in claim["evidence_refs"]:
+            ref.update(source_id=source_id, revision=revision)
+    return []
+
+
 # Append records to the area files, or only report what would change.
 def merge_extraction(
     manifest: Path, repo_root: Path, extraction: dict[str, Any], id_prefix: str,
     classification: str, dry_run: bool, revision: str | None = None, kind: str = "doc",
-    allow_twins: bool = False,
+    allow_twins: bool = False, attach_to: str | None = None,
 ) -> dict[str, Any]:
     """Verify then append one extraction; return a result summary (never partial writes).
 
     `revision` overrides the Git revision for sources that are not Git repos (converted PDFs,
-    web exports); `kind` is a `SOURCE_KINDS` value.
+    web exports); `kind` is a `SOURCE_KINDS` value. `attach_to` adds the claims to that
+    registered source and leaves `sources.yaml` as it is.
     """
     if kind not in SOURCE_KINDS:
         return {"ok": False, "problems": [f"kind {kind!r} is not one of {sorted(SOURCE_KINDS)}"]}
@@ -376,15 +414,22 @@ def merge_extraction(
         extraction, repo_root, id_prefix, classification, revision, kind, replacement_map=repl
     )
     locators = _source_locators(paths["sources"])
-    if source["id"] in source_ids:
+    if attach_to:
+        problems = _attach_to_source(
+            attach_to, extraction["path"], repo_root, paths["sources"], paths["assertions"], assertions
+        )
+        if problems:
+            return {"ok": False, "problems": problems}
+        source["id"] = attach_to
+    elif source["id"] in source_ids:
         if locators.get(source["id"]) == source["locator"]:
-            return {"ok": False, "problems": [f"source {source['id']} already exists; remove it first to re-ingest"]}
+            return {"ok": False, "problems": [f"source {source['id']} already exists; pass --source-id to add claims to it"]}
         # Same short ID, different file (for example docs/README.md vs README.md): use the full-path ID.
         source, assertions = build_records(
             extraction, repo_root, id_prefix, classification, revision, kind, full_slug=True, replacement_map=repl
         )
         if source["id"] in source_ids:
-            return {"ok": False, "problems": [f"source {source['id']} already exists; remove it first to re-ingest"]}
+            return {"ok": False, "problems": [f"source {source['id']} already exists; pass --source-id to add claims to it"]}
     used = {n for a in assertions for n in (a["subject"], a["object"])}
     known_nodes = set(nodes)
     if paths["assertions"].exists():
@@ -416,7 +461,9 @@ def merge_extraction(
     import yaml
 
     try:
-        registry = _append_registry_entry(paths["sources"].read_text(encoding="utf-8"), source)
+        registry = paths["sources"].read_text(encoding="utf-8")
+        if not attach_to:
+            registry = _append_registry_entry(registry, source)
     except (ValueError, yaml.YAMLError) as exc:
         return {"ok": False, "problems": [str(exc)]}
     if dry_run:
@@ -439,6 +486,43 @@ def merge_extraction(
     return result
 
 
+# A quote can go out of date without its claim being wrong, so this reports and changes nothing.
+def check_quotes(manifest: Path, repo_root: Path) -> dict[str, Any]:
+    """Compare every saved quote with the current file; formatting marks alone are reported separately."""
+    import yaml
+
+    area = manifest.parent
+    rows = yaml.safe_load(area_file(area, "sources").read_text(encoding="utf-8"))["sources"] or []
+    locators = {s["id"]: str(s.get("locator", "")).removeprefix(f"{repo_root.resolve().name}/") for s in rows}
+    texts: dict[str, str | None] = {}
+
+    def plain(text: str) -> str:
+        return normalize_text(re.sub(r"[`*]", "", text))
+
+    exact, formatting, missing, unreadable = 0, [], [], []
+    for claim in json.loads(area_file(area, "assertions").read_text(encoding="utf-8"))["assertions"]:
+        for ref in claim.get("evidence_refs", []):
+            source, quote = ref.get("source_id"), ref.get("excerpt")
+            if not quote:
+                continue
+            if source not in texts:
+                path = repo_root / locators.get(source, "")
+                files = sorted(path.rglob("*.md")) if locators.get(source) and path.is_dir() else [path]
+                readable = [f for f in files if f.is_file()]
+                texts[source] = "\n".join(f.read_text(encoding="utf-8", errors="replace") for f in readable) if readable else None
+            body = texts[source]
+            if body is None:
+                unreadable.append(claim["id"])
+            elif normalize_text(quote) in normalize_text(body):
+                exact += 1
+            elif plain(quote) in plain(body):
+                formatting.append(claim["id"])
+            else:
+                missing.append(claim["id"])
+    return {"ok": not missing and not unreadable, "exact": exact, "formatting_only": formatting,
+            "not_found": missing, "source_not_readable": unreadable}
+
+
 # Backfill `summary` onto an already-merged source, by repo-relative file path.
 def set_summary(manifest: Path, repo_root: Path, payload: dict[str, Any], id_prefix: str) -> dict[str, Any]:
     """Insert `summary` under the matching source in `sources.yaml` without reformatting the file."""
@@ -448,7 +532,7 @@ def set_summary(manifest: Path, repo_root: Path, payload: dict[str, Any], id_pre
     if not isinstance(path, str) or not (repo_root / path).is_file():
         problems.append(f"path does not resolve to a file inside the repo root: {path}")
     source_id = f"SRC-{id_prefix}-{slugify(str(path))}"
-    locator = f"{repo_root.name}/{path}"
+    locator = f"{repo_root.resolve().name}/{path}"
     locators = _source_locators(paths["sources"])
     full_id = f"SRC-{id_prefix}-{slugify(str(path), full=True)}"
     if locators.get(source_id) != locator and locators.get(full_id) == locator:
@@ -593,12 +677,14 @@ def rename_in_assertions(assertions_file: Path, rename_map: dict[str, str]) -> d
     doc = json.loads(assertions_file.read_text(encoding="utf-8"))
     renamed = dropped = merged_dups = 0
     kept: list[dict[str, Any]] = []
-    seen_keys: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+    seen_keys: dict[tuple[str, str, str, str], tuple[dict[str, Any], bool]] = {}
     for record in doc.get("assertions", []):
+        touched = False
         for field in ("subject", "object"):
             if record.get(field) in rename_map:
                 record[field] = rename_map[record[field]]
                 renamed += 1
+                touched = True
         if record.get("subject") == record.get("object"):
             dropped += 1
             continue
@@ -608,14 +694,15 @@ def rename_in_assertions(assertions_file: Path, rename_map: dict[str, str]) -> d
             str(record.get("object", "")),
             str(record.get("authority_role", "")),
         )
-        if "object" in record and key in seen_keys:
-            existing = seen_keys[key]
+        # Only the rename may merge claims; two claims that already shared a link keep their own IDs.
+        if "object" in record and key in seen_keys and (touched or seen_keys[key][1]):
+            existing = seen_keys[key][0]
             existing["cq_ids"] = sorted(set(existing.get("cq_ids", [])) | set(record.get("cq_ids", [])))
             existing.setdefault("evidence_refs", []).extend(record.get("evidence_refs", []))
             merged_dups += 1
             continue
         if "object" in record:
-            seen_keys[key] = record
+            seen_keys.setdefault(key, (record, touched))
         kept.append(record)
     doc["assertions"] = kept
     assertions_file.write_text(json.dumps(doc, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
@@ -641,6 +728,9 @@ def _parser() -> argparse.ArgumentParser:
     setter.add_argument("--repo-root", required=True, type=Path)
     setter.add_argument("--summary-file", required=True, type=Path)
     setter.add_argument("--id-prefix", required=True)
+    quotes = sub.add_parser("check-quotes", help="find saved quotes that are no longer in their source files")
+    quotes.add_argument("--manifest", required=True, type=Path)
+    quotes.add_argument("--repo-root", required=True, type=Path)
     ctx = sub.add_parser("context")
     ctx.add_argument("--manifest", required=True, type=Path)
     ctx.add_argument("--out-dir", required=True, type=Path)
@@ -669,6 +759,7 @@ def _parser() -> argparse.ArgumentParser:
     merge.add_argument("--revision", default=None, help="revision for non-Git sources (date, version, hash)")
     merge.add_argument("--kind", default="doc", choices=sorted(SOURCE_KINDS))
     merge.add_argument("--allow-twins", action="store_true", help="skip exact-key twin node pre-merge check")
+    merge.add_argument("--source-id", default=None, help="add the claims to this registered source")
     merge.add_argument("--require-wave", action="store_true", help="refuse unless the area's wave gate allows this merge")
     return parser
 
@@ -681,6 +772,10 @@ def main(argv: list[str] | None = None) -> int:
         payload = json.loads(args.summary_file.read_text(encoding="utf-8"))
         result = set_summary(args.manifest, args.repo_root, payload, args.id_prefix)
         print(json.dumps(result))
+        return 0 if result["ok"] else 1
+    if args.command == "check-quotes":
+        result = check_quotes(args.manifest, args.repo_root)
+        print(json.dumps(result, indent=2))
         return 0 if result["ok"] else 1
     if args.command == "context":
         print(json.dumps(write_context(args.manifest, args.out_dir)))
@@ -740,6 +835,7 @@ def main(argv: list[str] | None = None) -> int:
         result = merge_extraction(
             args.manifest, args.repo_root, extraction, args.id_prefix,
             args.classification, args.dry_run, args.revision, args.kind, args.allow_twins,
+            args.source_id,
         )
     print(json.dumps(result, indent=2) if args.json else result)
     return 0 if result["ok"] else 1

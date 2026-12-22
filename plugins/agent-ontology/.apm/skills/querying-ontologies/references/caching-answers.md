@@ -1,6 +1,16 @@
 # Saving answers in answers.json
 
-Use this when the user wants an answer saved to the report, or pastes a prompt from **Ask & explore** in "Answer and cache" mode. For a plain question, answer in chat and save nothing.
+Use this when the user wants an answer saved to the report, or pastes a prompt from **Ask & explore** in a mode that saves the answer. For a plain question, answer in chat and save nothing.
+
+## Checklist
+
+Do all of these each time an answer is added or changed:
+
+- [ ] Every fact has a source, and the answer was checked ([checking-answers.md](checking-answers.md)).
+- [ ] It was saved with `saved_answers.py save`. This writes `answers.json` and updates the question vectors.
+- [ ] The save output says `question_index: refreshed`. If not, tell the user that search uses words only.
+- [ ] The HTML report was regenerated with `publishing-ontologies`. The page holds its own copy of the answers and shows old ones until then. After several answers, do this once at the end.
+- [ ] The new or changed answer appears in the page. Ask the user to use **Reload report**.
 
 ## What you may change
 
@@ -33,7 +43,7 @@ Follow `publishing-ontologies` → assets/answers.schema.json. Plain text only.
 - List in `claim_ids` only claims that support what you wrote.
 - Say whether something is required by policy, set in configuration or observed. A design document does not prove that something is running.
 - If the ontology answers only part of the question, say which part. Put the rest in `gap_note`, with the source that would close it.
-- Label general knowledge as general knowledge, or leave it out.
+- Every fact needs a source: a claim, a file, or, for general knowledge, an outside source you opened. A model's training is not a source, and a title or link from memory is not a citation. Put general knowledge in a section headed "General background, not from this ontology", with the title, link and date read. If you cannot open a source, leave the fact out and name it in `gap_note`.
 - Leave out `status`, `export_fingerprint` and `evidence_digest`. The save script writes them.
 
 Put the entry in a JSON file outside the area and save it:

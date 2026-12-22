@@ -65,7 +65,7 @@ Keep source registration and claim verification here. Preview the merge, then va
 ## Specialist agents (use only when justified)
 Small batches run directly in this skill. Delegate bounded work to `.apm/agents/` when isolation or independent review helps (handoff carries manifest, revision, CQs, IDs, locators, classification):
 - **`ontology-evidence-extractor`** — parallel single-file extraction to staging JSON (`subagent-extraction-prompt.md`).
-- **`ontology-claim-reviewer`** — independent quote-vs-claim review (`claim-review-prompt.md`).
+- **`ontology-claim-reviewer`** — independent quote-vs-claim review (`claim-review-prompt.md`). The ingestion guides include this step; a fresh worker can do it instead.
 - **`ontology-model-reviewer`** — independent read-only semantic/structural quality review (runs deterministic audits first).
 
 ## References

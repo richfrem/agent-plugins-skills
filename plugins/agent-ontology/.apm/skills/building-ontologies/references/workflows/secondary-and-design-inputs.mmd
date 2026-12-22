@@ -7,7 +7,7 @@ flowchart TD
     Scope -->|"Yes"| Ext["extract"]
     Ext --> Con["contradictions: compare with existing claims, add contradicts"]
     Con --> Ver["verify"]
-    Ver --> Rev["claim review (recommended): fresh worker checks quotes support claims"]
+    Ver --> Rev["claim review: fresh worker checks quotes support claims"]
     Rev -->|"Claims corrected: record verify again"| Ver
     Rev --> Auth{"authority_gate: any role other than advisory or verification?"}
     Auth -->|"Yes: refused"| Ext

@@ -8,7 +8,7 @@ Use this workflow when there are **no live production rows** to model from (`abo
 |---|---|---|
 | CQs + artifacts (manuals, procedures, DDL/views, code, code-map output), no live rows | **Schema-first / middle-out** (primary no-data mode) | Draft the TBox here from the CQs, ingest the artifacts through [guided-ingestion.md](guided-ingestion.md), then reconcile the two |
 | CQs + SME interviews / standards only, zero artifacts | **Pure top-down** (cold-start subset) | Follow this file alone; every element is `status: inferred` |
-| Raw unstructured repos or docs are the starting point | **Bottom-up** | Follow [guided-ingestion.md](guided-ingestion.md) |
+| A whole repo of code or mostly documents, not selected manuals or schemas | **Bottom-up** | Follow [guided-ingestion.md](guided-ingestion.md) |
 
 In schema-first mode, an element that an artifact states directly is `status: observed` with that artifact cited; anything you concluded yourself stays `inferred`. No live rows is not a reason to stall, and it is not a reason to mark everything `inferred`.
 

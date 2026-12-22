@@ -3,7 +3,7 @@ flowchart TD
     IaC(["Code or IaC repo: one unit per stack or module"]) --> Scope
     Map(["Pre-analyzed code-map JSON"]) --> Scope
     Scope{"scope: user approves units and revision?"} -->|"Yes"| Ext["extract: parser claims; unresolved targets become gaps"]
-    Ext --> Ver["verify"] --> Rev["claim review (recommended): fresh worker checks quotes support claims"]
+    Ext --> Ver["verify"] --> Rev["claim review: fresh worker checks quotes support claims"]
     Rev -->|"Claims corrected: record verify again"| Ver
     Rev --> Twins["twins"]
     Twins -->|"Renamed: record verify again"| Ver

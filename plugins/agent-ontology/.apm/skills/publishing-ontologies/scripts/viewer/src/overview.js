@@ -136,26 +136,23 @@ function askThisOntology(graph) {
       `Question: ${question}`,
       "",
       extend
-        ? "Mode: Answer and extend canonical ontology (use querying-ontologies, then building-ontologies if new evidence is authorized)."
-        : "Mode: Answer and cache unique Q&A (use querying-ontologies; keep ontology.yaml/sources.yaml/assertions.json read-only, save new unique Q&A to answers.json).",
+        ? "Mode: Answer, save the answer, and extend the ontology where the evidence supports it."
+        : "Mode: Answer and save the answer. Keep ontology.yaml, sources.yaml and assertions.json read-only.",
       "",
-      "Instructions:",
-      "1. Locate the active ontology-area.yaml manifest and verify export_fingerprint.",
-      "2. Check answers.json first (CAG-first) for a current matching answer before deep re-synthesis.",
-      "3. Check whether this question matches an existing competency question (CQ), then run query_ontology.py deterministically.",
-      "4. Separate established facts, inference, contradictions, and missing evidence. Cite source_id@revision, locator, and claim IDs.",
-      "5. Never answer solely from general model knowledge while implying it came from the ontology. Do not include restricted text beyond the ceiling.",
+      "Use the querying-ontologies skill. Its guides hold the full steps:",
+      "1. Find this area's ontology-area.yaml. If its export fingerprint differs from the one above, this page is out of date: use the current area and say so.",
+      "2. Search saved answers and claims together with query_ontology.py --op ask, in at least two wordings. Reuse a saved answer only if it asks the same thing and its checks pass.",
+      "3. Draft or check the answer with references/checking-answers.md. Every fact needs a claim, a file, or an outside source you opened. Say what is not known, and never go above the classification.",
     ];
     if (extend) {
       lines.push(
-        "6. If authorized to extend: reuse an overlapping CQ or add a new CQ; add evidenced claims via building-ontologies preserving provenance, stable IDs, human overrides, and unreviewed status.",
-        `7. Save the cited article in answers.json (per publishing-ontologies/assets/answers.schema.json: concise summary plus optional table/bullets/sections and gap_note, plain text only, status: "llm_generated"; never overwrite a validated entry), validate, and regenerate the same HTML output the user is viewing (current report: ${window.location.href.split("#")[0]}) or explicitly report if written to a different path.`
-      );
-    } else {
-      lines.push(
-        `6. If this is a unique question not yet in answers.json, append it per publishing-ontologies/assets/answers.schema.json (id, question, concise summary, optional table/bullets/sections, claim_ids, gap_note, export_fingerprint, generated_on, generated_by: "llm", status: "llm_generated" — plain text only, never overwriting a validated entry), and regenerate the same HTML output (${window.location.href.split("#")[0]}) so Reload report displays it.`
+        "4. If a needed fact has no claim, add it with the building-ontologies skill. Keep existing IDs, evidence and human decisions, and leave new claims unreviewed.",
       );
     }
+    lines.push(
+      `${extend ? 5 : 4}. Save with saved_answers.py save (references/caching-answers.md). Do not edit answers.json by hand, and never overwrite a validated answer.`,
+      `${extend ? 6 : 5}. Regenerate this page with the publishing-ontologies skill: ${window.location.href.split("#")[0]}`,
+    );
     preview.value = lines.join("\n");
     preview.hidden = false;
     reloadHint.hidden = false;

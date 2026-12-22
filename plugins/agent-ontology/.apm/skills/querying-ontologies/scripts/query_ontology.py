@@ -1030,6 +1030,13 @@ def query_knowledge_area(
     }
 
 
+def stale_text(meta: dict[str, Any]) -> str:
+    """Say which files are newer than the exported graph, so a reader knows what may be out of date."""
+    if not meta["stale_graph"]:
+        return "False"
+    return f"True (changed since the last export: {', '.join(meta['newer_inputs']) or 'unknown'})"
+
+
 # Format a concise human-readable summary for non-JSON terminal runs.
 def _format_text_report(packet: dict[str, Any]) -> str:
     """Render a compact text view of `packet` for terminal inspection."""
@@ -1041,7 +1048,7 @@ def _format_text_report(packet: dict[str, Any]) -> str:
     lines = [
         f"Area: {meta['area_id']} ({meta['ontology_name']} v{meta['ontology_version']})",
         f"Status: {packet['status']} | Query: {packet['query']}",
-        f"Export: {meta['graph_mtime_utc']} | Classification <= {meta['max_classification']} | Stale graph: {meta['stale_graph']}",
+        f"Export: {meta['graph_mtime_utc']} | Classification <= {meta['max_classification']} | Stale graph: {stale_text(meta)}",
     ]
     top = packet.get("matched_concept")
     if top:

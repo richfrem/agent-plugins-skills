@@ -7,7 +7,7 @@ flowchart TD
     Pilot --> Fan["fan_out: one worker per file"]
     Fan --> Ver["verify: ingest_claims.py verify on every JSON"]
     Ver -->|"Not verbatim"| Fan
-    Ver --> Rev["claim review (recommended): fresh worker checks quotes support claims"]
+    Ver --> Rev["claim review: fresh worker checks quotes support claims"]
     Rev -->|"Claims corrected: record verify again"| Ver
     Rev --> Twins["twins: ingest_claims.py twins"]
     Twins -->|"Renamed: record verify again"| Ver

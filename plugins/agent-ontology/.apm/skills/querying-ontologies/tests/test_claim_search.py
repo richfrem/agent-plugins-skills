@@ -61,3 +61,11 @@ def test_hidden_source_blocks_search(tmp_path: Path, capsys) -> None:
     assert main(["--manifest", str(manifest), "--op", "search", "--query", "widget", "--json"]) != 0
     out = json.loads(capsys.readouterr().out)
     assert out["status"] == "stale_visibility" and "results" not in out
+
+
+def test_stale_warning_names_what_changed() -> None:
+    """The warning lists the newer inputs, so a reader knows what to check."""
+    import query_ontology
+
+    assert query_ontology.stale_text({"stale_graph": False, "newer_inputs": []}) == "False"
+    assert "sources" in query_ontology.stale_text({"stale_graph": True, "newer_inputs": ["sources"]})

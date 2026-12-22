@@ -95,3 +95,147 @@ sources:
     locator: .agent/rules/dependency-management.md
     revision: fa33f183
     export_classification: internal
+  - id: SRC-AO-PLUGINS-AGENT-ONTOLOGY-APM-SKILLS-BUILDING-ONTOLOGIES-REFERENCES-ADDING-SOURCES-AND-DISCOVERY
+    title: Onboarding Sources & Incremental Graph Construction
+    kind: doc
+    locator: plugins/agent-ontology/.apm/skills/building-ontologies/references/adding-sources-and-discovery.md
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: 82ec60d8b322
+    summary: 'The guide for registering and mining sources into an ontology area. It covers the core rule of mining claims rather than listing sources, then one section per source type: git repositories, documents, MCP knowledge sources, database schemas and approved exports, human overrides, ad-hoc observations, pre-analyzed code maps and business-area inputs. Each section says what revision to record for the source.'
+  - id: SRC-AO-PLUGINS-AGENT-ONTOLOGY-APM-SKILLS-BUILDING-ONTOLOGIES-REFERENCES-GUIDED-INGESTION
+    title: Guided ingestion runbook for building-ontologies
+    kind: doc
+    locator: plugins/agent-ontology/.apm/skills/building-ontologies/references/guided-ingestion.md
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: 8ef6448e3f60
+    summary: Runbook for ingesting sources into an ontology area in waves. It covers fan-out to extraction subagents, verification, classification, graph audits and finalize gates. It says conflicts between sources are recorded with a contradicts link and that the earlier assertion is never deleted, and that agents never write review outcomes or overrides.
+  - id: SRC-AO-PLUGINS-AGENT-ONTOLOGY-APM-SKILLS-BUILDING-ONTOLOGIES-REFERENCES-REFRESHING-KNOWLEDGE
+    title: Refreshing a knowledge area
+    kind: doc
+    locator: plugins/agent-ontology/.apm/skills/building-ontologies/references/refreshing-knowledge.md
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: 0201a6ddb8fe
+    summary: Procedure for checking whether an ontology area is current and refreshing it from its sources. It covers the read-only detection step, the report of changed, unchanged and unknown sources, the agreed scope before re-extraction, the rule that unknown sources are never reported as current, and the rule that earlier evidence and review records are kept.
+  - id: SRC-AO-PLUGINS-AGENT-ONTOLOGY-APM-SKILLS-BUILDING-ONTOLOGIES-REFERENCES-SCHEMA-FIRST-MODELING
+    title: Schema-First / Middle-Out Modeling
+    kind: doc
+    locator: plugins/agent-ontology/.apm/skills/building-ontologies/references/schema-first-modeling.md
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: 0f2250c3ec5a
+    summary: The method for building an ontology when no live production rows exist. It covers mode selection, standards reuse, elicitation from domain owners, naming rules, synthetic stress-testing with scratch data, the evidence and promotion boundary, and privacy-safe schema-only input. Artifacts such as manuals, DDL, code and code maps supply the evidence, and a human must validate before promotion.
+  - id: SRC-AO-PLUGINS-AGENT-ONTOLOGY-APM-SKILLS-BUILDING-ONTOLOGIES-REFERENCES-USER-REFINEMENTS
+    title: 'User refinements: where each correction goes'
+    kind: doc
+    locator: plugins/agent-ontology/.apm/skills/building-ontologies/references/user-refinements.md
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: 1f73e642333d
+    summary: Table that maps each kind of user correction to the command and the stored file that record it. Covers names, aliases, node types, claim corrections, groupings and the review rule. It explains that corrections win over mined claims and that review outcomes are set only by the expert.
+  - id: SRC-AO-PLUGINS-AGENT-ONTOLOGY-APM-SKILLS-BUILDING-ONTOLOGIES-SCRIPTS-APPLY-CORRECTIONS
+    title: Apply corrections script
+    kind: code_symbol
+    locator: plugins/agent-ontology/.apm/skills/building-ontologies/scripts/apply_corrections.py
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: 6c6878623a16
+    summary: Command-line script that records a fact supplied by a person in corrections.json and applies it to the ontology area in one step. It explains where human corrections are stored and how they are applied to node names, aliases and relationships, so later rebuilds keep them.
+  - id: SRC-AO-PLUGINS-AGENT-ONTOLOGY-APM-SKILLS-PUBLISHING-ONTOLOGIES-SCRIPTS-EXPORT-ONTOLOGY-GRAPH
+    title: Ontology graph export script
+    kind: code_symbol
+    locator: plugins/agent-ontology/.apm/skills/publishing-ontologies/scripts/export_ontology_graph.py
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: e23e7a47572d
+    summary: Command-line exporter that writes the graph JSON and HTML report for an area. Its arguments set the classification ceiling, which defaults to internal, and an explicit flag to omit items above that ceiling. Its export function applies the ceiling and the omission setting, and it embeds saved answers into the HTML only.
+  - id: SRC-AO-PLUGINS-AGENT-ONTOLOGY-APM-SKILLS-QUERYING-ONTOLOGIES-REFERENCES-ANALYZING-README
+    title: 'Reconcile policy and implementation: discovery interview and workflow'
+    kind: doc
+    locator: plugins/agent-ontology/.apm/skills/querying-ontologies/references/analyzing/README.md
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: e390d5c5b72e
+    summary: 'Guide for complex policy-versus-implementation investigations: a discovery interview asked one question at a time, a skip rule for simple factual questions, a workflow that keeps missing evidence layers unknown, and the constraint that no live data is needed and recommendations stay pending.'
+  - id: SRC-AO-PLUGINS-AGENT-ONTOLOGY-APM-SKILLS-QUERYING-ONTOLOGIES-REFERENCES-ANSWERING-KNOWLEDGE-QUESTIONS
+    title: Answering ad hoc knowledge-area questions
+    kind: doc
+    locator: plugins/agent-ontology/.apm/skills/querying-ontologies/references/answering-knowledge-questions.md
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: 44337d9a02ba
+    summary: 'Describes the order in which the querying skill answers an open question about a knowledge area: it checks saved answers with the ask operation, confirms any candidate, and only then answers from claims. Lists how to read each next_step status and states that a high match score never proves two questions are the same.'
+  - id: SRC-AO-PLUGINS-AGENT-ONTOLOGY-APM-SKILLS-QUERYING-ONTOLOGIES-REFERENCES-CLOSURE-PILOT
+    title: 'Closure pilot: can a case close without supervisor approval'
+    kind: doc
+    locator: plugins/agent-ontology/.apm/skills/querying-ontologies/references/closure-pilot.md
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: ec6aa85bbb07
+    summary: Worked example of the legacy modernization use case. It compares a screen path and a nightly batch path in a fictional release, using static evidence from policy, code and DDL. The file states that this is a static comparison with no production use, so its findings show possible rules, not observed runtime behavior.
+  - id: SRC-AO-PLUGINS-AGENT-ONTOLOGY-APM-SKILLS-QUERYING-ONTOLOGIES-REFERENCES-EMBEDDINGS
+    title: Embeddings setup and troubleshooting
+    kind: doc
+    locator: plugins/agent-ontology/.apm/skills/querying-ontologies/references/embeddings.md
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: c9f71d300e98
+    summary: How to set up, refresh and troubleshoot the optional local embedding indexes used to match claims and saved questions by meaning.
+  - id: SRC-AO-PLUGINS-AGENT-ONTOLOGY-APM-SKILLS-QUERYING-ONTOLOGIES-REFERENCES-OPERATIONAL-DISCOVERY
+    title: Operational discovery method for querying-ontologies
+    kind: doc
+    locator: plugins/agent-ontology/.apm/skills/querying-ontologies/references/operational-discovery.md
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: 1e16d991a4ad
+    summary: 'Method for explaining a service before replacing it: sanitized inputs only, inventory and verification of sources, independent modeling of each source before comparison, deterministic checks with their limits, and owner dispositions that stay pending until the authorized owner decides.'
+  - id: SRC-AO-INSTALL
+    title: Installation guide
+    kind: doc
+    locator: INSTALL.md
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: c6357bbc7d43
+    summary: Covers installing, updating, checking and removing the plugins with APM, per project or for all projects, including the APM version needed and offline or pinned installs.
+  - id: SRC-AO-README
+    title: Repository README
+    kind: doc
+    locator: README.md
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: b307d9796832
+    summary: Lists the repository's plugins and shows how to install one plugin with APM, into a project or globally for several agent harnesses.
+  - id: SRC-AO-PLUGINS-AGENT-MEMORY-APM-SKILLS-MANAGING-VECTOR-DB-SKILL
+    title: managing-vector-db SKILL.md
+    kind: skill
+    locator: plugins/agent-memory/.apm/skills/managing-vector-db/SKILL.md
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: 470f4a0347b4
+    summary: 'Entry point for the vector search skill. It covers choosing storage and an embedding model, indexing files or prepared records, searching, auditing and cleanup. Its rules: recommend a store and model, show the alternatives and wait for the user''s choice; keep settings out of output and cache folders; run Chroma on localhost only, as a server only for concurrent writers. Settings belong in Git, and indexes go in search-index/.'
+  - id: SRC-AO-PLUGINS-AGENT-MEMORY-APM-SKILLS-MANAGING-VECTOR-DB-REFERENCES-SELECTION
+    title: Choosing storage and an embedding model
+    kind: doc
+    locator: plugins/agent-memory/.apm/skills/managing-vector-db/references/selection.md
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: 6c2b7d631549
+    summary: 'Decision guide for vector storage and embedding models. It lists the interview questions, then a storage table read in order: exact words need no vectors, several writers need a Chroma service or a review, filtered approximate search suggests Chroma, frequent row changes, relational filtering or oversized matrices suggest SQLite, and one writer with periodic rebuilds suggests a NumPy file. The model is chosen separately from storage. These are recommendations to test, not guarantees.'
+  - id: SRC-AO-PLUGINS-AGENT-MEMORY-APM-SKILLS-MANAGING-VECTOR-DB-REFERENCES-INTERACTIVE-SETUP
+    title: Set up vector search
+    kind: doc
+    locator: plugins/agent-memory/.apm/skills/managing-vector-db/references/interactive-setup.md
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: 73dc79c3820f
+    summary: 'Guided setup for vector search. The agent interviews the user in the main conversation: pick the project folder, agree which files to index, choose the store and model, preview, then apply. The user decides on the store after seeing a comparison of NPZ, SQLite and Chroma. The choice is saved in vector_decision.json, and model downloads and dependencies need approval.'
+  - id: SRC-AO-PLUGINS-AGENT-MEMORY-APM-SKILLS-MANAGING-VECTOR-DB-SCRIPTS-SELECT-VECTOR
+    title: select_vector.py
+    kind: code_symbol
+    locator: plugins/agent-memory/.apm/skills/managing-vector-db/scripts/select_vector.py
+    revision: 19884fbd
+    export_classification: internal
+    content_sha256: e4c7148fdead
+    summary: Script that applies the storage rules to the interview answers and prints a recommendation with its reason. It returns Chroma for filtered approximate search, SQLite for SQL, frequent row updates or vectors over the memory budget, and a NumPy file otherwise. Several writers without a suitable service get a review result, and exact-word matching gets no vector store. It never builds an index and never overwrites a saved decision.

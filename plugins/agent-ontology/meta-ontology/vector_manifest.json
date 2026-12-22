@@ -5,7 +5,11 @@
     "plugins/agent-ontology/.apm/",
     "plugins/agent-ontology/README.md",
     "plugins/agent-ontology/apm.yml",
-    "plugins/agent-ontology/diagrams/"
+    "plugins/agent-ontology/diagrams/",
+    "plugins/agent-memory/.apm/skills/managing-vector-db/SKILL.md",
+    "plugins/agent-memory/.apm/skills/managing-vector-db/references/selection.md",
+    "plugins/agent-memory/.apm/skills/managing-vector-db/references/interactive-setup.md",
+    "plugins/agent-memory/.apm/skills/managing-vector-db/scripts/select_vector.py"
   ],
   "exclude": [
     ".git/",
