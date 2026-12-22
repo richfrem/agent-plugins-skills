@@ -78,4 +78,4 @@ Compile the local lock separately with Python 3.13. If pip-tools fails with the 
 uv pip compile --python-version 3.13 --output-file requirements-local.txt requirements-local.in
 ```
 
-Run the offline adapter checks with `python -m unittest discover -s tests -v` in the local environment. The Chroma workflow tests are skipped there. Run them in the environment built from `requirements.txt`; they use a temporary in-process database and fake embeddings.
+Run the offline adapter checks with `python -m unittest discover -s tests -v` in the local environment. The Chroma tests are skipped there. Run them in the environment built from `requirements.txt`; they use a temporary in-process database and fake embeddings.

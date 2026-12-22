@@ -79,9 +79,5 @@ MODEL_PREFIXES = {
 }
 LOCAL_BATCH = 64
 MODEL_CACHE_ENV = "FASTEMBED_CACHE_PATH"
-LEGACY_COMMANDS = {
-    "ingest": "ingest.py", "query": "query.py",
-    "audit": "audit_vector.py", "cleanup": "cleanup.py",
-}
 PROFILE_SCHEMA = 2
 DEFAULT_LIMIT = 5

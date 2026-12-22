@@ -4,6 +4,7 @@ init.py
 =====================================
 
 Purpose:
+    Chroma setup only. For NumPy or SQLite profiles use configure_local.py.
     Adds a default Chroma `wiki` profile and manifest, without prompts. Existing
     settings are kept. Installs the locked dependencies only with --install-deps.
 
@@ -95,7 +96,7 @@ def configure_profile() -> None:
     profiles_path = learning_dir / "vector_profiles.json"
     manifest_path = learning_dir / "vector_wiki_manifest.json"
     
-    print(f"\n[CONFIG] Scaffolding High-Performance Vector DB Profile...")
+    print("\n[CONFIG] Scaffolding High-Performance Vector DB Profile...")
     learning_dir.mkdir(parents=True, exist_ok=True)
     
     profiles_data: Dict[str, Any] = {"version": 2, "profiles": {}}
@@ -128,7 +129,7 @@ def configure_profile() -> None:
 
 def main() -> None:
     """Main execution sequence."""
-    parser = argparse.ArgumentParser(description="Initialize Vector DB environment")
+    parser = argparse.ArgumentParser(description="Add a default Chroma profile. For NumPy or SQLite use configure_local.py")
     parser.add_argument(
         "--install-deps", action="store_true",
         help="Install Python dependencies from requirements.txt before configuring profile."

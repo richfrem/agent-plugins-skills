@@ -1,8 +1,8 @@
 # Vector DB Ingest (`vector-db-ingest`)
 
-**Chroma workflow only.** Check [backend selection](selection.md) first. For NumPy, SQLite or an application-owned format use [local workflows](local-indexes.md).
+**Works with every backend.** The examples use a Chroma profile of project files. See [how backends differ](architecture.md#how-the-backends-differ) and, for NumPy or SQLite, [local workflows](local-indexes.md).
 
-Ingests and indexes repository files into the ChromaDB vector store for semantic retrieval.
+Adds new and changed input to a profile's index.
 
 ## Contents
 
@@ -25,9 +25,11 @@ Run incremental ingestion for the default wiki profile (last 24 hours):
 python3 scripts/ingest.py --profile wiki --since 24
 ```
 
-A file is skipped when its modified time matches the indexed copy. A changed file replaces its old passages. A batch that fails is undone, reported and retried on the next run, and the command exits with code 1. Files that cannot be parsed are indexed as plain text.
+For project files, a file is skipped when its modified time matches the indexed copy. A changed file replaces its old passages. A batch that fails is undone, reported and retried on the next run, and the command exits with code 1. Files that cannot be parsed are indexed as plain text.
 
 New RLM summaries alone do not trigger a refresh. Use `--full` for those.
+
+Add `--preview` to see what would change without writing.
 
 ## Workflow
 
@@ -38,7 +40,7 @@ New RLM summaries alone do not trigger a refresh. Use `--full` for those.
    - Recent changes: `python3 scripts/ingest.py --profile wiki --since 24`
    - All new and changed files: `python3 scripts/ingest.py --profile wiki`
    - Full rebuild purges the collection. Require explicit authorization before running `python3 scripts/ingest.py --profile wiki --full`
-3. **Report Output**: State target profile, files written, skipped and failed, chunks created, and total runtime.
+3. **Report Output**: State target profile, files considered, changed and failed, and chunks created.
 
 ## Verification
 

@@ -1,102 +1,55 @@
-#!/usr/bin/env python
-"""
-query.py
-=====================================
+"""Purpose: Search a profile's index and print readable results.
 
-Purpose:
-    Command-line interface for semantic search over the Vector DB index.
-    Outputs results retrieved from the underlying Parent Store via the Child search match.
+The profile decides which backend runs; this command does not know or care.
 
-Key Input Dependencies:
-    - vector_profiles.json      — Customizes the vector store database location and port
-    - vector_config.py          — Loads profile config settings
-    - operations.py             — Wraps ChromaDB collections search client
-
-Layer: Retrieve
+Key Input Dependencies: backend.py and a profile in the consumer's .agent/learning/vector_profiles.json.
 
 Usage:
-    python query.py "search text" --profile wiki
+    python3 query.py "search text" --profile NAME
+
+Script/Function Index:
+    display    print hits; other skills read the `Source:` lines
+    main       command line
 """
-
-import sys
 import argparse
-from pathlib import Path
-from typing import Any, Dict, List
+import sys
+from typing import Any
 
-def _find_project_root(start_path: Path) -> Path:
-    """Resolve consumer data from the caller workspace or explicit override."""
-    from constants import consumer_project_root
-    return consumer_project_root()
+from backend import open_backend, report_errors
 
-PROJECT_ROOT = _find_project_root(Path(__file__))
-SCRIPT_DIR = Path(__file__).resolve().parent
-
-if str(SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPT_DIR))
-
-from vector_config import VectorConfig
-from operations import VectorDBOperations
+EXCERPT = 1000
 
 
-def _display_results(results: List[Dict[str, Any]]) -> None:
-    """Print query results with scores, sources, chunk IDs, and text content."""
-    if not results:
+def display(hits: list[dict[str, Any]]) -> None:
+    """Print each hit with its score, source, ID and an excerpt."""
+    if not hits:
         print("[WARN] No matching context found.")
-        return
-        
-    for i, r in enumerate(results, 1):
-        score = r.get("score", 0.0)
-        source = r.get("source", "unknown")
-        parent_id = r.get("parent_id_matched", "none")
-        content = r.get("content", "")
-        
-        print(f"\n{'='*60}")
-        print(f"[RESULT {i}] (Score: {score:.4f})")
-        print(f"Source: {source}")
-        print(f"Chunk ID: {parent_id}")
-        if r.get("has_rlm_context"):
-            print(f"[RLM] Super-RAG Context Applied")
-        print(f"{'-'*60}")
-        
-        # Display an excerpt to prevent terminal flooding
-        if len(content) > 1000:
-            print(content[:1000] + "\n... [TRUNCATED] ...")
-        else:
-            print(content)
+    for number, hit in enumerate(hits, 1):
+        text = hit["text"]
+        print(f"\n{'=' * 60}\n[RESULT {number}] (Score: {hit['score']:.4f}, {hit['metric']})")
+        print(f"Source: {hit['source']}\nChunk ID: {hit['id']}")
+        if hit.get("has_rlm_context"):
+            print("[RLM] Super-RAG Context Applied")
+        print("-" * 60)
+        print(text if len(text) <= EXCERPT else text[:EXCERPT] + "\n... [TRUNCATED] ...")
 
 
-def main() -> None:
-    """Main entry point for the query CLI."""
-    parser = argparse.ArgumentParser(description="Query the Vector DB")
-    parser.add_argument("query", type=str, help="The semantic search query string")
-    parser.add_argument("--limit", type=int, default=5, help="Matching chunks to fetch; chunks from one parent are shown once, so fewer results can appear")
-    parser.add_argument("--profile", type=str, help="Vector DB profile to use (e.g., wiki)")
-    
+def main() -> int:
+    """Search and print."""
+    parser = argparse.ArgumentParser(description="Search a vector index")
+    parser.add_argument("query", help="What to search for")
+    parser.add_argument("--profile", help="Profile name; default: default_profile")
+    parser.add_argument("--limit", type=int, default=5,
+                        help="Matches to fetch; matches sharing one parent passage are shown once")
+    parser.add_argument("--group", help="Prepared records: search one group")
     args = parser.parse_args()
-    
-    # 1. Configuration Setup (Dynamic from profile)
-    vec_config = VectorConfig(profile_name=args.profile, project_root=str(PROJECT_ROOT))
-    
-    # 2. Operations Setup with profile settings
-    cortex = VectorDBOperations(
-        str(PROJECT_ROOT),
-        child_collection=vec_config.child_collection,
-        parent_collection=vec_config.parent_collection,
-        chroma_host=vec_config.chroma_host,
-        chroma_port=vec_config.chroma_port,
-        chroma_data_path=vec_config.chroma_data_path,
-        embedding_model=vec_config.embedding_model,
-        parent_chunk_size=vec_config.parent_chunk_size,
-        parent_chunk_overlap=vec_config.parent_chunk_overlap,
-        child_chunk_size=vec_config.child_chunk_size,
-        child_chunk_overlap=vec_config.child_chunk_overlap,
-        device=vec_config.device
-    )
-    
-    print(f"\n[QUERY] Searching Vector Index for: '{args.query}'\n")
-    results = cortex.query(args.query, max_results=args.limit)
-    _display_results(results)
+    if not args.query.strip() or args.limit < 1:
+        parser.error("query needs text and a positive --limit")
+    with report_errors():
+        hits = open_backend(args.profile).query(args.query, args.limit, args.group, include_text=True)
+    display(hits)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

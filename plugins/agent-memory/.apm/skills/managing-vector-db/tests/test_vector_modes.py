@@ -20,7 +20,8 @@ from constants import (COLLECTION, ENGLISH, MODEL_CACHE_ENV, MODEL_OPTIONS, PROF
                        RELATIONAL, REVIEW, SNAPSHOT)
 from local_store import LocalIndex, Snapshot
 from select_vector import recommend
-from vector import local, main
+from backend import IngestOptions, open_backend
+from vector import main
 
 
 class VectorModes(unittest.TestCase):
@@ -68,20 +69,17 @@ class VectorModes(unittest.TestCase):
         self.assertNotEqual(subprocess.run(command, env=env, capture_output=True).returncode, 0)
 
     def test_profile_dispatch(self) -> None:
-        """Route an untagged Chroma profile and fail closed on unknown storage."""
+        """Send an untagged profile to Chroma and fail closed on unknown storage."""
         config = self.root / PROFILE_PATH
         config.parent.mkdir(parents=True)
         config.write_text('{"profiles":{"old":{},"bad":{"backend":"invalid"}}}')
-        with patch.dict(os.environ, {PROJECT_ROOT_ENV: str(self.root)}), patch("vector.subprocess.call", return_value=0) as call:
-            with patch.object(sys, "argv", ["vector", "query", "--profile", "old", "--text", "topic"]):
-                with self.assertRaises(SystemExit) as outcome:
-                    main()
-                self.assertEqual(outcome.exception.code, 0)
-                self.assertEqual(Path(call.call_args.args[0][1]).name, "query.py")
+        with patch.dict(os.environ, {PROJECT_ROOT_ENV: str(self.root)}), patch("backend.importlib.import_module") as load:
+            open_backend("old")
+            self.assertEqual(load.call_args.args[0], "chroma_backend")
             with patch.object(sys, "argv", ["vector", "audit", "--profile", "bad"]):
                 with self.assertRaisesRegex(SystemExit, "Unsupported backend"):
                     main()
-            self.assertEqual(call.call_count, 1)
+            self.assertEqual(load.call_count, 1)
 
     def test_lifecycle(self) -> None:
         """Exercise both storage implementations with the same inputs."""
@@ -106,10 +104,17 @@ class VectorModes(unittest.TestCase):
         profile = dict(backend=backend, provider="fastembed", records=self.source.name,
                        index="index" + suffix, embedding_model=MODEL_OPTIONS[ENGLISH][0], revision="1")
 
+        config = self.root / PROFILE_PATH
+        config.parent.mkdir(parents=True, exist_ok=True)
+        config.write_text(json.dumps({"profiles": {"demo": profile}}))
+
         def run(mode: str, apply: bool = False, group: str | None = None) -> dict:
-            args = argparse.Namespace(mode=mode, profile="demo", text="one", group=group,
-                                      limit=1, apply=apply, download_model=False)
-            return local(args, profile, self.root)
+            index = open_backend("demo", self.root)
+            if mode == "ingest":
+                return index.ingest(IngestOptions(apply=apply))
+            if mode == "query":
+                return {"hits": index.query("one", 1, group)}
+            return index.audit() if mode == "audit" else index.cleanup(apply)
 
         def encode(texts: list[str], **kwargs: object) -> np.ndarray:
             return np.eye(2, MODEL_OPTIONS[ENGLISH][1], dtype=np.float32)[[int(t != "one") for t in texts]]
@@ -128,6 +133,6 @@ class VectorModes(unittest.TestCase):
             self.assertEqual(mock.call_args.args[0], ["new"])
             self.source.write_text(original.splitlines()[0])
             self.assertEqual(run("cleanup")["removed"], 1)
-            self.assertEqual(run("cleanup", True)["pruned"], 1)
+            self.assertTrue(run("cleanup", True)["applied"])
             self.assertEqual(run("audit")["removed"], 0)
         self.source.write_text(original)

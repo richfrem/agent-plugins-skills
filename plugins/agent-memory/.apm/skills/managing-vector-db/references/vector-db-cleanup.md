@@ -1,8 +1,8 @@
 # Vector DB Cleanup (`vector-db-cleanup`)
 
-**Chroma workflow only.** Check [backend selection](selection.md) first. For NumPy, SQLite or an application-owned format use [local workflows](local-indexes.md).
+**Works with every backend.** The examples use a Chroma profile of project files. See [how backends differ](architecture.md#how-the-backends-differ) and, for NumPy or SQLite, [local workflows](local-indexes.md).
 
-Removes the chunks and parent passages of source files that no longer exist on disk. For changed files, use [ingestion](vector-db-ingest.md).
+Removes index entries whose input no longer exists. For project files that includes their parent passages. For changed files, use [ingestion](vector-db-ingest.md).
 
 ## Contents
 
@@ -14,7 +14,7 @@ Removes the chunks and parent passages of source files that no longer exist on d
 ## Critical Constraints
 
 1. **Write Operation**: Always specify the target `--profile` to prune the intended semantic space.
-2. **API Integrity**: NEVER manipulate SQLite files directly; always execute `scripts/cleanup.py`.
+2. **API Integrity**: NEVER edit index files directly; always execute `scripts/cleanup.py`.
 3. **Transparency**: Report which profile was pruned and the total number of chunks removed.
 
 ## Quick start
@@ -37,7 +37,7 @@ python3 scripts/cleanup.py --profile wiki
 Verify store integrity and index consistency after cleanup:
 
 ```bash
-python3 scripts/vector_consistency_check.py --profile wiki --topic .agent/learning/
+python3 scripts/vector_consistency_check.py --profile wiki --topic docs/
 ```
 
 ## Interactive cleanup

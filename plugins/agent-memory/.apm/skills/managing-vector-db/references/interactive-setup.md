@@ -120,7 +120,7 @@ its generic defaults must not overwrite the connection settings from this interv
 Set AGENT_MEMORY_PROJECT_ROOT to the consumer root, and run this skill's scripts
 from its folder. Validate profile/manifest JSON and that included paths exist.
 Preview the configured manifests and matched source scope without indexing first.
-The ingest CLI has no --dry-run option. When dependencies and the requested model/
+Use `ingest.py --preview` for this. When dependencies and the requested model/
 database writes are authorized, run the supported full/incremental ingestion and
 test retrieval from the same collection afterward. Confirm flags against script
 help. Preserve collection identity and report failures.

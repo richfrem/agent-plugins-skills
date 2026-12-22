@@ -1,8 +1,8 @@
 # Vector DB Audit (`vector-db-audit`)
 
-**Chroma workflow only.** Check [backend selection](selection.md) first. For NumPy, SQLite or an application-owned format use [local workflows](local-indexes.md).
+**Works with every backend.** The examples use a Chroma profile of project files. See [how backends differ](architecture.md#how-the-backends-differ) and, for NumPy or SQLite, [local workflows](local-indexes.md).
 
-Systematically audit the Vector Database to identify indexing coverage gaps between the project manifest and document chunks in ChromaDB collections.
+Systematically audit the Vector Database to identify indexing coverage gaps between a profile's input and its index.
 
 ## Contents
 
@@ -14,14 +14,15 @@ Systematically audit the Vector Database to identify indexing coverage gaps betw
 
 ## Critical Constraints
 
-1. **Read-Only Inspection**: Audit checks evaluate collections and filesystem manifests without writing or deleting index records. It loads the embedding model and creates the database folder if it is missing.
+1. **Read-Only Inspection**: Audit checks evaluate collections and filesystem manifests without writing or deleting index records. The embedding model is not loaded.
 2. **Profile Specification**: Always pass `--profile`; without it the script uses `default_profile`. This ensures the target collection and manifest are matched accurately.
-3. **No Direct SQLite Access**: Must execute via `scripts/audit_vector.py`; never query SQLite backing tables directly.
+3. **No Direct File Access**: Use `scripts/audit_vector.py`; never read index files directly.
 
 ## Capabilities
 
-- **Coverage Analysis**: Calculates the percentage of project documentation vectorized in ChromaDB.
-- **Gap Identification**: Detects files included in the manifest but missing from the collection. It does not detect changed files; run ingestion for those.
+- **Coverage Analysis**: Calculates the percentage of input that is indexed.
+- **Gap Identification**: Detects files included in the manifest but missing from the index.
+- **Change Detection**: Counts input edited since it was indexed, and entries whose input is gone.
 - **Failure Reporting**: Exits with an error if the profile or collection cannot be read.
 - **Batch Exporting**: Generates CSV lists of missing files for targeted ingestion.
 - **Dynamic Configuration**: Automatically loads collection settings from selected profile.
@@ -37,7 +38,7 @@ python3 scripts/audit_vector.py --profile wiki --report vector_audit.txt --csv m
 ## Workflow
 
 1. **Select Profile**: Identify target collection profile (e.g. `wiki`; `init.py` creates only this one).
-2. **Execute Audit**: Run `audit_vector.py` to compare filesystem manifest against the ChromaDB collection.
+2. **Execute Audit**: Run `audit_vector.py` to compare the input with the index.
 3. **Review Gaps**: Inspect `vector_audit.txt` and `missing_vector.csv` for missing documents.
 4. **Coordinate Ingestion**: Dispatch missing file paths to `vector-db-ingest` for vectorization.
 

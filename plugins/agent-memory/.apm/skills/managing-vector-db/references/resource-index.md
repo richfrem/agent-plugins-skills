@@ -11,7 +11,7 @@ project selected separately. These are links to canonical files, not copies.
 
 ## References
 
-Start with [workload and model selection](selection.md). Use [generic local workflows](local-indexes.md) with [local profile examples](examples/local-profiles.json). The vector-db command guides, legacy acceptance criteria and stabilizers below document the Chroma integration.
+Start with [workload and model selection](selection.md). Use [generic local workflows](local-indexes.md) with [local profile examples](examples/local-profiles.json). Read [how the scripts fit together](architecture.md) before changing them. The init, bootstrap and launch guides are for Chroma only.
 
 - [references/acceptance-criteria.md](acceptance-criteria.md)
 - [references/dependencies.md](dependencies.md)
@@ -40,7 +40,10 @@ Start with [workload and model selection](selection.md). Use [generic local work
 - [Workload selector](../scripts/select_vector.py)
 - [Local setup](../scripts/configure_local.py)
 - [Profile dispatcher](../scripts/vector.py)
-- [Exact storage adapters](../scripts/local_store.py)
+- [Backend interface](../scripts/backend.py)
+- [NumPy and SQLite backend](../scripts/local_store.py)
+- [Chroma backend](../scripts/chroma_backend.py) and [storage](../scripts/chroma_store.py)
+- [File discovery and reading](../scripts/project_files.py)
 
 - [scripts/audit_vector.py](../scripts/audit_vector.py)
 - [scripts/cleanup.py](../scripts/cleanup.py)
@@ -48,7 +51,6 @@ Start with [workload and model selection](selection.md). Use [generic local work
 - [scripts/ingest.py](../scripts/ingest.py)
 - [scripts/ingest_code_shim.py](../scripts/ingest_code_shim.py)
 - [scripts/init.py](../scripts/init.py)
-- [scripts/operations.py](../scripts/operations.py)
 - [scripts/query.py](../scripts/query.py)
 - [scripts/vector_config.py](../scripts/vector_config.py)
 - [scripts/vector_consistency_check.py](../scripts/vector_consistency_check.py)

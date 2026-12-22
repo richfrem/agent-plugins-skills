@@ -89,7 +89,7 @@ def parse_xml_to_markdown(file_path: Path) -> str:
     try:
         import xml.etree.ElementTree as ET
     except ImportError:
-        return f"# Error: Python XML library missing\n"
+        return "# Error: Python XML library missing\n"
 
     try:
         filename = file_path.name

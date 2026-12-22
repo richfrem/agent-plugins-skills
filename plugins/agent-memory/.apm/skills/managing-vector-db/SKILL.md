@@ -44,22 +44,25 @@ For an explicit ingest/query/audit request, use its mode directly.
 |---|---|
 | Choose storage, embedding model and inputs | [Decision trees](references/selection.md) and [retrieval design](references/rag_design_choices.md) |
 | Local NPZ / SQLite operations and consumer-owned formats | [Local indexes](references/local-indexes.md) |
+| How the scripts and backends fit together | [Architecture](references/architecture.md) |
 | Chroma profiles / dependencies | [Guided setup](references/interactive-setup.md), [initialize](references/vector-db-init.md), [bootstrap guide](references/vector-db-bootstrap-guide.md) |
-| Chroma — index new/changed sources or rebuild | [Ingest](references/vector-db-ingest.md) |
-| Chroma — retrieve related concepts/chunks | [Search](references/vector-db-search.md) |
-| Chroma — compare manifest and indexed coverage | [Audit](references/vector-db-audit.md) |
-| Chroma — remove orphaned chunks | [Cleanup](references/vector-db-cleanup.md) |
+| Index new or changed input, or rebuild | [Ingest](references/vector-db-ingest.md) |
+| Search | [Search](references/vector-db-search.md) |
+| Compare input with the index | [Audit](references/vector-db-audit.md) |
+| Remove entries whose input is gone | [Cleanup](references/vector-db-cleanup.md) |
 | Chroma — launch/inspect localhost service | [Server lifecycle](references/vector-db-launch.md) |
 
 ## Quick start
 
 Inspect the consumer's settings first. Use `python3 scripts/select_vector.py --help` for new profiles.
-Use `scripts/configure_local.py` to preview or add local profiles and `scripts/vector.py` for named operations. Untagged legacy profiles retain Chroma.
-Keep consumer-owned indexes in their native workflow. The commands below are Chroma examples only. Use the original scripts for full or file-scoped ingestion.
-The dispatcher supports `ingest --since HOURS --apply`, `query --text QUERY`, `audit` and `cleanup` with `--profile NAME` for Chroma.
+Use `scripts/configure_local.py` to preview or add NumPy and SQLite profiles.
+Every command works with any profile; its `backend` setting picks NumPy, SQLite or Chroma. Profiles without that setting use Chroma.
+Keep consumer-owned indexes in their native workflow.
+`scripts/vector.py` runs the same operations with JSON results and previews every write unless `--apply` is given.
 
 ```bash
-python3 scripts/init.py
+python3 scripts/init.py                                  # Chroma setup only
+python3 scripts/ingest.py --profile wiki --preview
 python3 scripts/ingest.py --profile wiki --since 24
 python3 scripts/query.py "how does session memory persist" --profile wiki --limit 5
 python3 scripts/audit_vector.py --profile wiki

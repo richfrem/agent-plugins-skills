@@ -1,8 +1,8 @@
 # Vector DB Search (`vector-db-search`)
 
-**Chroma workflow only.** Check [backend selection](selection.md) first. For NumPy, SQLite or an application-owned format use [local workflows](local-indexes.md).
+**Works with every backend.** The examples use a Chroma profile of project files. See [how backends differ](architecture.md#how-the-backends-differ) and, for NumPy or SQLite, [local workflows](local-indexes.md).
 
-Semantic concept-based search against ChromaDB using Parent-Child chunk retrieval for Phase 2 of the 3-phase search protocol (RLM -> Vector -> Grep).
+Search by meaning for Phase 2 of the 3-phase search protocol (RLM -> Vector -> Grep).
 
 ## Contents
 
@@ -35,7 +35,7 @@ python3 scripts/query.py "how does session memory persist" --profile wiki --limi
 
 ## Verification
 
-Verify ChromaDB index responsiveness and consistency:
+Verify that searches lead back to their source:
 
 ```bash
 python3 scripts/vector_consistency_check.py --profile wiki --topic "$AGENT_MEMORY_PROJECT_ROOT/docs"

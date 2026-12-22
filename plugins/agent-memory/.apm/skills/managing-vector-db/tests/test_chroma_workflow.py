@@ -5,24 +5,28 @@ model is downloaded.
 """
 import hashlib
 import io
+import json
 import os
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 try:
-    import audit_vector
-    import cleanup
-    import ingest
-    import operations
-    import vector_consistency_check as consistency
-except (ImportError, SystemExit) as exc:
+    import chroma_store
+except ImportError as exc:
     raise unittest.SkipTest(f"Chroma dependencies are not installed: {exc}") from exc
-from vector_config import Manifest
+import audit_vector
+import cleanup
+import ingest
+import query
+import vector_consistency_check as consistency
+from backend import open_backend
+from constants import PROJECT_ROOT_ENV
+from project_files import Manifest, markdown_facts
 
 
 class FakeEmbeddings:
@@ -54,28 +58,33 @@ class ChromaWorkflow(unittest.TestCase):
         learning = self.root / ".agent/learning"
         learning.mkdir(parents=True)
         (learning / "manifest.json").write_text('{"include": ["docs/"], "extensions": [".md", ".py", ".xml"]}')
-        (learning / "vector_profiles.json").write_text(
-            '{"default_profile": "p", "profiles": {"p": {"manifest": ".agent/learning/manifest.json"}}}')
-        for target in [patch.object(operations, "HuggingFaceEmbeddings", FakeEmbeddings),
-                       *(patch.object(m, "PROJECT_ROOT", self.root) for m in (ingest, cleanup, audit_vector, consistency))]:
+        self.profile = {"manifest": ".agent/learning/manifest.json"}
+        self.save_profile()
+        for target in (patch.object(chroma_store, "HuggingFaceEmbeddings", FakeEmbeddings),
+                       patch.dict(os.environ, {PROJECT_ROOT_ENV: str(self.root)})):
             target.start()
             self.addCleanup(target.stop)
-        self.db = operations.VectorDBOperations(str(self.root))
+        self.store = open_backend("p").store
+
+    def save_profile(self) -> None:
+        """Write the current profile settings."""
+        (self.root / ".agent/learning/vector_profiles.json").write_text(
+            json.dumps({"default_profile": "p", "profiles": {"p": self.profile}}))
 
     def run_main(self, module: object, *args: str) -> tuple[int, str]:
         """Run a command and return its exit code and output."""
         out = io.StringIO()
-        with patch.object(sys, "argv", ["x", "--profile", "p", *args]), redirect_stdout(out):
+        with patch.object(sys, "argv", ["x", "--profile", "p", *args]), redirect_stdout(out), redirect_stderr(io.StringIO()):
             code = module.main()
         return code or 0, out.getvalue()
 
     def texts(self) -> list[str]:
         """Return every stored passage."""
-        return sorted(self.db.vectorstore.get()["documents"])
+        return sorted(self.store.vectors.get()["documents"])
 
     def parents(self) -> int:
         """Count stored parent passages."""
-        return len(list(self.db.store.yield_keys()))
+        return len(list(self.store.parents.yield_keys()))
 
     def edit(self, name: str, text: str) -> None:
         """Change a file and move its modified time forward."""
@@ -91,7 +100,7 @@ class ChromaWorkflow(unittest.TestCase):
         self.run_main(ingest, "--since", "24")
         self.assertEqual(self.texts(), ["first text of b", "second text of a"])
         self.assertEqual(self.parents(), 2)
-        self.assertIn("Skipped: 2", self.run_main(ingest)[1])
+        self.assertIn('"changed": 0', self.run_main(ingest)[1])
 
     def test_pending_batch_is_written_when_the_last_file_is_skipped(self) -> None:
         """The final file being current must not drop earlier new files."""
@@ -103,16 +112,16 @@ class ChromaWorkflow(unittest.TestCase):
         """A failure leaves the old passages, exits 1, and a rerun adds no copies."""
         self.run_main(ingest)
         self.edit("docs/a.md", "second text of a")
-        real = operations.VectorDBOperations.ingest_documents
+        real = chroma_store.Chroma.add_documents
 
-        def partial(db: object, docs: list) -> dict:
-            real(db, docs)
+        def partial(store: object, docs: list, **kwargs: object) -> None:
+            real(store, docs, **kwargs)
             raise RuntimeError("disk full")
 
-        with patch.object(operations.VectorDBOperations, "ingest_documents", partial):
+        with patch.object(chroma_store.Chroma, "add_documents", partial):
             code, out = self.run_main(ingest)
         self.assertEqual(code, 1)
-        self.assertIn("Failed: 1", out)
+        self.assertIn('"failed": 1', out)
         self.assertEqual(self.texts(), ["first text of a", "first text of b"])
         self.assertEqual(self.parents(), 2)
         self.assertEqual(self.run_main(ingest)[0], 0)
@@ -127,41 +136,77 @@ class ChromaWorkflow(unittest.TestCase):
         self.assertIn("<open>words", self.texts())
         self.assertFalse([t for t in self.texts() if "rror" in t])
 
-    def test_cleanup_removes_parents_and_uses_the_profile_device(self) -> None:
+    def test_cleanup_removes_parents(self) -> None:
         """Preview changes nothing; apply removes both halves of a deleted file."""
         self.run_main(ingest)
         (self.root / "docs/a.md").unlink()
         self.run_main(cleanup)
         self.assertEqual((len(self.texts()), self.parents()), (2, 2))
-        with patch.object(cleanup, "VectorDBOperations", wraps=operations.VectorDBOperations) as made:
-            self.run_main(cleanup, "--apply")
-        self.assertIn("device", made.call_args.kwargs)
+        self.run_main(cleanup, "--apply")
         self.assertEqual((self.texts(), self.parents()), (["first text of b"], 1))
 
-    def test_audit_fails_when_it_cannot_read_the_collection(self) -> None:
-        """An unreadable collection is an error, not zero gaps."""
-        self.assertEqual(self.run_main(audit_vector)[0], 0)
-        with patch.object(operations.VectorDBOperations, "_init_stores"):
-            self.db.chroma_client.delete_collection("vector_child_v1")
-            with self.assertRaisesRegex(SystemExit, "Failed to query"):
+    def test_model_loads_only_when_needed(self) -> None:
+        """Audit and cleanup skip the model; ingestion passes the profile's device."""
+        self.profile["device"] = "cuda"
+        self.save_profile()
+        with patch.object(chroma_store, "HuggingFaceEmbeddings", wraps=FakeEmbeddings) as model:
+            self.run_main(audit_vector)
+            self.run_main(cleanup)
+            model.assert_not_called()
+            self.run_main(ingest)
+        self.assertEqual(model.call_args.kwargs["model_kwargs"]["device"], "cuda")
+
+    def test_audit_counts_and_failures(self) -> None:
+        """Count edited files, and treat an unreadable index as an error."""
+        self.assertIn("Missing:            2", self.run_main(audit_vector)[1])
+        self.run_main(ingest)
+        self.edit("docs/a.md", "second text of a")
+        out = self.run_main(audit_vector)[1]
+        self.assertIn("Missing:            0", out)
+        self.assertIn("Changed since:      1", out)
+        with patch.object(chroma_store.ChromaStore, "sources", side_effect=RuntimeError("corrupt")):
+            with self.assertRaisesRegex(SystemExit, "corrupt"):
                 self.run_main(audit_vector)
 
     def test_unreachable_server_is_refused(self) -> None:
         """Never write to a local store instead of the configured server."""
+        self.profile.update(chroma_host="127.0.0.1", chroma_port=9)
+        self.save_profile()
         with self.assertRaisesRegex(SystemExit, "chroma_host"):
-            operations.VectorDBOperations(str(self.root), chroma_host="127.0.0.1", chroma_port=9)
+            self.run_main(ingest)
+
+    def test_preview_and_full_rebuild(self) -> None:
+        """A previewed rebuild deletes nothing, and a missing manifest stops before the purge."""
+        self.run_main(ingest)
+        self.assertIn('"changed": 2', self.run_main(ingest, "--full", "--preview")[1])
+        self.assertEqual(len(self.texts()), 2)
+        self.run_main(ingest, "--full")
+        self.assertEqual((len(open_backend("p").store.vectors.get()["ids"]), self.parents()), (2, 2))
+        (self.root / ".agent/learning/manifest.json").unlink()
+        with self.assertRaisesRegex(SystemExit, "Manifest not found"):
+            self.run_main(ingest, "--full")
+        self.assertEqual(self.parents(), 2)
+
+    def test_query_keeps_the_source_line(self) -> None:
+        """The wiki skill reads `Source:` lines from this output."""
+        self.run_main(ingest)
+        self.assertIn("\nSource: docs/a.md\n", self.run_main(query, "first text of a", "--limit", "1")[1])
 
     def test_consistency_compares_whole_paths(self) -> None:
         """A same-named file elsewhere does not count as the source."""
-        fact = consistency.extract_fact_atoms(self.root / "docs/a.md")
-        self.assertEqual(fact, [])
-        self.edit("docs/a.md", "A sentence long enough to be checked.")
-        fact = consistency.extract_fact_atoms(self.root / "docs/a.md")[0]
-        for source, expected in [("docs/a.md", "STABLE"), ("other/a.md", "DRIFT_DETECTED")]:
-            with patch.object(self.db, "query", return_value=[{"source": source}]):
-                self.assertEqual(consistency.run_consistency_check(fact, self.db).status.value, expected)
-        with patch.object(self.db, "query", side_effect=RuntimeError("down")):
-            self.assertEqual(consistency.run_consistency_check(fact, self.db).status.value, "ERROR")
+        backend = open_backend("p")
+        for source, expected in [("docs/a.md", "OK"), ("other/a.md", "DRIFT")]:
+            with patch.object(backend, "query", return_value=[{"source": source}]):
+                self.assertEqual(consistency.check(backend, "text", "docs/a.md")[0], expected)
+        with patch.object(backend, "query", side_effect=RuntimeError("down")):
+            self.assertEqual(consistency.check(backend, "text", "docs/a.md"), ("ERROR", "down"))
+
+    def test_markdown_facts(self) -> None:
+        """Keep a paragraph apart from the list that follows it."""
+        self.edit("docs/a.md", "---\ntitle: x\n---\n# Heading that is quite long\nA paragraph that is long enough.\n"
+                               "- A list item that is long enough.\nshort\n")
+        self.assertEqual(markdown_facts(self.root / "docs/a.md"),
+                         ["A paragraph that is long enough.", "A list item that is long enough."])
 
     def test_excludes_are_plain_text(self) -> None:
         """Document the matching rule that the example manifests rely on."""

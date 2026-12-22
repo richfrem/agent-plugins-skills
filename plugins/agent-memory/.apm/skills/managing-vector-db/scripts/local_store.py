@@ -1,9 +1,16 @@
-"""Purpose: Exact local vector stores over approved, pre-chunked JSONL records.
+"""Purpose: NumPy and SQLite implementations of VectorBackend over approved, pre-chunked JSONL records.
 
-The portable format is independent of Chroma and consumer-specific indexes.
-Use only the local dependency lock. SQLite scans one vector at a time.
+Both score every vector exactly. NumPy rewrites one archive; SQLite updates rows and scans one vector at a time.
+Use only the local dependency lock.
 
 Key Input Dependencies: NumPy, FastEmbed, sqlite3, constants and prefiltered records.
+
+Script/Function Index:
+    load_records    read and check the JSONL input
+    Snapshot        store vectors in a NumPy archive
+    SQLiteStore     store vectors in SQLite rows
+    LocalIndex      compare, embed and search records in either store
+    LocalBackend    the VectorBackend methods for both stores
 """
 import hashlib
 import heapq
@@ -13,11 +20,16 @@ import sqlite3
 import tempfile
 from contextlib import closing
 from pathlib import Path
-from typing import Iterator
+from typing import Any, Iterator
 
 import numpy as np
 
-from constants import LOCAL_BATCH, LOCAL_FORMAT, MODEL_OPTIONS, MODEL_PREFIXES, model_cache
+from backend import IngestOptions, VectorBackend
+from constants import (
+    LOCAL_BATCH, LOCAL_FORMAT, LOCAL_PROVIDER, LOCAL_SUFFIX, MODEL_OPTIONS, MODEL_PREFIXES, RELATIONAL, SNAPSHOT,
+    model_cache,
+)
+from vector_config import Profile
 
 Row = tuple[str, str, str, np.ndarray]
 
@@ -155,3 +167,74 @@ class LocalIndex:
         ranked = heapq.nsmallest(limit, ((-float(vec @ query), key)
                                          for key, _, _, vec in self.store.rows(group)))
         return [dict(id=key, score=-score) for score, key in ranked]
+
+
+class LocalBackend(VectorBackend):
+    """Index one JSONL file of prepared records in the store the profile names."""
+
+    supported = frozenset({"download_model", "group"})
+
+    def __init__(self, profile: Profile) -> None:
+        """Check paths and ownership, then compare the records with the index."""
+        super().__init__(profile)
+        settings, root = profile.settings, profile.root
+        if settings["provider"] != LOCAL_PROVIDER:
+            raise ValueError("Unsupported local embedding provider")
+        self.source = (root / settings["records"]).resolve()
+        self.target = (root / settings["index"]).resolve()
+        if not all(p.is_relative_to(root) for p in (self.source, self.target)) or self.source == self.target:
+            raise ValueError("Choose distinct input and index paths inside the consumer root")
+        if self.target.suffix != LOCAL_SUFFIX[profile.backend] or not settings["revision"].strip():
+            raise ValueError("Check index extension and embedding revision")
+        if any(other.get("index") and (root / other["index"]).resolve() == self.target
+               for other in profile.siblings.values()):
+            raise ValueError("Index destination is shared by multiple profiles")
+        store = {SNAPSHOT: Snapshot, RELATIONAL: SQLiteStore}[profile.backend](self.target)
+        self.index = LocalIndex(store, self.source, settings["embedding_model"], settings["revision"])
+
+    def _summary(self) -> dict[str, Any]:
+        """Describe the profile and what differs from its input."""
+        return {"profile": self.profile.name, "backend": self.profile.backend, "source": str(self.source),
+                "index": str(self.target), "records": len(self.index.records), "changed": len(self.index.changed),
+                "removed": len(self.index.removed)}
+
+    def _sync(self, download: bool = False) -> None:
+        """Write additions, changes and removals together."""
+        self.target.parent.mkdir(parents=True, exist_ok=True)
+        self.index.store.sync(self.index.updates(download), self.index.removed)
+
+    def ingest(self, options: IngestOptions) -> dict[str, Any]:
+        """Make the index match the records file, including removals."""
+        self.require_supported(full=options.full, since=options.since, file=options.file, folder=options.folder)
+        pending = bool(self.index.changed or self.index.removed)
+        if options.apply and pending:
+            self._sync(options.download_model)
+        return {**self._summary(), "failed": 0, "applied": options.apply and pending}
+
+    def query(self, text: str, limit: int, group: str | None = None, include_text: bool = False) -> list[dict[str, Any]]:
+        """Return the closest records. The score is a cosine, so higher is better."""
+        hits = []
+        for hit in self.index.search(text, limit, group):
+            hits.append({**hit, "source": hit["id"], "metric": "cosine"})
+            if include_text:
+                hits[-1]["text"], hits[-1]["group"] = self.index.records[hit["id"]]
+        return hits
+
+    def audit(self) -> dict[str, Any]:
+        """Compare record hashes with the index. The model is not loaded."""
+        return {**self._summary(), "missing": sorted(self.index.records.keys() - self.index.current.keys())}
+
+    def cleanup(self, apply: bool = False) -> dict[str, Any]:
+        """Remove index entries whose record is gone."""
+        if apply and self.index.changed:
+            raise ValueError("Ingest pending changes before cleanup")
+        gone = sorted(self.index.removed)
+        if apply and gone:
+            self._sync()
+        return {**self._summary(), "sources": gone, "applied": bool(apply and gone)}
+
+    def probes(self, topic: str | None = None) -> Iterator[tuple[str, str, str]]:
+        """Yield every record; searching its text should find its own ID."""
+        self.require_supported(topic=topic)
+        for key, (text, _group) in self.index.records.items():
+            yield key, text, key
