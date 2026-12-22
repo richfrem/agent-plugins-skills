@@ -19,21 +19,13 @@ Usage:
 """
 
 import ast
-import os
 import sys
 import re
 import json
 from pathlib import Path
-from typing import Optional, List, Dict, Any
+from typing import Any
 
-def find_project_root() -> Path:
-    """Find the project root by searching for .git or legacy-system markers."""
-    current = Path.cwd()
-    for _ in range(5):
-        if (current / ".git").exists() or (current / "legacy-system").exists():
-            return current
-        current = current.parent
-    return Path.cwd()
+from constants import consumer_project_root
 
 def _parse_xml_triggers(root: Any) -> str:
     """Extract forms triggers and return PL/SQL markdown triggers block."""
@@ -101,7 +93,7 @@ def parse_xml_to_markdown(file_path: Path) -> str:
 
     try:
         filename = file_path.name
-        project_root = find_project_root()
+        project_root = consumer_project_root()
         try:
             relative_path = file_path.relative_to(project_root)
         except ValueError:
@@ -124,7 +116,7 @@ def parse_xml_to_markdown(file_path: Path) -> str:
 
         return markdown_output
     except Exception as e:
-        return f"# Error parsing XML: {str(e)}\n\nOriginal file path: {file_path}"
+        raise ValueError(f"cannot parse XML: {e}") from e
 
 def parse_sql_to_markdown(file_path: Path) -> str:
     """Parses SQL scripts and extracts DDL object definitions."""
@@ -186,7 +178,7 @@ def parse_json_to_markdown(file_path: Path) -> str:
         return markdown_output
         
     except Exception as e:
-        return f"Error parsing JSON: {e}"
+        raise ValueError(f"cannot parse JSON: {e}") from e
 
 def parse_python_to_markdown(file_path: Path) -> str:
     """Extracts function/class definitions and docstrings from Python source."""
@@ -200,7 +192,7 @@ def parse_python_to_markdown(file_path: Path) -> str:
     try:
         tree = ast.parse(source)
     except SyntaxError as e:
-        return f"# Syntax Error in {file_path.name}\n\n```\n{e}\n```"
+        raise ValueError(f"cannot parse Python: {e}") from e
     
     filename = file_path.name
     markdown_output = f"# Code File: {filename}\n\n**Language:** Python\n\n"
@@ -256,6 +248,9 @@ def convert_code_file(input_file: Path) -> str:
 
     Returns:
         Markdown string optimized for embeddings.
+
+    Raises:
+        ValueError: The file cannot be parsed or decoded.
     """
     suffix = input_file.suffix.lower()
     

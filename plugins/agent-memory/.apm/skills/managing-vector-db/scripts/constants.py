@@ -9,10 +9,8 @@ Key Input Dependencies:
 import os
 from pathlib import Path
 
-SKILL_NAME = "managing-vector-db"
 PROJECT_ROOT_ENV = "AGENT_MEMORY_PROJECT_ROOT"
 PROJECT_MARKERS = (".git", ".agent", "apm.yml")
-VECTOR_QUERY_ENV = "AGENT_MEMORY_VECTOR_QUERY"
 
 
 def consumer_project_root() -> Path:

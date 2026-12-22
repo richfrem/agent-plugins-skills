@@ -24,7 +24,7 @@ import argparse
 import csv
 from pathlib import Path
 from datetime import datetime
-from typing import Set, List, Dict, Any, Optional
+from typing import List, Optional, Set
 
 # Robustly discover the Project Root
 def _find_project_root(start_path: Path) -> Path:
@@ -58,8 +58,7 @@ def _scan_vector_index(cortex: VectorDBOperations, config: VectorConfig, fs_file
                 if meta and 'source' in meta:
                     indexed_sources.add(meta['source'])
     except Exception as e:
-        print(f"[ERROR] Failed to query ChromaDB: {e}")
-        return 0, []
+        raise SystemExit(f"[ERROR] Failed to query ChromaDB: {e}") from e
 
     missing: List[str] = []
     found_count = 0
@@ -109,16 +108,12 @@ def _setup_vector_ops(config: VectorConfig) -> VectorDBOperations:
     )
 
 
-def run_audit(profile_name: str, csv_path: Optional[str] = None, report_path: Optional[str] = None) -> None:
+def run_audit(profile_name: Optional[str], csv_path: Optional[str] = None, report_path: Optional[str] = None) -> None:
     """
-    Performs the actual comparison between manifest and vector store.
+    Compare the manifest with the index. Exits with an error if either cannot be read.
     """
-    try:
-        config = VectorConfig(profile_name=profile_name, project_root=str(PROJECT_ROOT))
-    except (SystemExit, Exception) as e:
-        print(f"[ERROR] Failed to load profile '{profile_name}': {e}")
-        return
-
+    config = VectorConfig(profile_name=profile_name, project_root=str(PROJECT_ROOT))
+    profile_name = config.profile_name
     print(f"[AUDIT] Starting Vector DB Audit for profile: {profile_name}")
     
     # 1. Collect all expected files from the manifest

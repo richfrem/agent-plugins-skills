@@ -25,15 +25,20 @@ Run incremental ingestion for the default wiki profile (last 24 hours):
 python3 scripts/ingest.py --profile wiki --since 24
 ```
 
+A file is skipped when its modified time matches the indexed copy. A changed file replaces its old passages. A batch that fails is undone, reported and retried on the next run, and the command exits with code 1. Files that cannot be parsed are indexed as plain text.
+
+New RLM summaries alone do not trigger a refresh. Use `--full` for those.
+
 ## Workflow
 
 1. **Prerequisite Check**: Ensure profiles exist in `.agent/learning/vector_profiles.json` (or initialize through this skill's guided setup mode).
 2. **Execute Ingest**: Run `scripts/ingest.py` with `--profile` and appropriate target scope:
    - Specific file: `python3 scripts/ingest.py --profile wiki --file path/to/file.md`
    - Specific directory: `python3 scripts/ingest.py --profile wiki --folder path/to/folder`
-   - Incremental: `python3 scripts/ingest.py --profile wiki --since 24`
+   - Recent changes: `python3 scripts/ingest.py --profile wiki --since 24`
+   - All new and changed files: `python3 scripts/ingest.py --profile wiki`
    - Full rebuild purges the collection. Require explicit authorization before running `python3 scripts/ingest.py --profile wiki --full`
-3. **Report Output**: State target profile, number of chunks created, and total runtime.
+3. **Report Output**: State target profile, files written, skipped and failed, chunks created, and total runtime.
 
 ## Verification
 

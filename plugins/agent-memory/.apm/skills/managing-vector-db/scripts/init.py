@@ -4,9 +4,8 @@ init.py
 =====================================
 
 Purpose:
-    Installs required Python dependencies for the Vector DB plugin and
-    interactively configures the user's vector_profiles.json with the 
-    new architectural and performance parameters.
+    Adds a default Chroma `wiki` profile and manifest, without prompts. Existing
+    settings are kept. Installs the locked dependencies only with --install-deps.
 
 Key Input Dependencies:
     - requirements.txt          — Lockfile containing package dependencies for pip installation
@@ -20,7 +19,6 @@ Usage:
 
 from constants import COLLECTION
 import argparse
-import os
 import sys
 import json
 import subprocess
@@ -82,8 +80,7 @@ def _scaffold_default_manifest(manifest_path: Path) -> None:
             "description": "Project analysis manifest",
             "include": ["./"],
             "exclude": [".git/", ".agent/", "__pycache__/", "node_modules/"],
-            "extensions": [".md", ".py", ".js", ".ts", ".xml", ".sql", ".json"],
-            "recursive": True
+            "extensions": [".md", ".py", ".js", ".ts", ".xml", ".sql", ".json"]
         }
         with open(manifest_path, "w", encoding="utf-8") as f:
             json.dump(manifest_data, f, indent=4)

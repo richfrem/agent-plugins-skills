@@ -58,7 +58,7 @@ class Manifest:
         self.extensions: List[str] = data.get("extensions", DEFAULT_EXTENSIONS)
 
     def _is_excluded(self, rel_path: str) -> bool:
-        """Check if a relative path matches any exclude pattern."""
+        """Check whether any exclude text appears in the path. Wildcards are not supported."""
         for pattern in self.exclude_patterns:
             if pattern in rel_path:
                 return True

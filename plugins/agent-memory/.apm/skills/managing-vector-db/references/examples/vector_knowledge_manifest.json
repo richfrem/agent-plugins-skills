@@ -21,8 +21,7 @@
     ],
     "exclude": [
         ".DS_Store",
-        ".agent/",
-        ".agent/learning/*_manifest.json",
+        "_manifest.json",
         ".agent/learning/rlm_profiles.json",
         ".agent/learning/vector_profiles.json",
         ".agent/learning/rlm_summary_cache.json",
@@ -127,6 +126,5 @@
         "tmp/",
         "venv/",
         "weights/"
-    ],
-    "recursive": true
+    ]
 }

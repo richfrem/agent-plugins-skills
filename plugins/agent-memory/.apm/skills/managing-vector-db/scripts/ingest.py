@@ -13,7 +13,7 @@ Key Input Dependencies:
     - vector_config.py          — Loads profile configurations
     - operations.py             — Ingestion helper wrapping LangChain/ChromaDB indexing
     - ingest_code_shim.py       — Converts programming source files into formatted markdown (optional)
-    - rlm_config.py / RLM cache — Pre-injects high-level file summaries for context enrichment (optional)
+    - rlm_profiles.json / RLM cache — Consumer-owned file summaries added to each passage (optional)
 
 Layer: Curate / Retrieve
 
@@ -26,7 +26,7 @@ import argparse
 import os
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Any, Tuple
 from langchain_core.documents import Document
 
 def _find_project_root(start_path: Path) -> Path:
@@ -122,7 +122,12 @@ def _resolve_targets(args: argparse.Namespace, manifest: Any, cortex: VectorDBOp
 def _process_single_file(rel_path: str, full_path: Path, has_rlm: bool, rlm_cache: dict) -> Document:
     """Read a single file content, applying code shims and RLM metadata integration."""
     if HAS_CODE_SHIM and full_path.suffix.lower() in ['.py', '.js', '.ts', '.tsx', '.xml', '.sql']:
-        content = code_shim.convert_code_file(full_path) or full_path.read_text(encoding='utf-8', errors='replace')
+        try:
+            content = code_shim.convert_code_file(full_path)
+        except (ValueError, SyntaxError) as e:
+            print(f"[WARN] Indexing {rel_path} as plain text: {e}")
+            content = ""
+        content = content or full_path.read_text(encoding='utf-8', errors='replace')
     else:
         content = full_path.read_text(encoding='utf-8', errors='replace')
     
@@ -142,6 +147,27 @@ def _process_single_file(rel_path: str, full_path: Path, has_rlm: bool, rlm_cach
     return Document(page_content=content, metadata=metadata)
 
 
+# A batch is all or nothing, so a failure never leaves a file half indexed or indexed twice.
+def _flush(docs: List[Document], old: Dict[str, dict], cortex: VectorDBOperations, stats: dict, progress: tuple) -> None:
+    """Write one batch, then remove the chunks it replaces; undo the batch if writing fails."""
+    if not docs:
+        return
+    try:
+        chunks = ingest_batch(cortex, docs, *progress)
+    except Exception as e:
+        print(f"[ERROR] Batch of {len(docs)} files failed: {e}")
+        stats["failed"] += len(docs)
+        for source, before in old.items():
+            now = cortex.source_chunks(source)
+            cortex.delete_chunks(
+                sorted(set(now["ids"]) - set(before["ids"])), sorted(set(now["parents"]) - set(before["parents"])))
+        return
+    for before in old.values():
+        cortex.delete_chunks(before["ids"], before["parents"])
+    stats["chunks"] += chunks
+    stats["success"] += len(docs)
+
+
 def _run_ingest_loop(
     target_files: List[str],
     args: argparse.Namespace,
@@ -150,36 +176,39 @@ def _run_ingest_loop(
     has_rlm: bool,
     rlm_cache: dict
 ) -> dict:
-    """Iterate through target files, check indexing status, build batches and ingest."""
+    """Index new files, replace changed ones and skip files whose modified time is unchanged."""
     stats = {"success": 0, "failed": 0, "skipped": 0, "chunks": 0}
     docs_batch: List[Document] = []
-    
-    for i, rel_path in enumerate(target_files, 1):
-        if not args.full and cortex.is_indexed(rel_path):
-            stats["skipped"] += 1
-            continue
+    old: Dict[str, dict] = {}
+    total = len(target_files)
 
+    for i, rel_path in enumerate(target_files, 1):
         full_path = PROJECT_ROOT / rel_path
         if not full_path.exists():
+            print(f"[WARN] File not found: {rel_path}")
             stats["skipped"] += 1
             continue
-            
+        before = cortex.source_chunks(rel_path)
+        if before["ids"] and before["last_modified"] == os.path.getmtime(full_path):
+            stats["skipped"] += 1
+            continue
         try:
             doc = _process_single_file(rel_path, full_path, has_rlm, rlm_cache)
-            docs_batch.append(doc)
-            
-            if len(docs_batch) >= vec_config.batch_size or i == len(target_files):
-                stats["chunks"] += ingest_batch(cortex, docs_batch, i, len(target_files))
-                stats["success"] += len(docs_batch)
-                docs_batch = []
         except Exception as e:
             print(f"[ERROR] Ingesting {rel_path}: {e}")
             stats["failed"] += 1
+            continue
+        docs_batch.append(doc)
+        old[doc.metadata["source"]] = before
+        if len(docs_batch) >= vec_config.batch_size:
+            _flush(docs_batch, old, cortex, stats, (i, total))
+            docs_batch, old = [], {}
+    _flush(docs_batch, old, cortex, stats, (total, total))
     return stats
 
 
-def main() -> None:
-    """Main entry point for the ingestion CLI."""
+def main() -> int:
+    """Run the ingestion CLI; return 1 if any file failed."""
     args = _parse_args()
     import time
     start_time = time.perf_counter()
@@ -209,15 +238,17 @@ def main() -> None:
     target_files = _resolve_targets(args, manifest, cortex)
     if not target_files:
         print("[OK] No files found to ingest.")
-        return
+        return 0
 
     print(f"[RUN] Starting Batch Processing (Total Target: {len(target_files)}, Batch Size: {vec_config.batch_size})...")
     stats = _run_ingest_loop(target_files, args, cortex, vec_config, has_rlm, rlm_cache)
 
     duration = time.perf_counter() - start_time
     print(f"\n[DONE] Ingestion Finished at {datetime.now().strftime('%H:%M:%S')}\n[DONE] Total Duration: {duration:.2f} seconds")
-    print(f"[DONE] Success: {stats['success']}, Chunks: {stats['chunks']}")
+    print(f"[DONE] Success: {stats['success']}, Skipped: {stats['skipped']}, "
+          f"Failed: {stats['failed']}, Chunks: {stats['chunks']}")
+    return int(stats["failed"] > 0)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

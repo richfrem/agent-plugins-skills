@@ -6,8 +6,8 @@
 - Preserve existing vector profile/manifest schemas, collection identities, embedding/chunking parameters and configured consumer data paths.
 - Operate independently of RLM and Obsidian skill implementations. Optional RLM enrichment reads consumer-owned summary data, without importing another skill.
 - Select the intended profile for ingestion, query, audit and cleanup. Report the scope, affected sources/chunks, retrieval results and failures.
-- Use the supported collection API/scripts; never inspect or mutate backing SQLite/Parquet files directly. Coverage audits do not mutate index records.
-- Prefer in-process persistence; a server starts only when needed, binds to localhost and is checked before duplicate launch.
+- Use this skill's scripts; never inspect or mutate backing files directly. Coverage audits do not mutate index records.
+- Chroma only: prefer in-process persistence; a server starts only when needed, binds to localhost and is checked before duplicate launch.
 - Keep vector dependencies optional for the other skills. Dependency installation, database writes and model downloads require the selected workflow's authorization.
 
 ## Backend verification
@@ -22,7 +22,7 @@ The following criteria apply to the original Chroma commands.
 - [Search and database sovereignty](vector-db-search-acceptance-criteria.md)
 - [Server lifecycle](vector-db-launch-acceptance-criteria.md)
 
-The consumer's .agent/learning/vector_profiles.json remains the operational profile location; historical asset-path wording in the detailed initialization criterion does not relocate consumer data into the installed skill.
+The consumer's .agent/learning/vector_profiles.json remains the operational profile location.
 
 ## Evidence
 

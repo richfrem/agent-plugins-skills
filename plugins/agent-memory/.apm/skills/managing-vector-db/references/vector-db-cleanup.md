@@ -2,7 +2,7 @@
 
 **Chroma workflow only.** Check [backend selection](selection.md) first. For NumPy, SQLite or an application-owned format use [local workflows](local-indexes.md).
 
-Removes stale and orphaned chunks from the ChromaDB vector store when source files no longer exist on disk.
+Removes the chunks and parent passages of source files that no longer exist on disk. For changed files, use [ingestion](vector-db-ingest.md).
 
 ## Contents
 

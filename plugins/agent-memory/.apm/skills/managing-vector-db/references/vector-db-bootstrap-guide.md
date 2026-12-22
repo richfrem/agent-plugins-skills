@@ -67,15 +67,17 @@ Format the manifest schema and display before writing:
     "plugins/"
   ],
   "exclude": [
-    "/.git/",
-    "/node_modules/",
-    "/.venv/",
-    "/__pycache__/",
+    ".git/",
+    "node_modules/",
+    ".venv/",
+    "__pycache__/",
     "requirements.in",
     "requirements.txt"
   ]
 }
 ```
+
+Each exclude is plain text matched anywhere in the relative path. Wildcards are not supported, and subfolders are always included.
 
 Write to `.agent/learning/vector_wiki_manifest.json`.
 
@@ -88,7 +90,7 @@ For a new wiki profile only, run the initialization script to scaffold `.agent/l
 python ./scripts/init.py
 ```
 
-Verify the wiki profile points at the selected manifest. A fresh setup includes these fields. Preserve the existing default when adding a profile.
+Verify the wiki profile points at the selected manifest. A fresh setup includes at least these fields, plus the default collection, model and chunk settings. Preserve the existing default when adding a profile.
 ```json
 {
   "version": 2,

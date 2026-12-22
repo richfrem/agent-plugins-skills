@@ -1,5 +1,7 @@
 # Acceptance Criteria: Vector DB Init
 
+**Chroma workflow only.** Check [backend selection](selection.md) first. For NumPy, SQLite or an application-owned format use [local workflows](local-indexes.md).
+
 This skill MUST satisfy the following success metrics:
 
-1. **Interactive Bootstrapping**: The agent accurately executes the interactive configuration script to build the user's `../assets/vector_profiles.json` instead of attempting to blindly generate raw JSON structs on its own.
+1. **Guided setup**: The agent interviews the user, then creates or merges the profile in the consumer project's `.agent/learning/vector_profiles.json`. For a default `wiki` profile it runs `scripts/init.py`, which asks no questions and keeps existing settings.

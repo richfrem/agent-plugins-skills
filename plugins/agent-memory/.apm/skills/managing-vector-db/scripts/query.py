@@ -21,7 +21,7 @@ Usage:
 import sys
 import argparse
 from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import Any, Dict, List
 
 def _find_project_root(start_path: Path) -> Path:
     """Resolve consumer data from the caller workspace or explicit override."""
@@ -69,7 +69,7 @@ def main() -> None:
     """Main entry point for the query CLI."""
     parser = argparse.ArgumentParser(description="Query the Vector DB")
     parser.add_argument("query", type=str, help="The semantic search query string")
-    parser.add_argument("--limit", type=int, default=5, help="Maximum number of parent documents to return")
+    parser.add_argument("--limit", type=int, default=5, help="Matching chunks to fetch; chunks from one parent are shown once, so fewer results can appear")
     parser.add_argument("--profile", type=str, help="Vector DB profile to use (e.g., wiki)")
     
     args = parser.parse_args()

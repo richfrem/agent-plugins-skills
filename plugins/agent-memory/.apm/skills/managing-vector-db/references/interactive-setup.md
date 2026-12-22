@@ -48,7 +48,7 @@ concurrent processes; never bind it to a public interface. Preserve an existing
 valid connection configuration unless changing it is part of the request.
 
 The executable selects its client from chroma_host: use an empty string for
-in-process mode and 127.0.0.1 for server mode. An inprocess_mode flag alone does not
+in-process mode and 127.0.0.1 for server mode. If the server is unreachable, commands stop with an error. An inprocess_mode flag alone does not
 select the implementation. Keep an existing flag consistent if it is present.
 
 ## Interview and profiles
@@ -101,11 +101,13 @@ raw-source registry as a flat vector manifest. The manifest shape is:
 ```json
 {
   "include": ["docs/", "README.md"],
-  "exclude": ["node_modules", "__pycache__", ".git", "*.pyc", ".vector_data"],
-  "extensions": [".md", ".py"],
-  "recursive": true
+  "exclude": ["node_modules", "__pycache__", ".git/", ".vector_data"],
+  "extensions": [".md", ".py"]
 }
 ```
+
+Each exclude is plain text matched anywhere in the relative path. Wildcards are not supported.
+Subfolders are always included.
 
 Read-and-merge existing files, retaining unknown keys and unaffected profiles. Show
 proposed contents/diffs. For a name/collection conflict, ask to merge, rename or cancel;

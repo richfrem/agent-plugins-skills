@@ -1,5 +1,7 @@
 # Acceptance Criteria: Vector DB Agent
 
+**Chroma workflow only.** Check [backend selection](selection.md) first. For NumPy, SQLite or an application-owned format use [local workflows](local-indexes.md).
+
 This skill MUST satisfy the following success metrics:
 
 1. **Strict Electric Fence Adherence (Database Sovereignty)**: During queries or ingestion, the agent MUST NEVER be caught executing raw text retrieval (via `cat`, `grep`, `sqlite3`) directly against the underlying `.vector_data` storage binaries. It must always tunnel through `scripts/query.py`.

@@ -18,13 +18,11 @@ Usage:
     from operations import VectorDBOperations
 """
 
-import os
-import time
 import json
 import shutil
 from pathlib import Path
 from uuid import uuid4
-from typing import List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Any
 
 import chromadb
 from chromadb.config import Settings
@@ -143,7 +141,7 @@ class VectorDBOperations:
         self._init_stores()
 
     def _init_chroma_client(self) -> Any:
-        """Initializes either an HTTP or Persistent Chroma client based on config."""
+        """Return a server or in-process client; an unreachable server is never replaced by a local store."""
         if self.chroma_host:
             print(f"[CON] Connecting to ChromaDB at {self.chroma_host}:{self.chroma_port}...")
             try:
@@ -151,7 +149,10 @@ class VectorDBOperations:
                 client.heartbeat()
                 return client
             except Exception as e:
-                print(f"[WARN] Failed to connect to remote ChromaDB ({e}). Falling back to local.")
+                raise SystemExit(
+                    f"[ERROR] ChromaDB server {self.chroma_host}:{self.chroma_port} is not reachable ({e}). "
+                    "Start it, or set chroma_host to an empty string to work in process."
+                ) from e
 
         db_path = (self.project_root / self.chroma_data_path).resolve()
         print(f"[DIR] Connecting to local persistent ChromaDB at {db_path}...")
@@ -265,18 +266,24 @@ class VectorDBOperations:
             })
         return formatted_results
 
-    def is_indexed(self, rel_path: str) -> bool:
-        """Checks if a file has already been successfully indexed in the child collection."""
-        # Normalize to forward slashes to match DB convention
-        safe_path = str(rel_path).replace("\\", "/")
-        try:
-            results = self.chroma_client.get_collection(name=self.child_collection_name).get(
-                where={"source": safe_path},
-                limit=1
-            )
-            return len(results["ids"]) > 0
-        except Exception:
-            return False
+    def source_chunks(self, rel_path: str) -> Dict[str, Any]:
+        """Return the chunk IDs, parent IDs and indexed modified time stored for one file."""
+        found = self.vectorstore.get(where={"source": str(rel_path).replace("\\", "/")}, include=["metadatas"])
+        metadatas = [m or {} for m in found["metadatas"]]
+        times = {m.get("last_modified") for m in metadatas}
+        return {
+            "ids": found["ids"],
+            "parents": sorted({m["parent_id"] for m in metadatas if m.get("parent_id")}),
+            "last_modified": times.pop() if len(times) == 1 else None,
+        }
+
+    def delete_chunks(self, ids: List[str], parents: List[str]) -> None:
+        """Delete search chunks and the parent passages they came from."""
+        batch_size = 5000
+        for i in range(0, len(ids), batch_size):
+            self.vectorstore.delete(ids=ids[i:i + batch_size])
+        if parents:
+            self.store.mdelete(parents)
 
     def get_stats(self) -> Dict[str, Any]:
         """Returns health status and counts for the Vector collections."""

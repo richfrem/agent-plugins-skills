@@ -14,7 +14,7 @@ Semantic concept-based search against ChromaDB using Parent-Child chunk retrieva
 
 ## Critical Constraints
 
-1. **Profile Sovereignty**: The `--profile` parameter is mandatory to ensure queries target the correct collection and embedding space.
+1. **Profile Sovereignty**: Always pass `--profile`; without it the script uses `default_profile`. This ensures queries target the correct collection and embedding space.
 2. **API Integrity**: Never read SQLite or Parquet backing files directly. Queries must execute through `scripts/query.py`.
 3. **Search Protocol Placement**: Use as Phase 2 when RLM summaries return insufficient detail, before falling back to raw regex grep.
 
@@ -28,8 +28,8 @@ python3 scripts/query.py "how does session memory persist" --profile wiki --limi
 
 ## Workflow
 
-1. **Identify Target Profile**: Verify configured profile collections (`wiki`, `codebase`) in `.agent/learning/vector_profiles.json`.
-2. **Execute Query**: Run `scripts/query.py` with the natural language query, specifying `--profile` and result limit.
+1. **Identify Target Profile**: Verify configured profile collections (`init.py` creates only `wiki`) in `.agent/learning/vector_profiles.json`.
+2. **Execute Query**: Run `scripts/query.py` with the natural language query, specifying `--profile` and result limit. `--limit` counts matching chunks; chunks from the same parent are shown once, so fewer results can appear.
 3. **Ingest Parent Chunks**: Extract returned high-context parent chunks (up to 2,000 chars) for downstream reasoning.
 4. **Transparent Reporting**: If no results match, report the exact profile and query string evaluated before falling back to grep.
 

@@ -31,8 +31,8 @@ For an explicit ingest/query/audit request, use its mode directly.
 ## Constraints
 
 - Always select the intended profile; preserve existing manifests and collection settings.
-- Default to in-process storage. Use server mode only for concurrent writers.
-- Bind servers to `127.0.0.1`; never expose the service on public interfaces.
+- For Chroma, default to in-process storage. Use server mode only for concurrent writers.
+- Bind Chroma servers to `127.0.0.1`; never expose the service on public interfaces.
 - Use the selected adapter. Never edit backing files directly or substitute one NPZ format for another.
 - Audits are read-only. Preview cleanup and confirm deletion scope before applying changes.
 - Report profile, affected files/chunks, failures and retrieval evidence.
@@ -71,7 +71,7 @@ For source discovery, use managing-rlm-cache first if it is installed and config
 
 ## Verification
 
-Confirm ingested files are retrievable in the intended collection and rerun coverage.
+Confirm ingested files are retrievable through the intended profile and rerun its audit.
 Read [retrieval criteria](references/vector-db-search-acceptance-criteria.md) and
 [recovery](references/vector-db-search-fallback-tree.md) before diagnosing missing results.
 

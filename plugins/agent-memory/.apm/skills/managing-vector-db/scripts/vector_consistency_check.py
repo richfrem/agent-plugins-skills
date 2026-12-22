@@ -20,7 +20,6 @@ Usage:
 """
 
 import sys
-import json
 import re
 import time
 from dataclasses import dataclass, field
@@ -60,7 +59,6 @@ class StabilizerStatus(Enum):
     """Status codes for semantic stability checks."""
     STABLE = "STABLE"
     DRIFT_DETECTED = "DRIFT_DETECTED"
-    CONFIDENCE_DEGRADED = "CONFIDENCE_DEGRADED"
     ERROR = "ERROR"
 
 
@@ -85,21 +83,6 @@ class StabilizerResult:
     top_results: List[str]
     execution_time_ms: float
     error_message: Optional[str] = None
-
-
-@dataclass
-class StabilizerReport:
-    """Consolidated report of an entire consistency audit run."""
-    topic_dir: str
-    total_facts_checked: int
-    stable_count: int
-    drift_count: int
-    degraded_count: int
-    error_count: int
-    results: List[StabilizerResult]
-    recommendations: List[str]
-    execution_time_ms: float
-    timestamp: datetime
 
 
 def _parse_lines_to_facts(
@@ -180,8 +163,7 @@ def extract_fact_atoms(markdown_file: Path) -> List[FactAtom]:
 def run_consistency_check(
     fact_atom: FactAtom,
     cortex: VectorDBOperations,
-    max_results: int = 5,
-    relevance_threshold: float = 0.2
+    max_results: int = 5
 ) -> StabilizerResult:
     """
     Re-queries the Vector DB to verify the fact remains highly relevant to its source.
@@ -190,7 +172,6 @@ def run_consistency_check(
         fact_atom: The atomic fact to verify.
         cortex: Initialized VectorDBOperations instance.
         max_results: Results to consider for top-N ranking.
-        relevance_threshold: Threshold for drift detection.
 
     Returns:
         StabilizerResult indicating stability status.
@@ -206,11 +187,11 @@ def run_consistency_check(
             )
         
         top_results = [res['source'] for res in results[:3]]
-        source_rel = Path(fact_atom.source_file).resolve().name
+        source = Path(fact_atom.source_file).resolve()
         
         source_in_top_3 = False
         for top_res in top_results:
-            if Path(top_res).name == source_rel:
+            if (PROJECT_ROOT / top_res).resolve() == source:
                 source_in_top_3 = True
                 break
         
@@ -226,12 +207,12 @@ def run_consistency_check(
         )
 
 
-def main() -> None:
-    """Orchestrates the consistency audit over a target directory."""
+def main() -> int:
+    """Check every note in a folder; return 1 if any check could not run."""
     import argparse
     parser = argparse.ArgumentParser(description="Vector Consistency Stabilizer (Protocol 126)")
     parser.add_argument("--profile", type=str, required=True, help="Vector profile to check")
-    parser.add_argument("--topic", type=str, required=True, help="Directory of markdown notes to check")
+    parser.add_argument("--topic", type=str, required=True, help="Markdown folder, absolute or relative to the consumer project")
     args = parser.parse_args()
     
     config = VectorConfig(profile_name=args.profile, project_root=str(PROJECT_ROOT))
@@ -250,7 +231,9 @@ def main() -> None:
         device=config.device
     )
     
-    topic_path = Path(args.topic).resolve()
+    topic_path = (PROJECT_ROOT / args.topic).resolve()
+    if not topic_path.is_dir():
+        raise SystemExit(f"[ERROR] Topic directory not found: {topic_path}")
     print(f"[RUN] Checking consistency of notes in: {topic_path}")
     
     notes = list(topic_path.rglob("*.md"))
@@ -260,17 +243,21 @@ def main() -> None:
     
     print(f"[SYNC] Extracted {len(all_facts)} fact atoms from {len(notes)} documents.")
     
-    stable = 0
+    stable = errors = 0
     for fact in all_facts:
         res = run_consistency_check(fact, cortex)
         if res.status == StabilizerStatus.STABLE:
             stable += 1
             print(f"  [OK] {fact.id} (Stable)")
+        elif res.status == StabilizerStatus.ERROR:
+            errors += 1
+            print(f"  [ERROR] {fact.id}: {res.error_message}")
         else:
             print(f"  [DRIFT] {fact.id} -> Top match was {res.top_results[0] if res.top_results else 'None'}")
             
-    print(f"\n[DONE] Audit Complete. Stability: {stable}/{len(all_facts)} ({(stable/len(all_facts)*100) if all_facts else 0:.1f}%)")
+    print(f"\n[DONE] Audit Complete. Stability: {stable}/{len(all_facts)} ({(stable/len(all_facts)*100) if all_facts else 0:.1f}%), Errors: {errors}")
+    return int(errors > 0)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
