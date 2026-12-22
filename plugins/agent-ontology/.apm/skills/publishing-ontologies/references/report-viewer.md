@@ -37,6 +37,35 @@ The address bar keeps the state (`#view=explore&concept=...&lens=...`), so a lin
 - **Guide analogy:** the Learn ontologies guide's intro shows a short "blind men and the elephant" framing (each part mistaken for the whole; the ontology joins the parts, ties them to evidence and shows contradictions). Reword any field through `viewer.intro.analogy` (`title`, `lead`, `parts` as `[part, guess]` pairs, `point`), or set `viewer.intro.analogy: false` to hide it. The picture is `assets/elephant-analogy.jpg`, embedded at build time (resized JPEG, about 115 KB); `picture: false` shows the text cards and a small drawn figure instead.
 - **First-page overrides & example selection (`first_page.py`):** Areas can override any `intro_text.js` string or `learn_more` list via `viewer.intro` in `ontology-area.yaml`, and pin the worked example via `overview.featured_concept`. Without a pin, `first_page.worked_example` picks the most connected concept with at least two readable quotes (40–220 chars, >= 6 words, starting with a capital, no code characters), preferring validated, then disputed, then concept-naming quotes.
 
+## Main page content
+
+The main page (**Overview**) is written per area in the `overview` block of `ontology-area.yaml`. Without `overview.sections` it falls back to a short page: counts, review status and findings. A page that looks bare next to another area's report usually lacks this block; the template is the same.
+
+```yaml
+overview:
+  eyebrow: "ORDER FULFILMENT · KNOWLEDGE EXPLORER"   # small line above the title
+  title: "Order fulfilment"
+  decisions: "Which decisions this ontology supports."  # lead paragraph
+  intro_note: "Where this page's summaries come from."  # replaces the default evidence note
+  sections:                        # shown in order, before the review status
+    - heading: "How an order is fulfilled"
+      lead: "One or two plain sentences."
+      steps: ["Order placed", "Payment checked", "Parcel sent"]   # optional flow
+      items:                       # optional cards
+        - {tag: "Policy", kind: documented, label: "Payment first", text: "Orders ship only after payment clears."}
+      note: "An open gap or caution."                    # optional callout
+      link: {label: "Read the questions and answers", tab: questions}
+  findings:                        # cards under "Key findings"; each can open its evidence
+    - {kind: unresolved, label: "Unresolved question", text: "Who approves a late refund?", target_id: "assertion:CLM-12", link_label: "Inspect conflict"}
+```
+
+- `kind` sets the badge colour: `scope`, `documented`, `configured`, `observed`, `human_reviewed` or `unresolved`.
+- `tab` is one of `overview`, `learn`, `questions`, `explore`, `sources`, `review` or `details`.
+- A useful order is: what the area brings together, how the main process works, the rules that shape it, who owns what, and what is still undecided.
+- Write for someone new to the subject. Section text has no evidence link of its own, so take it from claims or saved answers, and say so in `intro_note`. Put facts that need a direct link in `findings`.
+- Do not type counts into the text. The page already shows them, and typed ones go out of date.
+- Everything in `overview` is also written to the graph JSON. Keep it within the area's classification.
+
 ## Rebuild and verify
 
 Run from the `publishing-ontologies/` skill directory:

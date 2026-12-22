@@ -13,6 +13,16 @@ paths:
   graph: outputs/ontology.graph.json
   report: outputs/ontology.html
 
+# Main page content. Without `sections` the Overview shows only counts, review status and findings.
+# Format: publishing-ontologies/references/report-viewer.md, "Main page content".
+# overview:
+#   title: "<area title>"
+#   decisions: "<decisions this area supports>"
+#   sections:
+#     - heading: "<how the main process works>"
+#       lead: "<one or two plain sentences>"
+#       steps: ["<first step>", "<next step>"]
+
 # Optional report settings. Perspectives and domains are specific to this area: find them with
 # scripts/suggest_perspectives.py and references/domain-analysis.md, then confirm with the area's owner.
 # viewer:

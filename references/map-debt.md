@@ -2324,3 +2324,14 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Severity:** M
 - **Repeat:** NO
 - **Status:** OPEN
+
+### 2026-12-22 — A report's main page looked bare because `overview.sections` was undocumented
+- **Logged date:** 2026-12-22
+- **Cycle/Session ID:** `df1b0fa1-9711-4f9c-8de5-e50488d3bf44`
+- **Artifact affected:** `plugins/agent-ontology/.apm/skills/publishing-ontologies/references/report-viewer.md`
+- **Friction observed:** An upgraded area's Overview showed only counts, review status and findings. The narrative comes from `overview.sections` in the area manifest, which no skill or template mentioned. Long identifiers also spilled out of Overview cards.
+- **Recommended fix / fix applied:** Documented the block, added it to the manifest template and the upgrade guide, and wrapped card text in the viewer CSS.
+- **Evidence/repro:** Export an area without `overview.sections` and open the Overview tab.
+- **Severity:** S
+- **Repeat:** NO
+- **Status:** RESOLVED
