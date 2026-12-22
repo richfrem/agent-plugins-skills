@@ -1,7 +1,5 @@
 """Purpose: Report what a profile's index is missing, without changing any records.
 
-The profile decides which backend runs; this command does not know or care.
-
 Key Input Dependencies: backend.py and a profile in the consumer's .agent/learning/vector_profiles.json.
 
 Usage:
@@ -18,26 +16,28 @@ import io
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Any
 
-from backend import open_backend, report_errors
+from backend import open_backend
+from console import report_errors
+from vector_types import AuditResult
 
 
-def format_report(result: dict[str, Any]) -> str:
+def format_report(result: AuditResult) -> str:
     """Return the audit as text."""
-    total, missing = result["records"], len(result["missing"])
+    total, missing = result.sources, len(result.missing)
     coverage = (total - missing) / total * 100 if total else 0
-    return "\n".join([
+    lines = [
         "--- VECTOR INDEX AUDIT ---",
         f"Generated: {datetime.now().isoformat(timespec='seconds')}",
-        f"Profile:   {result['profile']} ({result['backend']})",
+        f"Profile:   {result.profile}",
+        f"State:     {result.state}",
         "",
         f"Expected:           {total}",
         f"Indexed:            {total - missing} ({coverage:.2f}%)",
         f"Missing:            {missing}",
-        f"Changed since:      {result['changed'] - missing}",
-        f"No longer in input: {result['removed']}",
-    ])
+        f"Changed since:      {len(result.changed)}",
+        f"No longer in input: {len(result.removed)}"]
+    return "\n".join(lines + ([f"Built with other:   {', '.join(result.mismatch)}"] if result.mismatch else []))
 
 
 def write_file(path: str, text: str) -> None:
@@ -63,7 +63,7 @@ def main() -> int:
             write_file(args.report, report + "\n")
         if args.csv:
             rows = io.StringIO()
-            csv.writer(rows, lineterminator="\n").writerows([["Missing"], *([m] for m in result["missing"])])
+            csv.writer(rows, lineterminator="\n").writerows([["Missing"], *([m] for m in result.missing)])
             write_file(args.csv, rows.getvalue())
     return 0
 

@@ -5,10 +5,8 @@ aiohappyeyeballs==2.7.1
 aiohttp==3.14.5
     # via
     #   -r requirements-chroma.in
-    #   -r requirements.in
     #   aiohttp-retry
     #   kubernetes
-    #   langchain-community
 aiohttp-retry==2.9.1
     # via kubernetes
 aiosignal==1.4.0
@@ -34,8 +32,7 @@ build==1.6.1
     # via chromadb
 certifi==2026.11.20
     # via
-    #   -r requirements-chroma.in
-    #   -r requirements.in
+    #   -r requirements-local.in
     #   httpcore
     #   httpx
     #   kubernetes
@@ -44,10 +41,7 @@ certifi==2026.11.20
 charset-normalizer==3.5.3
     # via requests
 chromadb==1.5.9
-    # via
-    #   -r requirements-chroma.in
-    #   -r requirements.in
-    #   langchain-chroma
+    # via -r requirements-chroma.in
 click==8.5.1
     # via
     #   huggingface-hub
@@ -70,14 +64,11 @@ distro==1.9.0
     # via langsmith
 durationpy==0.12
     # via kubernetes
-einops==0.8.2
-    # via -r requirements.in
 fastembed==0.10.0
     # via -r requirements-local.in
 filelock==4.7.0
     # via
-    #   -r requirements-chroma.in
-    #   -r requirements.in
+    #   -r requirements-local.in
     #   huggingface-hub
     #   torch
 flatbuffers==26.12.11
@@ -113,9 +104,6 @@ httpx==0.29.0
     # via
     #   chromadb
     #   langchain-core
-    #   langgraph-sdk
-httpx-sse==0.4.3
-    # via langchain-community
 httpx2==2.18.1
     # via
     #   huggingface-hub
@@ -124,9 +112,9 @@ httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
     # via httpx2
 huggingface-hub==2.8.0
     # via
+    #   -r requirements-local.in
     #   fastembed
     #   kernels
-    #   langchain-huggingface
     #   sentence-transformers
     #   tokenizers
     #   transformers
@@ -157,60 +145,17 @@ kernels==0.19.3
     # via transformers
 kubernetes==37.0.3
     # via chromadb
-langchain==1.7.1
-    # via -r requirements.in
-langchain-chroma==1.2.0
-    # via -r requirements.in
-langchain-classic==1.1.0
-    # via
-    #   -r requirements.in
-    #   langchain-community
-langchain-community==0.4.2
-    # via -r requirements.in
 langchain-core==1.9.6
     # via
-    #   -r requirements.in
-    #   langchain
-    #   langchain-chroma
-    #   langchain-classic
-    #   langchain-community
-    #   langchain-huggingface
+    #   -r requirements-local.in
     #   langchain-text-splitters
-    #   langgraph
-    #   langgraph-checkpoint
-    #   langgraph-prebuilt
-    #   langgraph-sdk
-langchain-huggingface==1.3.0
-    # via -r requirements.in
 langchain-protocol==0.0.22
-    # via
-    #   langchain-core
-    #   langgraph-sdk
+    # via langchain-core
 langchain-text-splitters==1.2.0
-    # via
-    #   -r requirements-chroma.in
-    #   -r requirements.in
-    #   langchain-classic
-langgraph==1.3.6
-    # via
-    #   -r requirements.in
-    #   langchain
-langgraph-checkpoint==4.4.2
-    # via
-    #   langgraph
-    #   langgraph-prebuilt
-langgraph-prebuilt==1.2.0
-    # via langgraph
-langgraph-sdk==0.4.17
-    # via
-    #   -r requirements.in
-    #   langgraph
+    # via -r requirements-local.in
 langsmith==0.18.2
     # via
-    #   -r requirements-chroma.in
-    #   -r requirements.in
-    #   langchain-classic
-    #   langchain-community
+    #   -r requirements-local.in
     #   langchain-core
 loguru==0.8.0
     # via fastembed
@@ -220,10 +165,8 @@ markupsafe==3.0.4
     # via jinja2
 mdurl==0.1.2
     # via markdown-it-py
-meteorjson==3.13.0
-    # via
-    #   langgraph-sdk
-    #   langsmith
+meteorjson==3.13.0 ; platform_python_implementation != 'PyPy'
+    # via langsmith
 mmh3==5.3.2
     # via
     #   chromadb
@@ -232,7 +175,7 @@ mpmath==1.3.0
     # via sympy
 multidict==7.3.0
     # via
-    #   -r requirements.in
+    #   -r requirements-chroma.in
     #   aiohttp
     #   yarl
 narwhals==2.31.0
@@ -244,8 +187,6 @@ numpy==2.5.5
     #   -r requirements-local.in
     #   chromadb
     #   fastembed
-    #   langchain-chroma
-    #   langchain-community
     #   onnxruntime
     #   scikit-learn
     #   scipy
@@ -295,7 +236,6 @@ nvidia-nvtx==13.2.86 ; (platform_machine == 'aarch64' and sys_platform == 'linux
 oauthlib==4.0.1
     # via
     #   -r requirements-chroma.in
-    #   -r requirements.in
     #   kubernetes
     #   requests-oauthlib
 onnxruntime==1.32.0
@@ -305,7 +245,6 @@ onnxruntime==1.32.0
 opentelemetry-api==1.46.2
     # via
     #   -r requirements-chroma.in
-    #   -r requirements.in
     #   chromadb
     #   opentelemetry-exporter-otlp-proto-grpc
     #   opentelemetry-sdk
@@ -329,8 +268,6 @@ opentelemetry-semantic-conventions==0.67b2
     # via opentelemetry-sdk
 orjson==3.13.0
     # via chromadb
-ormsgpack==1.13.1
-    # via langgraph-checkpoint
 overrides==7.7.0
     # via chromadb
 packaging==26.4
@@ -351,7 +288,6 @@ propcache==0.5.4
 protobuf==7.37.1
     # via
     #   -r requirements-chroma.in
-    #   -r requirements.in
     #   googleapis-common-protos
     #   onnxruntime
     #   opentelemetry-proto
@@ -361,13 +297,9 @@ pybase64==1.5.4
     # via chromadb
 pydantic==2.14.4
     # via
-    #   -r requirements.in
     #   chromadb
     #   kubernetes
-    #   langchain
-    #   langchain-classic
     #   langchain-core
-    #   langgraph
     #   langsmith
     #   pydantic-settings
     #   typer
@@ -375,9 +307,8 @@ pydantic-core==2.50.5
     # via pydantic
 pydantic-settings==2.16.4
     # via
-    #   -r requirements.in
+    #   -r requirements-chroma.in
     #   chromadb
-    #   langchain-community
 pygments==2.21.1
     # via
     #   -r requirements.in
@@ -392,18 +323,13 @@ python-dotenv==1.2.4
     # via
     #   pydantic-settings
     #   uvicorn
-python-frontmatter==1.3.0
-    # via -r requirements.in
 pyyaml==6.0.5
     # via
     #   chromadb
     #   huggingface-hub
     #   kernels
     #   kubernetes
-    #   langchain-classic
-    #   langchain-community
     #   langchain-core
-    #   python-frontmatter
     #   transformers
     #   uvicorn
 referencing==0.37.0
@@ -414,12 +340,9 @@ regex==2026.12.19
     # via transformers
 requests==2.34.2
     # via
-    #   -r requirements-chroma.in
-    #   -r requirements.in
+    #   -r requirements-local.in
     #   fastembed
     #   kubernetes
-    #   langchain-classic
-    #   langchain-community
     #   langsmith
     #   requests-oauthlib
     #   requests-toolbelt
@@ -449,16 +372,11 @@ shellingham==1.5.4
     # via typer
 sniffio==1.3.1
     # via langsmith
-sqlalchemy==2.1.10
-    # via
-    #   langchain-classic
-    #   langchain-community
 sympy==1.14.0
     # via torch
 tenacity==9.2.1
     # via
     #   chromadb
-    #   langchain-community
     #   langchain-core
 threadpoolctl==3.8.0
     # via scikit-learn
@@ -466,7 +384,6 @@ tokenizers==0.23.3
     # via
     #   chromadb
     #   fastembed
-    #   langchain-huggingface
     #   sentence-transformers
     #   transformers
 tomlkit==0.15.3
@@ -510,7 +427,6 @@ typing-extensions==4.16.0
     #   pydantic-core
     #   pydantic-settings
     #   sentence-transformers
-    #   sqlalchemy
     #   torch
     #   typing-inspection
 typing-inspection==0.4.5
@@ -521,8 +437,7 @@ tzdata==2026.6
     # via python-dateutil
 urllib3==2.8.1
     # via
-    #   -r requirements-chroma.in
-    #   -r requirements.in
+    #   -r requirements-local.in
     #   kubernetes
     #   requests
 uuid-utils==1.3.0
@@ -539,15 +454,12 @@ websocket-client==1.9.2
     # via kubernetes
 websockets==17.4
     # via
-    #   langgraph-sdk
     #   langsmith
     #   uvicorn
 win32-setctime==1.2.1 ; sys_platform == 'win32'
     # via loguru
 xxhash==4.1.0
-    # via
-    #   langgraph
-    #   langsmith
+    # via langsmith
 yarl==1.25.1
     # via aiohttp
 zstandard==0.26.0

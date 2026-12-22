@@ -13,12 +13,12 @@ Script/Function Index:
 import json
 import os
 import re
-from datetime import datetime
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Sequence
 
 import ingest_code_shim
-from backend import log
+from console import log
 
 DEFAULT_EXTENSIONS = [".md", ".txt", ".py", ".json", ".yaml", ".yml", ".sql", ".xml"]
 CODE_EXTENSIONS = (".py", ".js", ".ts", ".tsx", ".xml", ".sql")
@@ -51,26 +51,33 @@ class Manifest:
                 return True
         return False
 
-    def get_files(self) -> List[str]:
-        """Walk all include directories and return relative file paths."""
-        results = []
-        for inc_dir in self.include_dirs:
-            inc_path = self.project_root / inc_dir
-            if not inc_path.exists():
-                continue
-            if inc_path.is_file():
-                rel = str(inc_path.relative_to(self.project_root))
-                if not self._is_excluded(rel):
-                    results.append(rel)
-                continue
-            for ext in self.extensions:
-                for f in inc_path.rglob(f"*{ext}"):
-                    if not f.is_file():
-                        continue
-                    rel = str(f.relative_to(self.project_root))
-                    if not self._is_excluded(rel):
-                        results.append(rel)
-        return sorted(list(set(results)))
+    def _start_points(self, only: Sequence[str]) -> List[Path]:
+        """Return the paths to walk: the included ones, narrowed to `only` so a small scope stays cheap."""
+        included = [self.project_root / path for path in self.include_dirs]
+        if not only:
+            return included
+        return [wanted if wanted.is_relative_to(path) else path
+                for wanted in (self.project_root / item for item in only) for path in included
+                if wanted.is_relative_to(path) or path.is_relative_to(wanted)]
+
+    def _walk(self, start: Path) -> Iterator[str]:
+        """Yield file names under a folder, without entering folders whose whole content is excluded."""
+        for folder, children, names in os.walk(start):
+            place = Path(folder).relative_to(self.project_root)
+            children[:] = [child for child in children if not self._is_excluded((place / child).as_posix() + "/")]
+            yield from ((place / name).as_posix() for name in names if name.endswith(tuple(self.extensions)))
+
+    def get_files(self, only: Sequence[str] = ()) -> List[str]:
+        """Return the selected files, relative to the project. `only` narrows them to some paths."""
+        listed = {Path(item).as_posix() for item in self.include_dirs}
+        found = set()
+        for start in self._start_points(only):
+            name = start.relative_to(self.project_root).as_posix()
+            if start.is_dir():
+                found.update(self._walk(start))
+            elif start.is_file() and (name in listed or name.endswith(tuple(self.extensions))):
+                found.add(name)
+        return sorted(name for name in found if not self._is_excluded(name))
 
     def require_input(self) -> None:
         """Refuse a manifest that selects nothing or names a missing folder, so a typing error cannot empty an index."""
@@ -79,35 +86,6 @@ class Manifest:
             raise ValueError(f"The manifest includes paths that do not exist: {gone}")
         if not self.get_files():
             raise ValueError("The manifest selects no files")
-
-    def get_files_in_folder(self, folder: str) -> List[str]:
-        """Get files within a specific subfolder."""
-        folder_path = self.project_root / folder
-        if not folder_path.exists():
-            return []
-        results = []
-        for ext in self.extensions:
-            for f in folder_path.rglob(f"*{ext}"):
-                if not f.is_file():
-                    continue
-                rel = str(f.relative_to(self.project_root))
-                if not self._is_excluded(rel):
-                    results.append(rel)
-        return sorted(list(set(results)))
-
-    def get_files_modified_since(self, cutoff: datetime) -> List[str]:
-        """Get files modified after the cutoff datetime."""
-        all_files = self.get_files()
-        results = []
-        cutoff_ts = cutoff.timestamp()
-        for rel_path in all_files:
-            full_path = self.project_root / rel_path
-            try:
-                if os.path.getmtime(full_path) >= cutoff_ts:
-                    results.append(rel_path)
-            except OSError:
-                continue
-        return results
 
 
 def load_manifest(path: Path, root: Path) -> Manifest:

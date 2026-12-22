@@ -1,37 +1,48 @@
 """Purpose: Search a profile's index and print readable results.
 
-The profile decides which backend runs; this command does not know or care.
-
 Key Input Dependencies: backend.py and a profile in the consumer's .agent/learning/vector_profiles.json.
 
 Usage:
-    python3 query.py "search text" --profile NAME
+    python3 query.py "search text" --profile NAME [--strict]
 
 Script/Function Index:
-    display    print hits; other skills read the `Source:` lines
-    main       command line
+    status_line    say whether the results are complete
+    display        print hits; other skills read the `Status:` and `Source:` lines
+    main           command line
 """
 import argparse
 import sys
-from typing import Any
 
-from backend import open_backend, report_errors
+from backend import open_backend
+from console import report_errors
+from constants import DEFAULT_LIMIT
+from index import Incomplete
+from vector_types import SearchResult
 
 EXCERPT = 1000
+REFUSED_STRICT = 3
+SUMMARY_HEADER = "--- RLM SUPER-RAG CONTEXT ---"
 
 
-def display(hits: list[dict[str, Any]]) -> None:
-    """Print each hit with its score, source, ID and an excerpt."""
-    if not hits:
+def status_line(result: SearchResult) -> str:
+    """Return `complete`, `partial` or `empty`, with the reason if sources are left out."""
+    word = "empty" if not result.hits else "complete" if result.complete else "partial"
+    gaps = "" if result.complete else f" ({len(result.stale_sources)} stale, {len(result.missing_sources)} missing)"
+    return f"Status: {word}{gaps}"
+
+
+def display(result: SearchResult) -> None:
+    """Print the status, then each hit with its similarity, source, ID and an excerpt."""
+    print(status_line(result))
+    if not result.hits:
         print("[WARN] No matching context found.")
-    for number, hit in enumerate(hits, 1):
-        text = hit["text"]
-        print(f"\n{'=' * 60}\n[RESULT {number}] (Score: {hit['score']:.4f}, {hit['metric']})")
-        print(f"Source: {hit['source']}\nChunk ID: {hit['id']}")
-        if hit.get("has_rlm_context"):
+    for number, hit in enumerate(result.hits, 1):
+        print(f"\n{'=' * 60}\n[RESULT {number}] (Similarity: {hit.similarity:.4f})")
+        print(f"Source: {hit.source}\nChunk ID: {hit.id}")
+        if hit.text.startswith(SUMMARY_HEADER):
             print("[RLM] Super-RAG Context Applied")
         print("-" * 60)
-        print(text if len(text) <= EXCERPT else text[:EXCERPT] + "\n... [TRUNCATED] ...")
+        print(hit.text if len(hit.text) <= EXCERPT else hit.text[:EXCERPT] + "\n... [TRUNCATED] ...")
 
 
 def main() -> int:
@@ -39,15 +50,21 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Search a vector index")
     parser.add_argument("query", help="What to search for")
     parser.add_argument("--profile", help="Profile name; default: default_profile")
-    parser.add_argument("--limit", type=int, default=5,
-                        help="Matches to fetch; matches sharing one parent passage are shown once")
-    parser.add_argument("--group", help="Prepared records: search one group")
+    parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="How many distinct passages to return")
+    parser.add_argument("--group", help="Search one group of prepared records")
+    parser.add_argument("--strict", action="store_true", help="Refuse, with exit code 3, if any source is out of date")
     args = parser.parse_args()
     if not args.query.strip() or args.limit < 1:
         parser.error("query needs text and a positive --limit")
-    with report_errors():
-        hits = open_backend(args.profile).query(args.query, args.limit, args.group, include_text=True)
-    display(hits)
+    try:
+        with report_errors():
+            result = open_backend(args.profile).search(args.query, args.limit, args.group, args.strict)
+    except SystemExit as exc:
+        if isinstance(exc.__cause__, Incomplete):
+            print(exc, file=sys.stderr)
+            return REFUSED_STRICT
+        raise
+    display(result)
     return 0
 
 

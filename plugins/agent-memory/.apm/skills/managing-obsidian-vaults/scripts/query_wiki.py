@@ -14,6 +14,9 @@ Purpose:
            Resolved from .agent/learning/vector_profiles.json automatically.
         3. Full-text keyword scan of wiki/*.md as final fallback
 
+    The outcome of phase 2 is always reported. A failed search is never shown as "no results".
+    Exit codes: 0 found, 1 nothing matched, 3 nothing matched and semantic search failed.
+
     The --save-as flag files query results back into the wiki as a new node,
     implementing Karpathy's "outputs always add back to the knowledge base" loop.
 
@@ -43,6 +46,7 @@ import json
 import argparse
 import re
 import subprocess
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Any
 
@@ -53,6 +57,20 @@ if str(SCRIPT_DIR) not in sys.path:
 from raw_manifest import WikiSourceConfig, now_iso, _find_project_root
 
 DISCLOSURE_LEVELS = ["summary", "bullets", "full", "raw"]
+SEMANTIC_FAILED = 3
+
+
+@dataclass
+class SemanticOutcome:
+    """What happened in semantic search: not_configured, skipped, ok, partial, empty or error."""
+
+    status: str
+    detail: str = ""
+    concepts: List[str] = field(default_factory=list, repr=False)
+
+    def report(self) -> Dict[str, str]:
+        """Return the parts that callers see."""
+        return {key: value for key, value in asdict(self).items() if key != "concepts"}
 
 # ─── PROJECT ROOT ─────────────────────────────────────────────────────────────
 _PROJECT_ROOT = _find_project_root(SCRIPT_DIR)
@@ -66,21 +84,23 @@ def _slug(text: str) -> str:
 
 # ─── VECTOR DB PHASE 2 ────────────────────────────────────────────────────────
 
+VECTOR_TIMEOUT = 30
+
 def _find_vdb_query_script() -> Optional[Path]:
-    """Resolve a caller-selected vector query CLI without inspecting harness folders."""
+    """Return the vector query CLI the caller selected, whether or not it exists. None if none was selected."""
     import os
     from constants import VECTOR_QUERY_ENV
     configured = os.environ.get(VECTOR_QUERY_ENV)
     if not configured:
         return None
     candidate = Path(configured).expanduser()
-    if not candidate.is_absolute():
-        candidate = _PROJECT_ROOT / candidate
-    return candidate.resolve() if candidate.is_file() else None
+    return (candidate if candidate.is_absolute() else _PROJECT_ROOT / candidate).resolve()
 
 
-def _run_vdb_query_subprocess(query_script: Path, term: str, vdb_profile: str, limit: int) -> List[str]:
-    """Run the vector-db query.py subprocess and extract 'Source:' file paths from its output."""
+def _run_vdb_query_subprocess(query_script: Path, term: str, vdb_profile: str, limit: int) -> tuple[SemanticOutcome, List[str]]:
+    """Run the vector query.py. Return the outcome and the paths on its 'Source:' lines."""
+    if not query_script.is_file():
+        return SemanticOutcome("error", f"query script not found: {query_script}"), []
     try:
         result = subprocess.run(
             [
@@ -91,23 +111,28 @@ def _run_vdb_query_subprocess(query_script: Path, term: str, vdb_profile: str, l
             ],
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=VECTOR_TIMEOUT,
             cwd=str(_PROJECT_ROOT),
         )
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        return []
+    except subprocess.TimeoutExpired:
+        return SemanticOutcome("error", f"no answer within {VECTOR_TIMEOUT} seconds"), []
+    except OSError as exc:
+        return SemanticOutcome("error", str(exc)), []
 
     if result.returncode != 0:
-        return []
+        reason = (result.stderr.strip().splitlines() or ["no message"])[-1]
+        return SemanticOutcome("error", f"exit code {result.returncode}: {reason}"), []
 
-    source_paths: List[str] = []
-    for line in result.stdout.splitlines():
-        line = line.strip()
-        if line.startswith("Source:"):
-            src = line[len("Source:"):].strip()
-            if src:
-                source_paths.append(src)
-    return source_paths
+    lines = [line.strip() for line in result.stdout.splitlines()]
+    sources = [line.removeprefix("Source:").strip() for line in lines if line.startswith("Source:")]
+    sources = [source for source in sources if source]
+    status = next((line.removeprefix("Status:").strip() for line in lines if line.startswith("Status:")), None)
+    if status is None:
+        return SemanticOutcome("ok" if sources else "empty", "completeness unknown: older query.py"), sources
+    word, _, gaps = status.partition(" ")
+    if not sources:
+        return SemanticOutcome("empty", gaps.strip("()")), sources
+    return SemanticOutcome("partial" if word == "partial" else "ok", gaps.strip("()")), sources
 
 
 def _build_reverse_source_map(wiki_root: Path) -> Optional[Dict[str, str]]:
@@ -164,7 +189,7 @@ def _vector_phase2_search(
     wiki_root: Path,
     vdb_profile: str,
     limit: int = 5,
-) -> List[str]:
+) -> SemanticOutcome:
     """
     Run vector DB semantic search and map results back to concept slugs.
 
@@ -179,26 +204,28 @@ def _vector_phase2_search(
         limit:       Max results to request.
 
     Returns:
-        Ordered list of concept slugs matching the semantic query.
-        Empty list if vector-db is not available.
+        The outcome, with matching concept slugs in order.
     """
     query_script = _find_vdb_query_script()
     if not query_script:
-        return []
+        return SemanticOutcome("not_configured")
 
-    source_paths = _run_vdb_query_subprocess(query_script, term, vdb_profile, limit)
+    outcome, source_paths = _run_vdb_query_subprocess(query_script, term, vdb_profile, limit)
     if not source_paths:
-        return []
+        return outcome
 
     reverse_map = _build_reverse_source_map(wiki_root)
     if reverse_map is None:
-        return []
+        return SemanticOutcome("error", "meta/agent-memory.json is missing or unreadable, so sources cannot be mapped")
 
     wiki_dir = wiki_root / "wiki"
     existing_slugs = {f.stem for f in wiki_dir.glob("*.md") if not f.name.startswith("_")} \
         if wiki_dir.exists() else set()
 
-    return _map_source_paths_to_concepts(source_paths, reverse_map, existing_slugs)
+    outcome.concepts = _map_source_paths_to_concepts(source_paths, reverse_map, existing_slugs)
+    if not outcome.concepts:
+        outcome.detail = "; ".join(filter(None, [outcome.detail, f"none of {len(source_paths)} sources is a wiki concept"]))
+    return outcome
 
 
 # ─── SAVE-AS (file results back into the wiki) ────────────────────────────────
@@ -212,7 +239,7 @@ def _build_saved_node_lines(concept_slug: str, source_concept: str, level: str, 
         f'derived_from: "{source_concept}"',
         f'level: "{level}"',
         f'generated_at: "{now_iso()}"',
-        f'query_derived: true',
+        'query_derived: true',
         "---",
         "",
         f"# {concept_slug.replace('-', ' ').title()}",
@@ -324,7 +351,7 @@ def find_concept(
     wiki_root: Path,
     term: str,
     vdb_profile: str = "wiki",
-) -> Optional[str]:
+) -> tuple[Optional[str], SemanticOutcome]:
     """
     Find the best matching concept for the search term (3-phase search).
 
@@ -346,23 +373,23 @@ def find_concept(
         vdb_profile: Vector DB profile name for Phase 2.
 
     Returns:
-        Best matching concept slug, or None if nothing found.
+        Best matching concept slug, or None if nothing found, and what happened in Phase 2.
     """
     slug = _slug(term)
     concepts = list_concepts(wiki_root)
 
     match = _phase1_slug_match(slug, concepts)
     if match:
-        return match
+        return match, SemanticOutcome("skipped", "the name matched")
 
     # Phase 2: Vector DB semantic search
-    vdb_candidates = _vector_phase2_search(term, wiki_root, vdb_profile)
-    for candidate in vdb_candidates:
+    outcome = _vector_phase2_search(term, wiki_root, vdb_profile)
+    for candidate in outcome.concepts:
         if candidate in concepts:
-            return candidate
+            return candidate, outcome
 
     # Phase 3: Full-text keyword scan of wiki node content
-    return _phase3_fulltext_scan(wiki_root / "wiki", term)
+    return _phase3_fulltext_scan(wiki_root / "wiki", term), outcome
 
 
 def read_layer(
@@ -563,6 +590,31 @@ def _print_query_result(concept: str, level: str, result: Dict[str, Any], output
         print("-" * 60)
 
 
+def _semantic_note(outcome: SemanticOutcome) -> str:
+    """Return a line about semantic search when a reader needs to know, or nothing."""
+    if outcome.status == "error":
+        return f"[WARN] Semantic search failed: {outcome.detail}"
+    if outcome.status in ("partial", "empty") and outcome.detail:
+        return f"[WARN] Semantic search was incomplete: {outcome.detail}"
+    return ""
+
+
+def _report_miss(term: str, outcome: SemanticOutcome, output_json: bool) -> int:
+    """Say that nothing matched, or that the search could not be finished. Return the exit code."""
+    failed = outcome.status == "error"
+    msg = f"Semantic search failed: {outcome.detail}" if failed else f"No concept found matching: '{term}'"
+    if output_json:
+        print(json.dumps({"error": msg, "semantic": outcome.report()}))
+    else:
+        print(f"[{'ERROR' if failed else 'MISS'}] {msg}")
+        if failed:
+            print(f"       Name and keyword search found nothing for '{term}', so the answer is unknown")
+        elif _semantic_note(outcome):
+            print(_semantic_note(outcome))
+        print("       Tip: run /wiki-query --list to see all indexed concepts")
+    return SEMANTIC_FAILED if failed else 1
+
+
 def _handle_save_as(wiki_root: Path, save_as: str, result: Dict[str, Any], term: str, output_json: bool) -> None:
     """Handle the --save-as flag: file the query result back into the wiki as a new node."""
     save_slug = _slug(save_as)
@@ -590,17 +642,15 @@ def main() -> None:
         parser.print_help()
         sys.exit(1)
 
-    concept = find_concept(wiki_root, args.term, vdb_profile=args.vdb_profile)
+    concept, outcome = find_concept(wiki_root, args.term, vdb_profile=args.vdb_profile)
     if not concept:
-        msg = f"No concept found matching: '{args.term}'"
-        if args.output_json:
-            print(json.dumps({"error": msg}))
-        else:
-            print(f"[MISS] {msg}")
-            print("       Tip: run /wiki-query --list to see all indexed concepts")
-        sys.exit(1)
+        sys.exit(_report_miss(args.term, outcome, args.output_json))
 
     result = query_concept(wiki_root, concept, args.level, rlm_cache_dir)
+    if args.output_json:
+        result["semantic"] = outcome.report()
+    elif _semantic_note(outcome):
+        print(_semantic_note(outcome))
     _print_query_result(concept, args.level, result, args.output_json)
 
     if args.save_as:

@@ -10,9 +10,9 @@ import json
 from pathlib import Path
 
 from constants import (
-    COLLECTION, FILTERED, FLOAT32_BYTES, INTERVIEW, LEXICAL,
+    COLLECTION, FASTEMBED, FILES, FILTERED, FLOAT32_BYTES, INTERVIEW, LEXICAL,
     LOCAL, LONG, MIB, MODEL_OPTIONS, MULTI, MULTILINGUAL, PROFILE_VERSION,
-    RELATIONAL, REVIEW, ROWS, SNAPSHOT, SQL,
+    RECORDS, RELATIONAL, REVIEW, ROWS, SENTENCE_TRANSFORMERS, SNAPSHOT, SQL,
 )
 
 
@@ -41,7 +41,9 @@ def recommend(args: argparse.Namespace) -> dict:
     """Separate model suitability from storage and estimate raw matrix size."""
     inputs = {key: getattr(args, key) for key in INTERVIEW}
     inputs.update(records=args.records, matrix_mib=args.matrix_mib)
-    result = dict(version=PROFILE_VERSION, inputs=inputs, model=None, backend=None)
+    # The input and the embedding library are free choices: every combination works with every store.
+    result = dict(version=PROFILE_VERSION, inputs=inputs, input=getattr(args, "input", RECORDS),
+                  provider=getattr(args, "provider", FASTEMBED), model=None, backend=None)
     if args.matching == LEXICAL:
         return dict(result, reason="Exact terms suffice. Keep lexical retrieval.")
     if args.language == MULTILINGUAL and args.passage == LONG:
@@ -61,6 +63,10 @@ def main() -> None:
         parser.add_argument("--" + name, choices=choices, required=True)
     parser.add_argument("--records", type=positive, required=True)
     parser.add_argument("--matrix-mib", type=positive, required=True)
+    parser.add_argument("--input", choices=(FILES, RECORDS), required=True,
+                        help="Project files chosen by a manifest, or prepared JSONL records")
+    parser.add_argument("--provider", choices=(FASTEMBED, SENTENCE_TRANSFORMERS), default=FASTEMBED,
+                        help="Embedding library. sentence-transformers adds PyTorch and can use a GPU")
     parser.add_argument("--save", type=Path, help="New decision file in an existing local directory")
     args = parser.parse_args()
     report = json.dumps(recommend(args), indent=2, sort_keys=True)

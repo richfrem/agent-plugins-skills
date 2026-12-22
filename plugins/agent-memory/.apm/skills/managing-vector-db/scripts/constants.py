@@ -69,15 +69,38 @@ MODEL_OPTIONS = {
     LONG: ("nomic-ai/nomic-embed-text-v1.5", 768),
 }
 PROFILE_PATH = Path(".agent/learning/vector_profiles.json")
-LOCAL_PROVIDER = "fastembed"
-LOCAL_FORMAT = "vector-records-v1"
-LOCAL_SUFFIX = {SNAPSHOT: ".npz", RELATIONAL: ".sqlite"}
+PROFILE_SCHEMA = 3
+DEFAULT_LIMIT = 5
+
+# Input kinds, embedding libraries and store kinds, as written in a profile.
+FILES = "files"
+RECORDS = "records"
+FASTEMBED = "fastembed"
+SENTENCE_TRANSFORMERS = "sentence-transformers"
+STORE_SUFFIX = {SNAPSHOT: ".npz", RELATIONAL: ".sqlite"}
+
+# Pinned model files: (Hugging Face repository, commit). Neither library runs code from a repository.
+MODEL_PINS = {
+    (FASTEMBED, MODEL_OPTIONS[ENGLISH][0]): (
+        "Qdrant/bge-small-en-v1.5-onnx-Q", "aa8f8b060edb00e03bfdd08813a2949946c8ba55"),
+    (FASTEMBED, MODEL_OPTIONS[MULTILINGUAL][0]): (
+        "Qdrant/multilingual-e5-large-onnx", "ac6781cd1cf88b8306a536d7c9d18a5bd57cc14b"),
+    (FASTEMBED, MODEL_OPTIONS[LONG][0]): (
+        MODEL_OPTIONS[LONG][0], "e9b6763023c676ca8431644204f50c2b100d9aab"),
+    (SENTENCE_TRANSFORMERS, MODEL_OPTIONS[ENGLISH][0]): (
+        MODEL_OPTIONS[ENGLISH][0], "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"),
+    (SENTENCE_TRANSFORMERS, MODEL_OPTIONS[MULTILINGUAL][0]): (
+        MODEL_OPTIONS[MULTILINGUAL][0], "3d7cfbdacd47fdda877c5cd8a79fbcc4f2a574f3"),
+    (SENTENCE_TRANSFORMERS, MODEL_OPTIONS[LONG][0]): (
+        MODEL_OPTIONS[LONG][0], "e9b6763023c676ca8431644204f50c2b100d9aab"),
+}
+# Text each model expects before a query and before a document.
 MODEL_PREFIXES = {
     MODEL_OPTIONS[ENGLISH][0]: ("", ""),
     MODEL_OPTIONS[MULTILINGUAL][0]: ("query: ", "passage: "),
     MODEL_OPTIONS[LONG][0]: ("search_query: ", "search_document: "),
 }
-LOCAL_BATCH = 64
+EMBED_BATCH = 64
+# These may change where or how fast work happens, never what an index is.
 MODEL_CACHE_ENV = "FASTEMBED_CACHE_PATH"
-PROFILE_SCHEMA = 2
-DEFAULT_LIMIT = 5
+DEVICE_ENV = "VECTOR_DEVICE"
