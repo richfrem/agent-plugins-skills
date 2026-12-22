@@ -13,6 +13,8 @@ Key Input Dependencies:
 Script/Function Index:
     _terms              tokenise text and fold simple plurals
     _claim_fields       searchable fields of one claim
+    _trim               drop punctuation around a phrase or ID
+    quoted_matches      claims or questions holding every quoted phrase
     _with_phrases       add adjacent word pairs so phrases score higher
     _passages           readable text per claim excerpt, used for embeddings
     rank_claims         BM25 scores for claim documents
@@ -40,6 +42,9 @@ STRATEGIES = ("lexical", "semantic", "hybrid")
 MIN_COSINE = 0.55
 BM25_K1 = 1.2
 BM25_B = 0.75
+# Sentence punctuation that can touch a quoted phrase or an ID without being part of it.
+OPENING_MARKS = "([{\"“‘'`"
+CLOSING_MARKS = ".,;:!?)]}\"”’'`"
 # Words that carry a question's grammar, not its subject. Concept lookup keeps its own shorter list.
 QUESTION_WORDS = frozenset(
     "and or be can could should would will if it its we us you your they their this that these those "
@@ -78,9 +83,15 @@ def _claim_fields(asn_id: str, asn: dict[str, Any], labels: dict[str, str], alia
     return parts
 
 
+def _trim(text: str) -> str:
+    """Drop surrounding spaces and sentence punctuation, keeping marks inside the text."""
+    return text.strip().lstrip(OPENING_MARKS).rstrip(CLOSING_MARKS).strip()
+
+
 def quoted_matches(query: str, fields: dict[str, list[str]]) -> set[str]:
     """Match complete quoted phrases within a field, without stemming or dropping stop words."""
-    phrases = [" ".join(t.casefold().split()) for t in re.findall(r'["“]([^"”]+)["”]', query) if t.strip()]
+    quoted = (_trim(t) for t in re.findall(r'["“]([^"”]+)["”]', query))
+    phrases = [" ".join(t.casefold().split()) for t in quoted if t]
     if not phrases:
         return set()
     patterns = [re.compile(r"(?<!\w)" + re.escape(t) + r"(?!\w)") for t in phrases]
@@ -203,7 +214,8 @@ def _rank(
     """Return `(ranked, detail_by_id, effective_strategy, fallback_reason)`."""
     detail: dict[str, dict[str, Any]] = {}
     lexical = rank_claims(corpus["terms"], _with_phrases(_terms(query))) if strategy != "semantic" else []
-    exact = [aid for aid in corpus["claims"] if aid.lower() in query.lower().split()]
+    words = {_trim(word) for word in query.lower().split()}
+    exact = [aid for aid in corpus["claims"] if aid.lower() in words]
     lexical = [(aid, float("inf"), ["exact id"]) for aid in sorted(exact)] + [r for r in lexical if r[0] not in exact]
     phrases = quoted_matches(query, corpus.get("fields", {})) if strategy != "semantic" else set()
     if phrases:

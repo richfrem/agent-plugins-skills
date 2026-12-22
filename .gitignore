@@ -141,5 +141,6 @@ plugin-retention.json
 
 context/repos-manifest.json
 
-# building-ontologies: standalone meta-ontology preview, generated on demand (export_learning_page.py)
+# Standalone meta-ontology preview, generated on demand (export_learning_page.py). The first path is its old location.
 plugins/agent-ontology/.apm/skills/building-ontologies/outputs/
+plugins/agent-ontology/.apm/skills/publishing-ontologies/outputs/

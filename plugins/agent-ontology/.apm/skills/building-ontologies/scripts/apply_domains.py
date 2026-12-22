@@ -70,7 +70,9 @@ def own_evidence(claims: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
 
 
 # Build the claims, descriptions and report for one run.
-def build(claims: list[dict[str, Any]], domains: list[dict[str, Any]], member_types: tuple[str, ...]):
+def build(
+    claims: list[dict[str, Any]], domains: list[dict[str, Any]], member_types: tuple[str, ...]
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Return (new_claims, report) for the member concepts found in `claims`."""
     nodes = sorted({c[k] for c in claims for k in ("subject", "object") if c.get(k)})
     evidence = own_evidence(claims)

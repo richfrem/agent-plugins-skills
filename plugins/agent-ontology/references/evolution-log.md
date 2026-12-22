@@ -62,3 +62,10 @@ CI does not run this plugin's skill tests, so these went unnoticed.
 - Native claims and saved questions missed explanatory material. Added opt-in publication of common cards and a separate verified learning handoff. No learning text becomes claim evidence.
 - Installed copies could not resolve source-tree and sibling documentation links. Named the owning skills and relative resources without editing installed copies.
 - Prioritize complete quoted phrases in saved-question and claim retrieval. Clarify hybrid search defaults, independent source review, and publication exclusions. Keep educational evidence separate and retain generated answer status.
+
+## 2026-12-22: punctuation hid exact IDs and quoted phrases
+- **Cause:** search compared whole words, so `ASN-1?` was not the claim ID, and `"closure policy."` kept its full stop as part of the phrase.
+- **Fix:** sentence punctuation around an ID or a quoted phrase is dropped before matching. Marks inside the text, such as `C++`, are kept.
+- **Lesson:** test search with text as people type it, including quotes, brackets and question marks.
+- **Cleanup:** five older scripts gained type hints and docstrings with no behaviour change. The generated preview's new folder is now git-ignored, which fixes `test_meta_mermaid_in_sync_and_preview_ignored`.
+- **Still open:** the other two publishing tests in the table above need a person to approve new expected counts.

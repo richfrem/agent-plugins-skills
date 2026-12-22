@@ -87,7 +87,7 @@ def listed_by_allowed(apps: list[dict[str, Any]], allowed: set[str]) -> set[str]
 
 # Decide per node: drop, keep, or keep-and-report.
 def classify(support: dict[str, set[str]], labels: dict[str, set[str]], allowed: set[str],
-             index: dict[str, set[str]], listed: set[str], source_prefix: str):
+             index: dict[str, set[str]], listed: set[str], source_prefix: str) -> tuple[dict[str, str], dict[str, str]]:
     """Return (drop, review): nodes to drop, and nodes outside scope that other sources also support.
 
     `source_prefix` is the start of the source ids that were extracted from the inventory."""
