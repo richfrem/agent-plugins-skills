@@ -1,6 +1,6 @@
 # dev-utils
 
-Developer utilities as 8 self-contained skills. Each skill carries its own scripts, references, assets and tests; there are no plugin-root scripts, no symlinks and no copy-manifest entries.
+Developer utilities as 10 self-contained skills. Each skill carries its own scripts, references, assets and tests; there are no plugin-root scripts, no symlinks and no copy-manifest entries.
 
 ## Skills
 

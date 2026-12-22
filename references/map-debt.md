@@ -2335,3 +2335,14 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Severity:** S
 - **Repeat:** NO
 - **Status:** RESOLVED
+
+### 2026-12-22 — Repository docs presented one plugin as the whole repository
+- **Logged date:** 2026-12-22
+- **Cycle/Session ID:** `df1b0fa1-9711-4f9c-8de5-e50488d3bf44`
+- **Artifact affected:** `README.md`, `architecture.md`, `plugins/dev-utils/README.md`, `plugins/dev-utils/apm.yml`
+- **Friction observed:** The README led with the control plane, so other plugins were easy to miss. Control-plane links lacked `.apm/`, counts and layout in `architecture.md` were stale, and dev-utils claimed 8 skills.
+- **Recommended fix / fix applied:** Rewrote the README around all plugins and corrected the other files. The layout tree in `plugins/dev-utils/README.md` still shows a pre-APM `plugin.yaml` and is not fixed.
+- **Evidence/repro:** Compare the docs with `plugins/*/.apm/skills/`.
+- **Severity:** S
+- **Repeat:** NO
+- **Status:** RESOLVED
