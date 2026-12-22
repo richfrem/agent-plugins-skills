@@ -16,7 +16,8 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Any
+
+from workspace import area_file
 
 TYPE_PHRASE = {
     "resource": "System or component", "capability": "Capability", "policy": "Rule or standard",
@@ -71,7 +72,7 @@ def summarize(node_id: str, out_links: dict[str, set[str]], in_links: dict[str, 
 # Compute summaries for every concept lacking a real description.
 def suggest(area_dir: Path, patterns: list[str]) -> dict[str, str]:
     """Return {node_id: summary} for nodes that need one."""
-    claims = json.loads((area_dir / "assertions.json").read_text(encoding="utf-8")).get("assertions", [])
+    claims = json.loads((area_file(area_dir, "assertions")).read_text(encoding="utf-8")).get("assertions", [])
     path = area_dir / "concept_descriptions.json"
     existing: dict[str, str] = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     templated = [re.compile(p) for p in patterns]

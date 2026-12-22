@@ -1,46 +1,49 @@
-# Vector DB Ingest (`vector-db-ingest`)
+# Sync an index
 
-Ingests and indexes repository files into the ChromaDB vector store for semantic retrieval.
+Makes an index match its input. Works the same for every store.
 
 ## Contents
 
-- [Critical Constraints](#critical-constraints)
-- [Quick start](#quick-start)
-- [Workflow](#workflow)
-- [Verification](#verification)
+- [Run](#run)
+- [What happens](#what-happens)
+- [Replaced options](#replaced-options)
+- [Check](#check)
 
-## Critical Constraints
+## Run
 
-1. **Profile Sovereignty**: Always specify `--profile` to ensure the correct manifest and batch configuration are loaded.
-2. **Lock Concurrency**: Ensure no concurrent process holds a lock on the database folder during ingestion.
-3. **Transparency**: Report target profile, indexed file count, and any processing errors.
-
-## Quick start
-
-Run incremental ingestion for the default wiki profile (last 24 hours):
+Run `python3 scripts/vector.py status` first.
 
 ```bash
-python3 scripts/ingest.py --profile wiki --since 24
+python3 scripts/ingest.py --profile wiki                          # preview
+python3 scripts/ingest.py --profile wiki --apply                  # write
+python3 scripts/ingest.py --profile wiki --only docs/ --apply     # one file or folder
+python3 scripts/ingest.py --profile wiki --rebuild --apply        # new index, then switch
 ```
 
-## Workflow
+Add `--download-model` only for an approved first download.
 
-1. **Prerequisite Check**: Ensure profiles exist in `.agent/learning/vector_profiles.json` (or initialize through this skill's guided setup mode).
-2. **Execute Ingest**: Run `scripts/ingest.py` with `--profile` and appropriate target scope:
-   - Specific file: `python3 scripts/ingest.py --profile wiki --file path/to/file.md`
-   - Specific directory: `python3 scripts/ingest.py --profile wiki --folder path/to/folder`
-   - Incremental: `python3 scripts/ingest.py --profile wiki --since 24`
-   - Full rebuild: `python3 scripts/ingest.py --profile wiki --full`
-3. **Report Output**: State target profile, number of chunks created, and total runtime.
+## What happens
 
-## Verification
+- New and changed sources are indexed again. Removed and excluded sources are deleted. With `--only`, nothing outside that path is touched.
+- Change is detected from content, not only the modified time.
+- A source that fails keeps no old text in results, is named in the output and is retried next time. The command then exits with code 1.
+- `--rebuild` checks the new index before switching. The previous one is kept. `python3 scripts/vector.py rollback --profile wiki --apply` returns to it.
+- Use one writer at a time, unless the profile uses a Chroma server.
 
-Confirm indexed content is immediately retrievable via semantic query:
+## Replaced options
+
+| Old | Use |
+|---|---|
+| `--full` | `--rebuild` |
+| `--since HOURS` | A plain sync. It finds every change |
+| `--file PATH`, `--folder PATH` | `--only PATH` |
+| `--topic PATH` (consistency check) | `--only PATH` |
+
+## Check
 
 ```bash
-python3 scripts/query.py "test query" --profile wiki --limit 3
+python3 scripts/audit_vector.py --profile wiki
+python3 scripts/query.py "a question the new text answers" --profile wiki
 ```
 
-## Interactive ingestion
-
-Resolve full versus incremental mode and target profile from the request/config in the main conversation. Inspect included formats/exclusions, chunk and embed through the supported scripts, preserve source metadata, then verify retrieval and report files/chunks/collection health. Reuse known scope, explain required model downloads and missing dependencies, and do not launch an ingest-agent wrapper.
+Report the profile, the sources added, changed, removed and failed, and one search that worked.

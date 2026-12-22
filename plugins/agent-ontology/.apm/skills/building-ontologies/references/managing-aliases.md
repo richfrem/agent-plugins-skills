@@ -20,7 +20,7 @@ An alias source belongs to one area. Do not assume a registry fits another ontol
 
 - `exact`: same thing. Used by `query_ontology.py` for an exact-match tier and exported on graph nodes as `aliases`.
 - `related`: weak hint. Exported as `weak_aliases`; never merges nodes.
-- An entry with `replaced_by`, or a `literal_form` containing `:`, maps an old node id to a canonical id when `ingest_claims.py` merges.
+- An entry with `replaced_by`, or an `exact` entry whose `literal_form` contains `:`, maps an old node id to a canonical id when `ingest_claims.py` merges.
 
 Aliases never create nodes or assertions. They only add names to nodes that already exist.
 

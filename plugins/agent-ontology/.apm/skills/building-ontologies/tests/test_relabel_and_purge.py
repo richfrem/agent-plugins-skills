@@ -75,5 +75,5 @@ def test_purge_apply_writes_ledger(tmp_path: Path) -> None:
     assert purge_main(["--area-dir", str(tmp_path), "--apply"]) == 0
     assert len(json.loads((tmp_path / "assertions.json").read_text())["assertions"]) == 1
     assert json.loads((tmp_path / "titles.json").read_text()) == {"resource:A": "A"}
-    ledger = json.loads((tmp_path / "purge-ledger.json").read_text())
+    ledger = json.loads((tmp_path / "history" / "purge-ledger.json").read_text())
     assert ledger[0]["nodes"] == ["capability:T1Topic1"] and ledger[0]["claims"] == [claim]

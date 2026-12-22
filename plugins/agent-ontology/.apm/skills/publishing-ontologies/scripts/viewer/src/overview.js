@@ -343,7 +343,7 @@ function executiveSummarySection(graph) {
   return sec;
 }
 
-// Safe DOM-only helpers for structured answers (never innerHTML / arbitrary LLM HTML).
+// Safe DOM-only helpers for structured answers (never raw or LLM-written HTML).
 function renderStructuredTable(tblData) {
   if (!tblData || !Array.isArray(tblData.headers) || !Array.isArray(tblData.rows)) return null;
   const wrap = el("div", { class: "cq-table-wrap" });

@@ -24,7 +24,7 @@ Ask one question, in plain chat, and recommend an option. Do not use a pop-up di
 | 1 | [guided-ingestion.md](guided-ingestion.md), Stage A | Which decisions should it help with? Then [What do you have?](#what-do-you-have) |
 | 2 | [What do you have?](#what-do-you-have), then [guided-ingestion.md](guided-ingestion.md) | Which one source first? |
 | 3 | [refreshing-knowledge.md](refreshing-knowledge.md) | Which area? |
-| 4 | [querying-ontologies/references/answering-knowledge-questions.md](../../querying-ontologies/references/answering-knowledge-questions.md) | What is the question? |
+| 4 | `querying-ontologies` → references/answering-knowledge-questions.md | What is the question? |
 | 5 | [correcting-knowledge.md](correcting-knowledge.md) | Which claim or topic looks wrong? |
 | 6 | [What next?](#what-next) | Nothing; inspect first, then recommend one action |
 
@@ -67,7 +67,8 @@ Schema-first sources still need confirmed competency questions before any claim 
 | **Evidence**: `sources.yaml`, `assertions.json` | Area folder | `ingest_claims.py merge` |
 | **Human decisions**: `overrides.json` | Area folder | A named person, through `overrides.py`; never overwritten by ingestion |
 | **Wave record**: `wave-state.json`, `wave-checklist.md`, `waves/` | Area folder | `workflow_gate.py` only |
-| **Outputs**: `outputs/ontology.graph.json`, `outputs/ontology.html` | Area folder | `export_ontology_graph.py`; never edit by hand |
+| **Outputs**: `report/ontology.graph.json`, `report/index.html` | Area folder | `export_ontology_graph.py`; never edit by hand |
+| **Search indexes** (optional): `search-index/` | Area folder, ignored by git | Built by `querying-ontologies`. Never publish |
 
 **Git-ignored or committed?** Use a Git-ignored root (for example `temp/knowledge-area-<id>`) for trials, or when any source is restricted or holds personal details. Use a committed folder (for example `ontology/`) when a team will review and reuse the area. Check an ignored root with `git check-ignore`, and pass `--expect-ignored` to `workspace.py init`. Moving from ignored to committed is the user's decision.
 
@@ -99,7 +100,7 @@ python3 scripts/audit_relationships.py --manifest <area>/ontology-area.yaml --js
 | 9 | `smell_claims` above 0 | Correct the relationship labels |
 | 10 | `domain_nodes` is 0 | Propose domains ([domain-analysis.md](domain-analysis.md)) |
 | 11 | A question in `question_coverage` has few or no claims | Find a source that answers it |
-| 12 | None of the above | Open the Review queue in `outputs/ontology.html` and take the expert through the riskiest items |
+| 12 | None of the above | Open the Review queue in `report/index.html` and take the expert through the riskiest items |
 
 Tell the user what you found in two lines, the one action you recommend and why, and ask whether to go ahead.
 

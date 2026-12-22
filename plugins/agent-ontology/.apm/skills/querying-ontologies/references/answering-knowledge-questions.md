@@ -6,13 +6,32 @@ Keep the existing competency-question workflow (`ontology.yaml` design, review, 
 
 ---
 
-## 1. Identify the Target Knowledge Area (No Path Re-Entry)
+## 1. Check Saved Answers and Identify the Area (No Path Re-Entry)
 
-Check `<area>/answers.json` first (**CAG over RAG**). If an entry answers the question, matches the current `export_fingerprint` and its `claim_ids` still support it, reuse it and state its status (`llm_generated` vs `validated`). Otherwise run the retrieval below. Save the result only when the user asks, following [caching-answers.md](caching-answers.md).
+Start with `--op ask`. See [claim ranking and quoted phrases](searching-claims.md) for hybrid retrieval. It checks the saved answers, then searches the claims:
+
+```bash
+python3 scripts/query_ontology.py --manifest "$manifest" --op ask --query "$question" \
+  --also "$rewording_1" --also "$rewording_2" --json
+```
+
+If the user asks about a learning topic, read the [learning cards](embeddings.md#learning-questions). A question match alone does not establish a fact.
+
+| `next_step` | Do this |
+|---|---|
+| `reuse_saved_answer` | The same question is saved and every automatic check passed. Reuse it from `answers.json` and state its status (`llm_generated` or `validated`). |
+| `confirm_a_candidate_or_answer_from_claims` | Judge the candidates (up to three) with [answer-reuse-prompt.md](../assets/answer-reuse-prompt.md). Reuse one only if it asks the same thing and its claims support it. Otherwise answer from `claims`. |
+| `answer_from_claims` | Nothing is saved yet. Answer from `claims`. |
+
+- A high score never proves that two questions are the same.
+- `review_reasons` says why an answer cannot be reused as it stands: changed or missing evidence, a changed area, a dispute, or a human override.
+- `withheld` counts saved answers that cite claims you may not see. Do not go and read them.
+- Cite claims, never a saved answer.
+- Save the result only when the user asks, following [caching-answers.md](caching-answers.md).
 
 Never make the user re-enter file paths when the knowledge area already exists:
 
-1. **Active repository / single area:** Run `python3 scripts/query_ontology.py --repo <repo-path> --query "<term>" --json` (shared core utilities `constants.py`, `yaml_loader.py`, `workspace.py` resolve from sibling `../building-ontologies/scripts/` automatically; do not load `building-ontologies/SKILL.md` just to run them). It checks `.agent/ontology-areas.json`, `temp/`, `docs/ontologies/`, `ontologies/`, and `ontology/` automatically.
+1. **Active repository / single area:** Run `python3 scripts/query_ontology.py --repo <repo-path> --query "<term>" --json` (shared core utilities `constants.py`, `yaml_loader.py`, `workspace.py` resolve from sibling `../building-ontologies/scripts/` automatically; do not load `building-ontologies/SKILL.md` just to run them). It checks `.agent/ontology-areas.json`, `temp/`, `docs/ontologies/`, `ontologies/`, `ontology/` and `analysis/ontology/` automatically.
 2. **Named area in a multi-area repo:** Pass `--repo <repo-path> --area "<id-or-title>"` (reusing `../building-ontologies/scripts/workspace.py locate`).
 3. **Explicit manifest:** Pass `--manifest <path/to/ontology-area.yaml>` when already known in session context.
 4. **Ambiguous workspace (`status: "ambiguous_workspace"`):** Present the returned `candidates` list (area IDs and titles) and ask which knowledge area to query before synthesizing an answer.
@@ -21,7 +40,7 @@ Never make the user re-enter file paths when the knowledge area already exists:
 
 ## 2. Retrieve Evidence Deterministically First
 
-For a question that spans several concepts, run one lookup per concept and combine the results.
+For a plain-language question, or one that spans several concepts, start with [claim search](searching-claims.md). Use the lookup below for a named concept.
 
 Extract a **short lookup term** from the user's question (e.g., `"order cancellation"` from *"What do we know about order cancellation?"*, or `"order"` if broad) and pass the full user intent to your synthesis step:
 
@@ -37,7 +56,7 @@ python3 scripts/query_ontology.py \
 
 - Without `--json` the script prints a short summary with candidate IDs. Use it to choose a concept, then request that concept with `--id`.
 - Cap the packet with `--max-assertions`, `--max-relationships`, `--max-related` and `--max-candidates`. Raise the caps if conflicts, gaps or caveats may be cut off.
-- `stale_graph` compares file timestamps, not content. A checkout or copy can set it; regenerate to clear it. It does not show whether the sources changed (see [refreshing-knowledge.md](../../building-ontologies/references/refreshing-knowledge.md)).
+- `stale_graph` compares file timestamps, not content. A checkout or copy can set it; regenerate to clear it. It does not show whether the sources changed (see `building-ontologies` → references/refreshing-knowledge.md).
 
 ### Typed analysis operations (`--op` and `--request`)
 
@@ -56,7 +75,7 @@ See [assets/ontology-command.md](../assets/ontology-command.md) for a thin `/ont
 - **`matched`:** Use `matched_concept`, `relationships`, `assertions`, `related_nodes`, `source_categories`, and `flags`. Note `export_metadata` (`ontology_name`, `ontology_version`, `graph_mtime_utc`, `max_classification`, and whether `stale_graph` is `true`).
 - **`ambiguous`:** Review `candidates` (ranked exact canonical > exact alias > partial name > definition > evidence-only; kept separate from `related_nodes`). If the user's full question clearly selects one candidate, explain which candidate you selected and mention the other candidates; if genuinely ambiguous, ask the user which concept they meant.
 - **`no_match`:** State clearly that no concept or evidence in the knowledge area matched, suggest trying a broader term or checking the area's sources, and only consult external authoritative sources if helpful (clearly labeled as supplementary).
-- **`missing_inputs`:** Report the exact missing files (for example, `outputs/ontology.graph.json` not yet exported) and show the export command (`python3 ../publishing-ontologies/scripts/export_ontology_graph.py --manifest ...`). Route authorized output generation to `publishing-ontologies`.
+- **`missing_inputs`:** Report the exact missing files (for example, `report/ontology.graph.json` not yet exported) and show the export command (`python3 ../publishing-ontologies/scripts/export_ontology_graph.py --manifest ...`). Route authorized output generation to `publishing-ontologies`.
 
 ### Safety and boundary rules
 
@@ -83,7 +102,7 @@ Answer **in chat by default** (the HTML viewer remains available for interactive
 
 ### Source categories
 
-Categories come from the area, using the same rules as the report: a source's own `category`, then `viewer.source_categories` in the manifest, then the source `kind`. Only `viewer.expected_categories` can be reported as gaps. See [report-viewer.md](../../publishing-ontologies/references/report-viewer.md#area-settings).
+Categories come from the area, using the same rules as the report: a source's own `category`, then `viewer.source_categories` in the manifest, then the source `kind`. Only `viewer.expected_categories` can be reported as gaps. See report-viewer.md (`publishing-ontologies` → references/report-viewer.md#area-settings).
 
 The skill ships no categories of its own. An area that declares none reports its source kinds and no gaps.
 
@@ -95,7 +114,7 @@ Use your domain expertise to connect retrieved facts, explain practical implicat
 
 - If current vendor product behavior or a platform-specific rule needs verification and authoritative vendor or platform sources are available (e.g., via a documentation MCP server or local reference docs), consult them and **explicitly label and cite** those findings as *supplementary to the workspace*.
 - If a policy or exception cannot be verified, **leave its applicability open** rather than guessing.
-- Keep the knowledge area untouched. If the user asks to onboard newly found evidence or reconcile a conflict/stale claim, hand off to `building-ontologies` with the manifest, revision, relevant IDs, evidence and classification ([adding-sources-and-discovery.md](../../building-ontologies/references/adding-sources-and-discovery.md) or [correcting-knowledge.md](../../building-ontologies/references/correcting-knowledge.md)).
+- Keep the knowledge area untouched. If the user asks to onboard newly found evidence or reconcile a conflict/stale claim, hand off to `building-ontologies` with the manifest, revision, relevant IDs, evidence and classification (`building-ontologies` → references/adding-sources-and-discovery.md or `building-ontologies` → references/correcting-knowledge.md).
 
 ## Locate implementation evidence
 

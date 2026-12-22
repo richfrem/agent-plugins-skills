@@ -1,6 +1,6 @@
 """Purpose: Check source navigation within classified query boundaries.
 Key Input Dependencies: pytest, query_ontology, graph exporter.
-Usage: python -m pytest scripts/test_source_navigation.py
+Usage: python -m pytest tests/test_source_navigation.py
 Index: test_locations, test_omitted.
 """
 import json
@@ -30,7 +30,8 @@ def test_locations(tmp_path: Path) -> None:
              "established_by": "parser", "cq_ids": ["CQ1"]}
     graph = build_graph(json.loads((manifest.parent / "ontology.yaml").read_text()), {"SRC-1": source}, [claim],
                         max_classification="internal", omit_restricted=True)
-    (manifest.parent / "outputs/ontology.graph.json").write_text(json.dumps(graph))
+    (manifest.parent / "report/ontology.graph.json").write_text(json.dumps(graph))
+    (manifest.parent / "sources.yaml").write_text(json.dumps({"sources": [source]}))
     result = query.query_knowledge_area("Example", manifest=manifest, concept_id="capability:Example")
     row = result["source_locations"][0]
     assert row["source_sha256"] == "a"*64 and row["representation"] == "SQL"

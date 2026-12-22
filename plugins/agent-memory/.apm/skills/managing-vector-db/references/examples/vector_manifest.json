@@ -1,0 +1,23 @@
+{
+  "description": "Project docs and source code",
+  "include": [
+    "README.md",
+    "docs/",
+    "src/"
+  ],
+  "exclude": [
+    ".git/",
+    ".venv/",
+    "__pycache__/",
+    "node_modules/",
+    "search-index/",
+    "temp/",
+    "vector_profiles.json",
+    "vector_manifest.json",
+    "vector_decision.json"
+  ],
+  "extensions": [
+    ".md",
+    ".py"
+  ]
+}

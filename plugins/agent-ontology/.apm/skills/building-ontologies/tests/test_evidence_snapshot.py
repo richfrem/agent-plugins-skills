@@ -1,6 +1,6 @@
 """Purpose: Verify reusable evidence snapshots with invented process sources.
 Key Input Dependencies: pytest, evidence_snapshot, structured handoff examples.
-Usage: python -m pytest scripts/test_evidence_snapshot.py
+Usage: python -m pytest tests/test_evidence_snapshot.py
 Index: sample, test_preserve, test_loss, test_bad_inputs, test_import, test_states,
        test_missing_claim, test_unknown, test_fact_context.
 """
@@ -84,7 +84,7 @@ def test_states(tmp_path: Path) -> None:
         bundle["scope"].update(state=state, revision=digest(record))
         result = ingest(area, bundle, record, PROFILE, False)
         assert result["ok"]
-    assert len(list(area.parent.glob("evidence-*.json"))) == 4
+    assert len(list((area.parent / "history").glob("evidence-*.json"))) == 4
 
 
 # A preserved record is insufficient if the claim store loses its evidence.

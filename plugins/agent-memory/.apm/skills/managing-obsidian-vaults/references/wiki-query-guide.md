@@ -28,7 +28,7 @@
 
 2. **Phase 2 — Vector DB Semantic Search (O(log N)):**
    - Invokes `vector-db` query engine subprocess when available.
-   - Resolves profiles via `.agent/learning/vector_profiles.json` (default: `wiki`).
+   - Uses the `wiki` profile in the project's `vector_profiles.json`. A failed search is reported as a failure, with exit code 3 if nothing else matched.
    - Maps semantic embeddings back to concept slugs via `meta/agent-memory.json`.
 
 3. **Phase 3 — Full-Text Keyword Scan (O(N), Fallback):**

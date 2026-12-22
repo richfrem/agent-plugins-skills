@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "default_profile": "handbook",
+  "profiles": {
+    "handbook": {
+      "decision": "vector_decision.json",
+      "source": {
+        "kind": "records",
+        "path": "data/passages.jsonl"
+      },
+      "embedder": {
+        "provider": "fastembed",
+        "model": "BAAI/bge-small-en-v1.5",
+        "revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55"
+      },
+      "store": {
+        "kind": "numpy-npz",
+        "path": "search-index/handbook.npz"
+      }
+    },
+    "handbook-db": {
+      "decision": "vector_decision_db.json",
+      "source": {
+        "kind": "records",
+        "path": "data/passages.jsonl"
+      },
+      "embedder": {
+        "provider": "fastembed",
+        "model": "BAAI/bge-small-en-v1.5",
+        "revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55"
+      },
+      "store": {
+        "kind": "sqlite",
+        "path": "search-index/handbook-db.sqlite"
+      }
+    }
+  }
+}

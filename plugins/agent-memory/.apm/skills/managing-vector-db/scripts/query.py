@@ -1,102 +1,72 @@
-#!/usr/bin/env python
-"""
-query.py
-=====================================
+"""Purpose: Search a profile's index and print readable results.
 
-Purpose:
-    Command-line interface for semantic search over the Vector DB index.
-    Outputs results retrieved from the underlying Parent Store via the Child search match.
-
-Key Input Dependencies:
-    - vector_profiles.json      — Customizes the vector store database location and port
-    - vector_config.py          — Loads profile config settings
-    - operations.py             — Wraps ChromaDB collections search client
-
-Layer: Retrieve
+Key Input Dependencies: backend.py and a profile in the consumer's vector_profiles.json.
 
 Usage:
-    python query.py "search text" --profile wiki
+    python3 query.py "search text" --profile NAME [--strict]
+
+Script/Function Index:
+    status_line    say whether the results are complete
+    display        print hits; other skills read the `Status:` and `Source:` lines
+    main           command line
 """
-
-import sys
 import argparse
-from pathlib import Path
-from typing import List, Dict, Any, Optional
+import sys
 
-def _find_project_root(start_path: Path) -> Path:
-    """Resolve consumer data from the caller workspace or explicit override."""
-    from constants import consumer_project_root
-    return consumer_project_root()
+from backend import open_backend
+from console import report_errors
+from constants import DEFAULT_LIMIT
+from index import Incomplete
+from vector_types import SearchResult
 
-PROJECT_ROOT = _find_project_root(Path(__file__))
-SCRIPT_DIR = Path(__file__).resolve().parent
-
-if str(SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPT_DIR))
-
-from vector_config import VectorConfig
-from operations import VectorDBOperations
+EXCERPT = 1000
+REFUSED_STRICT = 3
+SUMMARY_HEADER = "--- RLM SUPER-RAG CONTEXT ---"
 
 
-def _display_results(results: List[Dict[str, Any]]) -> None:
-    """Print query results with scores, sources, chunk IDs, and text content."""
-    if not results:
+def status_line(result: SearchResult) -> str:
+    """Return `complete`, `partial` or `empty`, with the reason if sources are left out."""
+    word = "empty" if not result.hits else "complete" if result.complete else "partial"
+    gaps = "" if result.complete else f" ({len(result.stale_sources)} stale, {len(result.missing_sources)} missing)"
+    return f"Status: {word}{gaps}"
+
+
+def display(result: SearchResult) -> None:
+    """Print the status, then each hit with its similarity, source, ID and an excerpt."""
+    print(status_line(result))
+    if not result.hits:
         print("[WARN] No matching context found.")
-        return
-        
-    for i, r in enumerate(results, 1):
-        score = r.get("score", 0.0)
-        source = r.get("source", "unknown")
-        parent_id = r.get("parent_id_matched", "none")
-        content = r.get("content", "")
-        
-        print(f"\n{'='*60}")
-        print(f"[RESULT {i}] (Score: {score:.4f})")
-        print(f"Source: {source}")
-        print(f"Chunk ID: {parent_id}")
-        if r.get("has_rlm_context"):
-            print(f"[RLM] Super-RAG Context Applied")
-        print(f"{'-'*60}")
-        
-        # Display an excerpt to prevent terminal flooding
-        if len(content) > 1000:
-            print(content[:1000] + "\n... [TRUNCATED] ...")
-        else:
-            print(content)
+    for number, hit in enumerate(result.hits, 1):
+        print(f"\n{'=' * 60}\n[RESULT {number}] (Similarity: {hit.similarity:.4f})")
+        print(f"Source: {hit.source}\nChunk ID: {hit.id}")
+        if hit.text.startswith(SUMMARY_HEADER):
+            print("[RLM] Super-RAG Context Applied")
+        print("-" * 60)
+        print(hit.text if len(hit.text) <= EXCERPT else hit.text[:EXCERPT] + "\n... [TRUNCATED] ...")
 
 
-def main() -> None:
-    """Main entry point for the query CLI."""
-    parser = argparse.ArgumentParser(description="Query the Vector DB")
-    parser.add_argument("query", type=str, help="The semantic search query string")
-    parser.add_argument("--limit", type=int, default=5, help="Maximum number of parent documents to return")
-    parser.add_argument("--profile", type=str, help="Vector DB profile to use (e.g., wiki)")
-    
+def main() -> int:
+    """Search and print."""
+    parser = argparse.ArgumentParser(description="Search a vector index")
+    parser.add_argument("query", help="What to search for")
+    parser.add_argument("--profile", help="Profile name; default: default_profile")
+    parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="How many distinct passages to return")
+    parser.add_argument("--group", help="Search one group of prepared records")
+    parser.add_argument("--strict", action="store_true", help="Refuse, with exit code 3, if any source is out of date")
     args = parser.parse_args()
-    
-    # 1. Configuration Setup (Dynamic from profile)
-    vec_config = VectorConfig(profile_name=args.profile, project_root=str(PROJECT_ROOT))
-    
-    # 2. Operations Setup with profile settings
-    cortex = VectorDBOperations(
-        str(PROJECT_ROOT),
-        child_collection=vec_config.child_collection,
-        parent_collection=vec_config.parent_collection,
-        chroma_host=vec_config.chroma_host,
-        chroma_port=vec_config.chroma_port,
-        chroma_data_path=vec_config.chroma_data_path,
-        embedding_model=vec_config.embedding_model,
-        parent_chunk_size=vec_config.parent_chunk_size,
-        parent_chunk_overlap=vec_config.parent_chunk_overlap,
-        child_chunk_size=vec_config.child_chunk_size,
-        child_chunk_overlap=vec_config.child_chunk_overlap,
-        device=vec_config.device
-    )
-    
-    print(f"\n[QUERY] Searching Vector Index for: '{args.query}'\n")
-    results = cortex.query(args.query, max_results=args.limit)
-    _display_results(results)
+    if not args.query.strip() or args.limit < 1:
+        parser.error("query needs text and a positive --limit")
+    try:
+        with report_errors():
+            result = open_backend(args.profile).search(args.query, args.limit, args.group, args.strict)
+    except SystemExit as exc:
+        if isinstance(exc.__cause__, Incomplete):
+            print(exc, file=sys.stderr)
+            return REFUSED_STRICT
+        raise
+    display(result)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

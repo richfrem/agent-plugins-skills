@@ -80,7 +80,7 @@ Keep and find what agents learn.
 | --- | --- |
 | [`memory-management`](plugins/agent-memory/.apm/skills/memory-management/SKILL.md) | Three-layer memory in plain files |
 | [`managing-rlm-cache`](plugins/agent-memory/.apm/skills/managing-rlm-cache/SKILL.md) | Summaries of files for fast lookup |
-| [`managing-vector-db`](plugins/agent-memory/.apm/skills/managing-vector-db/SKILL.md) | Semantic search with ChromaDB |
+| [`managing-vector-db`](plugins/agent-memory/.apm/skills/managing-vector-db/SKILL.md) | Choose and operate NumPy, SQLite or ChromaDB retrieval |
 | [`managing-obsidian-vaults`](plugins/agent-memory/.apm/skills/managing-obsidian-vaults/SKILL.md) | Vaults and linked wikis |
 
 ### [agent-extension-authoring](plugins/agent-extension-authoring/README.md)

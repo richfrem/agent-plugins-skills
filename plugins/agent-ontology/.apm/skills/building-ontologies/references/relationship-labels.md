@@ -28,7 +28,7 @@ Two sources set the bar.
 
 ## Contract by type pair
 
-These are the defaults in `scripts/audit_relationships.py` (`CONTRACT`). A pair outside the list is not an error, it is a review item.
+These are the defaults in `scripts/audit_relationships.py` (`CONTRACT`, plus the `part_of` rule in `off_contract`). A pair outside the list is not an error, it is a review item.
 
 | Label | Subject types | Object types | Reads as |
 |---|---|---|---|

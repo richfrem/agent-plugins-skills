@@ -1,15 +1,23 @@
 {
-    "version": 2,
-    "default_profile": "knowledge",
-    "profiles": {
-        "knowledge": {
-            "description": "General documentation and project knowledge.",
-            "manifest": ".agent/learning/vector_knowledge_manifest.json",
-            "child_collection": "child_chunks_v5",
-            "parent_collection": "parent_documents_v5",
-            "chroma_data_path": ".vector_data",
-            "chroma_host": "127.0.0.1",
-            "chroma_port": 8110
-        }
+  "version": 3,
+  "default_profile": "wiki",
+  "profiles": {
+    "wiki": {
+      "decision": "vector_decision.json",
+      "source": {
+        "kind": "files",
+        "manifest": "vector_manifest.json"
+      },
+      "embedder": {
+        "provider": "fastembed",
+        "model": "nomic-ai/nomic-embed-text-v1.5",
+        "revision": "e9b6763023c676ca8431644204f50c2b100d9aab"
+      },
+      "store": {
+        "kind": "chroma",
+        "path": "search-index/wiki",
+        "collection": "wiki"
+      }
     }
+  }
 }

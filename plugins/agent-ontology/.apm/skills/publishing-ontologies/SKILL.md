@@ -7,12 +7,14 @@ description: "Publish ontology JSON, HTML and D3 visualizations, verify downstre
 
 Generate default JSON graph exports, offline HTML/D3 reports and learning pages, verify downstream consumer compatibility, and produce scoped semantic/SQL releases and federation mappings.
 
+Generated files go in the area folder: `report/` for the graph and page, `search-index/` for local search files. An existing area keeps the paths in its `ontology-area.yaml`. Create no other folders.
+
 ## Contents
 - [Constraints](#constraints) • [Workflow](#workflow) • [Quick start](#quick-start) • [Verification](#verification) • [References](#references)
 
 ## Constraints
 1. **Read-only on facts.** Never modify authoritative ontology YAML/JSON or overrides during publication.
-2. **Preserve contracts.** Keep existing JSON filenames (`ontology.graph.json`, `ontology.html`), paths, IDs, ordering, provenance and default full payload for downstream compatibility. Optional `<area>/answers.json` embeds into `ontology.html` only (`LLM generated` / `Current` vs `Stale` badges + `Copy prompt` button on CQ cards), leaving `ontology.graph.json` byte-identical.
+2. **Preserve contracts.** Keep each area's existing file names and paths (defaults `report/ontology.graph.json`, `report/index.html`), IDs, ordering, provenance and default full payload for downstream compatibility. Optional `<area>/answers.json` embeds into the HTML report only (`LLM generated` / `Current` vs `Stale` badges + `Copy prompt` button on CQ cards), leaving `ontology.graph.json` byte-identical.
 3. **Classification & authorization.** Inspect definitions, overrides, examples and diagnostics for sensitive material before publishing; source filtering alone cannot clear free text. Write only authorized local outputs—never upload or replace external publications automatically.
 4. **Separate optional releases.** Keep analysis reports, RDF/SQL releases, mappings and databases outside legacy consumer output directories.
 
@@ -24,11 +26,16 @@ Generate default JSON graph exports, offline HTML/D3 reports and learning pages,
 | PostgreSQL, Fuseki, Apache Jena or federation mappings | [exchange-services.md](references/exchange-services.md) |
 | Downstream JSON/HTML regression check | `scripts/check_publication.py` |
 
+### Search indexes (optional)
+- **First time:** offer it once, when users ask questions in words the area does not use. With the user's agreement, set it up as described in `querying-ontologies` (`querying-ontologies` → references/embeddings.md).
+- **After that:** every export of the area's own graph refreshes the existing claim and saved-question indexes. Report `search_index` from the output. A failed refresh never fails the export; searches fall back to keywords.
+- Never include `search-index/` in a release.
+
 ### Viewer report steps
 1. For supplied exports, read as delivered; for a pending merge, finalize in `building-ontologies` first.
-2. Run `check_sensitivity.py` and review free text; use `--omit-restricted` only when omissions are authorized.
+2. Run `../building-ontologies/scripts/check_sensitivity.py` and review free text; use `--omit-restricted` only when omissions are authorized.
 3. Compare JSON and output set against an approved snapshot for identical inputs.
-4. Open local HTML and verify Overview, Explore graph, search, Sources and claims, Claim filter, a citation and Concept details work offline.
+4. Open local HTML and verify Overview, Knowledge graph, search, Sources & evidence, Claim filter, a citation and Concept details work offline.
 
 ## Quick start
 Owned exporters, D3 viewer toolchain, assets and exchange scripts live in this skill (shared core modules `constants.py`, `yaml_loader.py`, `validate_ontology.py`, `assertions.py`, `overrides.py`, `promotion.py` resolve from sibling `../building-ontologies/scripts/` without loading `building-ontologies/SKILL.md`).
@@ -51,7 +58,7 @@ python3 scripts/check_publication.py "$baseline_outputs" "$candidate_outputs"
 Confirm `check_publication.py` exits `0` for identical-input regressions (`1` = drift, `2` = invalid inputs) and that evidence links resolve in the viewer. Report exact artifact names, classification ceiling and any omissions. Route factual corrections back to `building-ontologies`.
 
 ## Specialist routing
-Routine authorized exports run directly via `scripts/export_ontology_graph.py` or `scripts/exchange.py`. For new publication requirements use the [publication interview](references/sharing/README.md#publication-interview). For sensitive or complex releases, run **`ontology-publication-reviewer`** (`.apm/agents/ontology-publication-reviewer.md`) before release; route factual defects to `building-ontologies` and missing analytical evidence to `querying-ontologies`.
+Routine authorized exports run directly via `scripts/export_ontology_graph.py` or `scripts/exchange.py`. For new publication requirements use the [publication interview](references/sharing/README.md#publication-interview). For sensitive or complex releases, run **`ontology-publication-reviewer`** (`agents/ontology-publication-reviewer.md` in this plugin) before release; route factual defects to `building-ontologies` and missing analytical evidence to `querying-ontologies`.
 
 ## References
 - **Viewer & presentation:** [report-viewer.md](references/report-viewer.md) · [meta-ontology.mmd](references/meta-ontology.mmd) · [package.json](package.json)

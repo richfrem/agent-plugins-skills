@@ -6,6 +6,7 @@ import re
 import sys
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 _SELF_SCRIPTS = Path(__file__).resolve().parent
 _BUILDING_SCRIPTS = _SELF_SCRIPTS.parents[1] / "building-ontologies" / "scripts"
@@ -26,15 +27,18 @@ from discovery_sources import inspect_source
 from overrides import validate_overrides_doc
 from query_ontology import query_knowledge_area
 from validate_ontology import validate
+from workspace import DEFAULT_PATHS
 from yaml_loader import load_yaml_file
 
 
-def require(ok):
+def require(ok: object) -> None:
+    """Raise ValueError unless `ok` is truthy."""
     if not ok:
         raise ValueError("Invalid discovery contract")
 
 
-def index(rows):
+def index(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Return rows by ID; IDs must be unique and well formed."""
     result = {r["id"]: r for r in rows}
     require(
         len(result) == len(rows)
@@ -43,10 +47,10 @@ def index(rows):
     return result
 
 
-def analyze(area: Path, ceiling="public", trace=None):
+def analyze(area: Path, ceiling: str = "public", trace: str | None = None) -> dict[str, Any]:
     """Join canonical records to a scoped sidecar and recompute each route independently."""
     manifest = area / "ontology-area.yaml"
-    paths = load_yaml_file(manifest)["paths"]
+    paths = {**DEFAULT_PATHS, **(load_yaml_file(manifest).get("paths") or {})}
     spec = load_yaml_file(area / "discovery.yaml")
     scope = spec["scope"]
     require(
@@ -68,7 +72,8 @@ def analyze(area: Path, ceiling="public", trace=None):
     )
     when = date.fromisoformat(str(scope["date"]))
 
-    def file(k):
+    def file(k: str) -> Path:
+        """Return a declared path, which must stay inside the area."""
         p = (area / paths[k]).resolve()
         require(p.is_relative_to(area.resolve()))
         return p
@@ -102,7 +107,7 @@ def analyze(area: Path, ceiling="public", trace=None):
         if a["needs_re_review"] or a["review_state"] == "rejected"
     }
     # An existing human disposition takes precedence over an older annotation.
-    if "overrides" in paths and file("overrides").is_file():
+    if file("overrides").is_file():
         overrides = json.loads(file("overrides").read_text())
         require(not validate_overrides_doc(overrides))
         for decision in overrides["overrides"]:
@@ -407,7 +412,7 @@ def analyze(area: Path, ceiling="public", trace=None):
     return report
 
 
-def changes(previous, current):
+def changes(previous: dict[str, Any], current: dict[str, Any]) -> list[dict[str, Any]]:
     """Compare equivalent decisions without carrying old evidence into a new scope."""
     require(
         previous["area"] == current["area"]
@@ -436,7 +441,7 @@ def changes(previous, current):
     return delta
 
 
-def markdown(report):
+def markdown(report: dict[str, Any]) -> str:
     """Present the same decision, coverage and trace information as the JSON packet."""
     if "matrix" not in report:
         return report["reason"]
@@ -456,7 +461,8 @@ def markdown(report):
         "|---|---|---|---|---|---|---|",
     ]
 
-    def names(value):
+    def names(value: object) -> str:
+        """Return a list as comma-separated text."""
         return ", ".join(value) or "—" if isinstance(value, list) else str(value)
 
     for r in report["matrix"]:
@@ -553,7 +559,8 @@ def markdown(report):
     return "\n".join(lines) + "\n"
 
 
-def main():
+def main() -> int:
+    """Print the reconciliation report."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("area", type=Path)
     parser.add_argument("--trace")

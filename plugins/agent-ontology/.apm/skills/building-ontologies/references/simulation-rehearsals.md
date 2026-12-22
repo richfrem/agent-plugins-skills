@@ -8,7 +8,7 @@ How to find out whether an agent following this skill actually behaves as intend
 
 ## Two layers
 
-1. **Deterministic, in this skill.** `python3 -m pytest scripts/test_workflow_gate.py scripts/test_simulation_workflows.py -q` drives every wave mode through the real scripts on invented inputs, with no model and no network. Run it after any script change.
+1. **Deterministic, in this skill.** `python3 -m pytest tests/test_workflow_gate.py tests/test_simulation_workflows.py -q` drives every wave mode through the real scripts on invented inputs, with no model and no network. Run it after any script change.
 2. **Dialogue, outside this skill.** A fresh worker uses the skill while another agent plays the user. This needs the `simulating-agent-skills` skill. Check it is installed and invoke it by name; this skill never imports it or depends on it.
 
 ## Scenarios

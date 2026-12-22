@@ -1,6 +1,6 @@
 # Shared releases and federation
 
-Start with the [offline example](semantic-interoperability.md). The default query, viewer and finalize paths remain independent. Run `scripts/exchange.py` and `scripts/test_exchange.py` from the `publishing-ontologies/` skill directory (shared core utilities resolve automatically from sibling `../building-ontologies/scripts/`).
+Start with the [offline example](semantic-interoperability.md). The default query, viewer and finalize paths remain independent. Run `scripts/exchange.py` and `tests/test_exchange.py` from the `publishing-ontologies/` skill directory (shared core utilities resolve automatically from sibling `../building-ontologies/scripts/`).
 
 ## SQL
 
@@ -69,4 +69,4 @@ DISPOSABLE_POSTGRES=1 python3 -m pytest tests/test_exchange.py -q -rs
 pg_ctl -D "$work/pg" stop
 ```
 
-The test starts and stops Fuseki on an ephemeral port. Expect seven passes with both services available. Remove the temporary cluster with the disposable work directory after shutdown.
+The test starts and stops Fuseki on an ephemeral port. Expect every test to pass, with none skipped, with both services available. Remove the temporary cluster with the disposable work directory after shutdown.

@@ -1005,92 +1005,67 @@
       "category": "Getting started and methodology",
       "title": "How an AI agent actually uses the ontology and graph to answer questions",
       "question": "When an LLM or AI agent answers a question about an organization, business domain or software system, how does it actually use the ontology and its knowledge graph to formulate its answer?",
-      "summary": "This answer separates what agent-ontology actually runs today (its real skills, scripts, and references) from general industry approaches and current gaps. Today, the agent follows querying-ontologies/SKILL.md to check answers.json first, run query_ontology.py deterministically over ontology.graph.json, trace cited claims and overrides, and read raw source files only when gaps or staleness appear.",
+      "summary": "The agent looks for a reusable answer, then searches visible claims when it needs evidence. It checks sources and human decisions before answering. A similar question can help locate evidence, but it cannot establish a fact.",
       "sections": [
         {
-          "heading": "What agent-ontology actually executes today",
+          "heading": "What the ontology records",
           "bullets": [
-            "Instructions loaded: querying-ontologies/SKILL.md and references/answering-knowledge-questions.md instruct the agent to run cache-first, read-only retrieval.",
-            "1. Discover workspace: query_ontology.py resolve_manifest() scans .agent/ontology-areas.json, temp/, docs/ontologies/, ontologies/, and ontology/, then checks graph timestamp staleness via _check_graph_staleness().",
-            "2. Check cached answers (CAG): the agent inspects <area>/answers.json for a matching answer whose export_fingerprint matches the current graph, noting llm_generated vs validated status.",
-            "3. Match question to graph: rank_concepts() matches query tokens against entity names, ontology.yaml synonyms, aliases.json, and definitions using deterministic IDF scoring.",
-            "4. Retrieve focused subgraph: _collect_concept_details() gathers direct relationships and assertions; typed --op flags call _op_compare_control(), _op_trace_impact() (BFS multi-hop), and _op_evidence_gaps().",
-            "5. Trace evidence & overrides: _build_assertion_record() resolves source_id@revision and locators, flags disputed or stale claims, and surfaces human overrides applied by export_ontology_graph.py from overrides.json.",
-            "6. Worked trace today: asking \"What depends on publishing-ontologies?\" resolves agent-ontology -> checks answers.json -> matches capability:PublishingOntologiesSkill -> retrieves ASN-DEP-FINALIZE-EDGE, ASN-EXP-BELONGS, and ASN-GAP-SELF-CONTAINED with source revisions -> returns a cited answer."
+            "The querying skill retrieves evidence, answers competency questions and traces dependencies (ASN-SKILL-QUERY, SRC-QUERY-SKILL@fa33f183, querying-ontologies/SKILL.md).",
+            "The same term can have different meanings across systems. Check the system and definition before treating two questions as equivalent (ASN-UC-08, SRC-README@docs/ontology-vision-and-use-cases, plugins/agent-ontology/README.md, use case 8).",
+            "Only a person can validate or correct a review decision (ASN-HUMAN-GATE, SRC-BUILD-SKILL@fa33f183, building-ontologies/SKILL.md)."
           ]
         },
         {
-          "heading": "General industry context (for comparison)",
-          "table": {
-            "headers": [
-              "Approach",
-              "Retrieval mechanism",
-              "How contradictions & provenance behave"
-            ],
-            "rows": [
-              [
-                "Plain LLM Q&A",
-                "Parametric memory only",
-                "No source citations, no conflict awareness, high risk of plausible guesses."
-              ],
-              [
-                "Document RAG",
-                "Vector/chunk similarity over raw files",
-                "Finds text passages quickly, but loses typed relationships, authority roles, and persistent human overrides."
-              ],
-              [
-                "Generic GraphRAG",
-                "Entity graph + community summaries",
-                "Captures multi-hop structure, but varies widely on evidence citations and human review governance."
-              ],
-              [
-                "agent-ontology (today)",
-                "answers.json + deterministic query_ontology.py (IDF/alias + BFS) + source locators",
-                "Preserves revisioned citations, authority roles, disputed claims, human overrides, and explicit gap notes."
-              ]
-            ]
-          }
-        },
-        {
-          "heading": "Key terms in plain language",
+          "heading": "Observed in this local implementation",
           "bullets": [
-            "CAG (Cache-Augmented Generation): checking previously synthesized answers in answers.json before re-reading the graph and sources.",
-            "RAG (Retrieval-Augmented Generation): searching source documents for relevant text snippets before answering.",
-            "IDF scoring: ranking term matches by rarity so specific domain words outweigh generic words.",
-            "BFS (Breadth-First Search): walking outward hop-by-hop from a starting concept to trace upstream or downstream impact."
+            "The ask operation compares the question against saved wording and available question embeddings. An exact match can be reused only after the automatic evidence checks pass. A paraphrase still needs a scope and evidence check.",
+            "When more evidence is needed, hybrid search combines keyword and phrase ranking with similarity to embedded claim passages. Direct claim search defaults to keywords. A missing or stale vector index can trigger keyword fallback. Unverifiable visibility blocks retrieval.",
+            "For example, a question about how metrics are calculated can lead to the Semantic Model learning card. The card explains terminology. To say how a particular system calculates a metric, the agent still needs a source that documents that calculation.",
+            "Implementation references in querying-ontologies include scripts/saved_answers.py (ask), scripts/claim_search.py (search_claims) and references/embeddings.md. These observations describe this checkout."
           ]
         },
         {
-          "heading": "Gaps and manual steps today",
+          "heading": "What to check before saving",
           "bullets": [
-            "Prompt-driven orchestration: checking answers.json first and choosing --query vs --op is instructed by SKILL.md\u2014there is no single automated wrapper enforcing it.",
-            "No semantic vector search: query_ontology.py uses exact/partial token, alias, and IDF matching rather than embeddings, so phrasing mismatches can return no_match.",
-            "Manual fallback to raw files: when query_ontology.py returns no_match, stale_graph, stale_evidence, or disputed claims, the agent must decide to inspect original source files itself.",
-            "Unmeasured benefits: lower hallucination risk, fewer repeated file reads, and token savings are design goals\u2014not formally benchmarked metrics in this repository."
+            "Read the relevant source at the cited revision, account for contrary evidence and overrides, and state which parts remain unknown. Save the answer only on request."
           ]
         }
       ],
       "claim_ids": [
         "ASN-SKILL-QUERY",
-        "ASN-SKILL-BUILD",
-        "ASN-DEP-QUERY-CORE",
-        "ASN-AGENT-CLAIM",
-        "ASN-AGENT-MODEL",
-        "ASN-ART-OVERRIDES",
-        "ASN-HUMAN-GATE",
-        "ASN-GAP-SELF-CONTAINED"
+        "ASN-UC-08",
+        "ASN-HUMAN-GATE"
       ],
-      "gap_note": "CAG-first lookup is prompt-instructed rather than enforced by a single CLI wrapper; query_ontology.py uses token/alias/IDF matching (no vector embeddings); and accuracy/token-saving benchmarks versus document RAG have not been run or registered in sources.yaml.",
+      "gap_note": "The registered claims describe the querying role, terminology and human review. They do not yet document the full hybrid ranking implementation or establish that embeddings improve final answer accuracy.",
       "export_fingerprint": "52596727b307",
       "generated_on": "2026-12-22",
       "generated_by": "llm",
       "status": "llm_generated",
       "improvements": [
-        "Add a single optional CLI flag or helper that checks answers.json (matching export_fingerprint) before falling back to query_ontology.py so CAG-first behavior is deterministic rather than prompt-only.",
-        "Consider optional synonym expansion or hybrid fuzzy matching in query_ontology.py to reduce no_match responses when users phrase questions differently.",
-        "Run a reproducible benchmark comparing plain LLM, document RAG, and agent-ontology on accuracy, citation faithfulness, and token usage.",
-        "Optionally integrate managing-vector-db (ChromaDB) as a rebuildable, classification-respecting semantic retrieval pre-step that proposes candidate concept IDs into query_ontology.py without adding ChromaDB as a hard dependency."
-      ]
+        "Register the current search implementation as evidence and compare written answers on unseen questions."
+      ],
+      "evidence_digest": "59e763fbe42fc6bb"
+    },
+    {
+      "id": "ANS-QA-SEMANTIC-SEARCH-01",
+      "question": "will semantic search improve quality of answers allowing agent to find things they might not have otherwise?",
+      "summary": "Possibly. Matching by meaning could help an agent find relevant claims expressed in different words. This ontology shows a retrieval miss, but does not establish that semantic search would correct it or improve the final answer.",
+      "bullets": [
+        "Established: The query skill retrieves evidence and answers competency questions (ASN-SKILL-QUERY, SRC-QUERY-SKILL@fa33f183, plugins/agent-ontology/.apm/skills/querying-ontologies/SKILL.md, line 8).",
+        "Observed on this export: Searching for \u201csemantic search\u201d selected SemanticAndSqlExports. The cited material describes publishing data in formats such as RDF (ASN-PUB-FORMATS, SRC-EXCHANGE-REF@fa33f183, plugins/agent-ontology/.apm/skills/publishing-ontologies/references/semantic-interoperability.md, line 16). Searching for \u201cquerying-ontologies\u201d surfaced the query skill instead.",
+        "Inference: Combining keyword and meaning-based retrieval might surface the relevant skill earlier. The agent still needs to verify that each claim supports the answer before saving it.",
+        "Contradictions: No conflicting evidence was found. Support for semantic data formats does not demonstrate an effect on answer quality."
+      ],
+      "claim_ids": [
+        "ASN-SKILL-QUERY",
+        "ASN-PUB-FORMATS"
+      ],
+      "gap_note": "No comparative results were found. Ask the same questions with keyword search alone and with semantic search added. Check which supported facts each answer gains or loses and whether it introduces unsupported claims.",
+      "export_fingerprint": "52596727b307",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated",
+      "evidence_digest": "56d162386be99050"
     }
   ]
 }

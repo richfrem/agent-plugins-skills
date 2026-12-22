@@ -1,7 +1,7 @@
 """Tests for the learning resource: the bundled seed, area overrides in the export, and the media contract.
 
 Run:
-    python3 -m pytest plugins/agent-ontology/.apm/skills/building-ontologies/scripts/test_generate_learning_nodes.py -q
+    python3 -m pytest tests/test_generate_learning_nodes.py -q
 """
 from __future__ import annotations
 

@@ -5,8 +5,8 @@ Use `plugins/agent-ontology/.apm/skills/` for all ontology work. Update project 
 | Skill | Responsibilities |
 |---|---|
 | [building-ontologies](../SKILL.md) | Build, extend, refresh, correct, override and validate |
-| [querying-ontologies](../../querying-ontologies/SKILL.md) | Retrieve evidence, reconcile rules, trace workflows and analyze modernization |
-| [publishing-ontologies](../../publishing-ontologies/SKILL.md) | Generate HTML, visualize, export and share vocabularies |
+| `querying-ontologies` | Retrieve evidence, reconcile rules, trace workflows and analyze modernization |
+| `publishing-ontologies` | Generate HTML, visualize, export and share vocabularies |
 
 Replace `plugins/agent-memory/.apm/skills/building-ontologies` with `plugins/agent-ontology/.apm/skills/building-ontologies` in source paths, CI and wrappers. Keep building-ontologies available for the shared scripts. Agent Memory is independent.
 

@@ -19,7 +19,7 @@
 ## Evidence
 
 - `python3 scripts/validate_ontology.py assets/ontology-template.yaml` exits `0` with no errors (placeholder-evidence warnings remain in draft mode).
-- `python3 -m pytest scripts/test_validate_ontology.py scripts/test_workspace.py -q` passes 100%, covering:
+- `python3 -m pytest tests/test_validate_ontology.py tests/test_workspace.py -q` passes 100%, covering:
   - Structural/type errors (wrong section types, list-valued CQ id, duplicate action/metric/axiom/attribute ids, non-boolean `approval.required`, invalid guard operands, separator characters in ids).
   - Duplicate YAML mapping keys exit `2` (and emit structured JSON under `--json`).
   - Missing-value guard rules (`not_in` without `min_count >= 1` exits `1`; `max_count: 0` alone exits `0`).
@@ -60,7 +60,7 @@ The Overview shows the same split in plain words. Never fill in `unknown` bindin
 - Graph uses colour plus shape; state rings are dashed or doubled, never colour alone.
 - Visible focus ring on every interactive element; tabs follow the WAI-ARIA tabs pattern; every graph action is reachable from the list.
 - Lands on Overview, which states promotion status with counts.
-- "Learn ontologies" (`#view=learn&node=<id>`) is a split pane: a rail of collapsible sub-menus, one learning node at a time, and a clickable meta-ontology map with a text list of the same links. Nodes come from [learning-nodes.seed.json](../../publishing-ontologies/assets/learning-nodes.seed.json) in every export (`overview.learning`); the area's worked example sits under the Area proof node. At least three learn-more links stay one click away.
+- "Learn ontologies" (`#view=learn&node=<id>`) is a split pane: a rail of collapsible sub-menus, one learning node at a time, and a clickable meta-ontology map with a text list of the same links. Nodes come from `publishing-ontologies` → assets/learning-nodes.seed.json in every export (`overview.learning`); the area's worked example sits under the Area proof node. At least three learn-more links stay one click away.
 - Mermaid media in the seed is pre-rendered to inline SVG at build time; area diagrams are laid out offline by the same code. Images need `alt`, and only data URIs or relative paths are shown.
 - Exactly one `h1`.
 - Example claims show readable quotes, never code.
@@ -71,8 +71,8 @@ The Overview shows the same split in plain words. Never fill in `unknown` bindin
 
 ## Optional exchange
 
-- [Build and verify scoped releases](../../publishing-ontologies/references/semantic-interoperability.md) for OWL, SKOS, JSON-LD, SHACL and SQLite. Check the fidelity report before use.
-- [Replay PostgreSQL and Fuseki integrations](../../publishing-ontologies/references/exchange-services.md) only on disposable resources. Default finalize and query remain local.
+- Build and verify scoped releases (`publishing-ontologies` → references/semantic-interoperability.md) for OWL, SKOS, JSON-LD, SHACL and SQLite. Check the fidelity report before use.
+- Replay PostgreSQL and Fuseki integrations (`publishing-ontologies` → references/exchange-services.md) only on disposable resources. Default finalize and query remain local.
 
 ## Not covered
 

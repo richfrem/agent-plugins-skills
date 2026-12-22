@@ -142,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--output", type=Path)
     ap.add_argument("--patch", type=Path, help="JSON node object to insert or merge by id")
     ap.add_argument("--mermaid-out", type=Path, help="Optional output path for meta-ontology .mmd")
-    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--check", action="store_true", help="Validate only. --mermaid-out still writes its file")
     args = ap.parse_args(argv)
 
     doc = json.loads(args.input.read_text(encoding="utf-8"))

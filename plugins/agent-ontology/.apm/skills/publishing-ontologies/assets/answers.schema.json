@@ -165,6 +165,10 @@
         "export_fingerprint": {
           "type": "string"
         },
+        "evidence_digest": {
+          "type": "string",
+          "description": "Hash of the cited claims when the answer was saved. Written by saved_answers.py; never edit it by hand."
+        },
         "generated_on": {
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"

@@ -85,7 +85,7 @@ def _default_exclusions() -> List[str]:
     """Return the default directory names to prune when walking the vault."""
     return [
         '.git', '.obsidian', '.worktrees', 'node_modules',
-        '.vector_data', '.venv', '__pycache__', 'ARCHIVE',
+        '.vector_data', 'search-index', '.venv', '__pycache__', 'ARCHIVE',
         'archive-tests', 'dataset_package'
     ]
 

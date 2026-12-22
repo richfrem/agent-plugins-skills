@@ -32,6 +32,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from workspace import area_file
+
 PREFIX = "ASN-DOM-"
 DEFAULT_MEMBER_TYPES = ("resource", "capability", "policy")
 
@@ -70,7 +72,9 @@ def own_evidence(claims: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
 
 
 # Build the claims, descriptions and report for one run.
-def build(claims: list[dict[str, Any]], domains: list[dict[str, Any]], member_types: tuple[str, ...]):
+def build(
+    claims: list[dict[str, Any]], domains: list[dict[str, Any]], member_types: tuple[str, ...]
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Return (new_claims, report) for the member concepts found in `claims`."""
     nodes = sorted({c[k] for c in claims for k in ("subject", "object") if c.get(k)})
     evidence = own_evidence(claims)
@@ -123,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     if bad:
         print(f"Each domain needs an id starting `domain:` and a definition: {bad}", file=sys.stderr)
         return 2
-    path = args.area_dir / "assertions.json"
+    path = area_file(args.area_dir, "assertions")
     doc = load(path, {"schema_version": "1.0.0", "assertions": []})
     claims = doc["assertions"] if isinstance(doc, dict) else doc
     kept = [c for c in claims if not str(c.get("id", "")).startswith(PREFIX)]

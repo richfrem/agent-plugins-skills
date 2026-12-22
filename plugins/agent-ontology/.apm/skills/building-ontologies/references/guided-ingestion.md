@@ -1,6 +1,6 @@
 # Guided Ingestion: From Nothing to a Source in the Ontology
 
-For a process, disputed rule or replacement decision, follow [operational discovery](../../querying-ontologies/references/operational-discovery.md) alongside these stages. Start with documents, code or both. Resume the same area and preserve the current review gates.
+For a process, disputed rule or replacement decision, follow operational discovery (`querying-ontologies` → references/operational-discovery.md) alongside these stages. Start with documents, code or both. Resume the same area and preserve the current review gates.
 
 End-to-end guided runbook for requests like "ingest this repo / PDF / MCP source / schema into the ontology at <place>" or "start an ontology for X". It works whether or not a knowledge area exists yet, and it walks the user through each stage. Everything needed is here and in the linked references; the user should not have to paste a long prompt. Detail for each step lives in [adding-sources-and-discovery.md](adding-sources-and-discovery.md) and [subagent-extraction-prompt.md](subagent-extraction-prompt.md). The master flowchart is [ontology-workflow.mmd](ontology-workflow.mmd); each source type has its own below. If the user is unsure where to start, use [interactive-guide.md](interactive-guide.md).
 
@@ -97,7 +97,7 @@ Resolve these yourself where you can, and ask only for what is missing:
 | Context lists | `scripts/ingest_claims.py context --manifest <manifest> --out-dir <scratch>` |
 | Id prefix | Short unique prefix per repo (`--id-prefix`); never reuse another repo's |
 | Export classification | `public`, `internal` or `restricted`; take it from the area's existing sources for the same org, confirm with the user |
-| Source category | Vendor docs, platform guidance, our skills, other repos, or deployment evidence; set the area's own with `viewer.source_categories` ([report-viewer.md](../../publishing-ontologies/references/report-viewer.md#area-settings)) and confirm with a query that the source is classified as intended |
+| Source category | Vendor docs, platform guidance, our skills, other repos, or deployment evidence; set the area's own with `viewer.source_categories` (report-viewer.md (`publishing-ontologies` → references/report-viewer.md#area-settings)) and confirm with a query that the source is classified as intended |
 
 ## Runbook
 
@@ -109,7 +109,7 @@ For a batch of up to 5 files, check the [small-batch path](interactive-guide.md#
 4. **Fan out** (`fan_out`). One cheap subagent per file (or per unit for code, see below), in parallel batches, each writing JSON to a scratch folder and self-running `verify`. Re-run `context` after each merge batch.
 5. **Gate and merge** (`verify`, `twins`, `merge`). Run `verify`, then an independent [claim review](claim-review-prompt.md) of the pilot files, files with `policy` claims and a sample of the rest (fix what you agree with and run `verify` again), then `twins` (after a `rename`, run `verify` again), then `merge --dry-run` and read `new_nodes` for near-duplicates of existing IDs (rename in the JSON), then `merge --require-wave`.
 6. **Classify, validate, audit, export, spot-check** (`kinds_titles`, `validate`, `audit_graph`, `audit_relationships`, `export`). Run `workflow_gate.py finalize --manifest <area>/ontology-area.yaml --json`: it runs all five steps, stops at the first failure and records their receipts. Read the two saved audit reports, not just the counts; if you correct a claim, record `merge` again and re-run `finalize`. Then run `query_ontology.py` on the repo's main topics: source categories, gaps, summaries in citations. Record conflicts with `contradicts`; never delete the earlier assertion.
-7. **Update the tracker** row with revision, counts, conflicts and skill improvements. Tell the user to reload the area's `ontology.html`. For a repository source, save its file baseline (`workspace.py check-freshness ... --update-state`) and add it to the area's refresh runbook; see [refreshing-knowledge.md](refreshing-knowledge.md).
+7. **Update the tracker** row with revision, counts, conflicts and skill improvements. Tell the user to reload the area's `report/index.html`. For a repository source, save its file baseline (`workspace.py check-freshness ... --update-state`) and add it to the area's refresh runbook; see [refreshing-knowledge.md](refreshing-knowledge.md).
 8. **Downstream plugin alignment** (see the section in the playbook): review the consuming repo's plugins and edit only what a verbatim-backed assertion supports.
 9. **Improve the skill** when a worker or script failed in a repeatable way: fix, add a test, add a row to the source repository's `evolution-log.md`, update the prompt's failure log.
 

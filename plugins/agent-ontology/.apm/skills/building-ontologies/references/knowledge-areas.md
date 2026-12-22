@@ -29,15 +29,15 @@ paths:
   sources: sources.yaml
   assertions: assertions.json
   review_log: review-log.md
-  graph: outputs/ontology.graph.json
-  report: outputs/ontology.html
+  graph: report/ontology.graph.json
+  report: report/index.html
 ```
 
 ## Discovery and Git-ignored roots
 
 Because an entire knowledge-area directory may be Git-ignored, `git ls-files` will not find it. `scripts/workspace.py` locates areas by ID or title across:
 
-1. Configured knowledge-area roots in the repository (`temp/`, `docs/ontologies/`, `ontologies/`, `ontology/`), scanning filesystem paths directly so ignored directories are found.
+1. Configured knowledge-area roots in the repository (`temp/`, `docs/ontologies/`, `ontologies/`, `ontology/`, `analysis/ontology/`), scanning filesystem paths directly so ignored directories are found.
 2. A local pointer file (`.agent/ontology-areas.json`, gitignored/local) mapping `area_id -> manifest_path` for areas stored outside the default roots. The pointer stores only the area ID, title, and path so fresh sessions can resume by name without rescanning the machine.
 
 ## Continuing an existing area

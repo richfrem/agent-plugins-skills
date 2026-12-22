@@ -122,7 +122,15 @@ def test_tabs_aria_valid() -> None:
     t = (VIEWER / "shell.html").read_text("utf-8")
     tablist = re.search(r'role="tablist"[^>]*>(.*?)</div>', t, re.S).group(1)
     assert "<select" not in tablist and "<input" not in tablist
-    assert t.count('role="tabpanel"') == 6 and t.count('role="tab"') == 6
+    tabs = {}
+    for tag in re.findall(r'<[^>]*role="tab"[^>]*>', t):
+        tabs[re.search(r'\bid="([^"]+)"', tag).group(1)] = re.search(r'aria-controls="([^"]+)"', tag).group(1)
+    panels = {}
+    for tag in re.findall(r'<[^>]*role="tabpanel"[^>]*>', t):
+        panels[re.search(r'aria-labelledby="([^"]+)"', tag).group(1)] = re.search(r'\bid="([^"]+)"', tag).group(1)
+    # Every tab opens the panel that names it, with no spare or repeated tabs or panels.
+    assert len(tabs) > 1 and tabs == panels and len(set(tabs.values())) == len(tabs)
+    assert t.count('role="tab"') == t.count('role="tabpanel"') == len(tabs)
 
 
 def test_sentence_case_labels() -> None:

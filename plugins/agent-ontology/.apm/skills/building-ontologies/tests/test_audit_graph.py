@@ -74,3 +74,24 @@ def test_source_group_shapes() -> None:
 def test_question_coverage_counts_claims() -> None:
     claims = [{"cq_ids": ["CQ1", "CQ2"]}, {"cq_ids": ["CQ2"]}, {"cq_ids": []}, {}]
     assert question_coverage(claims) == {"CQ1": 1, "CQ2": 2}
+
+
+def test_paths_come_from_the_manifest_or_the_standard_layout(tmp_path) -> None:
+    from audit_graph import load_area
+    from workspace import area_file
+
+    manifest = tmp_path / "ontology-area.yaml"
+    manifest.write_text("id: demo\n")
+    assert load_area(manifest)["graph"] == (tmp_path / "report" / "ontology.graph.json").resolve()
+    assert area_file(tmp_path, "aliases") == tmp_path / "aliases.json"
+    manifest.write_text("id: demo\npaths: {graph: elsewhere/g.json, aliases: names/aliases.json}\n")
+    assert load_area(manifest)["graph"] == (tmp_path / "elsewhere" / "g.json").resolve()
+    assert area_file(tmp_path, "aliases") == tmp_path / "names" / "aliases.json"
+
+
+def test_records_go_in_history_unless_an_older_one_exists(tmp_path) -> None:
+    from workspace import history_file
+
+    assert history_file(tmp_path, "retype-ledger.json") == tmp_path / "history" / "retype-ledger.json"
+    (tmp_path / "retype-ledger.json").write_text("[]")
+    assert history_file(tmp_path, "retype-ledger.json") == tmp_path / "retype-ledger.json"

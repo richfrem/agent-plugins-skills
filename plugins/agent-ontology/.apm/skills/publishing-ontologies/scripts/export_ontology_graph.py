@@ -32,6 +32,7 @@ Index:
 import argparse
 import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -430,7 +431,9 @@ def _load_aliases_maps(area_dir: Path, doc: dict[str, Any]) -> tuple[dict[str, l
         for nid, vals in raw_ont_aliases.items():
             if isinstance(vals, list):
                 exact.setdefault(str(nid), set()).update(str(v).strip() for v in vals if str(v).strip())
-    aliases_file = area_dir / "aliases.json"
+    from workspace import area_file
+
+    aliases_file = area_file(area_dir, "aliases")
     if aliases_file.is_file():
         raw = json.loads(aliases_file.read_text(encoding="utf-8"))
         if isinstance(raw, dict):
@@ -744,6 +747,50 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# Refresh an existing vector index so nobody has to remember a second command.
+def _refresh_search_index(manifest: str | None, out_json: Path | None) -> str | None:
+    """Return None if the area has no index, else `refreshed` or why it was not."""
+    if not manifest or out_json is None:
+        return None
+    from workspace import DEFAULT_PATHS
+
+    area_dir = Path(manifest).resolve().parent
+    doc = load_yaml_file(Path(manifest))
+    declared = (doc.get("paths") or {}).get("graph") if isinstance(doc, dict) else None
+    graph_path = (area_dir / (declared or DEFAULT_PATHS["graph"])).resolve()
+    if out_json.resolve() != graph_path or not (area_dir / "search-index" / "claims.npz").exists():
+        return None
+    script = Path(__file__).resolve().parents[2] / "querying-ontologies" / "scripts" / "semantic_index.py"
+    if not script.is_file():
+        return "not refreshed: querying-ontologies is not installed"
+    result = subprocess.run([sys.executable, str(script), "--manifest", str(manifest)], capture_output=True, text=True)
+    if result.returncode == 0:
+        return "refreshed"
+    return f"not refreshed, keyword search will be used: {(result.stderr.strip().splitlines() or ['unknown error'])[-1]}"
+
+
+# A saved answer is free text written from its claims, so it is only as visible as they are.
+def split_releasable_answers(
+    answers: list[Any], graph: dict[str, Any]
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Return `(answers_to_embed, withheld_ids)`; withhold any answer citing a claim not in `graph`."""
+    visible = {n["id"].removeprefix("assertion:") for n in graph["nodes"] if n.get("type") == "assertion"}
+    filtered = graph["summary"].get("filtered") or {}
+    omitted = bool(filtered.get("omitted_sources") or filtered.get("omitted_assertions"))
+    kept: list[dict[str, Any]] = []
+    withheld: list[str] = []
+    for answer in answers:
+        if not isinstance(answer, dict):
+            continue
+        cited = answer.get("claim_ids") or []
+        # Without citations nothing shows what the text rests on, so it cannot go in a reduced export.
+        if set(map(str, cited)) <= visible and (cited or not omitted):
+            kept.append(answer)
+        else:
+            withheld.append(str(answer.get("id", "?")))
+    return kept, withheld
+
+
 # Command line entry point.
 def main(argv: list[str] | None = None) -> int:
     """Load inputs, build graph, write JSON and/or HTML, and return exit code."""
@@ -768,6 +815,9 @@ def main(argv: list[str] | None = None) -> int:
         io_paths = resolve_io_paths(args)
         if io_paths["ontology"] is None:
             print("Provide --manifest or --ontology", file=sys.stderr)
+            return EXIT_ERRORS
+        if io_paths["out_json"] is None and io_paths["out_html"] is None:
+            print("Nothing to write: set paths.graph and paths.report in the manifest, or pass --out-json or --out-html", file=sys.stderr)
             return EXIT_ERRORS
         doc = load_yaml_file(io_paths["ontology"])
         sources_by_id, assertions, asn_errors = load_and_validate_assertions(
@@ -840,6 +890,7 @@ def main(argv: list[str] | None = None) -> int:
     if io_paths["out_json"]:
         io_paths["out_json"].parent.mkdir(parents=True, exist_ok=True)
         io_paths["out_json"].write_text(json.dumps(graph, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    answers_withheld: list[str] = []
     if io_paths["out_html"]:
         io_paths["out_html"].parent.mkdir(parents=True, exist_ok=True)
         html_graph = slim_graph(graph) if args.html_payload == "slim" else dict(graph)
@@ -848,10 +899,15 @@ def main(argv: list[str] | None = None) -> int:
             raw_ans = json.loads(answers_path.read_text(encoding="utf-8"))
             ans_list = raw_ans.get("answers", []) if isinstance(raw_ans, dict) else []
             if isinstance(ans_list, list) and ans_list:
-                html_graph["answers"] = [a for a in ans_list if isinstance(a, dict)]
+                kept_answers, answers_withheld = split_releasable_answers(ans_list, graph)
+                if kept_answers:
+                    html_graph["answers"] = kept_answers
         io_paths["out_html"].write_text(render_html(html_graph), encoding="utf-8")
+    search_index = _refresh_search_index(args.manifest, io_paths["out_json"])
     print(json.dumps({
         "ok": True,
+        **({"search_index": search_index} if search_index else {}),
+        **({"answers_withheld": answers_withheld} if answers_withheld else {}),
         "nodes": len(graph["nodes"]),
         "edges": len(graph["edges"]),
         "out_json": str(io_paths["out_json"]) if io_paths["out_json"] else None,

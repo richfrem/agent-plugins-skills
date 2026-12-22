@@ -13,7 +13,7 @@ A system that a manual or other document also supports is kept and reported for 
     python3 filter_inventory_scope.py --area-dir <area> --inventory <app-inventory.json> \
         --source-prefix <inventory-source-id-prefix> --allow-owner <CODE> [--allow-owner <CODE> ...] [--dry-run]
 
-Writes `scope-filter.json` (the allowed owners and every dropped node) next to the area files.
+Writes `history/scope-filter.json` (the allowed owners and every dropped node).
 Extraction files under `extractions/` are cleaned too, so a later merge does not bring them back.
 """
 from __future__ import annotations
@@ -24,6 +24,9 @@ import re
 import sys
 from pathlib import Path
 from typing import Any
+
+from workspace import area_file, history_file
+
 
 # Lower-case letters and digits only, so "AB-WEB" and "ABWEB" compare equal.
 def squash(text: str) -> str:
@@ -87,7 +90,7 @@ def listed_by_allowed(apps: list[dict[str, Any]], allowed: set[str]) -> set[str]
 
 # Decide per node: drop, keep, or keep-and-report.
 def classify(support: dict[str, set[str]], labels: dict[str, set[str]], allowed: set[str],
-             index: dict[str, set[str]], listed: set[str], source_prefix: str):
+             index: dict[str, set[str]], listed: set[str], source_prefix: str) -> tuple[dict[str, str], dict[str, str]]:
     """Return (drop, review): nodes to drop, and nodes outside scope that other sources also support.
 
     `source_prefix` is the start of the source ids that were extracted from the inventory."""
@@ -147,10 +150,10 @@ def main(argv: list[str] | None = None) -> int:
     apps = apps.get("applications", apps) if isinstance(apps, dict) else apps
     index = owner_index(apps)
 
-    doc = load(area / "assertions.json")
+    doc = load(area_file(area, "assertions"))
     claims = doc.get("assertions", doc) if isinstance(doc, dict) else doc
     labels: dict[str, set[str]] = {}
-    aliases_path = area / "aliases.json"
+    aliases_path = area_file(area, "aliases")
     if aliases_path.exists():
         for node, forms in load(aliases_path).items():
             if isinstance(forms, list):
@@ -175,9 +178,9 @@ def main(argv: list[str] | None = None) -> int:
         doc["assertions"] = kept_claims
     else:
         doc = kept_claims
-    save(area / "assertions.json", doc)
+    save(area_file(area, "assertions"), doc)
     for name in ("aliases.json", "concept_descriptions.json", "node-kinds.json"):
-        path = area / name
+        path = area_file(area, "aliases") if name == "aliases.json" else area / name
         if path.exists():
             save(path, prune_keys(load(path), gone))
     for path in (area / "extractions").rglob("*.json"):
@@ -188,8 +191,10 @@ def main(argv: list[str] | None = None) -> int:
             data["claims"] = after
             save(path, data)
     scope = {"allowed_owners": sorted(allowed), "dropped": drop, "kept_for_review": review}
-    save(area / "scope-filter.json", scope)
-    print(f"Wrote {area / 'scope-filter.json'}")
+    record = history_file(area, "scope-filter.json")
+    record.parent.mkdir(exist_ok=True)
+    save(record, scope)
+    print(f"Wrote {record}")
     return 0
 
 

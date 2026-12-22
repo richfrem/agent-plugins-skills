@@ -1,0 +1,8 @@
+# Optional: local vector index for `--strategy semantic|hybrid` (scripts/semantic_index.py).
+# NOT needed for lookup or keyword search. Constrained so it never moves a runtime pin.
+# Recompile with: uv pip compile --python-version 3.13 --output-file requirements-semantic.txt requirements-semantic.in
+-c requirements.txt
+
+fastembed>=0.10.0
+numpy>=2.5.0
+pyyaml>=6.0.2

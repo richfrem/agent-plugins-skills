@@ -5,7 +5,7 @@ Purpose:
     queries ignored a source's `category`.
 
 Key Input Dependencies:
-    - export_ontology_graph.py, overrides.py, query_ontology.py in this folder.
+    - export_ontology_graph.py, overrides.py, query_ontology.py in the skills' `scripts/` folders.
     - ../assets/examples/forms-signature-trace/ and ../assets/override-template.*.
     - pytest and Python standard library only.
 

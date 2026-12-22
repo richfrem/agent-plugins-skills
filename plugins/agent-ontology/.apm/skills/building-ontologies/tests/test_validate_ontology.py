@@ -7,12 +7,12 @@ Purpose:
     `--check-promotion`, isolated rejections, and transitive rejected dependencies.
 
 Key Input Dependencies:
-    - validate_ontology.py, yaml_loader.py, promotion.py, constants.py in this folder.
+    - validate_ontology.py, yaml_loader.py, promotion.py, constants.py in the skills' `scripts/` folders.
     - ../assets/ontology-template.yaml.
     - PyYAML (`requirements.txt`) and pytest.
 
 Usage:
-    python3 -m pytest plugins/agent-ontology/.apm/skills/building-ontologies/scripts/test_validate_ontology.py -q
+    python3 -m pytest tests/test_validate_ontology.py -q
 
 Index:
     _load_template                     load a fresh deep copy of the template YAML

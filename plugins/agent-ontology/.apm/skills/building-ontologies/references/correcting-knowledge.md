@@ -2,7 +2,7 @@
 
 Use this workflow when ad hoc Q&A, review, or onboarding uncovers a **stale claim**, **contradictory guidance**, **outdated skill/guardrail assumption**, or **evidence gap** — and the user asks to fix, reconcile, or update the knowledge.
 
-Ordinary Q&A stays **read-only** (see [querying-ontologies/references/answering-knowledge-questions.md](../../querying-ontologies/references/answering-knowledge-questions.md)). Enter this workflow only when the user asks to investigate, reconcile, or correct a finding.
+Ordinary Q&A stays **read-only** (see `querying-ontologies` → references/answering-knowledge-questions.md). Enter this workflow only when the user asks to investigate, reconcile, or correct a finding.
 
 ---
 
@@ -56,7 +56,7 @@ Reuse existing workspace, assertion, provenance, and review tooling (`scripts/wo
 
 ## 5. Regenerate, Re-Query, and Verify Before/After
 
-1. Validate the ontology and assertions, then regenerate `outputs/ontology.graph.json` and `outputs/ontology.html` via:
+1. Validate the ontology and assertions, then regenerate `report/ontology.graph.json` and `report/index.html` via:
    ```bash
    python3 ../publishing-ontologies/scripts/export_ontology_graph.py --manifest <path/to/ontology-area.yaml>
    ```

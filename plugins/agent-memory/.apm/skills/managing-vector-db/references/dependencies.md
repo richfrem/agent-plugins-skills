@@ -9,24 +9,16 @@
 
 ## Ownership
 
-This skill owns its requirements.in and compiled requirements.txt. The original
-agent-memory vector dependency set and its version floors are preserved here.
-No requirement file imports a sibling skill's requirements. APM copies the skill
-but does not install its Python dependencies.
+Use Python 3.13. Choosing and configuring a store need only the standard library. This skill owns its requirement lists, and no other skill imports them. APM copies the skill but does not install Python packages.
 
-| Runtime purpose | Distribution or runtime |
+| Purpose | Package |
 |---|---|
-| Persistent vector collections / local store | chromadb |
-| Parent-child documents and chunking | langchain-core, langchain-text-splitters |
-| Chroma adapter | langchain-chroma |
-| Embedding adapter/model runtime | langchain-huggingface, sentence-transformers, einops |
-| Storage compatibility interfaces | langchain, langchain-classic, langchain-community |
-| Metadata/frontmatter validation | python-frontmatter, pydantic and pydantic-settings |
-| Local SQLite engine | Python's sqlite3 runtime; not a pip sqlite3 package |
-
-The lockfile also includes all transitive packages and original security floors.
-LangChain Core and Classic are explicit intent declarations because the scripts
-import them directly; their existing locked versions were preserved.
+| Vectors and NumPy store | numpy |
+| Splitting project files | langchain-text-splitters |
+| Default model library | fastembed |
+| Optional model library, adds PyTorch | sentence-transformers |
+| Chroma store | chromadb |
+| SQLite store | Python's own sqlite3 |
 
 ## Install and regenerate
 
@@ -37,17 +29,26 @@ the reviewed lockfile within the authorized setup scope:
 python -m pip install -r requirements.txt
 ```
 
-Dependency changes follow the dependency-management rule: edit requirements.in,
-then compile and review requirements.txt together. Do not hand-edit the lockfile
-or substitute ad-hoc pip package lists. Regenerate from this skill folder:
+Three lists share the same pinned versions, so any store can run with any embedding library:
+
+| Install list | Stores | Embedding libraries |
+|---|---|---|
+| `requirements-local.txt` | NumPy, SQLite | FastEmbed |
+| `requirements-chroma.txt` | All | FastEmbed |
+| `requirements.txt` | All | FastEmbed and sentence-transformers (adds PyTorch) |
+
+Edit the `.in` files only. Compile the full list first and the others against it, so versions cannot drift apart:
 
 ```bash
-python -m piptools compile --strip-extras --output-file requirements.txt requirements.in
+O="--python-version 3.13 --universal --no-emit-package pip --no-emit-package setuptools"
+uv pip compile requirements.in -o requirements.txt $O
+uv pip compile requirements-chroma.in -c requirements.txt -o requirements-chroma.txt $O
+uv pip compile requirements-local.in -c requirements.txt -o requirements-local.txt $O
 ```
 
 ## SQLite runtime
 
-SQLite support is supplied with the Python interpreter and checked by Chroma.
+This section matters only for Chroma, which checks the SQLite version supplied with Python.
 Do not add a nonexistent pip sqlite3 dependency or silently swap modules. Inspect
 the interpreter and Chroma import before configuring a database:
 
@@ -65,3 +66,7 @@ Compare installed package versions with this skill's lockfile before claiming th
 locked environment is tested. A working workstation import proves availability in
 that environment; it does not prove a fresh lockfile installation. Initial embedding
 model downloads and actual ingestion are separate from configuration checks.
+
+## Tests
+
+Run `python -m unittest discover -s tests -v`. In the environment built from `requirements.txt`, no test may be skipped.

@@ -40,6 +40,7 @@ from pathlib import Path
 from typing import Any
 
 from assertions import validate_assertions, validate_sources
+from workspace import HISTORY_FOLDER, history_file
 from yaml_loader import DuplicateKeyError, load_yaml_file, yaml
 
 HANDOFF_SCHEMA_VERSION = "1.0.0"
@@ -397,17 +398,18 @@ def import_handoff(
         description_path,
         json.dumps(existing_descriptions, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
     )
+    (manifest.parent / HISTORY_FOLDER).mkdir(exist_ok=True)
     safe_id = "".join(ch if ch.isalnum() or ch in ("-", "_") else "-" for ch in handoff_id)
     _write_atomic(
-        manifest.parent / f"handoff-gaps-{safe_id}.json",
+        history_file(manifest.parent, f"handoff-gaps-{safe_id}.json"),
         json.dumps(bundle["gaps"], indent=2, ensure_ascii=False) + "\n",
     )
     _write_atomic(
-        manifest.parent / f"handoff-overrides-{safe_id}.proposed.json",
+        history_file(manifest.parent, f"handoff-overrides-{safe_id}.proposed.json"),
         json.dumps({"overrides": bundle["override_proposals"]}, indent=2, ensure_ascii=False) + "\n",
     )
     _write_atomic(
-        manifest.parent / f"handoff-aliases-{safe_id}.proposed.json",
+        history_file(manifest.parent, f"handoff-aliases-{safe_id}.proposed.json"),
         json.dumps(
             {"aliases": bundle.get("alias_proposals", [])},
             indent=2,
@@ -415,10 +417,10 @@ def import_handoff(
         ) + "\n",
     )
     _write_atomic(
-        manifest.parent / f"handoff-retirements-{safe_id}.json",
+        history_file(manifest.parent, f"handoff-retirements-{safe_id}.json"),
         json.dumps({"retirements": retired}, indent=2, ensure_ascii=False) + "\n",
     )
-    report_path = manifest.parent / f"handoff-report-{safe_id}.json"
+    report_path = history_file(manifest.parent, f"handoff-report-{safe_id}.json")
     report["bundle_sha256"] = hashlib.sha256(
         json.dumps(bundle, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()

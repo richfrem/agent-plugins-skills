@@ -9,7 +9,7 @@ import sys
 import tempfile
 from graphlib import TopologicalSorter
 from pathlib import Path
-from typing import TypedDict
+from typing import Any, TypedDict
 from urllib.parse import quote
 
 _SELF_SCRIPTS = Path(__file__).resolve().parent
@@ -33,7 +33,8 @@ from validate_ontology import validate
 from yaml_loader import load_yaml_file
 
 
-def encode(value):
+def encode(value: Any) -> str:
+    """Return canonical JSON: sorted keys, no spaces."""
     return json.dumps(
         value,
         sort_keys=True,
@@ -43,21 +44,25 @@ def encode(value):
     )
 
 
-def digest(value):
+def digest(value: Any) -> str:
+    """Return the SHA-256 of the canonical JSON."""
     return hashlib.sha256(encode(value).encode()).hexdigest()
 
 
-def require(condition):
+def require(condition: object) -> None:
+    """Raise ValueError unless `condition` is truthy."""
     if not condition:
         raise ValueError("invalid release")
 
 
-def segment(value):
+def segment(value: Any) -> str:
+    """Return a non-empty string quoted as one URL path segment."""
     require(isinstance(value, str) and value.strip() and value not in (".", ".."))
     return quote(value, safe="")
 
 
-def unique(rows):
+def unique(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Return rows by ID; IDs must be unique."""
     result = {row["id"]: row for row in rows}
     require(len(rows) == len(result))
     return result
@@ -77,7 +82,8 @@ def project(area: Path, policy: dict) -> Projection:
     """Select only reviewed fields. Never copy free-form records into the vocabulary."""
     manifest = load_yaml_file(area / "ontology-area.yaml")
 
-    def path(key):
+    def path(key: str) -> Path:
+        """Return a declared path, which must stay inside the area."""
         file = (area / manifest["paths"][key]).resolve()
         require(file.is_relative_to(area.resolve()))
         return file
@@ -144,7 +150,8 @@ def project(area: Path, policy: dict) -> Projection:
     )
     terms = model["terms"]
 
-    def allowed(row):
+    def allowed(row: dict[str, Any]) -> None:
+        """Require an approved row at or below the release classification."""
         require(
             CLASSIFICATION_RANK[row["classification"]] <= ceiling
             and row["review"] == "approved"
@@ -301,7 +308,8 @@ def project(area: Path, policy: dict) -> Projection:
     return model
 
 
-def hashes(folder):
+def hashes(folder: Path) -> dict[str, str]:
+    """Return the SHA-256 of every release file except the manifest."""
     return {
         p.name: hashlib.sha256(p.read_bytes()).hexdigest()
         for p in folder.iterdir()
@@ -309,7 +317,8 @@ def hashes(folder):
     }
 
 
-def build(area, policy, out, rdf=False, strict=False):
+def build(area: Path, policy: dict[str, Any], out: Path, rdf: bool = False, strict: bool = False) -> str:
+    """Write one release folder and return its digest; nothing is left behind on failure."""
     paths = load_yaml_file(area / "ontology-area.yaml")["paths"]
     # External publishers may enumerate every JSON file in their output tree.
     for key in ("graph", "report"):
@@ -375,7 +384,8 @@ def build(area, policy, out, rdf=False, strict=False):
     return digest(m)
 
 
-def release(folder):
+def release(folder: Path) -> Projection:
+    """Load a release after checking its files and digest."""
     meta = json.loads((folder / "manifest.json").read_text())
     m = json.loads((folder / "registry.json").read_text())
     require(
@@ -388,7 +398,8 @@ def release(folder):
     return m
 
 
-def compare(a, b):
+def compare(a: Projection, b: Projection) -> dict[str, list[str]]:
+    """Return added, retired, changed and breaking term IDs from release `a` to `b`."""
     require(a["base"] == b["base"] and a["profile"] == b["profile"])
     old, new = a["terms"], b["terms"]
     common = old.keys() & new.keys()
@@ -415,7 +426,8 @@ def compare(a, b):
     }
 
 
-def federation(registry, models):
+def federation(registry: dict[str, Any], models: list[Projection]) -> dict[str, Any]:
+    """Return approved cross-area mappings as triples, plus the stale ones."""
     from rdflib import SKOS, Graph, URIRef
 
     graph = Graph()
@@ -462,13 +474,15 @@ def federation(registry, models):
     }
 
 
-def unique_fields(pairs):
+def unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Build a JSON object, refusing duplicate keys."""
     result = dict(pairs)
     require(len(result) == len(pairs))
     return result
 
 
-def main():
+def main() -> int:
+    """Run one release command."""
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
     for name in (

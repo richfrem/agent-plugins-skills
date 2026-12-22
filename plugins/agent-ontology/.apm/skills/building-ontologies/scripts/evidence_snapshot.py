@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 from structured_handoff import area_paths, evidence_fingerprint, import_handoff
+from workspace import history_file
 from yaml_loader import DuplicateKeyError, load_yaml_file, yaml
 
 Row = dict[str, object]
@@ -185,13 +186,13 @@ def check_area(manifest: Path, bundle: dict) -> list[str]:
         problems.append("sources")
     safe = "".join(ch if ch.isalnum() or ch in ("-", "_") else "-" for ch in owner)
     for section, field in (("aliases", "alias_proposals"), ("overrides", "override_proposals")):
-        path = manifest.parent / f"handoff-{section}-{safe}.proposed.json"
+        path = history_file(manifest.parent, f"handoff-{section}-{safe}.proposed.json")
         if read(path)[section] != bundle.get(field, []):
             problems.append(field)
-    gaps = manifest.parent / f"handoff-gaps-{safe}.json"
+    gaps = history_file(manifest.parent, f"handoff-gaps-{safe}.json")
     if json.loads(gaps.read_text(encoding="utf-8")) != bundle["gaps"]:
         problems.append("gaps")
-    if read(manifest.parent / f"handoff-report-{safe}.json")["bundle_sha256"] != digest(bundle):
+    if read(history_file(manifest.parent, f"handoff-report-{safe}.json"))["bundle_sha256"] != digest(bundle):
         problems.append("bundle_sha256")
     return problems
 
@@ -208,13 +209,14 @@ def ingest(manifest: Path, bundle: dict, record: dict, profile: dict, dry_run: b
     restore(snapshot)
     snapshot["handoff_id"] = bundle["handoff_id"]
     snapshot["bundle_sha256"] = digest(bundle)
-    target = manifest.parent / f"evidence-{digest(snapshot)}.json"
+    target = history_file(manifest.parent, f"evidence-{digest(snapshot)}.json")
     if target.exists() and read(target) != snapshot:
         raise ValueError("existing snapshot content mismatch")
     result = import_handoff(manifest, bundle, dry_run=dry_run)
     if not result["ok"]:
         return result
     if not dry_run and not target.exists():
+        target.parent.mkdir(exist_ok=True)
         with target.open("x", encoding="utf-8") as stream:
             json.dump(snapshot, stream, indent=2, sort_keys=True)
             stream.write("\n")
@@ -222,7 +224,7 @@ def ingest(manifest: Path, bundle: dict, record: dict, profile: dict, dry_run: b
         problems = compare(record, profile, read(target)) + check_area(manifest, bundle)
         if problems:
             raise ValueError(f"persisted evidence failed verification: {problems}")
-    return {**result, "snapshot": target.name, "facts": len(snapshot["facts"]), "links": len(snapshot["links"])}
+    return {**result, "snapshot": target.relative_to(manifest.parent).as_posix(), "facts": len(snapshot["facts"]), "links": len(snapshot["links"])}
 
 
 # Require named JSON documents at the file boundary.

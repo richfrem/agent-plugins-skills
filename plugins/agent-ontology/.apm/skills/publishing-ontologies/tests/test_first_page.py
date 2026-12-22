@@ -67,11 +67,18 @@ def test_worked_example_honours_pinned_concept() -> None:
     assert worked_example(nodes, edges, "resource:PaymentGateway")["concept_id"] == "resource:PaymentGateway"
 
 
+# Only one tab shows at a time, so each tab that overview.js builds has its own main heading.
 def test_first_page_has_one_h1_and_safe_links() -> None:
     overview = (SRC / "overview.js").read_text("utf-8")
     intro = (SRC / "intro.js").read_text("utf-8")
     text = (SRC / "intro_text.js").read_text("utf-8")
-    assert overview.count('el("h1"') == 1 and 'el("h1"' not in intro
+    functions = dict(re.findall(r"^(?:export )?function (\w+)\([^\n]*\n(.*?)^}", overview, re.M | re.S))
+    render = functions["renderOverview"]
+    for builder, root in (("hero", "overviewRoot"), ("askThisOntology", "questionsRoot")):
+        assert functions[builder].count('el("h1"') == 1
+        assert render.count(f"{builder}(graph)") == render.count(f"{root}.appendChild({builder}(graph))") == 1
+    assert render.count('el("h1"') == render.count('sourcesRoot.appendChild(el("h1"') == 1
+    assert overview.count('el("h1"') == 3 and 'el("h1"' not in intro
     assert "innerHTML" not in intro + overview
     links = re.findall(r'href: "([^"]+)"', text)
     assert len(links) >= 3 and all(h.startswith("https://") for h in links)

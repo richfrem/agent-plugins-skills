@@ -5,11 +5,11 @@ Purpose:
     detection in `scripts/workspace.py`.
 
 Key Input Dependencies:
-    - workspace.py in this folder.
+    - workspace.py in the skills' `scripts/` folders.
     - PyYAML (`requirements.txt`), pytest, and git.
 
 Usage:
-    python3 -m pytest plugins/agent-ontology/.apm/skills/building-ontologies/scripts/test_workspace.py -q
+    python3 -m pytest tests/test_workspace.py -q
 
 Index:
     _init_git_repo                     create a temp git repo with .gitignore
@@ -86,7 +86,7 @@ def test_locate_inside_git_ignored_dir(tmp_path: Path) -> None:
     rc_title, found_title = _run_ws("locate", "--repo", str(tmp_path), "--name", "Document validation")
     assert rc_title == 0
     assert found_title["id"] == "document-validation"
-    assert found_title["paths"]["report"] == "outputs/ontology.html"
+    assert found_title["paths"]["report"] == "report/index.html"
 
     rc_id, found_id = _run_ws("locate", "--repo", str(tmp_path), "--name", "document-validation")
     assert rc_id == 0

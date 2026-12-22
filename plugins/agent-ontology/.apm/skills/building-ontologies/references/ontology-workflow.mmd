@@ -30,7 +30,7 @@ flowchart TD
 
     %% Validate & Export
     Val -->|"Errors"| FixSchema["Fix schema / provenance / guard issues"] --> Val
-    Val -->|"Pass"| Export["export_ontology_graph.py -> ontology.graph.json + offline D3 ontology.html"]
+    Val -->|"Pass"| Export["export_ontology_graph.py -> report/ontology.graph.json + report/index.html"]
     Export --> Align["Downstream plugin alignment: review consuming repo plugins/skills for gaps, inconsistencies, stale facts; edit on a separate branch; run plugin tests + audit"]
     Align --> Track["Update onboarding-tracker.md & open PR (never commit to main)"]
 

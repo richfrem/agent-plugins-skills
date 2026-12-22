@@ -120,7 +120,7 @@ Use the same output shape as the main extraction prompt.
 
 Rules:
 1. Claims come from names, types, keys, constraints, rule text and documented flows. Never from row values.
-2. "excerpt" is structural text only: a table or column name, a constraint, a rule sentence, a role or menu label. At most 200 characters.
+2. "excerpt" is structural text only: a table or column name, a constraint, a rule sentence, a role or menu label. At most 180 characters.
 3. Never copy a sample value, default value, code literal that identifies a person or case, comment that quotes a record, email address, phone number or id number. If the file holds any, skip that part and add an "unsure" item: "skipped data-bearing text at line N".
 4. For pre-analyzed maps, cite the map's own "source_path" and "line" in "locator". Keep "evidence_kind": a menu or button that shows something is visibility, not access control.
 5. "confidence" is EXTRACTED only when the structure states the link (a foreign key, a rule naming both sides). Anything read from names alone is INFERRED.

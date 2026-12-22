@@ -9,7 +9,7 @@ Purpose:
 Usage:
     python3 scripts/export_learning_page.py                      # writes outputs/meta-ontology.html (git-ignored)
     python3 scripts/export_ontology_graph.py --meta-only          # same, from the main exporter
-    python3 scripts/export_learning_page.py --input my-patched-seed.json --out /tmp/learn.html
+    python3 scripts/export_learning_page.py --input my-patched-seed.json --out temp/learn.html
 
     The page is generated, never committed: the tracked sources are assets/learning-nodes.seed.json,
     assets/learning-nodes.schema.json and references/meta-ontology.mmd (which must match the seed).

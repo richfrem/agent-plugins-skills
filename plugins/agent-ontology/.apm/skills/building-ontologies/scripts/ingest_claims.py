@@ -48,6 +48,7 @@ import json
 import re
 import subprocess
 import sys
+import textwrap
 from pathlib import Path
 from typing import Any
 
@@ -60,12 +61,13 @@ from constants import (  # noqa: E402
     CONFIDENCE_VALUES,
     ESTABLISHED_BY_VALUES,
     EXPORT_CLASSIFICATIONS,
-    IDENTIFIER_PATTERN,
-    MAX_SOURCE_SUMMARY_CHARS,
     HUMAN_AUTHORITY_ROLE,
     HUMAN_ESTABLISHED_BY,
+    IDENTIFIER_PATTERN,
+    MAX_SOURCE_SUMMARY_CHARS,
     SOURCE_KINDS,
 )
+from workspace import area_file
 
 MAX_EXCERPT_CHARS = 180
 AFTER_MERGE_STEPS = [
@@ -224,7 +226,7 @@ def _content_sha256(raw_text: str) -> str:
 # Load area-level aliases.json replacement map (old_id -> canonical_id) if present.
 def _load_replacement_map(manifest: Path) -> dict[str, str]:
     """Return {retired_or_alias_id: canonical_id} from `aliases.json` next to `manifest`."""
-    aliases_path = manifest.resolve().parent / "aliases.json"
+    aliases_path = area_file(manifest.resolve().parent, "aliases")
     if not aliases_path.exists():
         return {}
     raw = json.loads(aliases_path.read_text(encoding="utf-8"))
@@ -321,6 +323,33 @@ def _source_locators(sources_file: Path) -> dict[str, str]:
     return {s["id"]: str(s.get("locator", "")) for s in rows}
 
 
+def _append_registry_entry(text: str, source: dict[str, Any]) -> str:
+    """Preserve list indentation and adjacent keys. Validate the prospective document."""
+    import yaml
+
+    doc = yaml.safe_load(text)
+    sequence = next(value for key, value in yaml.compose(text).value if key.value == "sources")
+    entries = doc["sources"] or []
+    doc["sources"] = [*entries, source]
+    if not entries:
+        return yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=1000)
+    if sequence.flow_style:
+        end = sequence.end_mark.index - 1
+        separator = " " if text[:end].rstrip().endswith(",") else ", "
+        candidate = text[:end] + separator + json.dumps(source, ensure_ascii=False) + text[end:]
+    else:
+        end = sequence.end_mark.index
+        if text[end - sequence.end_mark.column:end].isspace():
+            end -= sequence.end_mark.column
+        item = yaml.safe_dump([source], sort_keys=False, allow_unicode=True, width=1000)
+        prefix = text[:end]
+        candidate = prefix + ("" if prefix.endswith("\n") else "\n")
+        candidate += textwrap.indent(item, " " * sequence.start_mark.column) + text[end:]
+    if yaml.safe_load(candidate) != doc:
+        raise ValueError("Cannot preserve existing source registry")
+    return candidate
+
+
 # Append records to the area files, or only report what would change.
 def merge_extraction(
     manifest: Path, repo_root: Path, extraction: dict[str, Any], id_prefix: str,
@@ -384,20 +413,16 @@ def merge_extraction(
         "new_nodes": sorted(used - nodes), "dry_run": dry_run,
         "next_steps": AFTER_MERGE_STEPS,
     }
-    if dry_run:
-        return result
     import yaml
 
-    if source_ids:
-        with paths["sources"].open("a", encoding="utf-8") as handle:
-            handle.write(yaml.safe_dump([source], sort_keys=False, allow_unicode=True, width=1000))
-    else:  # an empty list (`sources: []`) cannot be appended to as text
-        src_doc = yaml.safe_load(paths["sources"].read_text(encoding="utf-8"))
-        src_doc["sources"] = [source]
-        paths["sources"].write_text(
-            yaml.safe_dump(src_doc, sort_keys=False, allow_unicode=True, width=1000), encoding="utf-8"
-        )
+    try:
+        registry = _append_registry_entry(paths["sources"].read_text(encoding="utf-8"), source)
+    except (ValueError, yaml.YAMLError) as exc:
+        return {"ok": False, "problems": [str(exc)]}
+    if dry_run:
+        return result
     doc = json.loads(paths["assertions"].read_text(encoding="utf-8"))
+    paths["sources"].write_text(registry, encoding="utf-8")
     doc["assertions"].extend(assertions)
     paths["assertions"].write_text(json.dumps(doc, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
     csums = extraction.get("concept_summaries")

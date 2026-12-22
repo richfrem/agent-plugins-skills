@@ -40,6 +40,7 @@ from typing import Any
 import yaml
 
 from constants import ALLOWED_CLAIM_NODE_TYPES, ASSERTION_RELATIONSHIPS
+from workspace import area_file
 
 SOURCE_ID = "SRC-CORRECTIONS"
 STATEMENTS = "corrections-statements.md"
@@ -103,9 +104,9 @@ def _add_alias(aliases: dict[str, list[Any]], node: str, text: str) -> bool:
 # Apply all corrections to the area files.
 def apply(area: Path, corrections: list[dict[str, Any]], dry_run: bool = False) -> dict[str, int]:
     """Update aliases, descriptions, statements, source and claims; return counts."""
-    aliases = _load(area / "aliases.json", {})
+    aliases = _load(area_file(area, "aliases"), {})
     descriptions = _load(area / "concept_descriptions.json", {})
-    doc = _load(area / "assertions.json", {"schema_version": "1.0.0", "assertions": []})
+    doc = _load(area_file(area, "assertions"), {"schema_version": "1.0.0", "assertions": []})
     claims = [a for a in doc["assertions"] if not a["id"].startswith("ASN-COR-")]
     stats = {"aliases": 0, "descriptions": 0, "claims": 0}
     lines = ["# Human corrections", "", "Facts supplied by a person. Source: corrections.json.", ""]
@@ -136,10 +137,10 @@ def apply(area: Path, corrections: list[dict[str, Any]], dry_run: bool = False) 
         return stats
     (area / STATEMENTS).write_text(body, encoding="utf-8")
     doc["assertions"] = claims + new_claims
-    _save(area / "assertions.json", doc)
-    _save(area / "aliases.json", aliases)
+    _save(area_file(area, "assertions"), doc)
+    _save(area_file(area, "aliases"), aliases)
     _save(area / "concept_descriptions.json", descriptions)
-    sources_path = area / "sources.yaml"
+    sources_path = area_file(area, "sources")
     sources_doc = yaml.safe_load(sources_path.read_text(encoding="utf-8")) or {"sources": []}
     sources = [s for s in sources_doc["sources"] if s["id"] != SOURCE_ID]
     if new_claims:

@@ -28,8 +28,8 @@ def _write_area(tmp_path: Path) -> Path:
         "  sources: sources.yaml\n"
         "  assertions: assertions.json\n"
         "  overrides: overrides.json\n"
-        "  graph: outputs/ontology.graph.json\n"
-        "  report: outputs/ontology.html\n",
+        "  graph: report/ontology.graph.json\n"
+        "  report: report/index.html\n",
         encoding="utf-8",
     )
     (area / "ontology.yaml").write_text(
@@ -119,7 +119,7 @@ def test_imports_into_initialized_area_without_tbox_write(tmp_path: Path) -> Non
     assert len(json.loads((manifest.parent / "assertions.json").read_text())["assertions"]) == 1
     assert yaml.safe_load((manifest.parent / "sources.yaml").read_text())["sources"][0]["producer_handoff_id"] == "oracle-demo-v1"
     aliases = json.loads(
-        (manifest.parent / "handoff-aliases-oracle-demo-v1.proposed.json").read_text()
+        (manifest.parent / "history" / "handoff-aliases-oracle-demo-v1.proposed.json").read_text()
     )
     assert aliases["aliases"][0]["literal_form"] == "DEMO_PACKAGE"
 
@@ -174,7 +174,7 @@ def test_scope_change_and_removal_retain_review_history(tmp_path: Path) -> None:
     removed["assertions"] = []
     assert import_handoff(manifest, removed)["ok"] is True
     retirement_path = manifest.parent / (
-        "handoff-retirements-oracle-demo-v1.json"
+        "history/handoff-retirements-oracle-demo-v1.json"
     )
     retirements = json.loads(retirement_path.read_text())
     assert retirements["retirements"][0]["review"]["outcome"] == "validated"

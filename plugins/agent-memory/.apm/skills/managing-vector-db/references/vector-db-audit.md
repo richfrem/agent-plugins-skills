@@ -1,47 +1,17 @@
-# Vector DB Audit (`vector-db-audit`)
+# Audit an index
 
-Systematically audit the Vector Database to identify indexing coverage gaps between the project manifest and document chunks in ChromaDB collections.
-
-## Contents
-
-- [Critical Constraints](#critical-constraints)
-- [Capabilities](#capabilities)
-- [Quick start](#quick-start)
-- [Workflow](#workflow)
-- [Verification](#verification)
-
-## Critical Constraints
-
-1. **Read-Only Inspection**: Audit checks evaluate collections and filesystem manifests without writing or deleting index records.
-2. **Profile Specification**: Mandatory `--profile` flag to ensure the target collection and manifest are matched accurately.
-3. **No Direct SQLite Access**: Must execute via `scripts/audit_vector.py`; never query SQLite backing tables directly.
-
-## Capabilities
-
-- **Coverage Analysis**: Calculates the percentage of project documentation vectorized in ChromaDB.
-- **Gap Identification**: Detects files included in the manifest but missing from the collection.
-- **Batch Exporting**: Generates CSV lists of missing files for targeted ingestion.
-- **Dynamic Configuration**: Automatically loads collection settings from selected profile.
-
-## Quick start
-
-Execute a coverage audit against a specific profile:
-
-```bash
-python3 scripts/audit_vector.py --profile wiki --report vector_audit.txt --csv missing_vector.csv
-```
-
-## Workflow
-
-1. **Select Profile**: Identify target collection profile (e.g. `wiki`, `codebase`).
-2. **Execute Audit**: Run `audit_vector.py` to compare filesystem manifest against the ChromaDB collection.
-3. **Review Gaps**: Inspect `vector_audit.txt` and `missing_vector.csv` for missing documents.
-4. **Coordinate Ingestion**: Dispatch missing file paths to `vector-db-ingest` for vectorization.
-
-## Verification
-
-Validate report output generation and vector collection connectivity:
+Compares an index with its input. Changes nothing and loads no model. Works the same for every store.
 
 ```bash
 python3 scripts/audit_vector.py --profile wiki
+python3 scripts/audit_vector.py --profile wiki --csv "$AGENT_MEMORY_PROJECT_ROOT/temp/missing.csv"
 ```
+
+It counts sources that are missing, changed or removed since the last sync. `--csv` lists the missing ones and `--report` saves the text. Write these to a temporary folder and delete them afterwards.
+
+| State | Next step |
+|---|---|
+| `ready` | None |
+| `not built` or `out of date` | [Sync](vector-db-ingest.md) |
+| `fingerprint mismatch` | The settings or model changed. Sync with `--rebuild` |
+| `missing model` | Sync with `--download-model`, if the download is approved |

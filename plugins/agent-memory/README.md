@@ -7,7 +7,7 @@ obsidian-wiki-engine plugins.
 | Skill | Use it for | Dependencies |
 |---|---|---|
 | [managing-rlm-cache](.apm/skills/managing-rlm-cache/SKILL.md) | Configure, search, distill, audit and prune summary ledgers | Standard library for lookup/injection; PyYAML for batch jobs; selected CLI/service for model calls |
-| [managing-vector-db](.apm/skills/managing-vector-db/SKILL.md) | Configure, ingest, query, audit and clean ChromaDB indexes | Its own requirements.in/txt, Python SQLite runtime; embeddings may need model downloads |
+| [managing-vector-db](.apm/skills/managing-vector-db/SKILL.md) | Interview, select embeddings, and manage NumPy, SQLite or ChromaDB indexes | Standard-library selection, requirements-local.txt for exact search, requirements.txt for Chroma |
 | [managing-obsidian-vaults](.apm/skills/managing-obsidian-vaults/SKILL.md) | Notes, Bases, Canvas, Markdown, graphs, wiki build/distill/query/lint | Its own requirements.txt; chosen CLI for semantic distillation/lint |
 | [memory-management](.apm/skills/memory-management/SKILL.md) | Filesystem memory and session continuity | Standard library and filesystem tools |
 
@@ -70,7 +70,7 @@ modes in the main session; no layer is forced on.
 
 The former six rlm-* workflows are modes of managing-rlm-cache; six vector-db-*
 workflows are modes of managing-vector-db; all ten obsidian-* workflows are modes
-of managing-obsidian-vaults. Each former workflow is preserved in the owning
+of managing-obsidian-vaults. Each former workflow is covered in the owning
 skill's references folder; evals/legacy preserves original evaluation evidence.
 Former agent workflows now run directly in the skills; old agent names and command
 wrappers are retired. Invoke /managing-rlm-cache, /managing-vector-db or

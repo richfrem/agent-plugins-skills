@@ -85,7 +85,7 @@ from constants import (
 MANIFEST_FILENAME = "ontology-area.yaml"
 DEFAULT_AREA_PATHS = {
     "ontology": "ontology.yaml", "sources": "sources.yaml", "assertions": "assertions.json",
-    "graph": "outputs/ontology.graph.json", "report": "outputs/ontology.html",
+    "graph": "report/ontology.graph.json", "report": "report/index.html",
 }
 # Steps that `finalize` runs and, inside a wave, records.
 FINALIZE_STEPS = ("kinds_titles", "validate", "audit_graph", "audit_relationships", "export")
@@ -486,6 +486,9 @@ def finalize_area(manifest: Path, export_flags: tuple[str, ...] = (), no_wave: b
         text = _run_script(step, module, "--manifest", manifest, "--json")
         path = area / "scratch" / f"{step.replace('_', '-')}.json"
         path.parent.mkdir(exist_ok=True)
+        ignore = path.parent / ".gitignore"
+        if not ignore.exists():
+            ignore.write_text("*\n", encoding="utf-8")
         _write_atomic(path, text)
         return json.loads(text), path
 
@@ -513,6 +516,7 @@ def finalize_area(manifest: Path, export_flags: tuple[str, ...] = (), no_wave: b
         "overloaded_labels": len(labels.get("overloaded_labels", [])),
         "with_edge_sentence": labels.get("with_edge_sentence", 0),
         "nodes": final["nodes"], "edges": final["edges"], "wave_recorded": in_wave,
+        **({"search_index": final["search_index"]} if final.get("search_index") else {}),
         "reports": [stored_path(area, graph_file), stored_path(area, labels_file)],
     }
 

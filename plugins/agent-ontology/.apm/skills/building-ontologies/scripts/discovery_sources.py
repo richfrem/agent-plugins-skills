@@ -5,16 +5,18 @@ import re
 import subprocess
 import zipfile
 from pathlib import Path
+from typing import Any
 from xml.etree import ElementTree as ET
 
 from constants import DISCOVERY_TEXT
 
 
-def sha(raw):
+def sha(raw: bytes) -> str:
+    """Return the SHA-256 hex digest."""
     return hashlib.sha256(raw).hexdigest()
 
 
-def extract(path: Path):
+def extract(path: Path) -> tuple[dict[str, str], list[str]]:
     """Return exact addressable blocks and conservative extraction warnings."""
     suffix = path.suffix.lower()
     if suffix == ".pdf":
@@ -50,7 +52,8 @@ def extract(path: Path):
                 else []
             )
 
-        def text(e):
+        def text(e: ET.Element) -> str:
+            """Return the visible text of one element."""
             return " ".join(n.text or "" for n in e.findall(".//{*}t"))
 
         blocks = {
@@ -73,7 +76,9 @@ def extract(path: Path):
     return {f"L{i}": v for i, v in enumerate(text.splitlines(), 1)}, []
 
 
-def inspect_source(area, src, cache=None):
+def inspect_source(
+    area: Path, src: dict[str, Any], cache: dict[tuple, tuple] | None = None
+) -> dict[str, Any]:
     """Check one local locator without exposing raw extraction or absolute paths."""
     try:
         name, loc = src["locator"].split("#", 1)

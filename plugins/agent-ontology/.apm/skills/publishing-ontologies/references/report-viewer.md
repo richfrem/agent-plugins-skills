@@ -6,7 +6,7 @@
 
 ## Purpose
 
-`scripts/export_ontology_graph.py` writes one offline HTML report per knowledge area (`ontology.html`). The page has no network calls: BC Sans, the logo and the D3 code are embedded. Open it from disk. All viewer source, D3/Node build tooling (`package.json`, `package-lock.json`), assets (`viewer-template.html`, `elephant-analogy.jpg`, `learning-nodes.*`) and `meta-ontology.mmd` live in `publishing-ontologies/`. Shared core Python utilities (`constants.py`, `yaml_loader.py`, `validate_ontology.py`, `assertions.py`, `overrides.py`, `promotion.py`) resolve from sibling `../building-ontologies/scripts/` automatically.
+`scripts/export_ontology_graph.py` writes one offline HTML report per knowledge area, at the path its manifest names (default `report/index.html`). The page has no network calls: BC Sans, the logo and the D3 code are embedded. Open it from disk. All viewer source, D3/Node build tooling (`package.json`, `package-lock.json`), assets (`viewer-template.html`, `elephant-analogy.jpg`, `learning-nodes.*`) and `meta-ontology.mmd` live in `publishing-ontologies/`. Shared core Python utilities (`constants.py`, `yaml_loader.py`, `validate_ontology.py`, `assertions.py`, `overrides.py`, `promotion.py`) resolve from sibling `../building-ontologies/scripts/` automatically.
 
 ## Tabs
 
@@ -14,8 +14,10 @@
 |---|---|
 | Overview | What this report is, where it stands, key findings |
 | Learn ontologies | Sub-menu rail, one learning topic at a time, and a clickable map of how the topics relate. Topics come from the bundled `learning-nodes.seed.json`; the Area proof topic shows this report's worked example and how it was built |
-| Explore graph | Search, perspective, question, type and status filters; a list grouped by type, the graph, and an inspector. Shows the 40 most connected concepts first; "Show all" draws the rest |
-| Review queue | Every reviewable item sorted by risk (disputed, blocked, stale, then unreviewed items that serve the most questions). Filters, sortable columns, CSV download |
+| Ask & explore | Saved questions and answers, with the claims behind them |
+| Knowledge graph | Search, perspective, question, type and status filters; a list grouped by type, the graph, and an inspector. Draws every concept; the sample option limits it to the 60 most connected |
+| Sources & evidence | The sources, and the claims and quotes taken from each |
+| Review queue | Items that need attention, sorted by risk; change the status filter to see all (disputed, blocked, stale, then unreviewed items that serve the most questions). Filters, sortable columns, CSV download |
 | Concept details | The full-width inspector: tags, expert override, facts, relationships by type, evidence by source type |
 
 The address bar keeps the state (`#view=explore&concept=...&lens=...`), so a link sent to a colleague opens the same view.
@@ -23,7 +25,7 @@ The address bar keeps the state (`#view=explore&concept=...&lens=...`), so a lin
 ## Reviewer workflow
 
 1. Open Overview. Read the banner: it states the blocking counts.
-2. Open the Review queue and take the expert through it riskiest first. Route recorded expert decisions (`validated`, `corrected`, `rejected`) back to `building-ontologies` with the manifest, revision, IDs, evidence and classification ([workflow](../../building-ontologies/SKILL.md#workflow)).
+2. Open the Review queue and take the expert through it riskiest first. Route recorded expert decisions (`validated`, `corrected`, `rejected`) back to `building-ontologies` with the manifest, revision, IDs, evidence and classification (see [its workflow](../../building-ontologies/SKILL.md#workflow)).
 3. Use Inspect to read the claim, its source excerpt and the source summary, then record the decision in `review` through the normal route. The report never records decisions.
 
 ## Design rules
@@ -128,4 +130,4 @@ viewer:
 ```
 
 - `families` must be type families the viewer knows (`resource`, `application`, `platform`, `interface`, `capability`, `workflow`, `step`, `function`, `topic`, `policy`, `rule`, `legal`, `access`, `actor`, `schema`, `initiative`, `area`). Unknown families are ignored; a perspective with none left is dropped; `concepts` and `provenance` are reserved keys.
-- Do not write these by hand from memory of another area. Find them with the discovery procedure in [domain-analysis.md](../../building-ontologies/references/domain-analysis.md#discover-perspectives-and-domains-for-this-area) (`../building-ontologies/scripts/suggest_perspectives.py`), then confirm them with the area's owner.
+- Do not write these by hand from memory of another area. Find them with the discovery procedure in domain-analysis.md (`building-ontologies` → references/domain-analysis.md#discover-perspectives-and-domains-for-this-area) (`../building-ontologies/scripts/suggest_perspectives.py`), then confirm them with the area's owner.

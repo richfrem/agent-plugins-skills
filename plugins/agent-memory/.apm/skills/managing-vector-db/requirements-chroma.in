@@ -1,0 +1,22 @@
+# Every store, with FastEmbed (Python 3.13). No PyTorch.
+-r requirements-local.in
+chromadb
+
+# Security floors for packages that Chroma brings in. Raise only.
+# aiohttp CVE-2026-69243, CVE-2026-69244 and CVE-2026-59881 need 3.14.3 or later.
+aiohttp>=3.14.4
+multidict>=6.9.1
+oauthlib>=4.0.1
+opentelemetry-api>=1.45.1
+protobuf>=4.25.3
+pydantic-settings>=2.14.2
+# chromadb: four open Dependabot alerts (2 critical, 2 high) with no patched version as of 2026-11-10;
+# the three CVEs below were documented 2026-08-27, no fixed version exists for any of them —
+# confirmed via upstream disclosure timeline (HiddenLayer reported since 2026-02, no vendor
+# response as of the most recent public reporting). Cannot be resolved by a version bump.
+#   - CVE-2026-45829 (Critical, CVSS 10.0): pre-auth code injection via trust_remote_code in the
+#     collection-create endpoint. Only reachable if the FastAPI server is network-accessible.
+#   - CVE-2026-45830 / CVE-2026-45831 (High): SimpleRBACAuthorizationProvider does not scope
+#     permissions to tenant/database/collection; V1 endpoints bypass tenant scoping entirely.
+# Mitigation (enforced in references/vector-db-launch.md): the chroma server MUST bind to
+# 127.0.0.1 only — never 0.0.0.0 or a publicly routable interface. Monitor upstream for a fix.

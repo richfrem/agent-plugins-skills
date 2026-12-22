@@ -8,12 +8,12 @@ Purpose:
 
 Key Input Dependencies:
     - export_ontology_graph.py, check_vertical_slice.py, workspace.py,
-      validate_ontology.py, assertions.py in this folder.
+      validate_ontology.py, assertions.py in the skills' `scripts/` folders.
     - ../assets/examples/order-fulfilment/ and ../assets/examples/forms-signature-trace/.
     - PyYAML (`requirements.txt`), pytest, and git.
 
 Usage:
-    python3 -m pytest plugins/agent-ontology/.apm/skills/building-ontologies/scripts/test_export_ontology_graph.py -q
+    python3 -m pytest tests/test_export_ontology_graph.py -q
 
 Index:
     _run                               subprocess helper returning (rc, stdout, stderr)
@@ -25,6 +25,7 @@ Index:
     test_classification_filter_direct_and_multihop direct source object + 2-hop chain stripped cleanly
     test_concept_degree_invariant_to_cqs_and_citations adding CQs/citations leaves concept_degree unchanged
     test_end_to_end_resume_two_sessions ignored dir -> HTML -> revised procedure -> two fresh sessions
+    test_export_never_writes_nothing_silently a run that has nowhere to write fails
 """
 
 import copy
@@ -365,7 +366,7 @@ def test_end_to_end_resume_two_sessions(tmp_path: Path) -> None:
     # First export via --manifest (reuses recorded paths)
     rc_e1, _, err_e1 = _run(EXPORTER, "--manifest", str(manifest))
     assert rc_e1 == 0, err_e1
-    graph1 = json.loads((area_dir / "outputs" / "ontology.graph.json").read_text(encoding="utf-8"))
+    graph1 = json.loads((area_dir / "report" / "ontology.graph.json").read_text(encoding="utf-8"))
     assert graph1["summary"]["stale_assertions_count"] == 0
 
     # Revise SRC-PROC-SIGN from v3 -> v4 in sources.yaml
@@ -384,8 +385,8 @@ def test_end_to_end_resume_two_sessions(tmp_path: Path) -> None:
     rc_loc2, out_loc2, _ = _run(WORKSPACE, "locate", "--repo", str(tmp_path), "--name", "document-validation")
     assert rc_loc2 == 0
     assert Path(json.loads(out_loc2)["manifest"]) == found_manifest
-    graph2 = json.loads((area_dir / "outputs" / "ontology.graph.json").read_text(encoding="utf-8"))
-    html2 = (area_dir / "outputs" / "ontology.html").read_text(encoding="utf-8")
+    graph2 = json.loads((area_dir / "report" / "ontology.graph.json").read_text(encoding="utf-8"))
+    html2 = (area_dir / "report" / "index.html").read_text(encoding="utf-8")
     assert graph2["summary"]["stale_assertions_count"] == 2
     n_v1 = next(n for n in graph2["nodes"] if n["id"] == "assertion:ASN-V1-POLICY")
     assert n_v1["needs_re_review"] is True
@@ -420,12 +421,27 @@ def test_exporter_embeds_aliases_into_graph_and_html(tmp_path: Path) -> None:
     )
     rc_e, _, err_e = _run(EXPORTER, "--manifest", str(manifest))
     assert rc_e == 0, err_e
-    graph = json.loads((area_dir / "outputs" / "ontology.graph.json").read_text(encoding="utf-8"))
+    graph = json.loads((area_dir / "report" / "ontology.graph.json").read_text(encoding="utf-8"))
     node = next(n for n in graph["nodes"] if n["id"] == "guard:G-SIGNATURE-REQUIRED")
     assert node["aliases"] == ["Signature Guard"]
     assert node["weak_aliases"] == ["SigCheck"]
-    html = (area_dir / "outputs" / "ontology.html").read_text(encoding="utf-8")
+    html = (area_dir / "report" / "index.html").read_text(encoding="utf-8")
     assert '"Signature Guard"' in html
     assert "provenance" in graph["summary"]
     assert graph["overview"]["title"] == "Alias Export"
 
+
+# An export that writes no file must never report success.
+def test_export_never_writes_nothing_silently(tmp_path: Path) -> None:
+    """Fail, and create nothing, when neither the area nor the command names an output."""
+    area = shutil.copytree(FORMS_DIR, tmp_path / "area")
+    manifest = area / "ontology-area.yaml"
+    doc = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+    del doc["paths"]["graph"], doc["paths"]["report"]
+    manifest.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    before = sorted(area.rglob("*"))
+    for source in (("--manifest", str(manifest)), ("--ontology", str(area / "ontology.yaml"))):
+        rc, _, err = _run(EXPORTER, *source)
+        assert rc == 1
+        assert "Nothing to write" in err
+    assert sorted(area.rglob("*")) == before
