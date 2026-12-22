@@ -486,6 +486,9 @@ def finalize_area(manifest: Path, export_flags: tuple[str, ...] = (), no_wave: b
         text = _run_script(step, module, "--manifest", manifest, "--json")
         path = area / "scratch" / f"{step.replace('_', '-')}.json"
         path.parent.mkdir(exist_ok=True)
+        ignore = path.parent / ".gitignore"
+        if not ignore.exists():
+            ignore.write_text("*\n", encoding="utf-8")
         _write_atomic(path, text)
         return json.loads(text), path
 

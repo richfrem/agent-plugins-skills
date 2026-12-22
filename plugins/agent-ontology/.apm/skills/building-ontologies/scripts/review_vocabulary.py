@@ -167,7 +167,7 @@ def read_area(manifest: Path) -> Row:
     """Load the area, including all pending structured handoff alias proposals."""
     paths = load_area(manifest)
     config = load_yaml_file(manifest)
-    schema = paths["area"] / config["paths"]["ontology"]
+    schema = paths["area"] / ((config.get("paths") or {}).get("ontology") or "ontology.yaml")
     semantic = load_yaml_file(schema)["semantic"]
     graph = json.loads(paths["graph"].read_text(encoding="utf-8"))
     claims = json.loads(paths["assertions"].read_text(encoding="utf-8"))

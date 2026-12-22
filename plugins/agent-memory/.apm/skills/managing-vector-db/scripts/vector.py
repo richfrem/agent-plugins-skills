@@ -1,6 +1,6 @@
 """Purpose: One command for every operation, with JSON results. Run `status` first. Writes preview unless --apply is given.
 
-Key Input Dependencies: backend.py and profiles in the consumer's .agent/learning/vector_profiles.json.
+Key Input Dependencies: backend.py and profiles in the consumer's vector_profiles.json.
 
 Usage:
     python3 vector.py status [--profile NAME]

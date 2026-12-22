@@ -8,7 +8,7 @@ Key Input Dependencies:
     - The scripts in this folder, ../assets/ontology-template.yaml, PyYAML and pytest.
 
 Usage:
-    python3 -m pytest scripts/test_simulation_workflows.py -q
+    python3 -m pytest tests/test_simulation_workflows.py -q
 
 Index:
     Wave                               one scratch area plus helpers that run the CLIs

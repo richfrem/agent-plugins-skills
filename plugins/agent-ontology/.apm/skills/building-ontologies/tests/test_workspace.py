@@ -5,11 +5,11 @@ Purpose:
     detection in `scripts/workspace.py`.
 
 Key Input Dependencies:
-    - workspace.py in this folder.
+    - workspace.py in the skills' `scripts/` folders.
     - PyYAML (`requirements.txt`), pytest, and git.
 
 Usage:
-    python3 -m pytest plugins/agent-ontology/.apm/skills/building-ontologies/scripts/test_workspace.py -q
+    python3 -m pytest tests/test_workspace.py -q
 
 Index:
     _init_git_repo                     create a temp git repo with .gitignore

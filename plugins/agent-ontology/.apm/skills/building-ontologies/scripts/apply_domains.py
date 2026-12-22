@@ -32,6 +32,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from workspace import area_file
+
 PREFIX = "ASN-DOM-"
 DEFAULT_MEMBER_TYPES = ("resource", "capability", "policy")
 
@@ -125,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     if bad:
         print(f"Each domain needs an id starting `domain:` and a definition: {bad}", file=sys.stderr)
         return 2
-    path = args.area_dir / "assertions.json"
+    path = area_file(args.area_dir, "assertions")
     doc = load(path, {"schema_version": "1.0.0", "assertions": []})
     claims = doc["assertions"] if isinstance(doc, dict) else doc
     kept = [c for c in claims if not str(c.get("id", "")).startswith(PREFIX)]

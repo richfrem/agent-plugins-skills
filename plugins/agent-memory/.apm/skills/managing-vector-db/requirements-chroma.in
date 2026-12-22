@@ -18,5 +18,5 @@ pydantic-settings>=2.14.2
 #     collection-create endpoint. Only reachable if the FastAPI server is network-accessible.
 #   - CVE-2026-45830 / CVE-2026-45831 (High): SimpleRBACAuthorizationProvider does not scope
 #     permissions to tenant/database/collection; V1 endpoints bypass tenant scoping entirely.
-# Mitigation (enforced in vector-db-launch/SKILL.md): the chroma server MUST bind to
+# Mitigation (enforced in references/vector-db-launch.md): the chroma server MUST bind to
 # 127.0.0.1 only — never 0.0.0.0 or a publicly routable interface. Monitor upstream for a fix.

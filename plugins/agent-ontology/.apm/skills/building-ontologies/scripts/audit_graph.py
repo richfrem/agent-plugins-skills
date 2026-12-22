@@ -39,11 +39,13 @@ ROOT_TYPES = ("capability", "resource", "entity", "organization", "policy")
 # Resolve file locations from the area manifest.
 def load_area(manifest: Path) -> dict[str, Path]:
     """Return the graph, assertions, sources and anchors paths for an area."""
+    from workspace import DEFAULT_PATHS
+
     area = manifest.parent
     paths = (yaml.safe_load(manifest.read_text(encoding="utf-8")) or {}).get("paths", {})
     return {
         "area": area,
-        "graph": (area / paths.get("graph", "ontology.graph.json")).resolve(),
+        "graph": (area / (paths.get("graph") or DEFAULT_PATHS["graph"])).resolve(),
         "assertions": area / paths.get("assertions", "assertions.json"),
         "sources": area / paths.get("sources", "sources.yaml"),
         "anchors": area / "source-anchors.json",

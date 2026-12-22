@@ -483,7 +483,7 @@ def _collect_all_aliases(paths: dict[str, Path]) -> tuple[dict[str, list[str]], 
     return exact, area_weak
 
 
-# Classify a source the way the report viewer does (categoryOf in scripts/viewer/src/inspector.js).
+# Classify a source the way the report viewer does (categoryOf in publishing-ontologies/scripts/viewer/src/inspector.js).
 def _area_source_category(src: dict[str, Any], rules: list[dict[str, Any]]) -> str:
     """Return the explicit `category`, else the first matching manifest rule, else the source kind."""
     if src.get("category"):

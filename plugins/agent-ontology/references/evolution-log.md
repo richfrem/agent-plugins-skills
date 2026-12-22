@@ -85,3 +85,9 @@ CI does not run this plugin's skill tests, so these went unnoticed.
 - **Migration:** areas that name their own graph and report paths keep working. Move `outputs/search/*.npz` to `search-index/`, or build them again.
 - **Changed checks:** only the expected paths in tests of the defaults.
 - **Lesson:** group files by purpose, not by the tool that made them, and do not index something small enough to read.
+
+## 2026-12-22: review every file against the new layout
+
+- **Problem:** eight parallel reviewers read all the skill files. Ten scripts opened fixed file names, so an area that renames its files in the manifest was partly ignored. One audit still used the old default graph path. Several guides named old tabs, paths and test folders.
+- **Fix:** scripts find area files with one helper, `workspace.area_file`. `scratch/` now ignores itself in git. The guides match the scripts.
+- **Lesson:** when a manifest can name a file, never open it by a fixed name.

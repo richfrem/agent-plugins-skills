@@ -14,7 +14,7 @@ Generated files go in the area folder: `report/` for the graph and page, `search
 
 ## Constraints
 1. **Read-only on facts.** Never modify authoritative ontology YAML/JSON or overrides during publication.
-2. **Preserve contracts.** Keep existing JSON filenames (`ontology.graph.json`, `ontology.html`), paths, IDs, ordering, provenance and default full payload for downstream compatibility. Optional `<area>/answers.json` embeds into `ontology.html` only (`LLM generated` / `Current` vs `Stale` badges + `Copy prompt` button on CQ cards), leaving `ontology.graph.json` byte-identical.
+2. **Preserve contracts.** Keep each area's existing file names and paths (defaults `report/ontology.graph.json`, `report/index.html`), IDs, ordering, provenance and default full payload for downstream compatibility. Optional `<area>/answers.json` embeds into the HTML report only (`LLM generated` / `Current` vs `Stale` badges + `Copy prompt` button on CQ cards), leaving `ontology.graph.json` byte-identical.
 3. **Classification & authorization.** Inspect definitions, overrides, examples and diagnostics for sensitive material before publishing; source filtering alone cannot clear free text. Write only authorized local outputs—never upload or replace external publications automatically.
 4. **Separate optional releases.** Keep analysis reports, RDF/SQL releases, mappings and databases outside legacy consumer output directories.
 
@@ -33,9 +33,9 @@ Generated files go in the area folder: `report/` for the graph and page, `search
 
 ### Viewer report steps
 1. For supplied exports, read as delivered; for a pending merge, finalize in `building-ontologies` first.
-2. Run `check_sensitivity.py` and review free text; use `--omit-restricted` only when omissions are authorized.
+2. Run `../building-ontologies/scripts/check_sensitivity.py` and review free text; use `--omit-restricted` only when omissions are authorized.
 3. Compare JSON and output set against an approved snapshot for identical inputs.
-4. Open local HTML and verify Overview, Explore graph, search, Sources and claims, Claim filter, a citation and Concept details work offline.
+4. Open local HTML and verify Overview, Knowledge graph, search, Sources & evidence, Claim filter, a citation and Concept details work offline.
 
 ## Quick start
 Owned exporters, D3 viewer toolchain, assets and exchange scripts live in this skill (shared core modules `constants.py`, `yaml_loader.py`, `validate_ontology.py`, `assertions.py`, `overrides.py`, `promotion.py` resolve from sibling `../building-ontologies/scripts/` without loading `building-ontologies/SKILL.md`).

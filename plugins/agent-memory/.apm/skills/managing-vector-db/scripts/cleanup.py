@@ -2,7 +2,7 @@
 
 This is a sync that only removes, so it needs no model.
 
-Key Input Dependencies: backend.py and a profile in the consumer's .agent/learning/vector_profiles.json.
+Key Input Dependencies: backend.py and a profile in the consumer's vector_profiles.json.
 
 Usage:
     python3 cleanup.py --profile NAME [--only PATH] [--apply]

@@ -23,7 +23,7 @@ from constants import (COLLECTION, FILES, LONG, MODEL_OPTIONS, PROJECT_ROOT_ENV,
 
 MODEL, SIZE = MODEL_OPTIONS[LONG]
 OTHER_MODEL, OTHER_SIZE = MODEL_OPTIONS["english"]
-STORES = {SNAPSHOT: "index/p.npz", RELATIONAL: "index/p.sqlite", COLLECTION: "index"}
+STORES = {SNAPSHOT: "search-index/p.npz", RELATIONAL: "search-index/p.sqlite", COLLECTION: "search-index/p"}
 
 
 def word_vector(text: str, size: int) -> np.ndarray:
@@ -86,10 +86,9 @@ class Project(unittest.TestCase):
         self.root = Path(tmp.name).resolve()
         self.enterContext(patch.dict(os.environ, {PROJECT_ROOT_ENV: str(self.root)}))
         self.source, self.clock = source, 1_700_000_000
-        (self.root / ".agent/learning").mkdir(parents=True)
         (self.root / "docs").mkdir()
         self.settings = {
-            "source": {"kind": FILES, "manifest": "manifest.json"} if source == FILES else {"kind": RECORDS, "path": "r.jsonl"},
+            "source": {"kind": FILES, "manifest": "vector_manifest.json"} if source == FILES else {"kind": RECORDS, "path": "r.jsonl"},
             "embedder": {"provider": provider, "model": MODEL},
             "store": {"kind": store, "path": STORES[store], **({"collection": "p"} if store == COLLECTION else {}), **extra}}
         self.select()
@@ -97,11 +96,11 @@ class Project(unittest.TestCase):
 
     def select(self, include: tuple[str, ...] = ("docs/",), exclude: tuple[str, ...] = ()) -> None:
         """Write the manifest."""
-        (self.root / "manifest.json").write_text(json.dumps({"include": include, "exclude": exclude, "extensions": [".md"]}))
+        (self.root / "vector_manifest.json").write_text(json.dumps({"include": include, "exclude": exclude, "extensions": [".md"]}))
 
     def save(self) -> None:
         """Write the profiles file."""
-        (self.root / ".agent/learning/vector_profiles.json").write_text(
+        (self.root / "vector_profiles.json").write_text(
             json.dumps({"version": 3, "default_profile": "p", "profiles": {"p": self.settings}}))
 
     def write(self, texts: dict[str, str]) -> None:

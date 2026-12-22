@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from constants import ALLOWED_CLAIM_NODE_TYPES
+from workspace import area_file
 
 
 # Read a JSON file, or return the default when it does not exist.
@@ -115,23 +116,23 @@ def find_merges(claims: list[dict[str, Any]], mapping: dict[str, str]) -> list[s
 # Apply the map to one area directory.
 def apply_map(area_dir: Path, mapping: dict[str, str], dry_run: bool, allow_merge: set[str] | None = None) -> dict[str, Any]:
     """Rewrite the area files and return a report; refuse unapproved merges."""
-    doc = _load(area_dir / "assertions.json", {"schema_version": 1, "assertions": []})
+    doc = _load(area_file(area_dir, "assertions"), {"schema_version": 1, "assertions": []})
     merges = find_merges(doc.get("assertions", []), mapping)
     unapproved = [m for m in merges if m not in (allow_merge or set())]
     if unapproved:
         return {"ok": False, "unapproved_merges": [f"{m} -> {mapping[m]}" for m in unapproved]}
     claims, stats = retype_assertions(doc.get("assertions", []), mapping)
     descriptions = retype_descriptions(_load(area_dir / "concept_descriptions.json", {}), mapping)
-    aliases = retype_aliases(_load(area_dir / "aliases.json", {}), mapping)
+    aliases = retype_aliases(_load(area_file(area_dir, "aliases"), {}), mapping)
     used = {c["subject"] for c in claims} | {c["object"] for c in claims}
     unused = sorted(old for old in mapping if old not in {c.get("subject") for c in doc.get("assertions", [])}
                     and old not in {c.get("object") for c in doc.get("assertions", [])})
     report = {"ok": True, "moves": len(mapping), "merges": merges, "nodes_after": len(used), "not_found_in_claims": unused, **stats}
     if not dry_run:
         doc["assertions"] = claims
-        _save(area_dir / "assertions.json", doc)
+        _save(area_file(area_dir, "assertions"), doc)
         _save(area_dir / "concept_descriptions.json", descriptions)
-        _save(area_dir / "aliases.json", aliases)
+        _save(area_file(area_dir, "aliases"), aliases)
         ledger_path = area_dir / "retype-ledger.json"
         ledger = _load(ledger_path, [])
         ledger.append({"on": date.today().isoformat(), "map": mapping, "merges": merges, **stats})

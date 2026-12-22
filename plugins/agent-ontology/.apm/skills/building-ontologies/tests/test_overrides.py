@@ -5,12 +5,12 @@ Purpose:
     override application & conflict resolution in `export_ontology_graph.py`.
 
 Key Input Dependencies:
-    - overrides.py and export_ontology_graph.py in this folder.
+    - overrides.py and export_ontology_graph.py in the skills' `scripts/` folders.
     - ../assets/examples/forms-signature-trace/.
     - pytest and Python standard library only.
 
 Usage:
-    python3 -m pytest plugins/agent-ontology/.apm/skills/building-ontologies/scripts/test_overrides.py -q
+    python3 -m pytest tests/test_overrides.py -q
 
 Index:
     _run                               subprocess helper

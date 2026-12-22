@@ -5,7 +5,7 @@ description: Query the local ontology knowledge area deterministically, then syn
 Use the `querying-ontologies` skill (`references/answering-knowledge-questions.md`). Run `scripts/query_ontology.py` from `querying-ontologies/` (shared core utilities resolve automatically from sibling `../building-ontologies/scripts/`).
 
 1. Resolve the active knowledge area in this repo (or use `--manifest` / `--repo .`).
-2. Translate `$ARGUMENTS` (or a pasted JSON `--request` from `ontology.html`) into the matching `python3 scripts/query_ontology.py` call:
+2. Translate `$ARGUMENTS` (or a pasted JSON `--request` from `report/index.html`) into the matching `python3 scripts/query_ontology.py` call:
    - Plain-language question (saved answers, then claims): `--op ask --query "<question>" --also "<rewording>" --json`
    - Concept lookup: `--query "<term>" --json`
    - Policy vs configuration vs observation / conflict check: `--op compare-control --query "<term>" --json`

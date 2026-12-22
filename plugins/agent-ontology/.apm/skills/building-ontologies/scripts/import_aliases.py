@@ -24,6 +24,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from workspace import area_file
+
 CANONICAL_KEYS = ("canonicalName", "canonical", "name")
 ACRONYM_KEYS = ("acronym", "abbreviation")
 VARIANT_KEYS = ("matchNames", "aliases", "variants", "synonyms")
@@ -143,12 +145,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="report only; do not write aliases.json")
     args = parser.parse_args(argv)
 
-    assertions = args.area_dir / "assertions.json"
+    assertions = area_file(args.area_dir, "assertions")
     if not assertions.is_file():
         print(f"error: {assertions} not found", file=sys.stderr)
         return 2
     nodes = area_nodes(assertions)
-    aliases_path = args.area_dir / "aliases.json"
+    aliases_path = area_file(args.area_dir, "aliases")
     document = json.loads(aliases_path.read_text(encoding="utf-8")) if aliases_path.is_file() else {}
     reports = []
     for source in args.source:

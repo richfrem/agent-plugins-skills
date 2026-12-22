@@ -27,6 +27,7 @@ from discovery_sources import inspect_source
 from overrides import validate_overrides_doc
 from query_ontology import query_knowledge_area
 from validate_ontology import validate
+from workspace import DEFAULT_PATHS
 from yaml_loader import load_yaml_file
 
 
@@ -49,7 +50,7 @@ def index(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
 def analyze(area: Path, ceiling: str = "public", trace: str | None = None) -> dict[str, Any]:
     """Join canonical records to a scoped sidecar and recompute each route independently."""
     manifest = area / "ontology-area.yaml"
-    paths = load_yaml_file(manifest)["paths"]
+    paths = {**DEFAULT_PATHS, **(load_yaml_file(manifest).get("paths") or {})}
     spec = load_yaml_file(area / "discovery.yaml")
     scope = spec["scope"]
     require(
@@ -106,7 +107,7 @@ def analyze(area: Path, ceiling: str = "public", trace: str | None = None) -> di
         if a["needs_re_review"] or a["review_state"] == "rejected"
     }
     # An existing human disposition takes precedence over an older annotation.
-    if "overrides" in paths and file("overrides").is_file():
+    if file("overrides").is_file():
         overrides = json.loads(file("overrides").read_text())
         require(not validate_overrides_doc(overrides))
         for decision in overrides["overrides"]:

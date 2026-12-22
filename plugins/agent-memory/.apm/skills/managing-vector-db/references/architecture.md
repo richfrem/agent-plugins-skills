@@ -76,7 +76,7 @@ Files written by older versions are converted when read. Run `migrate_profiles.p
 
 - Writes only preview unless `--apply` is given.
 - A sync makes the index match its input, including removals. `--only PATH` limits everything to that path.
-- A search leaves out sources that changed, disappeared or were excluded since the last sync, and reports them. `--strict` refuses instead, with exit code 3.
+- A search leaves out sources that changed, disappeared or were excluded since the last sync, and reports them. `query.py --strict` refuses instead, with exit code 3.
 - The index records what built it. If the model or settings change, searches return nothing until `--rebuild`. Vectors from two models are never mixed.
 - A rebuild makes and checks a new index before switching. `vector.py rollback` returns to the previous one.
 - `similarity` is cosine and higher is better, whatever the store.

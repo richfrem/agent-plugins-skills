@@ -1,6 +1,6 @@
 """Purpose: Test read-only vocabulary reconciliation across a synthetic area.
 Key Input Dependencies: pytest, review_vocabulary.
-Usage: python -m pytest scripts/test_review_vocabulary.py
+Usage: python -m pytest tests/test_review_vocabulary.py
 Index: test_inventory, test_synonyms, test_direction, test_manifest, test_proposal_conflict.
 """
 import json

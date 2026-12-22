@@ -17,7 +17,7 @@ Start with [workload and model selection](selection.md). Use [generic local work
 - [references/dependencies.md](dependencies.md)
 - [references/diagrams/architecture_sequence.mmd](diagrams/architecture_sequence.mmd)
 - [references/diagrams/deployment_model.mmd](diagrams/deployment_model.mmd)
-- [references/examples/vector_knowledge_manifest.json](examples/vector_knowledge_manifest.json)
+- [references/examples/vector_manifest.json](examples/vector_manifest.json)
 - [references/examples/vector_profiles.json](examples/vector_profiles.json)
 - [references/interactive-setup.md](interactive-setup.md)
 - [references/rag_design_choices.md](rag_design_choices.md)

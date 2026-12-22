@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from constants import CLASSIFICATION_RANK
+from workspace import area_file
 from yaml_loader import load_yaml_file
 
 BUILTIN_PATTERNS: dict[str, re.Pattern[str]] = {
@@ -106,7 +107,7 @@ def scan_area(
     manifest_path = area / "ontology-area.yaml"
     manifest = load_yaml_file(manifest_path) if manifest_path.exists() else {}
     manifest = manifest if isinstance(manifest, dict) else {}
-    sources_path = area / "sources.yaml"
+    sources_path = area_file(area, "sources")
     raw_sources = load_yaml_file(sources_path) if sources_path.exists() else []
     if isinstance(raw_sources, dict):
         raw_sources = raw_sources.get("sources", [])

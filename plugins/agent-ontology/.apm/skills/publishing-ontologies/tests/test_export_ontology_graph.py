@@ -8,12 +8,12 @@ Purpose:
 
 Key Input Dependencies:
     - export_ontology_graph.py, check_vertical_slice.py, workspace.py,
-      validate_ontology.py, assertions.py in this folder.
+      validate_ontology.py, assertions.py in the skills' `scripts/` folders.
     - ../assets/examples/order-fulfilment/ and ../assets/examples/forms-signature-trace/.
     - PyYAML (`requirements.txt`), pytest, and git.
 
 Usage:
-    python3 -m pytest plugins/agent-ontology/.apm/skills/building-ontologies/scripts/test_export_ontology_graph.py -q
+    python3 -m pytest tests/test_export_ontology_graph.py -q
 
 Index:
     _run                               subprocess helper returning (rc, stdout, stderr)

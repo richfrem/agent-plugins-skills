@@ -25,6 +25,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from workspace import area_file
+
+
 # Lower-case letters and digits only, so "AB-WEB" and "ABWEB" compare equal.
 def squash(text: str) -> str:
     """Return the text reduced to lower-case letters and digits."""
@@ -147,10 +150,10 @@ def main(argv: list[str] | None = None) -> int:
     apps = apps.get("applications", apps) if isinstance(apps, dict) else apps
     index = owner_index(apps)
 
-    doc = load(area / "assertions.json")
+    doc = load(area_file(area, "assertions"))
     claims = doc.get("assertions", doc) if isinstance(doc, dict) else doc
     labels: dict[str, set[str]] = {}
-    aliases_path = area / "aliases.json"
+    aliases_path = area_file(area, "aliases")
     if aliases_path.exists():
         for node, forms in load(aliases_path).items():
             if isinstance(forms, list):
@@ -175,9 +178,9 @@ def main(argv: list[str] | None = None) -> int:
         doc["assertions"] = kept_claims
     else:
         doc = kept_claims
-    save(area / "assertions.json", doc)
+    save(area_file(area, "assertions"), doc)
     for name in ("aliases.json", "concept_descriptions.json", "node-kinds.json"):
-        path = area / name
+        path = area_file(area, "aliases") if name == "aliases.json" else area / name
         if path.exists():
             save(path, prune_keys(load(path), gone))
     for path in (area / "extractions").rglob("*.json"):

@@ -1,6 +1,6 @@
 """Purpose: Make a profile's index match its input. Previews unless --apply is given.
 
-Key Input Dependencies: backend.py and a profile in the consumer's .agent/learning/vector_profiles.json.
+Key Input Dependencies: backend.py and a profile in the consumer's vector_profiles.json.
 
 Usage:
     python3 ingest.py --profile NAME [--only PATH] [--rebuild] [--apply]

@@ -57,10 +57,8 @@ class ChromaWorkflow(unittest.TestCase):
         (self.root / "docs").mkdir()
         for name in ("a", "b"):
             (self.root / f"docs/{name}.md").write_text(f"first text of {name}")
-        learning = self.root / ".agent/learning"
-        learning.mkdir(parents=True)
-        (learning / "manifest.json").write_text('{"include": ["docs/"], "extensions": [".md", ".py", ".xml"]}')
-        self.profile = {"manifest": ".agent/learning/manifest.json"}
+        (self.root / "vector_manifest.json").write_text('{"include": ["docs/"], "extensions": [".md", ".py", ".xml"]}')
+        self.profile = {"manifest": "vector_manifest.json"}
         self.save_profile()
         self.model = Mock(return_value=FakeModel())
         for target in (patch.object(embedders.SentenceTransformerEmbedder, "open", lambda *args: self.model(*args)),
@@ -76,7 +74,7 @@ class ChromaWorkflow(unittest.TestCase):
 
     def save_profile(self) -> None:
         """Write the current profile settings."""
-        (self.root / ".agent/learning/vector_profiles.json").write_text(
+        (self.root / "vector_profiles.json").write_text(
             json.dumps({"default_profile": "p", "profiles": {"p": self.profile}}))
 
     def run_main(self, module: object, *args: str) -> tuple[int, str]:
@@ -207,7 +205,7 @@ class ChromaWorkflow(unittest.TestCase):
         self.run_main(ingest, "--rebuild", "--apply")
         self.assertEqual((len(self.texts()), self.parents()), (2, 2))
         store = self.store
-        (self.root / ".agent/learning/manifest.json").unlink()
+        (self.root / "vector_manifest.json").unlink()
         with self.assertRaisesRegex(SystemExit, "Manifest not found"):
             self.run_main(ingest, "--rebuild", "--apply")
         self.assertEqual(len(list(store.folder.iterdir())), 2)
@@ -255,10 +253,10 @@ class ChromaWorkflow(unittest.TestCase):
         """A misspelled or empty selection changes nothing."""
         self.run_main(ingest, "--apply")
         for include in (["typo/"], ["docs/", "typo/"], []):
-            (self.root / ".agent/learning/manifest.json").write_text(json.dumps({"include": include}))
+            (self.root / "vector_manifest.json").write_text(json.dumps({"include": include}))
             with self.subTest(include=include), self.assertRaises(SystemExit):
                 self.run_main(ingest, "--rebuild", "--apply")
-        (self.root / ".agent/learning/manifest.json").write_text(json.dumps({"include": ["docs/"]}))
+        (self.root / "vector_manifest.json").write_text(json.dumps({"include": ["docs/"]}))
         self.assertEqual((len(self.texts()), self.parents()), (2, 2))
 
     def test_query_keeps_the_source_line(self) -> None:

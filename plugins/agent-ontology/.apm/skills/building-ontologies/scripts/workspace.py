@@ -74,6 +74,16 @@ DEFAULT_PATHS = {
     "file_state": "source_hashes.json",
 }
 
+
+# Find a file by its manifest key, so a renamed file is never missed.
+def area_file(area: Path, key: str) -> Path:
+    """Return the path the area's manifest gives for `key`, or the standard one."""
+    manifest = area / MANIFEST_FILENAME
+    doc = yaml.safe_load(manifest.read_text(encoding="utf-8")) if manifest.is_file() else None
+    paths = (doc.get("paths") if isinstance(doc, dict) else None) or {}
+    return area / (paths.get(key) or DEFAULT_PATHS[key])
+
+
 # Empty companion files a first `ingest_claims.py merge` or export needs; existing files are kept.
 EMPTY_COMPANIONS = {"sources": "sources: []\n", "assertions": '{"assertions": []}\n'}
 

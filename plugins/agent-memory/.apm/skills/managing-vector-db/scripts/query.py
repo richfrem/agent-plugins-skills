@@ -1,6 +1,6 @@
 """Purpose: Search a profile's index and print readable results.
 
-Key Input Dependencies: backend.py and a profile in the consumer's .agent/learning/vector_profiles.json.
+Key Input Dependencies: backend.py and a profile in the consumer's vector_profiles.json.
 
 Usage:
     python3 query.py "search text" --profile NAME [--strict]

@@ -15,7 +15,8 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Any
+
+from workspace import area_file
 
 TEXT_SUFFIXES = {".html", ".htm", ".md", ".txt", ".csv", ".json", ".yaml", ".yml"}
 
@@ -48,7 +49,7 @@ def from_ontology(area: Path, term: str, limit: int) -> dict[str, list[str]]:
     """Return matching node ids, descriptions and claim excerpts."""
     pat = word_pattern(term)
     want = [t.lower() for t in re.findall(r"[A-Za-z0-9]+", term)]
-    doc = json.loads((area / "assertions.json").read_text(encoding="utf-8"))
+    doc = json.loads((area_file(area, "assertions")).read_text(encoding="utf-8"))
     claims = doc.get("assertions", doc) if isinstance(doc, dict) else doc
     nodes: dict[str, int] = {}
     excerpts: list[str] = []
@@ -64,7 +65,7 @@ def from_ontology(area: Path, term: str, limit: int) -> dict[str, list[str]]:
                     excerpts.append(line)
     descs: list[str] = []
     for name in ("concept_descriptions.json", "aliases.json"):
-        path = area / name
+        path = area_file(area, "aliases") if name == "aliases.json" else area / name
         if path.exists():
             data = json.loads(path.read_text(encoding="utf-8"))
             for k, v in (data.get("aliases", data) if isinstance(data, dict) else {}).items():

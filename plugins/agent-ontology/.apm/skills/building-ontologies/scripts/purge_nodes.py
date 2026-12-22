@@ -17,6 +17,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from workspace import area_file
+
 DEFAULT_PATTERN = r"Topic\d+|SlideNumber"
 
 
@@ -60,7 +62,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--apply", action="store_true")
     a = ap.parse_args(argv)
     area = a.area_dir
-    doc = _load(area / "assertions.json")
+    doc = _load(area_file(area, "assertions"))
     claims = doc["assertions"]
     corr = area / "corrections.json"
     cand, drop, gone = find_drops(claims, corr.read_text(encoding="utf-8") if corr.exists() else "", a.pattern, a.object_prefix)
@@ -69,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
     if not a.apply:
         return 0
     doc["assertions"] = [c for c in claims if c not in gone]
-    _save(area / "assertions.json", doc)
+    _save(area_file(area, "assertions"), doc)
     for f in ("concept_descriptions.json", "titles.json"):
         if (area / f).exists():
             d = _load(area / f)

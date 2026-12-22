@@ -2,7 +2,7 @@
 
 The profiles file is the only record of what an index should be. Nothing here reads a choice from the environment.
 
-Key Input Dependencies: the consumer's .agent/learning/vector_profiles.json, constants.
+Key Input Dependencies: the consumer's vector_profiles.json, constants.
 
 Script/Function Index:
     Profile          one profile with its project root and siblings

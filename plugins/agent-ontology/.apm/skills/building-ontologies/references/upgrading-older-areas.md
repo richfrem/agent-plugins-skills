@@ -26,7 +26,7 @@ For skill paths and installation, do [migrating-from-agent-memory.md](migrating-
 2. Check that all three skills are installed from the same release. An old installed copy produces an old page.
 3. Copy the whole area to a scratch folder. This is the baseline for step 5.
 4. Record the baseline's node, edge and conflict counts and its `summary.export_fingerprint`.
-5. Add the area's `scratch/` folder to `.gitignore`. `finalize` writes audit reports there.
+5. `finalize` writes audit reports to the area's `scratch/` folder, which ignores itself in Git and can be deleted.
 6. Search the project for the old skill path and script commands: agent instructions, slash commands, runbooks and CI.
 
 ## 2. Regenerate

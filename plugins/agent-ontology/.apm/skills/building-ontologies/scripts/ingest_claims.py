@@ -61,12 +61,13 @@ from constants import (  # noqa: E402
     CONFIDENCE_VALUES,
     ESTABLISHED_BY_VALUES,
     EXPORT_CLASSIFICATIONS,
-    IDENTIFIER_PATTERN,
-    MAX_SOURCE_SUMMARY_CHARS,
     HUMAN_AUTHORITY_ROLE,
     HUMAN_ESTABLISHED_BY,
+    IDENTIFIER_PATTERN,
+    MAX_SOURCE_SUMMARY_CHARS,
     SOURCE_KINDS,
 )
+from workspace import area_file
 
 MAX_EXCERPT_CHARS = 180
 AFTER_MERGE_STEPS = [
@@ -225,7 +226,7 @@ def _content_sha256(raw_text: str) -> str:
 # Load area-level aliases.json replacement map (old_id -> canonical_id) if present.
 def _load_replacement_map(manifest: Path) -> dict[str, str]:
     """Return {retired_or_alias_id: canonical_id} from `aliases.json` next to `manifest`."""
-    aliases_path = manifest.resolve().parent / "aliases.json"
+    aliases_path = area_file(manifest.resolve().parent, "aliases")
     if not aliases_path.exists():
         return {}
     raw = json.loads(aliases_path.read_text(encoding="utf-8"))

@@ -21,6 +21,6 @@ python3 scripts/vector_consistency_check.py --profile handbook              # ev
 | `[DRIFT]` | Other files ranked higher, or the source is not indexed | [Ingest](../vector-db-ingest.md) the source, then check for duplicates |
 | `[ERROR]` | The search failed or returned nothing | Check the profile and [recovery steps](../vector-db-search-fallback-tree.md) |
 
-The last line gives the share of stable checks and the number of errors. The command exits with code 1 if any check could not run. Drift does not change the exit code.
+The last line gives the number of stable checks, drifts and errors. The command exits with code 1 if any check could not run. Drift does not change the exit code.
 
 Drift is a prompt to look, not proof of a wrong answer. Short or common sentences can match several files.

@@ -76,7 +76,7 @@ class Contract(Project):
         before = sorted(self.root.rglob("*"))
         for module, args in ((ingest, ()), (ingest, ("--rebuild",)), (vector, ("sync", "--profile", "p")), (cleanup, ())):
             self.call(module, *args)
-            self.assertEqual([p for p in sorted(self.root.rglob("*")) if "chroma" not in str(p) and p.name != "index"], before)
+            self.assertEqual([p for p in sorted(self.root.rglob("*")) if "chroma" not in str(p) and p.name not in ("search-index", "p")], before)
         preview = self.api("sync")
         self.assertEqual((preview["added"], preview["applied"]), (self.names("a", "b", "sub/c"), False))
         self.assertEqual(self.state(), "not built")
@@ -356,8 +356,8 @@ class Differences(Project):
                 self.save()
                 self.call(ingest, "--rebuild", "--apply")
                 self.call(ingest, "--rebuild", "--apply")
-                blob = b"".join(p.read_bytes() for p in (self.root / "index").rglob("*") if p.is_file())
-                if keep or STORES[self.settings["store"]["kind"]] != "index":
+                blob = b"".join(p.read_bytes() for p in (self.root / "search-index").rglob("*") if p.is_file())
+                if keep or STORES[self.settings["store"]["kind"]] != STORES[COLLECTION]:
                     self.assertEqual(b"Invoices are paid" in blob, keep)
             self.assertEqual([(h.id, h.text) for h in open_backend("p").search(QUERY, 5).hits], [(h.id, h.text) for h in kept])
 

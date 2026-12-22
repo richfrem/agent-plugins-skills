@@ -6,10 +6,10 @@ Purpose:
     without a wave.
 
 Key Input Dependencies:
-    - workflow_gate.py, constants.py, ingest_claims.py and export_ontology_graph.py in this folder; pytest.
+    - workflow_gate.py, constants.py, ingest_claims.py and export_ontology_graph.py in the skills' `scripts/` folders; pytest.
 
 Usage:
-    python3 -m pytest scripts/test_workflow_gate.py -q
+    python3 -m pytest tests/test_workflow_gate.py -q
 
 Index:
     area                               fixture: empty area with two source files

@@ -31,7 +31,7 @@ If the user asks about a learning topic, read the [learning cards](embeddings.md
 
 Never make the user re-enter file paths when the knowledge area already exists:
 
-1. **Active repository / single area:** Run `python3 scripts/query_ontology.py --repo <repo-path> --query "<term>" --json` (shared core utilities `constants.py`, `yaml_loader.py`, `workspace.py` resolve from sibling `../building-ontologies/scripts/` automatically; do not load `building-ontologies/SKILL.md` just to run them). It checks `.agent/ontology-areas.json`, `temp/`, `docs/ontologies/`, `ontologies/`, and `ontology/` automatically.
+1. **Active repository / single area:** Run `python3 scripts/query_ontology.py --repo <repo-path> --query "<term>" --json` (shared core utilities `constants.py`, `yaml_loader.py`, `workspace.py` resolve from sibling `../building-ontologies/scripts/` automatically; do not load `building-ontologies/SKILL.md` just to run them). It checks `.agent/ontology-areas.json`, `temp/`, `docs/ontologies/`, `ontologies/`, `ontology/` and `analysis/ontology/` automatically.
 2. **Named area in a multi-area repo:** Pass `--repo <repo-path> --area "<id-or-title>"` (reusing `../building-ontologies/scripts/workspace.py locate`).
 3. **Explicit manifest:** Pass `--manifest <path/to/ontology-area.yaml>` when already known in session context.
 4. **Ambiguous workspace (`status: "ambiguous_workspace"`):** Present the returned `candidates` list (area IDs and titles) and ask which knowledge area to query before synthesizing an answer.

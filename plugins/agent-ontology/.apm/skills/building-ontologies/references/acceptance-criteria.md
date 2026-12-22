@@ -19,7 +19,7 @@
 ## Evidence
 
 - `python3 scripts/validate_ontology.py assets/ontology-template.yaml` exits `0` with no errors (placeholder-evidence warnings remain in draft mode).
-- `python3 -m pytest scripts/test_validate_ontology.py scripts/test_workspace.py -q` passes 100%, covering:
+- `python3 -m pytest tests/test_validate_ontology.py tests/test_workspace.py -q` passes 100%, covering:
   - Structural/type errors (wrong section types, list-valued CQ id, duplicate action/metric/axiom/attribute ids, non-boolean `approval.required`, invalid guard operands, separator characters in ids).
   - Duplicate YAML mapping keys exit `2` (and emit structured JSON under `--json`).
   - Missing-value guard rules (`not_in` without `min_count >= 1` exits `1`; `max_count: 0` alone exits `0`).

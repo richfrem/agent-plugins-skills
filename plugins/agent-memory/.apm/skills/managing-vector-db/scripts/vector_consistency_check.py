@@ -1,6 +1,6 @@
 """Purpose: Check that searching for known text still leads back to its source.
 
-Key Input Dependencies: backend.py and a profile in the consumer's .agent/learning/vector_profiles.json.
+Key Input Dependencies: backend.py and a profile in the consumer's vector_profiles.json.
 
 Usage:
     python3 vector_consistency_check.py --profile NAME [--only PATH]

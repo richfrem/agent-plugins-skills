@@ -1,6 +1,6 @@
 """Purpose: Report what a profile's index is missing, without changing any records.
 
-Key Input Dependencies: backend.py and a profile in the consumer's .agent/learning/vector_profiles.json.
+Key Input Dependencies: backend.py and a profile in the consumer's vector_profiles.json.
 
 Usage:
     python3 audit_vector.py --profile NAME [--report FILE] [--csv FILE]

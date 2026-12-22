@@ -65,4 +65,4 @@ Records also need `--input FILE`. Existing profiles and index files are never ov
 | Vector search that also uses file summaries | managing-rlm-cache |
 | Vector search for a wiki | managing-obsidian-vaults |
 
-Check these skills by name, and never add or drop one silently. Create file summaries before the first sync. For wiki search, set `AGENT_MEMORY_VECTOR_QUERY` to this skill's `scripts/query.py`, and choose the profile with `--vdb-profile`.
+Check these skills by name, and never add or drop one silently. Create file summaries before the first sync. For wiki search, set `AGENT_MEMORY_VECTOR_QUERY` to this skill's `scripts/query.py`, and choose the profile with the wiki skill's `--vdb-profile` option.

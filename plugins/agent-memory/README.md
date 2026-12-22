@@ -70,7 +70,7 @@ modes in the main session; no layer is forced on.
 
 The former six rlm-* workflows are modes of managing-rlm-cache; six vector-db-*
 workflows are modes of managing-vector-db; all ten obsidian-* workflows are modes
-of managing-obsidian-vaults. Each former workflow is preserved in the owning
+of managing-obsidian-vaults. Each former workflow is covered in the owning
 skill's references folder; evals/legacy preserves original evaluation evidence.
 Former agent workflows now run directly in the skills; old agent names and command
 wrappers are retired. Invoke /managing-rlm-cache, /managing-vector-db or

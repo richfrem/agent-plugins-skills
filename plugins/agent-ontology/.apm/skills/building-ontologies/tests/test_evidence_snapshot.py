@@ -1,6 +1,6 @@
 """Purpose: Verify reusable evidence snapshots with invented process sources.
 Key Input Dependencies: pytest, evidence_snapshot, structured handoff examples.
-Usage: python -m pytest scripts/test_evidence_snapshot.py
+Usage: python -m pytest tests/test_evidence_snapshot.py
 Index: sample, test_preserve, test_loss, test_bad_inputs, test_import, test_states,
        test_missing_claim, test_unknown, test_fact_context.
 """

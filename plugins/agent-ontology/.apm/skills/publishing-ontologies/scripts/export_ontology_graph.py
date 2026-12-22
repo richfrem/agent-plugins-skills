@@ -431,7 +431,9 @@ def _load_aliases_maps(area_dir: Path, doc: dict[str, Any]) -> tuple[dict[str, l
         for nid, vals in raw_ont_aliases.items():
             if isinstance(vals, list):
                 exact.setdefault(str(nid), set()).update(str(v).strip() for v in vals if str(v).strip())
-    aliases_file = area_dir / "aliases.json"
+    from workspace import area_file
+
+    aliases_file = area_file(area_dir, "aliases")
     if aliases_file.is_file():
         raw = json.loads(aliases_file.read_text(encoding="utf-8"))
         if isinstance(raw, dict):

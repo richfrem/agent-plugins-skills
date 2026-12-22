@@ -47,7 +47,7 @@ curl -sf http://127.0.0.1:8110/api/v2/heartbeat
 
 ## Troubleshooting
 
-- `ChromaDB server ... is not reachable`: Start the server, or remove `store.host` from the profile to work in process. Commands never switch stores on their own.
+- `Chroma server ... is not reachable`: Start the server, or remove `store.host` from the profile to work in process. Commands never switch stores on their own.
 - `chroma: command not found`: Ensure dependencies are installed in virtualenv.
 - `Port 8110 already in use`: Check running process with `lsof -i :8110`.
 - `Permission Denied`: Confirm write access to the profile's `store.path`.

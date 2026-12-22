@@ -1,6 +1,6 @@
 """Purpose: Check source navigation within classified query boundaries.
 Key Input Dependencies: pytest, query_ontology, graph exporter.
-Usage: python -m pytest scripts/test_source_navigation.py
+Usage: python -m pytest tests/test_source_navigation.py
 Index: test_locations, test_omitted.
 """
 import json

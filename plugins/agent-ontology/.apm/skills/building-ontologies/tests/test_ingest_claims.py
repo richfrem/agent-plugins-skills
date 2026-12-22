@@ -5,10 +5,10 @@ Purpose:
 
 Key Input Dependencies:
     - pytest, PyYAML (`requirements.txt`), git binary.
-    - ingest_claims.py, assertions.py in this folder.
+    - ingest_claims.py, assertions.py in the skills' `scripts/` folders.
 
 Usage:
-    pytest scripts/test_ingest_claims.py -q
+    pytest tests/test_ingest_claims.py -q
 
 Index:
     _make_fixture                      reference repo plus minimal knowledge area in tmp_path

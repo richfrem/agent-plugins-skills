@@ -119,7 +119,7 @@ open "$work/area/report/index.html"   # Overview, Learn ontologies (13 topics), 
 For the education-only page without the self-model, run `python3 scripts/export_ontology_graph.py --meta-only` from `publishing-ontologies/`.
 
 **Representative requests:**
-- *Explain ontology fundamentals / what does `agent-ontology` do?* → `querying-ontologies` against `agent-ontology/ontology-area.yaml`
+- *Explain ontology fundamentals / what does `agent-ontology` do?* → `querying-ontologies` against `meta-ontology/ontology-area.yaml`
 - *Which skill handles human corrections? / Show dependencies between the three skills.* → `query_ontology.py --op trace-impact`
 - *Refresh the meta-ontology / add research on ontology design patterns / refine a definition or diagram.* → `building-ontologies` (`refreshing-knowledge.md`, `correcting-knowledge.md`, `overrides.py`) and `publishing-ontologies` (`viewer.perspectives` before touching shared viewer code)
 - *Investigate docs-vs-code gaps or repeat the self-hosting acceptance scenario.* → opt-in run of [SELF-HOSTING-REPORT.md](meta-ontology/SELF-HOSTING-REPORT.md) workflow; deterministic validators stay separate from agent-assisted review.

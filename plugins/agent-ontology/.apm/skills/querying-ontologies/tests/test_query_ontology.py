@@ -8,10 +8,10 @@ Purpose:
 
 Key Input Dependencies:
     - pytest, PyYAML (`requirements.txt`).
-    - query_ontology.py, export_ontology_graph.py, workspace.py in this folder.
+    - query_ontology.py, export_ontology_graph.py, workspace.py in the skills' `scripts/` folders.
 
 Usage:
-    pytest scripts/test_query_ontology.py -q
+    pytest tests/test_query_ontology.py -q
 
 Index:
     _write_sample_area                 create a complete knowledge area fixture in tmp_path
