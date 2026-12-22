@@ -116,3 +116,9 @@ from `overview.sections` in the area manifest, which the skills never documented
 the block in `report-viewer.md`, added it to the manifest template and made it a step in `upgrading-older-areas.md`.
 Also fixed long identifiers spilling out of Overview cards. Comparing the rendered page with a known good report would
 have caught this during the upgrade.
+
+## Repository docs presented one plugin as the whole repository (2026-12-22)
+
+README led with the control plane, so ontology, discovery and orchestration work was easy to miss. Rewrote it to list
+every plugin and skill, with the control plane as an optional section. Also fixed control-plane links missing `.apm/`,
+stale counts and layout in `architecture.md`, and the skill count in the dev-utils manifest.
