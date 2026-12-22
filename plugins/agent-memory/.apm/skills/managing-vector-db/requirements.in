@@ -1,8 +1,7 @@
 # managing-vector-db Dependencies (Intent File)
-# Workflow (run from this skill folder):
-#   1. Edit this file
-#   2. python -m piptools compile requirements.in --output-file requirements.txt
-#   3. python -m pip install -r requirements.txt
+# Everything: all stores and both embedding libraries (Python 3.13).
+# Regenerate every lock together; see references/dependencies.md.
+-r requirements-chroma.in
 
 # Core
 python-frontmatter
@@ -23,7 +22,8 @@ langchain-text-splitters
 langchain-classic
 
 # Embeddings
-sentence-transformers
+# Held below 6 until the live model comparison has been run on 6.x.
+sentence-transformers<6
 einops
 
 # Security Overrides

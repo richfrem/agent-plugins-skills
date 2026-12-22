@@ -60,5 +60,6 @@ Start with [workload and model selection](selection.md). Use [generic local work
 - [Local intent](../requirements-local.in) and [local lock](../requirements-local.txt)
 - Chroma workflow files follow.
 
+- [Chroma intent](../requirements-chroma.in) and [Chroma lock](../requirements-chroma.txt)
 - [requirements.in](../requirements.in)
 - [requirements.txt](../requirements.txt)

@@ -71,6 +71,7 @@ context/control-plane-mode*
 .kittify/
 
 .knowledge_vector_data/
+.vector_data/
 claude-skills-temp/
 node_modules/
 .antigravitycli/

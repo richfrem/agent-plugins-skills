@@ -41,12 +41,21 @@ the reviewed lockfile within the authorized setup scope:
 python -m pip install -r requirements.txt
 ```
 
-Dependency changes follow the dependency-management rule: edit requirements.in,
-then compile and review requirements.txt together. Do not hand-edit the lockfile
-or substitute ad-hoc pip package lists. Regenerate from this skill folder:
+Three lists share the same pinned versions, so any store can run with any embedding library:
+
+| Install list | Stores | Embedding libraries |
+|---|---|---|
+| `requirements-local.txt` | NumPy, SQLite | FastEmbed |
+| `requirements-chroma.txt` | All | FastEmbed |
+| `requirements.txt` | All | FastEmbed and sentence-transformers (adds PyTorch) |
+
+Edit the `.in` files only. Compile the full list first and the others against it, so versions cannot drift apart:
 
 ```bash
-python -m piptools compile --strip-extras --output-file requirements.txt requirements.in
+O="--python-version 3.13 --universal --no-emit-package pip --no-emit-package setuptools"
+uv pip compile requirements.in -o requirements.txt $O
+uv pip compile requirements-chroma.in -c requirements.txt -o requirements-chroma.txt $O
+uv pip compile requirements-local.in -c requirements.txt -o requirements-local.txt $O
 ```
 
 ## SQLite runtime
@@ -70,12 +79,6 @@ locked environment is tested. A working workstation import proves availability i
 that environment; it does not prove a fresh lockfile installation. Initial embedding
 model downloads and actual ingestion are separate from configuration checks.
 
-## Local lock maintenance
+## Tests
 
-Compile the local lock separately with Python 3.13. If pip-tools fails with the pip `allow_editables` signature mismatch, use the repository-supported equivalent from this directory.
-
-```sh
-uv pip compile --python-version 3.13 --output-file requirements-local.txt requirements-local.in
-```
-
-Run the offline adapter checks with `python -m unittest discover -s tests -v` in the local environment. The Chroma tests are skipped there. Run them in the environment built from `requirements.txt`; they use a temporary in-process database and fake embeddings.
+Run `python -m unittest discover -s tests -v`. In the environment built from `requirements.txt`, no test may be skipped.
