@@ -1,10 +1,10 @@
 flowchart TD
     A[Workload interview] --> B{Owner and profile}
     B --> C[Consumer native indexes]
-    B --> D[Local JSONL and FastEmbed]
-    D --> E[NumPy snapshot]
-    D --> F[SQLite rows]
-    B --> G[Chroma and LangChain]
+    B --> D[vector_profiles.json: input, model, store]
+    D --> E[search-index: NumPy file]
+    D --> F[search-index: SQLite file]
+    D --> G[search-index: Chroma folder]
     G --> H[In-process]
     G --> I[Localhost service]
     B --> J[Lexical only or review]

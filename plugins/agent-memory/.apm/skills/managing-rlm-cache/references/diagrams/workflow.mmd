@@ -2,7 +2,7 @@ flowchart TD
     Start([User Needs Logic]) --> Check{Is DB Built?}
     
     Check -- No --> Build[Run Ingest]
-    Build --> CmdBuild[/"python ../../scripts/ingest.py --full"/]
+    Build --> CmdBuild[/"python ../../scripts/distiller.py --profile NAME"/]
     CmdBuild -- "Chunk & Embed" --> DB[(Vector DB)]
     
     Check -- Yes --> Search[Run Query]
@@ -11,5 +11,5 @@ flowchart TD
     
     Result --> Refine{Good Enough?}
     Refine -- No --> Rebuild[Update Data]
-    Rebuild --> CmdUpdate[/"python ../../scripts/ingest.py --since 24"/]
+    Rebuild --> CmdUpdate[/"python ../../scripts/distiller.py --profile NAME --since 24"/]
     CmdUpdate --> DB

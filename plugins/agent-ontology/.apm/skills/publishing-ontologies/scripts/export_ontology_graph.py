@@ -56,7 +56,6 @@ from constants import (
     GRAPH_SCHEMA_VERSION,
 )
 from generate_learning_nodes import load_learning
-from learning_records import publish_learning
 from first_page import first_page_counts, humanize_id, worked_example
 from overrides import validate_overrides_doc
 from promotion import readiness_level
@@ -735,8 +734,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--assertions", help="override path to assertions.json")
     parser.add_argument("--overrides", help="override path to overrides.json (BAE/SME overrides)")
     parser.add_argument("--descriptions", help="optional JSON map of concept_id -> short description")
-    parser.add_argument("--learning-records", action="store_true",
-                        help="Prepare optional local education records on canonical area export")
     parser.add_argument("--out-json", help="override output path for ontology.graph.json")
     parser.add_argument("--out-html", help="override output path for standalone HTML report")
     parser.add_argument("--max-classification", default="internal", choices=sorted(EXPORT_CLASSIFICATIONS))
@@ -759,7 +756,7 @@ def _refresh_search_index(manifest: str | None, out_json: Path | None) -> str | 
     doc = load_yaml_file(Path(manifest))
     declared = (doc.get("paths") or {}).get("graph") if isinstance(doc, dict) else None
     graph_path = (area_dir / (declared or DEFAULT_PATHS["graph"])).resolve()
-    if out_json.resolve() != graph_path or not (area_dir / "outputs" / "search" / "claims.npz").exists():
+    if out_json.resolve() != graph_path or not (area_dir / "search-index" / "claims.npz").exists():
         return None
     script = Path(__file__).resolve().parents[2] / "querying-ontologies" / "scripts" / "semantic_index.py"
     if not script.is_file():
@@ -813,9 +810,6 @@ def main(argv: list[str] | None = None) -> int:
             print(f"export blocked by wave gate: {reason}", file=sys.stderr)
             return EXIT_ERRORS
     try:
-        if args.learning_records and (not args.manifest or args.out_json):
-            print("--learning-records requires the manifest graph destination", file=sys.stderr)
-            return EXIT_ERRORS
         io_paths = resolve_io_paths(args)
         if io_paths["ontology"] is None:
             print("Provide --manifest or --ontology", file=sys.stderr)
@@ -904,17 +898,9 @@ def main(argv: list[str] | None = None) -> int:
                 if kept_answers:
                     html_graph["answers"] = kept_answers
         io_paths["out_html"].write_text(render_html(html_graph), encoding="utf-8")
-    learning_status = None
-    if args.manifest and not args.out_json and io_paths["out_json"]:
-        try:
-            learning_status = publish_learning(Path(args.manifest).resolve().parent, graph, args.learning_records)
-        except (OSError, ValueError, TypeError, KeyError) as exc:
-            print(f"Learning records could not be prepared: {exc}", file=sys.stderr)
-            return EXIT_ERRORS
     search_index = _refresh_search_index(args.manifest, io_paths["out_json"])
     print(json.dumps({
         "ok": True,
-        **({"learning_records": learning_status} if learning_status else {}),
         **({"search_index": search_index} if search_index else {}),
         **({"answers_withheld": answers_withheld} if answers_withheld else {}),
         "nodes": len(graph["nodes"]),

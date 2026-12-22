@@ -11,7 +11,7 @@ project selected separately. These are links to canonical files, not copies.
 
 ## References
 
-Start with [workload and model selection](selection.md). Use [generic local workflows](local-indexes.md) with [local profile examples](examples/local-profiles.json). Read [how the scripts fit together](architecture.md) before changing them. The init, bootstrap and launch guides are for Chroma only.
+Start with [workload and model selection](selection.md). Use [generic local workflows](local-indexes.md) with [local profile examples](examples/local-profiles.json). Read [how the scripts fit together](architecture.md) before changing them. The launch guide is for Chroma servers only.
 
 - [references/acceptance-criteria.md](acceptance-criteria.md)
 - [references/dependencies.md](dependencies.md)
@@ -24,11 +24,8 @@ Start with [workload and model selection](selection.md). Use [generic local work
 - [references/stabilizers/README.md](stabilizers/README.md)
 - [references/stabilizers/vector_consistency_check.md](stabilizers/vector_consistency_check.md)
 - [references/vector-db-audit.md](vector-db-audit.md)
-- [references/vector-db-bootstrap-guide.md](vector-db-bootstrap-guide.md)
 - [references/vector-db-cleanup.md](vector-db-cleanup.md)
 - [references/vector-db-ingest.md](vector-db-ingest.md)
-- [references/vector-db-init-acceptance-criteria.md](vector-db-init-acceptance-criteria.md)
-- [references/vector-db-init.md](vector-db-init.md)
 - [references/vector-db-launch-acceptance-criteria.md](vector-db-launch-acceptance-criteria.md)
 - [references/vector-db-launch.md](vector-db-launch.md)
 - [references/vector-db-search-acceptance-criteria.md](vector-db-search-acceptance-criteria.md)
@@ -37,23 +34,30 @@ Start with [workload and model selection](selection.md). Use [generic local work
 
 ## Scripts and verification
 
-- [Workload selector](../scripts/select_vector.py)
-- [Local setup](../scripts/configure_local.py)
-- [Profile dispatcher](../scripts/vector.py)
-- [Backend interface](../scripts/backend.py)
-- [NumPy and SQLite backend](../scripts/local_store.py)
-- [Chroma backend](../scripts/chroma_backend.py) and [storage](../scripts/chroma_store.py)
-- [File discovery and reading](../scripts/project_files.py)
+See [what each one does](architecture.md#layers).
 
+- [scripts/select_vector.py](../scripts/select_vector.py)
+- [scripts/configure.py](../scripts/configure.py)
+- [scripts/migrate_profiles.py](../scripts/migrate_profiles.py)
+- [scripts/vector.py](../scripts/vector.py)
+- [scripts/ingest.py](../scripts/ingest.py)
+- [scripts/query.py](../scripts/query.py)
 - [scripts/audit_vector.py](../scripts/audit_vector.py)
 - [scripts/cleanup.py](../scripts/cleanup.py)
-- [scripts/constants.py](../scripts/constants.py)
-- [scripts/ingest.py](../scripts/ingest.py)
-- [scripts/ingest_code_shim.py](../scripts/ingest_code_shim.py)
-- [scripts/init.py](../scripts/init.py)
-- [scripts/query.py](../scripts/query.py)
-- [scripts/vector_config.py](../scripts/vector_config.py)
 - [scripts/vector_consistency_check.py](../scripts/vector_consistency_check.py)
+- [scripts/index.py](../scripts/index.py)
+- [scripts/backend.py](../scripts/backend.py)
+- [scripts/preparers.py](../scripts/preparers.py)
+- [scripts/embedders.py](../scripts/embedders.py)
+- [scripts/stores.py](../scripts/stores.py)
+- [scripts/store_exact.py](../scripts/store_exact.py)
+- [scripts/store_chroma.py](../scripts/store_chroma.py)
+- [scripts/vector_config.py](../scripts/vector_config.py)
+- [scripts/vector_types.py](../scripts/vector_types.py)
+- [scripts/project_files.py](../scripts/project_files.py)
+- [scripts/ingest_code_shim.py](../scripts/ingest_code_shim.py)
+- [scripts/console.py](../scripts/console.py)
+- [scripts/constants.py](../scripts/constants.py)
 
 ## Dependencies
 

@@ -1,17 +1,17 @@
 # Vector consistency check
 
-**Works with every backend.** See [how backends differ](../architecture.md#how-the-backends-differ).
+**Works with every backend.** See [the rules for every index](../architecture.md#rules-for-every-index).
 
-This check tests whether search still leads back to the right file. It searches for text you already have and looks for its source in the first three results. For project files it uses the facts in a folder of Markdown notes. For NumPy and SQLite it uses every record.
+This check tests whether search still leads back to the right file. It searches for text you already have and looks for its source in the first three results. It uses the indexed input itself.
 
 ## Run
 
 ```bash
-python3 scripts/vector_consistency_check.py --profile wiki --topic docs/   # project files
-python3 scripts/vector_consistency_check.py --profile handbook              # NumPy or SQLite
+python3 scripts/vector_consistency_check.py --profile wiki --only docs/    # one folder
+python3 scripts/vector_consistency_check.py --profile handbook              # everything
 ```
 
-`--topic` is a folder inside the consumer project. Each check runs one search, so start small. Nothing in the index is changed.
+`--only` limits the check to a file or folder in the project. Each check runs one search, so start small. Nothing in the index is changed.
 
 ## Results
 

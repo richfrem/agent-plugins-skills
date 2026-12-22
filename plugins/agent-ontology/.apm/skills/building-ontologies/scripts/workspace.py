@@ -68,8 +68,8 @@ DEFAULT_PATHS = {
     "assertions": "assertions.json",
     "overrides": "overrides.json",
     "review_log": "review-log.md",
-    "graph": "outputs/ontology.graph.json",
-    "report": "outputs/ontology.html",
+    "graph": "report/ontology.graph.json",
+    "report": "report/index.html",
     "aliases": "aliases.json",
     "file_state": "source_hashes.json",
 }
@@ -138,7 +138,7 @@ def init_workspace(
     if manifest_path.exists():
         return _preserve_existing_manifest(manifest_path, area_id, title, ignored)
     target_dir.mkdir(parents=True, exist_ok=True)
-    (target_dir / "outputs").mkdir(parents=True, exist_ok=True)
+    (target_dir / "report").mkdir(parents=True, exist_ok=True)
     try:
         rel_root: str | None = target_dir.relative_to(resolved_repo).as_posix()
     except ValueError:

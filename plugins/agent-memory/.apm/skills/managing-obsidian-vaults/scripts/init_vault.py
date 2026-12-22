@@ -47,6 +47,7 @@ DEFAULT_EXCLUSIONS = [
     "node_modules/",
     ".worktrees/",
     ".vector_data/",
+    "search-index/",
     ".git/",
     "venv/",
     "__pycache__/",

@@ -55,8 +55,8 @@ def _area(tmp_path: Path, claims: list[dict] | None = None, sources: tuple[str, 
             for c in claims
         ],
     }
-    (tmp_path / "outputs").mkdir(exist_ok=True)
-    (tmp_path / "outputs" / "ontology.graph.json").write_text(json.dumps(graph), encoding="utf-8")
+    (tmp_path / "report").mkdir(exist_ok=True)
+    (tmp_path / "report" / "ontology.graph.json").write_text(json.dumps(graph), encoding="utf-8")
     (tmp_path / "assertions.json").write_text(json.dumps({"assertions": claims}), encoding="utf-8")
     (tmp_path / "ontology.yaml").write_text("semantic: {entities: []}\n", encoding="utf-8")
     (tmp_path / "ontology-area.yaml").write_text("id: demo\nname: demo\n", encoding="utf-8")

@@ -28,8 +28,8 @@ def _write_area(tmp_path: Path) -> Path:
         "  sources: sources.yaml\n"
         "  assertions: assertions.json\n"
         "  overrides: overrides.json\n"
-        "  graph: outputs/ontology.graph.json\n"
-        "  report: outputs/ontology.html\n",
+        "  graph: report/ontology.graph.json\n"
+        "  report: report/index.html\n",
         encoding="utf-8",
     )
     (area / "ontology.yaml").write_text(

@@ -35,6 +35,7 @@ For an explicit ingest/query/audit request, use its mode directly.
 - Bind Chroma servers to `127.0.0.1`; never expose the service on public interfaces.
 - Use the selected adapter. Never edit backing files directly or substitute one NPZ format for another.
 - Audits are read-only. Preview cleanup and confirm deletion scope before applying changes.
+- Never put settings in an output or cache folder. Remove your own trial copies, backups and setup notes before finishing.
 - Report profile, affected files/chunks, failures and retrieval evidence.
 - Install this skill's locked dependencies only when requested. RLM and wiki skills are optional.
 
@@ -43,9 +44,9 @@ For an explicit ingest/query/audit request, use its mode directly.
 | Request | Read first |
 |---|---|
 | Choose storage, embedding model and inputs | [Decision trees](references/selection.md) and [retrieval design](references/rag_design_choices.md) |
-| Local NPZ / SQLite operations and consumer-owned formats | [Local indexes](references/local-indexes.md) |
-| How the scripts and backends fit together | [Architecture](references/architecture.md) |
-| Chroma profiles / dependencies | [Guided setup](references/interactive-setup.md), [initialize](references/vector-db-init.md), [bootstrap guide](references/vector-db-bootstrap-guide.md) |
+| Prepared JSONL records, or files another skill owns | [Prepared records](references/local-indexes.md) |
+| Where files go, settings and how the scripts fit together | [Architecture](references/architecture.md) |
+| Set up a project or install dependencies | [Guided setup](references/interactive-setup.md), [dependencies](references/dependencies.md) |
 | Index new or changed input, or rebuild | [Ingest](references/vector-db-ingest.md) |
 | Search | [Search](references/vector-db-search.md) |
 | Compare input with the index | [Audit](references/vector-db-audit.md) |
@@ -54,21 +55,17 @@ For an explicit ingest/query/audit request, use its mode directly.
 
 ## Quick start
 
-Inspect the consumer's settings first. Use `python3 scripts/select_vector.py --help` for new profiles.
-Use `scripts/configure_local.py` to preview or add NumPy and SQLite profiles.
-Every command works with any profile; its `backend` setting picks NumPy, SQLite or Chroma. Profiles without that setting use Chroma.
-Keep consumer-owned indexes in their native workflow.
-`scripts/vector.py` runs the same operations with JSON results and previews every write unless `--apply` is given.
+Always run `status` first. It prints the settings file, the index location, the model, the store and whether the index is ready.
 
 ```bash
-python3 scripts/init.py                                  # Chroma setup only
-python3 scripts/ingest.py --profile wiki --preview
-python3 scripts/ingest.py --profile wiki --since 24
+python3 scripts/vector.py status
+python3 scripts/ingest.py --profile wiki            # preview; add --apply to write
 python3 scripts/query.py "how does session memory persist" --profile wiki --limit 5
 python3 scripts/audit_vector.py --profile wiki
 ```
 
-Use existing `.agent/learning/vector_profiles.json` and configured manifests.
+**Where files go.** Ask the user only for the main project folder. Inside it, `vector_profiles.json` (settings), `vector_manifest.json` (files to index) and `vector_decision.json` (reasons) belong in Git. Indexes of every kind go in `search-index/`, which ignores itself.
+An existing `.agent/learning/vector_profiles.json` still works. For a new profile, run `select_vector.py`, then `configure.py`, and tell the user the full paths.
 RLM enrichment reads consumer cache data without importing another skill.
 For source discovery, use managing-rlm-cache first if it is installed and configured.
 
@@ -78,6 +75,6 @@ Confirm ingested files are retrievable through the intended profile and rerun it
 Read [retrieval criteria](references/vector-db-search-acceptance-criteria.md) and
 [recovery](references/vector-db-search-fallback-tree.md) before diagnosing missing results.
 
-[vector-db-init criteria](references/vector-db-init-acceptance-criteria.md) · [vector-db-launch criteria](references/vector-db-launch-acceptance-criteria.md)
+[vector-db-launch criteria](references/vector-db-launch-acceptance-criteria.md)
 
 Follow the [acceptance contract](references/acceptance-criteria.md); browse the [resource index](references/resource-index.md). Supplemental: [rag design choices](references/rag_design_choices.md) · [README](references/stabilizers/README.md) · [vector consistency check](references/stabilizers/vector_consistency_check.md). [Dependency setup](references/dependencies.md).

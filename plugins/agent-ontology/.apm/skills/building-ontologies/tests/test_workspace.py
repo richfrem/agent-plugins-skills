@@ -86,7 +86,7 @@ def test_locate_inside_git_ignored_dir(tmp_path: Path) -> None:
     rc_title, found_title = _run_ws("locate", "--repo", str(tmp_path), "--name", "Document validation")
     assert rc_title == 0
     assert found_title["id"] == "document-validation"
-    assert found_title["paths"]["report"] == "outputs/ontology.html"
+    assert found_title["paths"]["report"] == "report/index.html"
 
     rc_id, found_id = _run_ws("locate", "--repo", str(tmp_path), "--name", "document-validation")
     assert rc_id == 0

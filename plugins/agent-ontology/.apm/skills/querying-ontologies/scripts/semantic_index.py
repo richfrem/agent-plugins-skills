@@ -38,6 +38,7 @@ from typing import Any
 
 MODEL_NAME = "BAAI/bge-small-en-v1.5"
 INDEX_FORMAT = 2
+SEARCH_DIR = "search-index"
 INDEX_FILE = "claims.npz"
 QUESTIONS_FILE = "questions.npz"
 MODEL_CACHE = Path(os.environ.get("ONTOLOGY_MODEL_CACHE", Path.home() / ".cache" / "ontology-search"))
@@ -47,10 +48,10 @@ class IndexUnavailable(Exception):
     """The vector index or its model cannot be used; the message says why."""
 
 
-# Keep the derived index beside the other outputs unless told otherwise.
+# Keep local search files in one ignored folder, apart from the ontology and its report.
 def index_path(area_dir: Path, index_dir: Path | None = None, name: str = INDEX_FILE) -> Path:
     """Return the index file path for an area."""
-    return (index_dir or area_dir / "outputs" / "search") / name
+    return (index_dir or area_dir / SEARCH_DIR) / name
 
 
 # A text, visibility or model-name change gives a different digest.
@@ -193,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(description="Build the optional local vector indexes for claims and saved questions.")
     parser.add_argument("--manifest", required=True, type=Path)
-    parser.add_argument("--index-dir", type=Path, help="Default: <area>/outputs/search")
+    parser.add_argument("--index-dir", type=Path, help="Default: <area>/search-index")
     parser.add_argument("--download-model", action="store_true", help="Allow the public model to be downloaded once")
     args = parser.parse_args(argv)
     corpus, err = load_corpus(manifest=args.manifest)

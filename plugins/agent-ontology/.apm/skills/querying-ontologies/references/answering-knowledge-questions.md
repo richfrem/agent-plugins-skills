@@ -15,7 +15,7 @@ python3 scripts/query_ontology.py --manifest "$manifest" --op ask --query "$ques
   --also "$rewording_1" --also "$rewording_2" --json
 ```
 
-If the user asks about a learning topic, follow [learning context](embeddings.md#learning-context) when `learning_context` is present. A question match alone does not establish a fact.
+If the user asks about a learning topic, read the [learning cards](embeddings.md#learning-questions). A question match alone does not establish a fact.
 
 | `next_step` | Do this |
 |---|---|
@@ -75,7 +75,7 @@ See [assets/ontology-command.md](../assets/ontology-command.md) for a thin `/ont
 - **`matched`:** Use `matched_concept`, `relationships`, `assertions`, `related_nodes`, `source_categories`, and `flags`. Note `export_metadata` (`ontology_name`, `ontology_version`, `graph_mtime_utc`, `max_classification`, and whether `stale_graph` is `true`).
 - **`ambiguous`:** Review `candidates` (ranked exact canonical > exact alias > partial name > definition > evidence-only; kept separate from `related_nodes`). If the user's full question clearly selects one candidate, explain which candidate you selected and mention the other candidates; if genuinely ambiguous, ask the user which concept they meant.
 - **`no_match`:** State clearly that no concept or evidence in the knowledge area matched, suggest trying a broader term or checking the area's sources, and only consult external authoritative sources if helpful (clearly labeled as supplementary).
-- **`missing_inputs`:** Report the exact missing files (for example, `outputs/ontology.graph.json` not yet exported) and show the export command (`python3 ../publishing-ontologies/scripts/export_ontology_graph.py --manifest ...`). Route authorized output generation to `publishing-ontologies`.
+- **`missing_inputs`:** Report the exact missing files (for example, `report/ontology.graph.json` not yet exported) and show the export command (`python3 ../publishing-ontologies/scripts/export_ontology_graph.py --manifest ...`). Route authorized output generation to `publishing-ontologies`.
 
 ### Safety and boundary rules
 

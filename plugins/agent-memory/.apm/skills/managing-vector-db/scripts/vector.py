@@ -18,7 +18,7 @@ from typing import Any
 
 from backend import open_backend
 from console import EXPECTED_ERRORS, report_errors, show
-from constants import DEFAULT_LIMIT, consumer_project_root
+from constants import DEFAULT_LIMIT, consumer_project_root, profiles_path
 from ingest import add_sync_options, refuse_removed_flags, sync
 from vector_config import read_profiles
 
@@ -60,7 +60,7 @@ def status(only: str | None) -> dict[str, Any]:
                 result[name] = {**open_backend(name).status(), "decision": settings.get("decision")}
             except EXPECTED_ERRORS as exc:
                 result[name] = {"state": "error", "error": str(exc)}
-    return {"default_profile": data.get("default_profile"), "profiles": result}
+    return {"settings_file": str(profiles_path(consumer_project_root())), "default_profile": data.get("default_profile"), "profiles": result}
 
 
 def run(args: argparse.Namespace) -> Any:

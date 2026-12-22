@@ -365,7 +365,7 @@ def test_end_to_end_resume_two_sessions(tmp_path: Path) -> None:
     # First export via --manifest (reuses recorded paths)
     rc_e1, _, err_e1 = _run(EXPORTER, "--manifest", str(manifest))
     assert rc_e1 == 0, err_e1
-    graph1 = json.loads((area_dir / "outputs" / "ontology.graph.json").read_text(encoding="utf-8"))
+    graph1 = json.loads((area_dir / "report" / "ontology.graph.json").read_text(encoding="utf-8"))
     assert graph1["summary"]["stale_assertions_count"] == 0
 
     # Revise SRC-PROC-SIGN from v3 -> v4 in sources.yaml
@@ -384,8 +384,8 @@ def test_end_to_end_resume_two_sessions(tmp_path: Path) -> None:
     rc_loc2, out_loc2, _ = _run(WORKSPACE, "locate", "--repo", str(tmp_path), "--name", "document-validation")
     assert rc_loc2 == 0
     assert Path(json.loads(out_loc2)["manifest"]) == found_manifest
-    graph2 = json.loads((area_dir / "outputs" / "ontology.graph.json").read_text(encoding="utf-8"))
-    html2 = (area_dir / "outputs" / "ontology.html").read_text(encoding="utf-8")
+    graph2 = json.loads((area_dir / "report" / "ontology.graph.json").read_text(encoding="utf-8"))
+    html2 = (area_dir / "report" / "index.html").read_text(encoding="utf-8")
     assert graph2["summary"]["stale_assertions_count"] == 2
     n_v1 = next(n for n in graph2["nodes"] if n["id"] == "assertion:ASN-V1-POLICY")
     assert n_v1["needs_re_review"] is True
@@ -420,11 +420,11 @@ def test_exporter_embeds_aliases_into_graph_and_html(tmp_path: Path) -> None:
     )
     rc_e, _, err_e = _run(EXPORTER, "--manifest", str(manifest))
     assert rc_e == 0, err_e
-    graph = json.loads((area_dir / "outputs" / "ontology.graph.json").read_text(encoding="utf-8"))
+    graph = json.loads((area_dir / "report" / "ontology.graph.json").read_text(encoding="utf-8"))
     node = next(n for n in graph["nodes"] if n["id"] == "guard:G-SIGNATURE-REQUIRED")
     assert node["aliases"] == ["Signature Guard"]
     assert node["weak_aliases"] == ["SigCheck"]
-    html = (area_dir / "outputs" / "ontology.html").read_text(encoding="utf-8")
+    html = (area_dir / "report" / "index.html").read_text(encoding="utf-8")
     assert '"Signature Guard"' in html
     assert "provenance" in graph["summary"]
     assert graph["overview"]["title"] == "Alias Export"

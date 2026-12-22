@@ -12,7 +12,7 @@ For skill paths and installation, do [migrating-from-agent-memory.md](migrating-
 | In the older area | After the upgrade |
 |---|---|
 | `ontology.yaml`, `sources.yaml`, `assertions.json`, `overrides.json` | Unchanged |
-| `outputs/ontology.graph.json`, `outputs/ontology.html` | Same paths, regenerated |
+| The graph and report named in `ontology-area.yaml` | Same paths, regenerated |
 | No `node-kinds.json` | Created by `finalize` |
 | `titles.json` missing or short | Extended by `finalize`; existing labels can change, so review the diff |
 | `qa_catalogue.json` | Moved to `answers.json` |

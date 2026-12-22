@@ -34,7 +34,6 @@ from typing import Any
 
 import query_ontology as q
 import semantic_index
-from learning_records import learning_handoff
 
 STRATEGIES = ("lexical", "semantic", "hybrid")
 # Cosine below this is dropped. It removes most unrelated claims, not all, so a hit is only a lead.
@@ -195,7 +194,6 @@ def load_corpus(
     superseded = set(assertions) - set(claims)
     fields = {aid: _claim_fields(aid, a, labels, aliases) for aid, a in claims.items()}
     return {
-        "learning_context": learning_handoff(mpath.parent, graph),
         "manifest": mpath, "ceiling": ceiling, "sources": sources, "claims": claims, "labels": labels,
         "superseded": superseded,
         "overridden": {nid for nid, n in nodes.items() if n.get("has_human_override")},

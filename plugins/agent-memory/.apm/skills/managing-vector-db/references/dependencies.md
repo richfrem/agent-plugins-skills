@@ -9,28 +9,16 @@
 
 ## Ownership
 
-Selection uses only Python's standard library. Generic NPZ and SQLite profiles use `requirements-local.in` and the compiled `requirements-local.txt` (FastEmbed and NumPy). Use Python 3.13. SQLite uses the standard library. Consumer-owned formats use their own approved dependencies.
+Use Python 3.13. Choosing and configuring a store need only the standard library. This skill owns its requirement lists, and no other skill imports them. APM copies the skill but does not install Python packages.
 
-The following install, validation and troubleshooting steps apply only to Chroma profiles. Never require Chroma for another backend.
-
-This skill owns its requirements.in and compiled requirements.txt. The original
-agent-memory vector dependency set and its version floors are preserved here.
-No requirement file imports a sibling skill's requirements. APM copies the skill
-but does not install its Python dependencies.
-
-| Runtime purpose | Distribution or runtime |
+| Purpose | Package |
 |---|---|
-| Persistent vector collections / local store | chromadb |
-| Parent-child documents and chunking | langchain-core, langchain-text-splitters |
-| Chroma adapter | langchain-chroma |
-| Embedding adapter/model runtime | langchain-huggingface, sentence-transformers, einops |
-| Storage compatibility interfaces | langchain, langchain-classic, langchain-community |
-| Metadata/frontmatter validation | python-frontmatter, pydantic and pydantic-settings |
-| Local SQLite engine | Python's sqlite3 runtime; not a pip sqlite3 package |
-
-The lockfile also includes all transitive packages and original security floors.
-LangChain Core and Classic are explicit intent declarations because the scripts
-import them directly; their existing locked versions were preserved.
+| Vectors and NumPy store | numpy |
+| Splitting project files | langchain-text-splitters |
+| Default model library | fastembed |
+| Optional model library, adds PyTorch | sentence-transformers |
+| Chroma store | chromadb |
+| SQLite store | Python's own sqlite3 |
 
 ## Install and regenerate
 
@@ -60,7 +48,7 @@ uv pip compile requirements-local.in -c requirements.txt -o requirements-local.t
 
 ## SQLite runtime
 
-SQLite support is supplied with the Python interpreter and checked by Chroma.
+This section matters only for Chroma, which checks the SQLite version supplied with Python.
 Do not add a nonexistent pip sqlite3 dependency or silently swap modules. Inspect
 the interpreter and Chroma import before configuring a database:
 

@@ -7,6 +7,8 @@ description: "Query ontologies, discover business rules, reconstruct workflows a
 
 Retrieve evidence, answer competency questions, trace dependencies, discover business rules, reconstruct workflows and analyze legacy modernization against an ontology area.
 
+Generated files go in the area folder: `report/` for the graph and page, `search-index/` for local search files. An existing area keeps the paths in its `ontology-area.yaml`. Create no other folders.
+
 ## Contents
 - [Constraints](#constraints) • [Workflow](#workflow) • [Quick start](#quick-start) • [Verification](#verification) • [References](#references)
 
@@ -32,7 +34,7 @@ Retrieve evidence, answer competency questions, trace dependencies, discover bus
 3. If missing or stale, synthesize strictly from `query_ontology.py` (for viewer-copied requests, pass `--request` and check `export_fingerprint`), citing source revision, locator and claim ID. Respect human overrides and contrary evidence.
 4. Save the answer only when asked, following [caching-answers.md](references/caching-answers.md). Never overwrite a `validated` entry.
 
-For definitions, taxonomy and conceptual layers, check the optional [learning context](references/embeddings.md#learning-context). Keep educational matches separate from supporting claim IDs.
+For definitions, taxonomy and conceptual layers, read the [learning cards](references/embeddings.md#learning-questions). Keep educational matches separate from supporting claim IDs.
 
 ## Quick start
 Owned scripts live in `scripts/` (shared core utilities `constants.py`, `yaml_loader.py`, `validate_ontology.py`, `assertions.py`, `overrides.py`, `workspace.py`, `discovery_sources.py` are resolved from sibling `../building-ontologies/scripts/` without loading `building-ontologies/SKILL.md`):

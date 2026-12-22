@@ -7,6 +7,8 @@ description: "Publish ontology JSON, HTML and D3 visualizations, verify downstre
 
 Generate default JSON graph exports, offline HTML/D3 reports and learning pages, verify downstream consumer compatibility, and produce scoped semantic/SQL releases and federation mappings.
 
+Generated files go in the area folder: `report/` for the graph and page, `search-index/` for local search files. An existing area keeps the paths in its `ontology-area.yaml`. Create no other folders.
+
 ## Contents
 - [Constraints](#constraints) • [Workflow](#workflow) • [Quick start](#quick-start) • [Verification](#verification) • [References](#references)
 
@@ -27,8 +29,7 @@ Generate default JSON graph exports, offline HTML/D3 reports and learning pages,
 ### Search indexes (optional)
 - **First time:** offer it once, when users ask questions in words the area does not use. With the user's agreement, set it up as described in `querying-ontologies` (`querying-ontologies` → references/embeddings.md).
 - **After that:** every export of the area's own graph refreshes the existing claim and saved-question indexes. Report `search_index` from the output. A failed refresh never fails the export; searches fall back to keywords.
-- For educational search follow [learning record publication](references/report-viewer.md#local-learning-records). The optional `--learning-records` projection is independent of the native claim and question archives.
-- Never include `outputs/search/` in a release.
+- Never include `search-index/` in a release.
 
 ### Viewer report steps
 1. For supplied exports, read as delivered; for a pending merge, finalize in `building-ontologies` first.

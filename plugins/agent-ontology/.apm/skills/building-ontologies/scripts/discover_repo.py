@@ -36,7 +36,7 @@ from typing import Any
 
 SKIP_DIRS = frozenset({
     ".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build",
-    ".terraform", ".terragrunt-cache", "coverage", ".pytest_cache", "temp", "outputs",
+    ".terraform", ".terragrunt-cache", "coverage", ".pytest_cache", "temp", "outputs", "search-index",
 })
 METADATA_FILES = frozenset({
     "README.md", "AGENTS.md", "CLAUDE.md", "package.json", "pyproject.toml",

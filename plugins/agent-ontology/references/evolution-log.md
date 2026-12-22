@@ -77,3 +77,11 @@ CI does not run this plugin's skill tests, so these went unnoticed.
 - **Cause:** the tests used fixed numbers of tabs and headings, and the page later gained tabs. The failing heading count also hid a second failure: a code comment contained the banned word `innerHTML`.
 - **Fix:** with the owner's approval, the tests now check that each tab matches its panel and has one main heading. The comment was reworded; the `innerHTML` check is unchanged.
 - **Lesson:** test the relationship, not a fixed count. After fixing one failed assertion, run the test again, because later assertions had not run.
+
+## 2026-12-22: one folder per purpose
+
+- **Problem:** `outputs/` mixed the shareable report with private search files, trial copies and backups. A second learning index added more files for a few short cards.
+- **Fix:** an area now has three parts. The top level holds the files people maintain. `report/` holds the generated graph and page. `search-index/` holds local search files and ignores itself in git. The learning index is removed; agents read the cards from the graph.
+- **Migration:** areas that name their own graph and report paths keep working. Move `outputs/search/*.npz` to `search-index/`, or build them again.
+- **Changed checks:** only the expected paths in tests of the defaults.
+- **Lesson:** group files by purpose, not by the tool that made them, and do not index something small enough to read.

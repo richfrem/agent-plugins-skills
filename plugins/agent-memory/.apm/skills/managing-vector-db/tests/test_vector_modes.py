@@ -161,6 +161,38 @@ class VectorModes(unittest.TestCase):
         self.assertEqual((data["version"], data["default_profile"]), (3, "p"))
         self.assertEqual(data["profiles"]["p"]["embedder"]["revision"], "e9b6763023c676ca8431644204f50c2b100d9aab")
 
+    def test_settings_may_sit_beside_the_project_files(self) -> None:
+        """Use a visible settings file, find it from a subfolder, name it in status, and refuse two."""
+        visible = self.root / "vector_profiles.json"
+        visible.write_text('{"version":3,"profiles":{}}')
+        (self.root / "sub").mkdir()
+        env = {k: v for k, v in os.environ.items() if k != PROJECT_ROOT_ENV}
+        command = [sys.executable, str(SCRIPTS / "vector.py"), "status"]
+        done = subprocess.run(command, cwd=self.root / "sub", env=env, check=True, capture_output=True, text=True)
+        self.assertEqual(json.loads(done.stdout)["settings_file"], str(visible.resolve()))
+        hidden = self.root / PROFILE_PATH
+        hidden.parent.mkdir(parents=True)
+        hidden.write_text(visible.read_text())
+        done = subprocess.run(command, cwd=self.root, env=env, capture_output=True, text=True)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("Two settings files found", done.stderr)
+
+    def test_paths_default_to_one_layout(self) -> None:
+        """Choosing the project folder is enough: settings are visible and the index is ignored by Git."""
+        for kind, options, index in [(SNAPSHOT, {}, "search-index/notes.npz"),
+                                     (COLLECTION, {"search": "filtered-ann"}, "search-index/docs")]:
+            files = kind == COLLECTION
+            inputs = self.inputs | options | ({"input": FILES} if files else {})
+            (self.root / "vector_decision.json").write_text(json.dumps(recommend(argparse.Namespace(**inputs))))
+            command = [sys.executable, str(SCRIPTS / "configure.py"), "--profile", Path(index).stem, "--apply",
+                       *([] if files else ["--input", self.source.name])]
+            env = {**os.environ, PROJECT_ROOT_ENV: str(self.root)}
+            done = subprocess.run(command, env=env, check=True, capture_output=True, text=True)
+            self.assertEqual(json.loads(done.stdout)["settings"]["store"]["path"], index)
+        self.assertEqual(sorted(path.name for path in self.root.glob("vector_*")),
+                         ["vector_decision.json", "vector_manifest.json", "vector_profiles.json"])
+        self.assertEqual((self.root / "search-index/.gitignore").read_text(), "*\n")
+
     def test_registry_refuses_unknown_names(self) -> None:
         """Name the choices."""
         with self.assertRaisesRegex(ValueError, "Choose one of a, b"):

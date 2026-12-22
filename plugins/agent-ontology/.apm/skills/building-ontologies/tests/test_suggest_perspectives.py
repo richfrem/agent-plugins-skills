@@ -68,3 +68,13 @@ def test_viewer_warnings() -> None:
     msgs = viewer_warnings(bad)
     assert any("reserved" in m for m in msgs) and any("unknown families" in m for m in msgs)
     assert any("needs a string" in m for m in msgs) and any("unknown family `wat`" in m for m in msgs)
+
+
+def test_graph_path_comes_from_the_manifest(tmp_path) -> None:
+    from suggest_perspectives import resolve_graph
+
+    manifest = tmp_path / "ontology-area.yaml"
+    manifest.write_text("id: demo\npaths: {graph: elsewhere/graph.json}\n")
+    assert resolve_graph(str(manifest), None) == tmp_path.resolve() / "elsewhere" / "graph.json"
+    manifest.write_text("id: demo\n")
+    assert resolve_graph(str(manifest), None) == tmp_path.resolve() / "report" / "ontology.graph.json"

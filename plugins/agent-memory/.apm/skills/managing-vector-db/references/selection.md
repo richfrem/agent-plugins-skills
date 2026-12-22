@@ -14,7 +14,7 @@ When a user already has a complete profile, skip the decision script unless comp
 1. What should a successful search find? Collect a representative question, a paraphrase, an exact identifier and a near miss. Does the task need meaning or only exact words?
 2. Which project, profile, folders, files or approved structured records should be imported? Identify exclusions, allowed classifications, stable IDs and the unit to return. Preview eligible counts and representative IDs. Never feed unfiltered exports or saved answers into an evidence collection.
    Ask what the user expects from the report that is absent from its claims. Inventory definitions, explanatory cards and alternate question wordings separately. One saved answer can have multiple search phrases. Measure actual passages per collection and combined memory. Do not assume an existing index covers all visible content.
-3. Where should each index live? Resolve the absolute input and output paths, distinguish a persistent checkout from temporary storage, check existing ownership and ignore rules. Keep derived data outside the intake scope and release bundles. Separate profiles by access boundary. A group filter is not authorization.
+3. Which is the main project folder? Settings go at its top and indexes in `search-index/`, so ask about other paths only if the user objects. Never use a temporary or output folder. Separate profiles by access boundary. A group filter is not authorization.
 4. Estimate passage count after splitting, typical token length, languages, hardware, memory available for the matrix after model and runtime overhead, and latency goal. For uncertain sizes sample first. Never infer a hard limit from document count.
 5. How often do records change? Can a single writer refresh after publication, or must edits be transactional? Ask about simultaneous writers, SQL joins, exact ranking, approximate search, offline operation and permitted model downloads.
 6. Preview the proposed backend, model, provider, revision, inputs, destination, dependencies and refresh trigger. Preserve existing choices unless migration was requested. Resolve collisions before writes. Never silently change a model in a populated index.
@@ -43,7 +43,7 @@ Choose the retrieval task and model independently of storage. For short English 
 | [Multilingual E5 large](https://huggingface.co/intfloat/multilingual-e5-large) | 1024 | Check model memory, language coverage and query versus passage prefixes |
 | [Nomic Embed Text v1.5](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5) | 768 | Confirm effective tokenizer limit in the deployed runtime and search task prefixes |
 
-Review license, model revision, actual provider support and offline availability. LangChain integrates the legacy Chroma workflow with sentence-transformers. The local adapters use FastEmbed. Matching model names do not guarantee compatible tokenizer settings, pooling or vector dimensions. Update the profile revision and rebuild when any of these change.
+Review license, model revision, actual provider support and offline availability. Both model libraries work with every store. Matching model names do not guarantee compatible tokenizer settings, pooling or vector dimensions. The index records all of these, and must be rebuilt when one changes.
 
 ## Record and verify
 
@@ -52,9 +52,9 @@ Run from the skill directory. Use the measured count and a conservative matrix b
 ```sh
 python3 scripts/select_vector.py --language english --passage short --matching paraphrases \
   --records 2000 --matrix-mib 64 --updates batch --access single-writer \
-  --search exact --deployment local-only
+  --search exact --deployment local-only --input files --save "$PROJECT/vector_decision.json"
 ```
 
-Use `--help` for alternatives. Add `--save PATH` to create a new decision JSON in an existing private directory. Store per profile and reload its inputs on resume. This recommendation does not activate a profile. Keep input and destination in the operational profile or consumer manifest. A review outcome blocks automatic setup.
+Use `--help` for alternatives. `--save` writes a new decision file; keep it in the project folder, and use a different name for a second profile. This recommendation does not activate a profile. Keep input and destination in the operational profile or consumer manifest. A review outcome blocks automatic setup.
 
 Compare keyword, semantic and hybrid results on the same held-out questions and top-k budget. Review relevant hits, missed facts, wrong matches, unsupported answers, cold latency and refresh cost. A similar saved question needs scope and evidence checks before reuse. If a pilot fails, keep the existing configuration.

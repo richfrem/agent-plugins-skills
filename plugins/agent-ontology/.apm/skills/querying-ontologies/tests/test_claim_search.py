@@ -19,7 +19,7 @@ def _many(tmp_path: Path) -> Path:
     claims.append(_claim("A4", "resource:Cache", "resource:Store", "s2", "retry limit"))
     manifest = _area(tmp_path, claims=claims)
     # Turn A4 into a literal-value claim, as the exporter writes one.
-    graph_path = tmp_path / "outputs" / "ontology.graph.json"
+    graph_path = tmp_path / "report" / "ontology.graph.json"
     graph = json.loads(graph_path.read_text())
     graph["edges"] = [e for e in graph["edges"] if e["assertion_id"] != "A4"]
     for record in [*graph["nodes"], *claims]:

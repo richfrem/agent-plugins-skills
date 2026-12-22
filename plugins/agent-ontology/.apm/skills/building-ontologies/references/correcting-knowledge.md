@@ -56,7 +56,7 @@ Reuse existing workspace, assertion, provenance, and review tooling (`scripts/wo
 
 ## 5. Regenerate, Re-Query, and Verify Before/After
 
-1. Validate the ontology and assertions, then regenerate `outputs/ontology.graph.json` and `outputs/ontology.html` via:
+1. Validate the ontology and assertions, then regenerate `report/ontology.graph.json` and `report/index.html` via:
    ```bash
    python3 ../publishing-ontologies/scripts/export_ontology_graph.py --manifest <path/to/ontology-area.yaml>
    ```

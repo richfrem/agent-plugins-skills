@@ -5,7 +5,9 @@ Uses only the standard library. Installs nothing, builds nothing and never chang
 Key Input Dependencies: a decision saved by select_vector.py and the consumer's profiles file.
 
 Usage:
-    python3 configure.py --decision FILE --profile NAME --input PATH --index PATH [--collection NAME] [--apply]
+    python3 configure.py --profile NAME [--input PATH] [--decision FILE] [--index PATH] [--collection NAME] [--apply]
+
+Paths are relative to the project folder. Prepared records need --input; everything else has a default there.
 
 Script/Function Index:
     assemble       build the profile
@@ -22,13 +24,14 @@ from pathlib import Path
 from typing import Any
 
 from constants import (
-    COLLECTION, FILES, MODEL_PINS, PROFILE_PATH, PROFILE_SCHEMA, PROFILE_VERSION, STORE_SUFFIX, consumer_project_root,
+    COLLECTION, DECISION_NAME, FILES, INDEX_FOLDER, MANIFEST_NAME, MODEL_PINS, PROFILE_SCHEMA, PROFILE_VERSION, STORE_SUFFIX, consumer_project_root, profiles_path,
 )
 from vector_config import read_profiles
 
 DEFAULT_MANIFEST = {
     "description": "Files to index", "include": ["./"],
-    "exclude": [".git/", ".agent/", ".vector_data/", "__pycache__/", "node_modules/"],
+    "exclude": [".git/", ".agent/", ".vector_data/", f"{INDEX_FOLDER}/", "__pycache__/", "node_modules/",
+                "vector_profiles.json", MANIFEST_NAME, DECISION_NAME],
     "extensions": [".md", ".py", ".js", ".ts", ".xml", ".sql", ".json"]}
 
 
@@ -49,7 +52,10 @@ def assemble(args: argparse.Namespace, root: Path) -> dict[str, Any]:
     if (provider, model) not in MODEL_PINS:
         raise ValueError(f"No pinned files for {model} with {provider}")
     files = decision.get("input") == FILES
-    source, index = inside(root, args.input, "--input"), inside(root, args.index, "--index")
+    if not files and not args.input:
+        raise ValueError("Prepared records need --input, the JSONL file to index")
+    source = inside(root, args.input or MANIFEST_NAME, "--input")
+    index = inside(root, args.index or f"{INDEX_FOLDER}/{args.profile}{STORE_SUFFIX.get(kind, '')}", "--index")
     if not files and not (root / source).is_file():
         raise ValueError(f"Records not found: {source}")
     if kind in STORE_SUFFIX and Path(index).suffix != STORE_SUFFIX[kind]:
@@ -75,12 +81,13 @@ def git_advice(root: Path, index: str) -> list[str]:
         return {0: True, 1: False}.get(done.returncode)
 
     advice = []
-    if ignored(index) is False or ignored(f"{index}/x") is False and not Path(index).suffix:
+    if Path(index).parts[0] != INDEX_FOLDER and (ignored(index) is False or ignored(f"{index}/x") is False and not Path(index).suffix):
         folder = Path(index).parent.as_posix()
         advice.append(f"Git does not ignore the index. Add this to .gitignore: "
                       f"{(folder if Path(index).suffix and folder != '.' else index)}/".replace("./", "", 1))
-    if ignored(PROFILE_PATH.as_posix()):
-        advice.append(f"Git ignores {PROFILE_PATH}. Commit it, because it is the only record of these choices")
+    settings = profiles_path(root).relative_to(root).as_posix()
+    if ignored(settings):
+        advice.append(f"Git ignores {settings}. Commit it, because it is the only record of these choices")
     return advice
 
 
@@ -101,7 +108,7 @@ def write_json(path: Path, data: dict[str, Any], previous: bytes | None) -> None
 
 def add(args: argparse.Namespace, root: Path) -> dict[str, Any]:
     """Preview the profile, or add it."""
-    path = root / PROFILE_PATH
+    path = profiles_path(root)
     previous = path.read_bytes() if path.exists() else None
     data = json.loads(previous) if previous else {"version": PROFILE_SCHEMA, "profiles": {}}
     if data.get("version") != PROFILE_SCHEMA:
@@ -121,6 +128,10 @@ def add(args: argparse.Namespace, root: Path) -> dict[str, Any]:
         if creates:
             write_json(manifest, DEFAULT_MANIFEST, None)
         write_json(path, data, previous)
+        ignore = root / INDEX_FOLDER / ".gitignore"
+        if Path(entry["store"]["path"]).parts[0] == INDEX_FOLDER and not ignore.exists():
+            ignore.parent.mkdir(exist_ok=True)
+            ignore.write_text("*\n", encoding="utf-8")
     return {"path": str(path), "profile": args.profile, "settings": entry, "creates_manifest": creates,
             "advice": git_advice(root, entry["store"]["path"]), "applied": args.apply}
 
@@ -128,10 +139,10 @@ def add(args: argparse.Namespace, root: Path) -> dict[str, Any]:
 def main() -> None:
     """Add one profile."""
     parser = argparse.ArgumentParser(description="Add a vector profile from a saved decision")
-    parser.add_argument("--decision", required=True, help="File saved by select_vector.py, inside the project")
+    parser.add_argument("--decision", default=DECISION_NAME, help=f"Saved by select_vector.py; default: {DECISION_NAME}")
     parser.add_argument("--profile", required=True)
-    parser.add_argument("--input", required=True, help="Manifest for project files, or a JSONL file of records")
-    parser.add_argument("--index", required=True, help="New .npz or .sqlite file, or a folder for Chroma")
+    parser.add_argument("--input", help=f"JSONL file of records, or a manifest of project files; default: {MANIFEST_NAME}")
+    parser.add_argument("--index", help=f"New .npz or .sqlite file, or a Chroma folder; default: {INDEX_FOLDER}/PROFILE")
     parser.add_argument("--collection", help="Chroma collection; default: the profile name")
     parser.add_argument("--no-text", action="store_true", help="Records only: keep passage text out of the index")
     parser.add_argument("--apply", action="store_true", help="Write. Without it, only preview")

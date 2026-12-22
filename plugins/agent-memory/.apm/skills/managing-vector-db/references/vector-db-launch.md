@@ -31,9 +31,9 @@ curl -sf http://127.0.0.1:8110/api/v2/heartbeat > /dev/null && echo "ChromaDB ru
 1. **Check Existing Service**: Query heartbeat to confirm port 8110 availability.
 2. **Launch Daemon**: Start ChromaDB background server binding strictly to localhost:
    ```bash
-   chroma run --host 127.0.0.1 --port 8110 --path "$AGENT_MEMORY_PROJECT_ROOT/.vector_data" &
+   chroma run --host 127.0.0.1 --port 8110 --path "$AGENT_MEMORY_PROJECT_ROOT/search-index/wiki" &
    ```
-   Replace `.vector_data` with the profile's `chroma_data_path`. Parent passages are stored there too, so both must match.
+   Use the profile's `store.path`. The two must match.
 3. **Verify Heartbeat**: Poll heartbeat endpoint until healthy.
 4. **Report Status**: State daemon PID, host binding, port, and storage path.
 
@@ -47,12 +47,12 @@ curl -sf http://127.0.0.1:8110/api/v2/heartbeat
 
 ## Troubleshooting
 
-- `ChromaDB server ... is not reachable`: Start the server, or set `chroma_host` to an empty string to work in process. Commands never switch stores on their own.
+- `ChromaDB server ... is not reachable`: Start the server, or remove `store.host` from the profile to work in process. Commands never switch stores on their own.
 - `chroma: command not found`: Ensure dependencies are installed in virtualenv.
 - `Port 8110 already in use`: Check running process with `lsof -i :8110`.
-- `Permission Denied`: Confirm write access to the profile's `chroma_data_path`.
+- `Permission Denied`: Confirm write access to the profile's `store.path`.
 
 ## References
 
 - [acceptance-criteria.md](vector-db-launch-acceptance-criteria.md) — Acceptance criteria for vector database launch and lifecycle.
-- [vector-db-bootstrap-guide.md](vector-db-bootstrap-guide.md) — Initialization manual and configuration details.
+- [interactive-setup.md](interactive-setup.md) — Setup and settings.

@@ -82,7 +82,7 @@ def test_hidden_source_blocks_before_the_index_is_used(tmp_path: Path) -> None:
 
 def test_superseded_claims_are_neither_indexed_nor_returned(tmp_path: Path) -> None:
     manifest = _area(tmp_path)
-    path = tmp_path / "outputs" / "ontology.graph.json"
+    path = tmp_path / "report" / "ontology.graph.json"
     graph = json.loads(path.read_text())
     next(n for n in graph["nodes"] if n["id"] == "assertion:A1")["superseded_by_override"] = "O1"
     path.write_text(json.dumps(graph))

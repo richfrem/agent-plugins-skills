@@ -18,11 +18,11 @@ For the [selector](selection.md), verify an exact-only case, an incompatible com
 
 The following criteria apply to the original Chroma commands.
 
-- [Initialization](vector-db-init-acceptance-criteria.md)
+- [Setup](interactive-setup.md)
 - [Search and database sovereignty](vector-db-search-acceptance-criteria.md)
 - [Server lifecycle](vector-db-launch-acceptance-criteria.md)
 
-The consumer's .agent/learning/vector_profiles.json remains the operational profile location.
+The project's `vector_profiles.json` is the only settings file. An existing `.agent/learning/vector_profiles.json` still works, and having both is refused.
 
 ## Evidence
 

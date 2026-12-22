@@ -85,7 +85,7 @@ from constants import (
 MANIFEST_FILENAME = "ontology-area.yaml"
 DEFAULT_AREA_PATHS = {
     "ontology": "ontology.yaml", "sources": "sources.yaml", "assertions": "assertions.json",
-    "graph": "outputs/ontology.graph.json", "report": "outputs/ontology.html",
+    "graph": "report/ontology.graph.json", "report": "report/index.html",
 }
 # Steps that `finalize` runs and, inside a wave, records.
 FINALIZE_STEPS = ("kinds_titles", "validate", "audit_graph", "audit_relationships", "export")

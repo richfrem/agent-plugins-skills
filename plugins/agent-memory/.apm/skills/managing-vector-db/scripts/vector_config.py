@@ -16,8 +16,8 @@ from pathlib import Path
 from typing import Any
 
 from constants import (
-    COLLECTION, FASTEMBED, FILES, LONG, MODEL_OPTIONS, PROFILE_PATH, PROFILE_SCHEMA, RECORDS, SENTENCE_TRANSFORMERS,
-    consumer_project_root,
+    COLLECTION, FASTEMBED, FILES, LONG, MODEL_OPTIONS, PROFILE_SCHEMA, RECORDS, SENTENCE_TRANSFORMERS,
+    PROFILE_PATH, consumer_project_root, profiles_path,
 )
 
 PARTS = ("source", "embedder", "store")
@@ -72,9 +72,9 @@ def convert(old: dict[str, Any]) -> dict[str, Any]:
 
 def read_profiles(root: Path) -> dict[str, Any]:
     """Return the profiles file with every profile in version 3 form."""
-    path = root / PROFILE_PATH
+    path = profiles_path(root)
     if not path.is_file():
-        raise ValueError(f"Vector profiles not found at {path}")
+        raise ValueError(f"Vector profiles not found at {path} or {root / PROFILE_PATH}")
     data = json.loads(path.read_text(encoding="utf-8"))
     if int(data.get("version", 0)) > PROFILE_SCHEMA:
         raise ValueError(f"{path} was written by a newer version of this skill")

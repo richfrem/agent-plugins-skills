@@ -30,7 +30,7 @@ def test_locations(tmp_path: Path) -> None:
              "established_by": "parser", "cq_ids": ["CQ1"]}
     graph = build_graph(json.loads((manifest.parent / "ontology.yaml").read_text()), {"SRC-1": source}, [claim],
                         max_classification="internal", omit_restricted=True)
-    (manifest.parent / "outputs/ontology.graph.json").write_text(json.dumps(graph))
+    (manifest.parent / "report/ontology.graph.json").write_text(json.dumps(graph))
     (manifest.parent / "sources.yaml").write_text(json.dumps({"sources": [source]}))
     result = query.query_knowledge_area("Example", manifest=manifest, concept_id="capability:Example")
     row = result["source_locations"][0]

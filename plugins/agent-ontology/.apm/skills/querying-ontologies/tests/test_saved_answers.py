@@ -47,7 +47,7 @@ def _top(manifest: Path, question: str = "What does the widget need?") -> dict:
 
 
 def _regraph(tmp_path: Path, change) -> None:
-    path = tmp_path / "outputs" / "ontology.graph.json"
+    path = tmp_path / "report" / "ontology.graph.json"
     graph = json.loads(path.read_text())
     change(graph)
     path.write_text(json.dumps(graph))
@@ -110,7 +110,7 @@ def test_reclassified_source_hides_the_answer(tmp_path: Path, model: list[str]) 
     assert packet["saved_answers"]["withheld"] == 1
     assert "zebra" not in json.dumps(packet) and "Q1" not in json.dumps(packet)
     saved_answers.refresh_questions(load_corpus(manifest)[0])
-    with np.load(tmp_path / "outputs" / "search" / "questions.npz", allow_pickle=False) as data:
+    with np.load(tmp_path / "search-index" / "questions.npz", allow_pickle=False) as data:
         assert not any("Q1" in str(data[k]) for k in data.files)
     clash = saved_answers.save_answer(_entry("Q9", claims=["A2"]), manifest)
     assert not clash["ok"] and "Q1" not in clash["message"]

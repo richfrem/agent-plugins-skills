@@ -29,8 +29,8 @@ paths:
   sources: sources.yaml
   assertions: assertions.json
   review_log: review-log.md
-  graph: outputs/ontology.graph.json
-  report: outputs/ontology.html
+  graph: report/ontology.graph.json
+  report: report/index.html
 ```
 
 ## Discovery and Git-ignored roots

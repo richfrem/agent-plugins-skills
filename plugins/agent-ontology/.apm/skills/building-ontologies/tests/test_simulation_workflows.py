@@ -166,7 +166,7 @@ class Wave:
     def export(self) -> None:
         """Run and record the gated export."""
         self.run("export_ontology_graph.py", "--manifest", self.manifest, "--require-wave")
-        self.record("export", self.area / "outputs/ontology.graph.json", self.area / "outputs/ontology.html")
+        self.record("export", self.area / "report/ontology.graph.json", self.area / "report/index.html")
 
     # Confirm the wave is finished.
     def assert_complete(self) -> None:
@@ -302,7 +302,7 @@ def test_spreadsheet_wave_keeps_rows_out(wave: Wave) -> None:
     wave.export()
     wave.assert_complete()
     assert wave.claims()[0]["authority_role"] == "configuration"
-    for name in ("ontology.yaml", "assertions.json", "sources.yaml", "outputs/ontology.graph.json"):
+    for name in ("ontology.yaml", "assertions.json", "sources.yaml", "report/ontology.graph.json"):
         assert "ROW-SENTINEL-77" not in (wave.area / name).read_text(encoding="utf-8")
 
 

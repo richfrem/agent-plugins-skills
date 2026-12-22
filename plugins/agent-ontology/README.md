@@ -102,18 +102,18 @@ Other shipped examples:
 
 ## Meta-ontology & self-hosting knowledge resource
 
-**Open prebuilt snapshot:** [meta-ontology/index.html](meta-ontology/index.html) (offline HTML/D3 explorer — generated directly from the canonical files in `meta-ontology/`).
+**Open prebuilt snapshot:** [meta-ontology/report/index.html](meta-ontology/report/index.html) (offline HTML/D3 explorer — generated directly from the canonical files in `meta-ontology/`).
 
 One canonical model serves humans (interactive HTML/D3), AI agents (deterministic `query_ontology.py`), maintainers (incremental refresh & overrides), and acceptance testing. Mandatory execution rules stay in `SKILL.md` and operational references—if the meta-ontology disagrees with current code or `SKILL.md`, trust the authoritative files and refresh the meta-ontology.
 
-The canonical meta-ontology files (`ontology-area.yaml`, `ontology.yaml`, `sources.yaml`, `assertions.json`, `answers.json`, `ontology.graph.json`, `index.html`) live together in `plugins/agent-ontology/meta-ontology/` in the repository (single source of truth; no duplicate copies, no fourth skill). Note that APM deploys only `.apm/skills/` and `.apm/agents/`, so installed-only consumers should reference the repository copy or copy `meta-ontology/` to a working folder.
+The canonical meta-ontology files (`ontology-area.yaml`, `ontology.yaml`, `sources.yaml`, `assertions.json`, `answers.json`) live in `plugins/agent-ontology/meta-ontology/`, with the generated graph and page in `report/` and local search files in the ignored `search-index/`, in the repository (single source of truth; no duplicate copies, no fourth skill). Note that APM deploys only `.apm/skills/` and `.apm/agents/`, so installed-only consumers should reference the repository copy or copy `meta-ontology/` to a working folder.
 
 **Generate & open the interactive HTML (from a disposable copy):**
 ```sh
 work=$(mktemp -d)
 cp -R meta-ontology "$work/area"
 python3 .apm/skills/building-ontologies/scripts/workflow_gate.py finalize --manifest "$work/area/ontology-area.yaml" --no-wave
-open "$work/area/outputs/ontology.html"   # Overview, Learn ontologies (13 topics), Explore graph, Review queue
+open "$work/area/report/index.html"   # Overview, Learn ontologies (13 topics), Explore graph, Review queue
 ```
 
 For the education-only page without the self-model, run `python3 scripts/export_ontology_graph.py --meta-only` from `publishing-ontologies/`.

@@ -10,7 +10,7 @@ import pytest
 @pytest.fixture
 def area(tmp_path: Path) -> Path:
     (tmp_path / "ontology-area.yaml").write_text("id: demo\npaths: {graph: graph.json}\n")
-    (tmp_path / "outputs" / "search").mkdir(parents=True)
+    (tmp_path / "search-index").mkdir()
     return tmp_path
 
 
@@ -24,7 +24,7 @@ def test_no_index_means_no_work(area: Path, monkeypatch) -> None:
 
 
 def test_existing_index_is_refreshed_only_for_the_area_graph(area: Path, monkeypatch) -> None:
-    (area / "outputs" / "search" / "claims.npz").write_bytes(b"x")
+    (area / "search-index" / "claims.npz").write_bytes(b"x")
     calls = []
     monkeypatch.setattr(exporter.subprocess, "run", lambda cmd, **k: calls.append(cmd) or SimpleNamespace(returncode=0, stderr=""))
     assert _call(area, "other.json") is None and not calls
@@ -32,6 +32,6 @@ def test_existing_index_is_refreshed_only_for_the_area_graph(area: Path, monkeyp
 
 
 def test_failed_refresh_is_reported_not_raised(area: Path, monkeypatch) -> None:
-    (area / "outputs" / "search" / "claims.npz").write_bytes(b"x")
+    (area / "search-index" / "claims.npz").write_bytes(b"x")
     monkeypatch.setattr(exporter.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=1, stderr="ERROR: no packages"))
     assert "keyword search will be used: ERROR: no packages" in _call(area)

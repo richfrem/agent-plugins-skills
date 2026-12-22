@@ -9,7 +9,7 @@ Purpose:
 
 Key Input Dependencies:
     claim_search.py (visible claims), semantic_index.py (optional embeddings),
-    <area>/answers.json, <area>/outputs/search/questions.npz.
+    <area>/answers.json, <area>/search-index/questions.npz.
 
 Usage:
     python3 saved_answers.py match --manifest <area>/ontology-area.yaml --question "..."
@@ -198,8 +198,6 @@ def ask(question: str, manifest: Path | None = None, repo: Path | None = None, a
     top = saved["candidates"][0] if saved["candidates"] else None
     packet = {"ok": True, "op": "ask", "question": question, "saved_answers": saved,
               "export_metadata": corpus["export_metadata"]}
-    if corpus.get("learning_context"):
-        packet["learning_context"] = corpus["learning_context"]
     if top and top["same_question"] == "yes" and top["automatic_checks"] == "passed":
         return {**packet, "next_step": "reuse_saved_answer", "claims": None}
     claims = claim_search.search_claims(question, max_assertions=max_assertions, strategy=strategy,
@@ -216,8 +214,6 @@ def format_ask(packet: dict[str, Any]) -> str:
         return f"ERROR ({packet.get('status')}): {packet.get('message')}"
     saved = packet["saved_answers"]
     lines = [f"Next step: {packet['next_step']}", f"Saved questions compared: {saved['saved_questions_compared']}"]
-    if packet.get("learning_context"):
-        lines.append(f"Optional educational records (not evidence): {packet['learning_context']['records']}")
     if saved["fallback_reason"]:
         lines.append(f"Word matching only: {saved['fallback_reason']}")
     for item in saved["candidates"]:
@@ -311,7 +307,7 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("match", "save"):
         sub = commands.add_parser(name)
         sub.add_argument("--manifest", required=True, type=Path)
-        sub.add_argument("--index-dir", type=Path, help="Default: <area>/outputs/search")
+        sub.add_argument("--index-dir", type=Path, help="Default: <area>/search-index")
         sub.add_argument("--question" if name == "match" else "--entry", required=True,
                          help="New question" if name == "match" else "JSON file holding one answer, or - for stdin")
     args = parser.parse_args(argv)

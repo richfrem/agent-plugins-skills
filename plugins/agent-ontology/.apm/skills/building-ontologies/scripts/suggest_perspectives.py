@@ -91,12 +91,18 @@ def render_yaml(result: dict[str, Any]) -> str:
 
 # Find the exported graph next to the manifest unless one is given.
 def resolve_graph(manifest: str | None, graph: str | None) -> Path:
-    """Return the graph JSON path from `--graph`, or `outputs/ontology.graph.json` beside the manifest."""
+    """Return the path from `--graph`, or the one the manifest names, or the default."""
     if graph:
         return Path(graph)
     if not manifest:
         raise SystemExit("Give --manifest or --graph.")
-    return Path(manifest).resolve().parent / "outputs" / "ontology.graph.json"
+    from workspace import DEFAULT_PATHS
+    from yaml_loader import load_yaml_file
+
+    area = Path(manifest).resolve()
+    doc = load_yaml_file(area)
+    paths = (doc.get("paths") if isinstance(doc, dict) else None) or {}
+    return area.parent / (paths.get("graph") or DEFAULT_PATHS["graph"])
 
 
 # Entry point.

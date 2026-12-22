@@ -15,13 +15,13 @@ from pathlib import Path
 from typing import Any
 
 from configure import write_json
-from constants import MODEL_PINS, PROFILE_PATH, PROFILE_SCHEMA, consumer_project_root
+from constants import MODEL_PINS, PROFILE_SCHEMA, consumer_project_root, profiles_path
 from vector_config import read_profiles
 
 
 def migrate(root: Path, apply: bool) -> dict[str, Any]:
     """Return the new file's content. With apply, back up the old file and replace it."""
-    path = root / PROFILE_PATH
+    path = profiles_path(root)
     previous = path.read_bytes() if path.is_file() else None
     data = {**read_profiles(root), "version": PROFILE_SCHEMA}
     for profile in data["profiles"].values():

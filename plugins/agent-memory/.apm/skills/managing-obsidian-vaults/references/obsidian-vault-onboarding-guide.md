@@ -80,7 +80,7 @@ python ./init_vault.py --vault-root <path> --validate-only
 |:--------|:-------|
 | `node_modules/` | NPM dependencies |
 | `.worktrees/` | Git worktree isolation |
-| `.vector_data/` | ChromaDB binary storage |
+| `search-index/` | Vector search indexes (older projects: `.vector_data/`) |
 | `.git/` | Git internal metadata |
 | `venv/`, `.venv/` | Python virtual environments |
 | `__pycache__/` | Python bytecode cache |

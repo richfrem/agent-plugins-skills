@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 
 PROJECT_ROOT_ENV = "AGENT_MEMORY_PROJECT_ROOT"
-PROJECT_MARKERS = (".git", ".agent", "apm.yml")
+PROJECT_MARKERS = (".git", ".agent", "apm.yml", "vector_profiles.json")
 
 
 def consumer_project_root() -> Path:
@@ -23,6 +23,14 @@ def consumer_project_root() -> Path:
         if any((candidate / marker).exists() for marker in PROJECT_MARKERS):
             return candidate
     return current
+
+
+def profiles_path(root: Path) -> Path:
+    """Return the settings file. New ones go beside the project's other files; an existing hidden one still works."""
+    visible, default = root / VISIBLE_PROFILE_PATH, root / PROFILE_PATH
+    if visible.exists() and default.exists():
+        raise ValueError(f"Two settings files found. Keep one: {visible} or {default}")
+    return default if default.exists() else visible
 
 
 def model_cache() -> Path:
@@ -69,6 +77,11 @@ MODEL_OPTIONS = {
     LONG: ("nomic-ai/nomic-embed-text-v1.5", 768),
 }
 PROFILE_PATH = Path(".agent/learning/vector_profiles.json")
+VISIBLE_PROFILE_PATH = Path("vector_profiles.json")
+# Default places inside the project folder. Only the settings, manifest and decision belong in Git.
+MANIFEST_NAME = "vector_manifest.json"
+DECISION_NAME = "vector_decision.json"
+INDEX_FOLDER = "search-index"
 PROFILE_SCHEMA = 3
 DEFAULT_LIMIT = 5
 

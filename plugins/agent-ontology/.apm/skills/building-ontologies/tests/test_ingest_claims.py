@@ -66,7 +66,7 @@ def _make_fixture(tmp_path: Path) -> tuple[Path, Path]:
     (area / "ontology-area.yaml").write_text(yaml.safe_dump({
         "schema_version": 1, "id": "t", "title": "T",
         "paths": {"ontology": "ontology.yaml", "sources": "sources.yaml",
-                  "assertions": "assertions.json", "graph": "outputs/g.json"},
+                  "assertions": "assertions.json", "graph": "report/g.json"},
     }), encoding="utf-8")
     (area / "ontology.yaml").write_text(yaml.safe_dump({
         "competency_questions": [{"id": "CQ1", "question": "q"}],
@@ -160,7 +160,7 @@ def test_context_files_written(tmp_path: Path) -> None:
     """`context` writes CQ and node-ID files that workers read before extracting."""
     repo, manifest = _make_fixture(tmp_path)
     ic.merge_extraction(manifest, repo, _extraction(), "T", "public", dry_run=False)
-    graph = manifest.parent / "outputs" / "g.json"
+    graph = manifest.parent / "report" / "g.json"
     graph.parent.mkdir()
     graph.write_text(json.dumps({"nodes": [{"id": "resource:A"}, {"id": "source:S"}]}), encoding="utf-8")
     counts = ic.write_context(manifest, tmp_path / "ctx")

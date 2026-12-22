@@ -262,7 +262,7 @@ def test_scripts_refuse_to_write_before_the_gate(area: Path) -> None:
     assert result.returncode == EXIT_ERRORS and "twins" in result.stderr
     result = _run("export_ontology_graph.py", "--manifest", manifest, "--require-wave")
     assert result.returncode == EXIT_ERRORS and "audit_relationships" in result.stderr
-    assert not (area / "outputs").exists()
+    assert not (area / "report").exists()
 
 
 def test_merge_accepts_only_verified_bytes(area: Path) -> None:
@@ -291,7 +291,7 @@ def _real_area(area: Path) -> Path:
     (area / "overrides.json").write_text('{"schema_version": "1.0.0", "overrides": []}', encoding="utf-8")
     manifest = area / "ontology-area.yaml"
     manifest.write_text("schema_version: 1\nid: orders\ntitle: Orders\npaths:\n  ontology: ontology.yaml\n  sources: sources.yaml\n"
-                        "  assertions: assertions.json\n  graph: outputs/ontology.graph.json\n  report: outputs/ontology.html\n", encoding="utf-8")
+                        "  assertions: assertions.json\n  graph: report/ontology.graph.json\n  report: report/index.html\n", encoding="utf-8")
     return manifest
 
 
@@ -309,7 +309,7 @@ def test_finalize_without_a_wave(area: Path) -> None:
     (area / "titles.json").write_text('{"domain:Billing": "Billing and payment"}', encoding="utf-8")
     summary = _finalize(manifest)
     assert summary["ok"] and summary["wave_recorded"] is False and summary["validation_errors"] == 0
-    graph = json.loads((area / "outputs/ontology.graph.json").read_text(encoding="utf-8"))
+    graph = json.loads((area / "report/ontology.graph.json").read_text(encoding="utf-8"))
     assert (summary["nodes"], summary["edges"]) == (len(graph["nodes"]), len(graph["edges"]))
     reports = [json.loads((area / name).read_text(encoding="utf-8")) for name in summary["reports"]]
     assert (reports[0]["islands"], reports[1]["smell_claims"]) == (summary["islands"], summary["smell_claims"])
@@ -383,7 +383,7 @@ def test_finalize_stops_at_validation_errors(area: Path) -> None:
     summary = _finalize(manifest, expect=EXIT_ERRORS)
     assert summary["ok"] is False and summary["failed_step"] == "validate"
     assert summary["validation_errors"] == len(summary["details"]) > 0
-    assert not (area / "outputs").exists()
+    assert not (area / "report").exists()
     assert _status(area)["ready"] == ["validate"]
 
 
@@ -409,5 +409,5 @@ def test_finalize_needs_a_graph_path_and_follows_custom_ones(area: Path) -> None
     manifest.write_text(text, encoding="utf-8")
     assert _finalize(manifest)["ok"] is True
     assert "capability:ReleaseOrder" in (area / "node-kinds.json").read_text(encoding="utf-8")
-    manifest.write_text(text.replace("  graph: outputs/ontology.graph.json\n", ""), encoding="utf-8")
+    manifest.write_text(text.replace("  graph: report/ontology.graph.json\n", ""), encoding="utf-8")
     assert "paths.graph" in _finalize(manifest, expect=EXIT_ERRORS)["details"]

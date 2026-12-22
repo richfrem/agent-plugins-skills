@@ -52,12 +52,12 @@ def _write_sample_area(
 ) -> Path:
     """Write manifest, ontology, sources, assertions, and exported graph; return manifest path."""
     area_dir = root / "ontology"
-    (area_dir / "outputs").mkdir(parents=True, exist_ok=True)
+    (area_dir / "report").mkdir(parents=True, exist_ok=True)
     manifest = area_dir / "ontology-area.yaml"
     manifest.write_text(
         f"schema_version: 1\nid: {area_id}\ntitle: Sample Area\ngit_ignored: false\n"
         "paths:\n  ontology: ontology.yaml\n  sources: sources.yaml\n"
-        "  assertions: assertions.json\n  graph: outputs/ontology.graph.json\n",
+        "  assertions: assertions.json\n  graph: report/ontology.graph.json\n",
         encoding="utf-8",
     )
     ont_doc = {
@@ -214,7 +214,7 @@ def _write_sample_area(
         max_classification=max_classification,
         omit_restricted=omit_restricted,
     )
-    (area_dir / "outputs" / "ontology.graph.json").write_text(json.dumps(graph, indent=2, sort_keys=True), encoding="utf-8")
+    (area_dir / "report" / "ontology.graph.json").write_text(json.dumps(graph, indent=2, sort_keys=True), encoding="utf-8")
     return manifest
 
 
@@ -273,7 +273,7 @@ def test_missing_inputs_and_stale_graph(tmp_path: Path) -> None:
     assert missing["status"] == "missing_inputs"
 
     manifest = _write_sample_area(tmp_path)
-    graph_path = manifest.parent / "outputs" / "ontology.graph.json"
+    graph_path = manifest.parent / "report" / "ontology.graph.json"
     asn_path = manifest.parent / "assertions.json"
     future = time.time() + 10
     os.utime(asn_path, (future, future))
