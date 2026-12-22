@@ -1,0 +1,115 @@
+{
+  "schema_version": "1.0.0",
+  "answers": [
+    {
+      "id": "ANS-CQ1",
+      "cq_id": "CQ1",
+      "question": "What organizational problems does agent-ontology solve and how does it differ from a conventional database ontology?",
+      "summary": "agent-ontology unites fragmented policies, manuals, code, DDL, wikis, and staff expertise into one evidence-backed operational model for institutional knowledge discovery, knowledge preservation, analyst onboarding, and legacy modernization. It is not primarily a transactional database ontology or SPARQL query engine; RDF/OWL/SKOS/SHACL, SQL projections, and D3 visualization are supporting capabilities.",
+      "claim_ids": ["ASN-VISION-01", "ASN-UC-01", "ASN-UC-02", "ASN-UC-06", "ASN-UC-07", "ASN-UC-10"],
+      "export_fingerprint": "b51fa16016f6",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated"
+    },
+    {
+      "id": "ANS-CQ2",
+      "cq_id": "CQ2",
+      "question": "Which skill and specialist agents should handle a given build, query, modernization, or publishing task?",
+      "summary": "Use building-ontologies for intake, modeling, validation, corrections, and overrides (delegating large batches to ontology-evidence-extractor, independent quote audits to ontology-claim-reviewer, and semantic/graph quality reviews to ontology-model-reviewer). Use querying-ontologies for read-only lookups and modernization (ontology-modernization-analyst for complex multi-layer discovery). Use publishing-ontologies for HTML/D3, JSON, RDF/OWL/SHACL, and SQL releases (ontology-publication-reviewer for sensitive or complex releases).",
+      "claim_ids": ["ASN-SKILL-BUILD", "ASN-SKILL-QUERY", "ASN-SKILL-PUB", "ASN-AGENT-EXTRACT", "ASN-AGENT-CLAIM", "ASN-AGENT-MODEL", "ASN-AGENT-MOD", "ASN-AGENT-PUB"],
+      "export_fingerprint": "b51fa16016f6",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated"
+    },
+    {
+      "id": "ANS-CQ3",
+      "cq_id": "CQ3",
+      "question": "How do the three skills, shared core modules, assets, and dependency manifests depend on one another?",
+      "summary": "All three skills must be installed together. Shared single-source Python core modules (constants.py, yaml_loader.py, validate_ontology.py, assertions.py, overrides.py, promotion.py, workspace.py, discovery_sources.py) stay under building-ontologies/scripts/ and are imported by querying-ontologies and publishing-ontologies. publishing-ontologies owns the D3/esbuild viewer toolchain and optional rdflib/pyshacl/psycopg exchange dependencies, and building-ontologies' workflow_gate.py calls publishing's export_ontology_graph.py during finalize.",
+      "claim_ids": ["ASN-DEP-BUILD-CORE", "ASN-DEP-QUERY-CORE", "ASN-DEP-PUB-CORE", "ASN-DEP-FINALIZE-EDGE", "ASN-EXP-BELONGS", "ASN-DEPS-D3", "ASN-GAP-SELF-CONTAINED"],
+      "export_fingerprint": "b51fa16016f6",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated"
+    },
+    {
+      "id": "ANS-CQ4",
+      "cq_id": "CQ4",
+      "question": "How is an ontology built from policies, manuals, code, and schemas without live production data?",
+      "summary": "Use building-ontologies in schema-first mode: run the intake interview, initialize an area workspace, extract candidate claims from docs, code maps, DDL, and authorized interviews into staging JSON (optionally via ontology-evidence-extractor), verify quotes, validate, and finalize without accessing live transactional records. Requires a Python environment with PyYAML installed (bare system python3 lacked it during self-hosting).",
+      "claim_ids": ["ASN-SKILL-BUILD", "ASN-AGENT-EXTRACT", "ASN-UC-02", "ASN-GAP-PYYAML"],
+      "export_fingerprint": "b51fa16016f6",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated"
+    },
+    {
+      "id": "ANS-CQ5",
+      "cq_id": "CQ5",
+      "question": "How are evidence provenance, conflicting claims, terminology, and model quality verified?",
+      "summary": "Every claim preserves source_id, revision, and verbatim evidence locators, while terminology stays reconciled through scoped (system, term) aliases. Independent quote-vs-claim support is checked by ontology-claim-reviewer, and structural/semantic coherence (edge directions, duplicates, CQ coverage, graph audits) is reviewed read-only by ontology-model-reviewer alongside deterministic audits.",
+      "claim_ids": ["ASN-AGENT-CLAIM", "ASN-AGENT-MODEL", "ASN-UC-04", "ASN-UC-08"],
+      "export_fingerprint": "b51fa16016f6",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated"
+    },
+    {
+      "id": "ANS-CQ6",
+      "cq_id": "CQ6",
+      "question": "How do humans review, correct, and override ontology facts while preserving history across refreshes?",
+      "summary": "AI agents draft and propose only—real human authority roles (domain SMEs, process owners, policy/system/publication authorities) record review outcomes and authoritative overrides. Corrections and Word/JSON overrides persist in overrides.json, take precedence over disputed claims, and survive conflicting source refreshes with full history retained.",
+      "claim_ids": ["ASN-HUMAN-GATE", "ASN-HUMAN-ROLES", "ASN-ART-OVERRIDES", "ASN-UC-06", "ASN-UC-13"],
+      "export_fingerprint": "b51fa16016f6",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated"
+    },
+    {
+      "id": "ANS-CQ7",
+      "cq_id": "CQ7",
+      "question": "How does the plugin support legacy modernization, undocumented business-rule recovery, and policy-vs-code reconciliation?",
+      "summary": "querying-ontologies (and ontology-modernization-analyst for complex cases) runs deterministic retrieval and modernization.py to trace dependencies, reconstruct workflows and exception paths, surface undocumented rules embedded in code/DDL, and compare policy, procedure, testimony, implementation, and observed runtime layers. Legacy behavior is never assumed to be an approved replacement requirement; owner dispositions stay pending.",
+      "claim_ids": ["ASN-SKILL-QUERY", "ASN-AGENT-MOD", "ASN-UC-02", "ASN-UC-03", "ASN-UC-04", "ASN-UC-05", "ASN-UC-09", "ASN-UC-11", "ASN-UC-12"],
+      "export_fingerprint": "b51fa16016f6",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated"
+    },
+    {
+      "id": "ANS-CQ8",
+      "cq_id": "CQ8",
+      "question": "How are offline HTML/D3 reports, JSON graph exports, RDF/OWL/SKOS/SHACL, and SQL projections produced and governed?",
+      "summary": "publishing-ontologies runs export_ontology_graph.py to produce ontology.graph.json and offline HTML/D3 reports (embedding the bundled D3/esbuild viewer and BC Design System assets), and exchange.py to emit scoped RDF/Turtle, OWL, SKOS, SHACL, JSON-LD, SQLite, and PostgreSQL releases. Apache Jena / Fuseki hosting is documented as integration guidance only. Publication authorities approve classification ceilings and releases, supported by ontology-publication-reviewer.",
+      "claim_ids": ["ASN-SKILL-PUB", "ASN-EXP-BELONGS", "ASN-DEPS-D3", "ASN-PUB-FORMATS", "ASN-GAP-FUSEKI", "ASN-HUMAN-PUB", "ASN-AGENT-PUB", "ASN-UC-07", "ASN-UC-14", "ASN-UC-15"],
+      "export_fingerprint": "b51fa16016f6",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated"
+    },
+    {
+      "id": "ANS-CQ9",
+      "cq_id": "CQ9",
+      "question": "How are backward compatibility, stable IDs, and restricted-information boundaries protected?",
+      "summary": "tests/test_public_contract.py enforces byte equality against golden JSON baselines and strict reader acceptance, while human overrides persist across refreshes. Classification ceilings and authorized omissions are enforced during export, reviewed by ontology-publication-reviewer, and approved only by human publication/disclosure authorities. Optional answers.json embeds into HTML only, keeping ontology.graph.json unchanged.",
+      "claim_ids": ["ASN-CONTRACT-GOLDEN", "ASN-ART-OVERRIDES", "ASN-HUMAN-GATE", "ASN-HUMAN-PUB", "ASN-HUMAN-ROLES", "ASN-AGENT-PUB", "ASN-UC-15"],
+      "export_fingerprint": "b51fa16016f6",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated"
+    },
+    {
+      "id": "ANS-CQ10",
+      "cq_id": "CQ10",
+      "question": "Where are the real gaps between documented intent, implemented executables, and runtime verification?",
+      "summary": "Confirmed gaps from this self-hosting model: (1) Rule 8 self-containedness vs sibling core imports (all 3 skills must be installed together); (2) workflow_gate.py calls export_ontology_graph.py across building->publishing; (3) Apache Jena / Fuseki is guidance-only, not executable; (4) bare system python3 lacked PyYAML; (5) diagrams/architecture.svg lags diagrams/architecture.mmd; and (6) AI agent/capability discovery is an illustrative use case using generic entity/capability types.",
+      "claim_ids": ["ASN-GAP-SELF-CONTAINED", "ASN-DEP-FINALIZE-EDGE", "ASN-DEP-QUERY-CORE", "ASN-GAP-FUSEKI", "ASN-GAP-PYYAML", "ASN-GAP-ARCH-SVG", "ASN-UC-10"],
+      "export_fingerprint": "b51fa16016f6",
+      "generated_on": "2026-12-22",
+      "generated_by": "llm",
+      "status": "llm_generated"
+    }
+  ]
+}

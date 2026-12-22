@@ -27,7 +27,7 @@ from typing import Any
 import pytest
 import yaml
 
-SCRIPTS = Path(__file__).resolve().parent
+SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 SKILLS_ROOT = SCRIPTS.parents[1]
 QUERY_SCRIPTS = SKILLS_ROOT / "querying-ontologies" / "scripts"
 PUB_SCRIPTS = SKILLS_ROOT / "publishing-ontologies" / "scripts"

@@ -29,7 +29,7 @@ import sys
 from pathlib import Path
 import yaml
 
-WORKSPACE_SCRIPT = Path(__file__).resolve().parent / "workspace.py"
+WORKSPACE_SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "workspace.py"
 
 
 # Initialize a temporary git repository ignoring `temp/`.

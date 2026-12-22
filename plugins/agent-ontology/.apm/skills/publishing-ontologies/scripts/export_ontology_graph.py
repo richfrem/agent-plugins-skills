@@ -837,7 +837,13 @@ def main(argv: list[str] | None = None) -> int:
         io_paths["out_json"].write_text(json.dumps(graph, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     if io_paths["out_html"]:
         io_paths["out_html"].parent.mkdir(parents=True, exist_ok=True)
-        html_graph = slim_graph(graph) if args.html_payload == "slim" else graph
+        html_graph = slim_graph(graph) if args.html_payload == "slim" else dict(graph)
+        answers_path = desc_path.parent / "answers.json"
+        if answers_path.is_file():
+            raw_ans = json.loads(answers_path.read_text(encoding="utf-8"))
+            ans_list = raw_ans.get("answers", []) if isinstance(raw_ans, dict) else []
+            if isinstance(ans_list, list) and ans_list:
+                html_graph["answers"] = [a for a in ans_list if isinstance(a, dict)]
         io_paths["out_html"].write_text(render_html(html_graph), encoding="utf-8")
     print(json.dumps({
         "ok": True,

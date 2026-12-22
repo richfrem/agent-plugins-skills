@@ -32,47 +32,211 @@ function conflictTargetId(id) {
   return id;
 }
 
-// Hero: what this report is, in one breath, with the four numbers that size it.
+// Hero: what this report is, in one breath. When narrative sections are supplied, metrics sit below in standing().
 function hero(graph) {
   const o = graph.ontology || {};
   const ov = graph.overview || {};
   const c = graph.summary.counts || {};
+  const hasNarrative = Array.isArray(ov.sections) && ov.sections.length > 0;
   const sec = el("section", { class: "ix-hero", "aria-labelledby": "page-title" });
-  sec.appendChild(el("p", { class: "ix-eyebrow" }, `Ontology review · ${humanize(o.status || "draft")} · Version ${o.version || "0"}`));
+  sec.appendChild(el("p", { class: "ix-eyebrow" }, ov.eyebrow || `Ontology review · ${humanize(o.status || "draft")} · Version ${o.version || "0"}`));
   sec.appendChild(el("h1", { id: "page-title" }, ov.title || o.name || "Knowledge area"));
   sec.appendChild(el("p", { class: "ix-lead" }, ov.decisions || "A map of what is known about this subject, built from its sources."));
-  sec.appendChild(el("p", null, "Every statement in this report links back to the source and the quote it came from, so you can check it."));
-  const stats = el("ul", { class: "ix-stats", "aria-label": "Size of this ontology" });
-  [["concepts", "concepts"], ["links", "links between them"], ["claims", "source-cited claims"], ["sources", "sources"]].forEach(([k, label]) => {
-    const li = el("li");
-    li.appendChild(el("span", { class: "ix-stat-num" }, num(c[k])));
-    li.appendChild(el("span", { class: "ix-stat-label" }, label));
-    stats.appendChild(li);
-  });
-  sec.appendChild(stats);
+  sec.appendChild(el("p", null, ov.intro_note || "Every statement in this report links back to the source and the quote it came from, so you can check it."));
+  if (!hasNarrative) {
+    const stats = el("ul", { class: "ix-stats", "aria-label": "Size of this ontology" });
+    [["concepts", "concepts"], ["links", "links between them"], ["claims", "source-cited claims"], ["sources", "sources"]].forEach(([k, label]) => {
+      const li = el("li");
+      li.appendChild(el("span", { class: "ix-stat-num" }, num(c[k])));
+      li.appendChild(el("span", { class: "ix-stat-label" }, label));
+      stats.appendChild(li);
+    });
+    sec.appendChild(stats);
+  }
   const acts = el("div", { class: "actions" });
   const start = el("button", { class: "btn btn-primary", type: "button" }, "What is an ontology?");
   start.addEventListener("click", () => { state.learnNode = "ontology"; renderLearn(graph, { openInGraph }); switchTab("learn"); });
   const explore = el("button", { class: "btn btn-outline", type: "button" }, "Explore the graph");
   explore.addEventListener("click", () => switchTab("explore"));
+  const qs = el("button", { class: "btn btn-outline", type: "button" }, "Questions & coverage");
+  qs.addEventListener("click", () => switchTab("questions"));
   const review = el("button", { class: "btn btn-outline", type: "button" }, "Open the review queue");
   review.addEventListener("click", () => toReview("actionable"));
-  acts.append(start, explore, review);
+  acts.append(start, explore, qs, review);
   sec.appendChild(acts);
   return sec;
+}
+
+// Compact contextual prompt generator at the top of Overview (offline, domain-neutral).
+function askThisOntology(graph) {
+  const o = graph.ontology || {};
+  const ov = graph.overview || {};
+  const fp = (graph.summary && graph.summary.export_fingerprint) || "unknown";
+  const areaId = (graph.summary && graph.summary.area_id) || o.name || "ontology-area";
+  const areaTitle = ov.title || o.name || areaId;
+  const sec = el("section", { class: "brief-section ask-box", "aria-labelledby": "ask-heading" });
+  sec.appendChild(el("h2", { id: "ask-heading" }, "Ask this ontology"));
+  sec.appendChild(el("p", { class: "hint" }, "Explore something not already answered in this report. Generates a contextual prompt for your preferred external AI agent (offline—no backend or API keys)."));
+
+  const input = el("input", {
+    type: "text",
+    class: "ask-input",
+    placeholder: "Ask a question about this domain, system, policy, or workflow…",
+    "aria-label": "Question for this ontology",
+  });
+
+  const suggestions = Array.isArray(ov.suggested_questions) && ov.suggested_questions.length
+    ? ov.suggested_questions.slice(0, 4)
+    : (graph.summary.cq_coverage || []).slice(0, 3).map((c) => c.question);
+  if (suggestions.length) {
+    const sugRow = el("div", { class: "ask-suggestions" });
+    sugRow.appendChild(el("span", { class: "hint" }, "Suggested:"));
+    suggestions.forEach((q) => {
+      const chip = el("button", { class: "chip", type: "button" }, q);
+      chip.addEventListener("click", () => { input.value = q; buildPrompt(); });
+      sugRow.appendChild(chip);
+    });
+    sec.appendChild(sugRow);
+  }
+
+  const modeRow = el("div", { class: "ask-modes", role: "radiogroup", "aria-label": "Investigation mode" });
+  const rOnly = el("input", { type: "radio", name: "ask-mode", id: "ask-mode-only", value: "readonly", checked: "checked" });
+  const rExtend = el("input", { type: "radio", name: "ask-mode", id: "ask-mode-extend", value: "extend" });
+  const lOnly = el("label", { for: "ask-mode-only" });
+  lOnly.append(rOnly, " Answer my question only (read-only)");
+  const lExtend = el("label", { for: "ask-mode-extend" });
+  lExtend.append(rExtend, " Answer and extend the ontology's knowledge");
+  modeRow.append(lOnly, lExtend);
+
+  const preview = el("textarea", {
+    class: "ask-preview",
+    rows: "7",
+    readonly: "readonly",
+    hidden: "hidden",
+    "aria-label": "Generated agent prompt",
+  });
+
+  function buildPrompt() {
+    const question = (input.value || "").trim() || "<Enter your question>";
+    const extend = rExtend.checked;
+    const lines = [
+      `Ontology area: ${areaTitle} (${areaId})`,
+      `Export fingerprint: ${fp} | Version: ${o.version || "0"} | Classification: ${(graph.summary && graph.summary.max_classification) || "internal"}`,
+      `Question: ${question}`,
+      "",
+      extend
+        ? "Mode: Answer and extend knowledge (use querying-ontologies, then building-ontologies if new evidence is authorized)."
+        : "Mode: Read-only investigation (use querying-ontologies only; do NOT modify canonical ontology files).",
+      "",
+      "Instructions:",
+      "1. Locate the active ontology-area.yaml manifest and verify export_fingerprint.",
+      "2. Check answers.json first (CAG-first) for a current matching answer before deep re-synthesis.",
+      "3. Check whether this question matches an existing competency question (CQ), then run query_ontology.py deterministically.",
+      "4. Separate established facts, inference, contradictions, and missing evidence. Cite source_id@revision, locator, and claim IDs.",
+      "5. Never answer solely from general model knowledge while implying it came from the ontology. Do not include restricted text beyond the ceiling.",
+    ];
+    if (extend) {
+      lines.push(
+        "6. If authorized to extend: reuse an overlapping CQ or add a new CQ; add evidenced claims via building-ontologies preserving provenance, stable IDs, human overrides, and unreviewed status.",
+        "7. Cache the cited summary in answers.json with status: \"llm_generated\" (never overwrite a human-validated entry), validate, and regenerate ontology.html with publishing-ontologies."
+      );
+    } else {
+      lines.push(
+        "6. If knowledge is missing, list the exact gap and suggested sources. Optionally cache the cited summary in answers.json with status: \"llm_generated\"."
+      );
+    }
+    preview.value = lines.join("\n");
+    preview.hidden = false;
+    return preview.value;
+  }
+
+  const acts = el("div", { class: "actions" });
+  const genBtn = el("button", { class: "btn btn-primary btn-sm", type: "button" }, "Generate prompt");
+  genBtn.addEventListener("click", () => { buildPrompt(); preview.select(); });
+  const copyBtn = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Copy prompt");
+  copyBtn.addEventListener("click", async () => {
+    const text = buildPrompt();
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (_e) {
+      preview.select();
+      ok = document.execCommand("copy");
+    }
+    copyBtn.textContent = ok ? "Copied prompt" : "Select text below to copy";
+    setTimeout(() => { copyBtn.textContent = "Copy prompt"; }, 2000);
+  });
+  const prevLink = el("button", { class: "btn-link", type: "button" }, "Previously investigated questions");
+  prevLink.addEventListener("click", () => switchTab("questions"));
+  acts.append(genBtn, copyBtn, prevLink);
+
+  sec.append(input, modeRow, acts, preview);
+  return sec;
+}
+
+// Optional data-driven narrative sections from ontology-area.yaml (`overview.sections`).
+function narrativeSections(graph) {
+  const ov = graph.overview || {};
+  const list = Array.isArray(ov.sections) ? ov.sections : [];
+  if (!list.length) return [];
+  return list.map((s) => {
+    const sec = el("section", { class: "brief-section" });
+    if (s.heading) sec.appendChild(el("h2", null, s.heading));
+    if (s.lead) sec.appendChild(el("p", null, s.lead));
+    if (Array.isArray(s.steps) && s.steps.length) {
+      const flow = el("div", { class: "cq-flow" });
+      s.steps.forEach((step, idx) => {
+        if (idx > 0) flow.appendChild(el("span", { class: "hint", "aria-hidden": "true" }, "→"));
+        flow.appendChild(el("span", { class: "tag tag-blue" }, step));
+      });
+      sec.appendChild(flow);
+    }
+    if (Array.isArray(s.items) && s.items.length) {
+      const grid = el("div", { class: "brief-grid" });
+      s.items.forEach((item) => {
+        const card = el("div", { class: "card brief-card" });
+        if (item.tag) card.appendChild(el("span", { class: `tag ${FINDING_BADGE[item.kind] || "tag-blue"}` }, item.tag));
+        if (item.label) card.appendChild(el("h3", null, item.label));
+        if (item.text) card.appendChild(el("p", { class: "brief-card-text" }, item.text));
+        grid.appendChild(card);
+      });
+      sec.appendChild(grid);
+    }
+    if (s.note) {
+      const box = el("div", { class: "callout" });
+      box.appendChild(el("p", null, s.note));
+      sec.appendChild(box);
+    }
+    if (s.link && s.link.tab) {
+      const btn = el("button", { class: "btn-link", type: "button" }, s.link.label || "Explore further");
+      btn.addEventListener("click", () => switchTab(s.link.tab));
+      sec.appendChild(btn);
+    }
+    return sec;
+  });
 }
 
 // Where it stands: what gates promotion (model elements) kept apart from the claims backlog.
 function standing(graph) {
   const c = graph.summary.counts || {};
+  const ov = graph.overview || {};
+  const hasNarrative = Array.isArray(ov.sections) && ov.sections.length > 0;
   const ready = Boolean(graph.summary.promotion_ready);
   const sec = el("section", { class: "brief-section", "aria-labelledby": "ix-standing-h" });
-  sec.appendChild(el("h2", { id: "ix-standing-h" }, "Where this ontology stands"));
+  sec.appendChild(el("h2", { id: "ix-standing-h" }, hasNarrative ? "Knowledge quality and review status" : "Where this ontology stands"));
+  if (hasNarrative) {
+    const stats = el("ul", { class: "ix-stats", "aria-label": "Size of this ontology" });
+    [["concepts", "concepts"], ["links", "links between them"], ["claims", "source-cited claims"], ["sources", "sources"]].forEach(([k, label]) => {
+      const li = el("li");
+      li.appendChild(el("span", { class: "ix-stat-num" }, num(c[k])));
+      li.appendChild(el("span", { class: "ix-stat-label" }, label));
+      stats.appendChild(li);
+    });
+    sec.appendChild(stats);
+  }
   const box = el("div", { class: `alert ${ready ? "alert-success" : "alert-warning"}`, role: "status" });
-  box.appendChild(el("h3", null, ready ? "Ready to promote" : "Draft: not ready to promote yet"));
+  box.appendChild(el("h3", null, ready ? "Ready to promote" : "Draft knowledge model · Expert review pending"));
   const level = graph.summary.readiness;
   if (level === "schema_valid") {
-    box.appendChild(el("p", null, "The structure checks out. Some items still have an unknown tool or approver, or no expert sign-off, so nothing here can run yet. That is a gap to fill, not a broken model."));
+    box.appendChild(el("p", null, "The structure checks out. This draft is ready for learning, querying, and graph exploration. Some model elements still need expert review (or executable action details) before formal promotion or automated execution."));
   } else if (level === "invalid") {
     box.appendChild(el("p", null, "The model itself has errors. Fix those first; the validator lists them."));
   }
@@ -170,18 +334,50 @@ function executiveSummarySection(graph) {
 }
 
 function cqCards(graph) {
-  const wrap = el("div", { class: "cq-grid" });
-  (graph.summary.cq_coverage || []).forEach((row) => {
+  const outer = el("div");
+  const controls = el("div", { class: "cq-accordion-controls" });
+  const toggleAll = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Expand all");
+  controls.appendChild(toggleAll);
+  const wrap = el("div", { class: "cq-accordion" });
+  const rows = [];
+  const fp = (graph.summary && graph.summary.export_fingerprint) || null;
+  const cachedByCq = new Map();
+  (graph.answers || []).forEach((a) => {
+    if (a && a.cq_id) cachedByCq.set(a.cq_id, a);
+  });
+  (graph.summary.cq_coverage || []).forEach((row, idx) => {
     const ids = row.assertion_ids || [];
     const done = ids.filter((id) => (state.nodeById.get(`assertion:${id}`) || {}).review_state === "validated").length;
     const disputed = ids.filter((id) => (state.nodeById.get(`assertion:${id}`) || {}).disputed).length;
-    const card = el("div", { class: "card" });
-    card.appendChild(el("h4", null, `${row.id}: ${row.question}`));
-    card.appendChild(el("p", null, `${plural(ids.length, "source-cited claim")} · ${plural(row.element_count, "model element")}`));
-    const metaParts = [];
-    if (disputed) metaParts.push(plural(disputed, "open conflict"));
-    if (done) metaParts.push(`${done.toLocaleString("en-CA")} human-validated`);
-    if (metaParts.length) card.appendChild(el("p", { class: "hint" }, metaParts.join(" · ")));
+    const cached = cachedByCq.get(row.id);
+    const statusLabel = cached ? (cached.status === "validated" ? "Human validated" : "LLM generated") : "No cached answer";
+    const freshLabel = cached && fp && cached.export_fingerprint
+      ? (cached.export_fingerprint === fp ? "Current" : "Stale")
+      : "";
+    const metaParts = [`${plural(ids.length, "claim")}`, `${plural(row.element_count, "element")}`];
+    if (disputed) metaParts.push(plural(disputed, "conflict"));
+    if (done) metaParts.push(`${done.toLocaleString("en-CA")} validated`);
+    metaParts.push(freshLabel ? `${statusLabel} · ${freshLabel}` : statusLabel);
+
+    const details = el("details", { class: "lx-block lx-gov cq-row" });
+    if (idx === 0) details.open = true;
+    const summary = el("summary", { class: "cq-summary" });
+    summary.appendChild(el("span", { class: "cq-title" }, `${row.id}: ${row.question}`));
+    summary.appendChild(el("span", { class: "hint cq-meta" }, metaParts.join(" · ")));
+    details.appendChild(summary);
+
+    const body = el("div", { class: "cq-body" });
+    if (cached && cached.summary) {
+      const ansBox = el("div", { class: "callout" });
+      ansBox.appendChild(el("p", { class: "hint" }, `${cached.status === "validated" ? "Human validated" : "LLM generated (unreviewed)"}${freshLabel ? ` · ${freshLabel}` : ""}${cached.generated_on ? ` · ${cached.generated_on}` : ""}`));
+      ansBox.appendChild(el("p", null, cached.summary));
+      if (Array.isArray(cached.claim_ids) && cached.claim_ids.length) {
+        ansBox.appendChild(el("p", { class: "hint" }, `Cited claims: ${cached.claim_ids.join(", ")}`));
+      }
+      body.appendChild(ansBox);
+    } else {
+      body.appendChild(el("p", { class: "hint" }, "No cached answer summary yet. Use Copy prompt to ask an agent and cache the cited summary in answers.json."));
+    }
     const actions = el("div", { class: "actions" });
     const explore = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Explore this question");
     explore.addEventListener("click", () => {
@@ -196,11 +392,41 @@ function cqCards(graph) {
       call("review-filters-changed");
       switchTab("review");
     });
-    actions.append(explore, review);
-    card.appendChild(actions);
-    wrap.appendChild(card);
+    const copyPrompt = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Copy prompt");
+    copyPrompt.addEventListener("click", async () => {
+      const prompt = [
+        `Using querying-ontologies (graph fingerprint: ${fp || "unknown"}), answer ${row.id}: "${row.question}"`,
+        "Cite exact claim IDs and source revisions from query_ontology.py.",
+        "If no current cached answer exists in answers.json, append/update it with status: \"llm_generated\" (never overwrite a human-validated entry).",
+      ].join("\n");
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(prompt);
+        ok = true;
+      } catch (_e) {
+        const ta = document.createElement("textarea");
+        ta.value = prompt;
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        ta.remove();
+      }
+      copyPrompt.textContent = ok ? "Copied prompt" : "Copy failed";
+      setTimeout(() => { copyPrompt.textContent = "Copy prompt"; }, 1800);
+    });
+    actions.append(explore, review, copyPrompt);
+    body.appendChild(actions);
+    details.appendChild(body);
+    rows.push(details);
+    wrap.appendChild(details);
   });
-  return wrap;
+  toggleAll.addEventListener("click", () => {
+    const anyClosed = rows.some((d) => !d.open);
+    rows.forEach((d) => { d.open = anyClosed; });
+    toggleAll.textContent = anyClosed ? "Collapse all" : "Expand all";
+  });
+  outer.append(controls, wrap);
+  return outer;
 }
 
 function readinessMatrix(graph) {
@@ -306,11 +532,13 @@ export function renderOverview() {
   questionsRoot.textContent = "";
 
   overviewRoot.appendChild(hero(graph));
+  narrativeSections(graph).forEach((sec) => overviewRoot.appendChild(sec));
   overviewRoot.appendChild(standing(graph));
   overviewRoot.appendChild(executiveSummarySection(graph));
 
   renderLearn(graph, { openInGraph });
 
+  questionsRoot.appendChild(askThisOntology(graph));
   questionsRoot.appendChild(el("h2", null, "Questions this ontology answers"));
   const qa = userQaSection(graph);
   if (qa) {

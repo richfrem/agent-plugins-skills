@@ -1,0 +1,97 @@
+sources:
+  - id: SRC-README
+    title: Agent Ontology Plugin README
+    kind: manual
+    locator: plugins/agent-ontology/README.md
+    revision: docs/ontology-vision-and-use-cases
+    export_classification: internal
+  - id: SRC-APM
+    title: Plugin APM Manifest
+    kind: manifest
+    locator: plugins/agent-ontology/apm.yml
+    revision: fa33f183
+    export_classification: internal
+  - id: SRC-BUILD-SKILL
+    title: building-ontologies SKILL.md
+    kind: skill
+    locator: plugins/agent-ontology/.apm/skills/building-ontologies/SKILL.md
+    revision: fa33f183
+    export_classification: internal
+  - id: SRC-QUERY-SKILL
+    title: querying-ontologies SKILL.md
+    kind: skill
+    locator: plugins/agent-ontology/.apm/skills/querying-ontologies/SKILL.md
+    revision: fa33f183
+    export_classification: internal
+  - id: SRC-PUB-SKILL
+    title: publishing-ontologies SKILL.md
+    kind: skill
+    locator: plugins/agent-ontology/.apm/skills/publishing-ontologies/SKILL.md
+    revision: fa33f183
+    export_classification: internal
+  - id: SRC-AGENTS
+    title: Registered Specialist Agents (.apm/agents)
+    kind: skill
+    locator: plugins/agent-ontology/.apm/agents/
+    revision: fa33f183
+    export_classification: internal
+  - id: SRC-INTERACTIVE
+    title: Interactive Guide & Human Authority Roles
+    kind: procedure
+    locator: plugins/agent-ontology/.apm/skills/building-ontologies/references/interactive-guide.md
+    revision: fa33f183
+    export_classification: internal
+  - id: SRC-CONSTANTS
+    title: Shared Core Constants & humanize_id
+    kind: code_symbol
+    locator: plugins/agent-ontology/.apm/skills/building-ontologies/scripts/constants.py
+    revision: fa33f183
+    export_classification: internal
+  - id: SRC-WORKFLOW-GATE
+    title: Workflow Gate & Finalize Pipeline
+    kind: code_symbol
+    locator: plugins/agent-ontology/.apm/skills/building-ontologies/scripts/workflow_gate.py
+    revision: fa33f183
+    export_classification: internal
+  - id: SRC-EXCHANGE-REF
+    title: Semantic Interoperability Reference
+    kind: manual
+    locator: plugins/agent-ontology/.apm/skills/publishing-ontologies/references/semantic-interoperability.md
+    revision: fa33f183
+    export_classification: internal
+  - id: SRC-SERVICES-REF
+    title: Shared Releases & Federation Reference
+    kind: manual
+    locator: plugins/agent-ontology/.apm/skills/publishing-ontologies/references/exchange-services.md
+    revision: fa33f183
+    export_classification: internal
+  - id: SRC-DEPS-PUB
+    title: Publishing Package & Exchange Manifests
+    kind: manifest
+    locator: plugins/agent-ontology/.apm/skills/publishing-ontologies/package.json
+    revision: fa33f183
+    export_classification: internal
+  - id: SRC-DEPS-QUERY
+    title: Querying Python Requirements
+    kind: manifest
+    locator: plugins/agent-ontology/.apm/skills/querying-ontologies/requirements.in
+    revision: fa33f183
+    export_classification: internal
+  - id: SRC-CONTRACT-TEST
+    title: Public Compatibility Contract Tests
+    kind: test
+    locator: plugins/agent-ontology/tests/test_public_contract.py
+    revision: fa33f183
+    export_classification: internal
+  - id: SRC-ARCH-MMD
+    title: Plugin Architecture Diagram Source
+    kind: analysis
+    locator: plugins/agent-ontology/diagrams/architecture.mmd
+    revision: fa33f183
+    export_classification: internal
+  - id: SRC-DEP-RULE
+    title: Repository Dependency Management Rule
+    kind: doc
+    locator: .agent/rules/dependency-management.md
+    revision: fa33f183
+    export_classification: internal

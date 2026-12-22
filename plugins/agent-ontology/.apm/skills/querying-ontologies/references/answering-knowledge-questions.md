@@ -8,6 +8,8 @@ Keep the existing competency-question workflow (`ontology.yaml` design, review, 
 
 ## 1. Identify the Target Knowledge Area (No Path Re-Entry)
 
+Check `<area>/answers.json` first (**CAG over RAG**): if a cached entry answers the question and matches the current `export_fingerprint`, reuse it and state its status (`llm_generated` vs `validated`). Otherwise run deterministic retrieval below; when answering a new or stale question, you may append/update `<area>/answers.json` with `status: "llm_generated"` (never overwrite a `validated` entry without asking).
+
 Never make the user re-enter file paths when the knowledge area already exists:
 
 1. **Active repository / single area:** Run `python3 scripts/query_ontology.py --repo <repo-path> --query "<term>" --json` (shared core utilities `constants.py`, `yaml_loader.py`, `workspace.py` resolve from sibling `../building-ontologies/scripts/` automatically; do not load `building-ontologies/SKILL.md` just to run them). It checks `.agent/ontology-areas.json`, `temp/`, `docs/ontologies/`, `ontologies/`, and `ontology/` automatically.

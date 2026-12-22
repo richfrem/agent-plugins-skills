@@ -2276,3 +2276,15 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Friction observed**: Reconstructing a producer record can succeed while a graph has only generic dependencies or omits conditional process steps.
 - **Recommended fix**: The optional snapshot workflow now checks field paths, source links and persisted claims. Before retiring any producer, verify time-scoped native queries, identity resolution, human corrections and independently generated views against its fixtures.
 - **Severity**: M | **Repeat**: NO | **Status**: OPEN (snapshot preservation RESOLVED)
+
+### 2026-12-22 — `agent-ontology` self-hosting, `tests/` relocation, CAG `answers.json`, & viewer UX
+- **Logged date:** 2026-12-22
+- **Cycle/Session ID:** `7e2458b2-920b-40cc-aa8a-d86bd10ef1c5`
+- **Artifact affected:** `plugins/agent-ontology/` (`workflow_gate.py`, `SKILL.md` x3, `overview.js`, `explore.js`, `viewer.css`, `export_ontology_graph.py`, `tests/`)
+- **Friction observed:** (1) `workflow_gate.py finalize` omitted `off_contract_pairs`, `overloaded_labels`, and `with_edge_sentence` from its summary JSON, masking off-contract edges on `ok: true`; (2) `test_suggest_perspectives.py` retained a stale `CONFIG_JS` path after moving `scripts/viewer/` to `publishing-ontologies`; (3) `overview.js` draft banner stated "nothing here can run yet" for descriptive draft ontologies; (4) `scripts/` mixed 34 `test_*.py` files with runtime scripts; (5) **Questions & coverage** lacked cached answer summaries and offline contextual prompt generation.
+- **Why not fixed now:** Fixed inline.
+- **Recommended fix:** Surface `off_contract_pairs`/`overloaded_labels`/`with_edge_sentence` in `finalize`, relocate 34 `test_*.py` to `<skill>/tests/` with `conftest.py`, add opt-in HTML-only `answers.json` (CAG-first), B.C. Design System accordions, optional `overview.sections`, corrected draft status wording, and offline **Ask this ontology** prompt generator.
+- **Evidence/repro:** `workflow_gate.py finalize --no-wave --json` on `agent-ontology` self-model returns `ok: true, validation_errors: 0, off_contract_pairs: 0, overloaded_labels: 0, with_edge_sentence: 40`; `node scripts/viewer/build.mjs` succeeds cleanly.
+- **Severity:** M
+- **Repeat:** NO
+- **Status:** RESOLVED

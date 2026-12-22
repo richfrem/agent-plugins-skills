@@ -105,6 +105,55 @@ function renderChips() {
     b.addEventListener("click", () => { f[key] = "ALL"; filtersChanged(); });
     chips.appendChild(b);
   });
+  if (f.cq !== "ALL") {
+    const cqId = f.cq.replace(/^cq:/, "");
+    const graph = state.graph || {};
+    const fp = (graph.summary && graph.summary.export_fingerprint) || null;
+    const cached = (graph.answers || []).find((a) => a && a.cq_id === cqId);
+    const det = el("details", { class: "lx-block lx-gov cq-row", style: "width:100%" });
+    det.open = true;
+    const statusLabel = cached ? (cached.status === "validated" ? "Human validated" : "LLM generated (unreviewed)") : "No cached answer";
+    const freshLabel = cached && fp && cached.export_fingerprint
+      ? (cached.export_fingerprint === fp ? "Current" : "Stale — graph updated")
+      : "";
+    det.appendChild(el("summary", { class: "cq-summary" }, `Answer summary (${cqId}) · ${statusLabel}${freshLabel ? ` · ${freshLabel}` : ""}`));
+    const body = el("div", { class: "cq-body" });
+    if (cached && cached.summary) {
+      const box = el("div", { class: "callout" });
+      box.appendChild(el("p", null, cached.summary));
+      if (Array.isArray(cached.claim_ids) && cached.claim_ids.length) {
+        box.appendChild(el("p", { class: "hint" }, `Cited claims: ${cached.claim_ids.join(", ")}`));
+      }
+      body.appendChild(box);
+    } else {
+      body.appendChild(el("p", { class: "hint" }, "No cached answer summary yet for this question."));
+    }
+    const copyPrompt = el("button", { class: "btn btn-outline btn-sm", type: "button" }, "Copy prompt");
+    copyPrompt.addEventListener("click", async () => {
+      const qLabel = (state.nodeById.get(f.cq) || {}).label || cqId;
+      const prompt = [
+        `Using querying-ontologies (graph fingerprint: ${fp || "unknown"}), answer ${cqId}: "${qLabel}"`,
+        "Cite exact claim IDs and source revisions from query_ontology.py.",
+        "If no current cached answer exists in answers.json, append/update it with status: \"llm_generated\" (never overwrite a human-validated entry).",
+      ].join("\n");
+      let ok = false;
+      try { await navigator.clipboard.writeText(prompt); ok = true; } catch (_e) {
+        const ta = document.createElement("textarea");
+        ta.value = prompt;
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        ta.remove();
+      }
+      copyPrompt.textContent = ok ? "Copied prompt" : "Copy failed";
+      setTimeout(() => { copyPrompt.textContent = "Copy prompt"; }, 1800);
+    });
+    const actions = el("div", { class: "actions" });
+    actions.appendChild(copyPrompt);
+    body.appendChild(actions);
+    det.appendChild(body);
+    chips.appendChild(det);
+  }
 }
 
 // A perspective is a preset for "Types shown", so both controls always describe the same filter.

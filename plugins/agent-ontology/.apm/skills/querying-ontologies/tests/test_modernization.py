@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-_SELF = Path(__file__).resolve().parent
+_SELF = Path(__file__).resolve().parent.parent / "scripts"
 _SKILLS = _SELF.parents[1]
 _BUILDING = _SKILLS / "building-ontologies"
 _PUBLISHING = _SKILLS / "publishing-ontologies"

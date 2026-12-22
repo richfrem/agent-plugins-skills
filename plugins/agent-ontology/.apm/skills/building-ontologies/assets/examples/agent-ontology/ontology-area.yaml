@@ -1,0 +1,96 @@
+schema_version: 1
+id: agent-ontology
+title: Agent Ontology Plugin
+git_ignored: false
+paths:
+  ontology: ontology.yaml
+  sources: sources.yaml
+  assertions: assertions.json
+  overrides: overrides.json
+  review_log: review-log.md
+  graph: outputs/ontology.graph.json
+  report: outputs/ontology.html
+  aliases: aliases.json
+  file_state: source_hashes.json
+repo_relative_root: plugins/agent-ontology/.apm/skills/building-ontologies/assets/examples/agent-ontology
+overview:
+  eyebrow: "AGENT ONTOLOGY · KNOWLEDGE EXPLORER · SELF-MODEL"
+  title: "Understanding complex organizations and systems"
+  decisions: "Discover, reconstruct, reconcile, and preserve institutional knowledge from fragmented policies, documentation, source code, database logic, and human expertise."
+  intro_note: "This is not primarily a transactional database ontology or SPARQL query layer. Semantic querying, RDF/OWL/SKOS/SHACL, SQL projections, and D3 visualization are supporting capabilities—not the central objective."
+  sections:
+    - heading: "The problem: fragmented institutional knowledge"
+      lead: "Like the blind men and the elephant, each team and system holds only one part of the picture. Putting those perspectives together—while keeping contradictions and uncertainty visible—creates shared, evidence-backed understanding."
+      items:
+        - {tag: "Policy", kind: "documented", label: "Policy & procedures", text: "Legislation, policies, SOPs, and training decks describe what is intended and taught."}
+        - {tag: "Code", kind: "configured", label: "Source code & legacy apps", text: "Application code, Oracle Forms, and APIs reveal validation, eligibility, and exception rules absent from manuals."}
+        - {tag: "Data", kind: "configured", label: "Database logic & schemas", text: "DDL, constraints, triggers, and stored procedures enforce rules without requiring live production records."}
+        - {tag: "People", kind: "human_reviewed", label: "Human expertise", text: "Domain SMEs, process owners, and experienced staff hold undocumented institutional knowledge and overrides."}
+    - heading: "Modeling approach: schema-first, middle-out, and complementary methods"
+      lead: "Schema-first establishes an initial conceptual structure (competency questions, scope, entity types, relationships, provenance) before extraction—it is iterative, not immutable, and distinct from the database schemas being investigated."
+      items:
+        - {tag: "Method", kind: "scope", label: "Top-down", text: "Start from business objectives, policies, and competency questions; refine with evidence."}
+        - {tag: "Method", kind: "scope", label: "Bottom-up", text: "Start from documents, code, DDL, and technical artifacts; discover concepts, rules, and patterns."}
+        - {tag: "Method", kind: "documented", label: "Middle-out", text: "Start with core capabilities and workflows; expand upward to policy and downward to code and data dependencies."}
+        - {tag: "Guardrail", kind: "configured", label: "Schema-first", text: "Bound scope early with CQs, typed edges, evidence requirements, and human review before scaling extraction."}
+      link: {label: "Learn more about ontology fundamentals", tab: "learn"}
+    - heading: "Source-code-driven knowledge discovery"
+      lead: "Implementation artifacts often contain business validation rules, eligibility checks, authorization restrictions, workflow transitions, exception handling, calculations, and integration constraints missing from formal docs. No live transactional data is needed."
+      note: "Always distinguish six layers: intended behavior, documented behavior, reported testimony, implemented logic, observed runtime behavior, and approved future requirements. Code proves what can happen statically—never that it ran in production or that a legacy defect should become a replacement requirement."
+    - heading: "What problems does it solve? (15 primary use cases)"
+      lead: "All 15 use cases map directly to connected nodes in the graph and are grouped below for readability."
+      items:
+        - {tag: "UC1 · UC6 · UC13", kind: "human_reviewed", label: "Institutional understanding & preservation", text: "Unify fragmented knowledge, preserve expertise before retirements or decommissioning, and refine via interviews and overrides."}
+        - {tag: "UC2 · UC3 · UC12", kind: "configured", label: "Legacy modernization & rule recovery", text: "Recover undocumented rules from code/DDL and separate genuine business requirements from historical defects."}
+        - {tag: "UC4 · UC5 · UC11", kind: "documented", label: "Reconciliation, workflows & impact", text: "Compare policy vs. implementation, reconstruct cross-system processes, and trace change impact."}
+        - {tag: "UC7 · UC8 · UC14", kind: "scope", label: "Onboarding, terminology & stakeholders", text: "Onboard analysts/developers, reconcile scoped aliases across systems, and provide accessible executive views."}
+        - {tag: "UC9 · UC10", kind: "scope", label: "Landscape & AI capability discovery", text: "Map applications, databases, APIs, and (illustratively) existing AI agents, skills, and tools."}
+        - {tag: "UC15", kind: "configured", label: "Knowledge interoperability", text: "Share approved scopes as JSON, HTML/D3, RDF/Turtle, OWL, SKOS, SHACL, JSON-LD, SQLite, and PostgreSQL."}
+      link: {label: "Explore all 15 use cases in the graph", tab: "explore"}
+    - heading: "How the three skills work together"
+      lead: "Deterministic scripts handle repeatable work; specialist agents are invoked only when context isolation or independent review is justified."
+      steps:
+        - "Fragmented sources"
+        - "Guided intake & interviews"
+        - "Schema-first & middle-out modeling"
+        - "Evidence extraction"
+        - "Semantic reconciliation"
+        - "Human review & overrides"
+        - "Canonical ontology"
+        - "Querying, HTML/D3 & exchange"
+      items:
+        - {tag: "Build", kind: "configured", label: "building-ontologies", text: "Intake, ingestion, modeling, validation, refresh, human corrections, overrides, and shared core utilities."}
+        - {tag: "Query", kind: "documented", label: "querying-ontologies", text: "Read-only Q&A (CAG-first via answers.json), dependency tracing, rule discovery, and modernization analysis."}
+        - {tag: "Publish", kind: "scope", label: "publishing-ontologies", text: "HTML/D3 reports, learning pages, JSON compatibility checks, RDF/OWL/SKOS/SHACL, SQLite, and PostgreSQL releases."}
+    - heading: "How humans and AI agents consume the knowledge"
+      lead: "One canonical model supports multiple consumers—exporters and query formats are ways to consume the knowledge, not the reason to build it."
+      items:
+        - {tag: "Humans", kind: "human_reviewed", label: "Visual reports & learning", text: "Interactive offline HTML/D3 exploration, 13-topic Learn ontologies guide, Review queue, and executive briefings."}
+        - {tag: "AI agents", kind: "documented", label: "Contextual retrieval & CAG", text: "Deterministic query_ontology.py retrieval paired with cached answers.json summaries (flagged LLM generated until human validated)."}
+        - {tag: "Systems", kind: "configured", label: "Machine-readable exchange", text: "Backward-compatible ontology.graph.json, RDF/OWL/SKOS/SHACL/JSON-LD, SQLite/PostgreSQL projections, and federation (Fuseki/Jena guidance-only)."}
+viewer:
+  source_categories:
+    - {id: plugin_docs, label: Plugin documentation, match: {kind: [manual, procedure, analysis]}}
+    - {id: skills_agents, label: Skills and agents, match: {kind: [skill]}}
+    - {id: implementation, label: Python and manifests, match: {kind: [code_symbol, manifest]}}
+    - {id: governance_tests, label: Policies and tests, match: {kind: [doc, test]}}
+  expected_categories: [plugin_docs, skills_agents, implementation, governance_tests]
+  perspectives:
+    - {key: architecture, label: "Plugin architecture", families: [resource, capability, interface]}
+    - {key: agents_roles, label: "Agents and human roles", families: [actor]}
+    - {key: use_cases, label: "Use cases and initiatives", families: [initiative]}
+    - {key: governance, label: "Governance and contracts", families: [policy, rule, legal, access]}
+    - {key: schema, label: "Meta-model schema", families: [schema]}
+  provenance_label: "Evidence and claims"
+  intro:
+    title: "Agent Ontology — Self-Hosting Operational Model"
+    subtitle: "Institutional knowledge discovery, preservation, and legacy modernization—modeled with its own scripts."
+    analogy:
+      title: "Fragmented organizational knowledge, joined by evidence"
+      lead: "Policies, manuals, code, DDL, and staff memory each describe only one part of how a system works."
+      parts:
+        - ["Policy PDF", "Thinks every case follows the rule"]
+        - ["Legacy code", "Knows the branch nobody wrote down"]
+        - ["Staff memory", "Remembers the workaround from five years ago"]
+        - ["Training deck", "Teaches last year's exception"]
+      point: "agent-ontology connects those fragments into one evidence-backed model while keeping contradictions and unknowns visible."

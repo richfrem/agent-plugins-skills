@@ -27,7 +27,7 @@ from pathlib import Path
 
 import pytest
 
-SCRIPTS = Path(__file__).resolve().parent
+SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 PUB_SCRIPTS = SCRIPTS.parents[1] / "publishing-ontologies" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
