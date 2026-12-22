@@ -69,3 +69,7 @@ CI does not run this plugin's skill tests, so these went unnoticed.
 - **Lesson:** test search with text as people type it, including quotes, brackets and question marks.
 - **Cleanup:** five older scripts gained type hints and docstrings with no behaviour change. The generated preview's new folder is now git-ignored, which fixes `test_meta_mermaid_in_sync_and_preview_ignored`.
 - **Still open:** the other two publishing tests in the table above need a person to approve new expected counts.
+
+## 2026-12-22: contract tests failed the conventions check
+- **Cause:** `test_public_contract.py` and `strict_reader.py` lacked headers, type hints and docstrings. Agents may not edit protected tests, so the failure stayed.
+- **Fix:** added them with the owner's approval. A syntax-tree comparison confirmed the test logic is unchanged.
