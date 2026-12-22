@@ -883,6 +883,174 @@
       "type": "governs"
     },
     {
+      "id": "edge:assertion:ASN-INDEX-REFRESH->about->resource:ExportOntologyGraphScript",
+      "source": "assertion:ASN-INDEX-REFRESH",
+      "target": "resource:ExportOntologyGraphScript",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:ASN-INDEX-REFRESH->addresses->cq:CQ3",
+      "source": "assertion:ASN-INDEX-REFRESH",
+      "target": "cq:CQ3",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:ASN-INDEX-REFRESH->addresses->cq:CQ8",
+      "source": "assertion:ASN-INDEX-REFRESH",
+      "target": "cq:CQ8",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:ASN-INDEX-REFRESH->evidenced_by->source:SRC-PUB-SKILL",
+      "source": "assertion:ASN-INDEX-REFRESH",
+      "target": "source:SRC-PUB-SKILL",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:ASN-INDEX-REFRESH->supplies_input->resource:SearchIndexes",
+      "label": "supplies input",
+      "source": "assertion:ASN-INDEX-REFRESH",
+      "target": "resource:SearchIndexes",
+      "type": "supplies_input"
+    },
+    {
+      "id": "edge:assertion:ASN-INDEX-RELEASE->about->policy:SearchIndexesStayLocal",
+      "source": "assertion:ASN-INDEX-RELEASE",
+      "target": "policy:SearchIndexesStayLocal",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:ASN-INDEX-RELEASE->addresses->cq:CQ9",
+      "source": "assertion:ASN-INDEX-RELEASE",
+      "target": "cq:CQ9",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:ASN-INDEX-RELEASE->evidenced_by->source:SRC-PUB-SKILL",
+      "source": "assertion:ASN-INDEX-RELEASE",
+      "target": "source:SRC-PUB-SKILL",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:ASN-INDEX-RELEASE->governs->capability:PublishingOntologiesSkill",
+      "label": "governs",
+      "source": "assertion:ASN-INDEX-RELEASE",
+      "target": "capability:PublishingOntologiesSkill",
+      "type": "governs"
+    },
+    {
+      "id": "edge:assertion:ASN-INDEX-SEARCH->about->resource:SearchIndexes",
+      "source": "assertion:ASN-INDEX-SEARCH",
+      "target": "resource:SearchIndexes",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:ASN-INDEX-SEARCH->addresses->cq:CQ10",
+      "source": "assertion:ASN-INDEX-SEARCH",
+      "target": "cq:CQ10",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:ASN-INDEX-SEARCH->addresses->cq:CQ8",
+      "source": "assertion:ASN-INDEX-SEARCH",
+      "target": "cq:CQ8",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:ASN-INDEX-SEARCH->evidenced_by->source:SRC-PUB-SKILL",
+      "source": "assertion:ASN-INDEX-SEARCH",
+      "target": "source:SRC-PUB-SKILL",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:ASN-INDEX-SEARCH->supplies_input->capability:ClaimSearch",
+      "label": "supplies input",
+      "source": "assertion:ASN-INDEX-SEARCH",
+      "target": "capability:ClaimSearch",
+      "type": "supplies_input"
+    },
+    {
+      "id": "edge:assertion:ASN-LAYOUT-BUILD->about->policy:AreaFolderLayout",
+      "source": "assertion:ASN-LAYOUT-BUILD",
+      "target": "policy:AreaFolderLayout",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:ASN-LAYOUT-BUILD->addresses->cq:CQ3",
+      "source": "assertion:ASN-LAYOUT-BUILD",
+      "target": "cq:CQ3",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:ASN-LAYOUT-BUILD->addresses->cq:CQ4",
+      "source": "assertion:ASN-LAYOUT-BUILD",
+      "target": "cq:CQ4",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:ASN-LAYOUT-BUILD->evidenced_by->source:SRC-BUILD-SKILL",
+      "source": "assertion:ASN-LAYOUT-BUILD",
+      "target": "source:SRC-BUILD-SKILL",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:ASN-LAYOUT-BUILD->governs->capability:BuildingOntologiesSkill",
+      "label": "governs",
+      "source": "assertion:ASN-LAYOUT-BUILD",
+      "target": "capability:BuildingOntologiesSkill",
+      "type": "governs"
+    },
+    {
+      "id": "edge:assertion:ASN-LAYOUT-PUB->about->policy:AreaFolderLayout",
+      "source": "assertion:ASN-LAYOUT-PUB",
+      "target": "policy:AreaFolderLayout",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:ASN-LAYOUT-PUB->addresses->cq:CQ3",
+      "source": "assertion:ASN-LAYOUT-PUB",
+      "target": "cq:CQ3",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:ASN-LAYOUT-PUB->evidenced_by->source:SRC-PUB-SKILL",
+      "source": "assertion:ASN-LAYOUT-PUB",
+      "target": "source:SRC-PUB-SKILL",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:ASN-LAYOUT-PUB->governs->capability:PublishingOntologiesSkill",
+      "label": "governs",
+      "source": "assertion:ASN-LAYOUT-PUB",
+      "target": "capability:PublishingOntologiesSkill",
+      "type": "governs"
+    },
+    {
+      "id": "edge:assertion:ASN-LAYOUT-QUERY->about->policy:AreaFolderLayout",
+      "source": "assertion:ASN-LAYOUT-QUERY",
+      "target": "policy:AreaFolderLayout",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:ASN-LAYOUT-QUERY->addresses->cq:CQ3",
+      "source": "assertion:ASN-LAYOUT-QUERY",
+      "target": "cq:CQ3",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:ASN-LAYOUT-QUERY->evidenced_by->source:SRC-QUERY-SKILL",
+      "source": "assertion:ASN-LAYOUT-QUERY",
+      "target": "source:SRC-QUERY-SKILL",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:ASN-LAYOUT-QUERY->governs->capability:QueryingOntologiesSkill",
+      "label": "governs",
+      "source": "assertion:ASN-LAYOUT-QUERY",
+      "target": "capability:QueryingOntologiesSkill",
+      "type": "governs"
+    },
+    {
       "id": "edge:assertion:ASN-PUB-FORMATS->about->capability:PublishingOntologiesSkill",
       "source": "assertion:ASN-PUB-FORMATS",
       "target": "capability:PublishingOntologiesSkill",
@@ -906,6 +1074,124 @@
       "source": "assertion:ASN-PUB-FORMATS",
       "target": "source:SRC-EXCHANGE-REF",
       "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-CLAIMS->about->capability:QueryingOntologiesSkill",
+      "source": "assertion:ASN-SEARCH-CLAIMS",
+      "target": "capability:QueryingOntologiesSkill",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-CLAIMS->addresses->cq:CQ5",
+      "source": "assertion:ASN-SEARCH-CLAIMS",
+      "target": "cq:CQ5",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-CLAIMS->addresses->cq:CQ8",
+      "source": "assertion:ASN-SEARCH-CLAIMS",
+      "target": "cq:CQ8",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-CLAIMS->enables->capability:ClaimSearch",
+      "label": "enables",
+      "source": "assertion:ASN-SEARCH-CLAIMS",
+      "target": "capability:ClaimSearch",
+      "type": "enables"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-CLAIMS->evidenced_by->source:SRC-QUERY-SKILL",
+      "source": "assertion:ASN-SEARCH-CLAIMS",
+      "target": "source:SRC-QUERY-SKILL",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-NOT-EVIDENCE->about->policy:SavedAnswersAreNotEvidence",
+      "source": "assertion:ASN-SEARCH-NOT-EVIDENCE",
+      "target": "policy:SavedAnswersAreNotEvidence",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-NOT-EVIDENCE->addresses->cq:CQ5",
+      "source": "assertion:ASN-SEARCH-NOT-EVIDENCE",
+      "target": "cq:CQ5",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-NOT-EVIDENCE->evidenced_by->source:SRC-QUERY-SKILL",
+      "source": "assertion:ASN-SEARCH-NOT-EVIDENCE",
+      "target": "source:SRC-QUERY-SKILL",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-NOT-EVIDENCE->governs->capability:QueryingOntologiesSkill",
+      "label": "governs",
+      "source": "assertion:ASN-SEARCH-NOT-EVIDENCE",
+      "target": "capability:QueryingOntologiesSkill",
+      "type": "governs"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-SAVED->about->capability:QueryingOntologiesSkill",
+      "source": "assertion:ASN-SEARCH-SAVED",
+      "target": "capability:QueryingOntologiesSkill",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-SAVED->addresses->cq:CQ2",
+      "source": "assertion:ASN-SEARCH-SAVED",
+      "target": "cq:CQ2",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-SAVED->addresses->cq:CQ8",
+      "source": "assertion:ASN-SEARCH-SAVED",
+      "target": "cq:CQ8",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-SAVED->enables->capability:SavedQuestionMatching",
+      "label": "enables",
+      "source": "assertion:ASN-SEARCH-SAVED",
+      "target": "capability:SavedQuestionMatching",
+      "type": "enables"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-SAVED->evidenced_by->source:SRC-QUERY-SKILL",
+      "source": "assertion:ASN-SEARCH-SAVED",
+      "target": "source:SRC-QUERY-SKILL",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-STALE->about->policy:StaleEvidenceWithheld",
+      "source": "assertion:ASN-SEARCH-STALE",
+      "target": "policy:StaleEvidenceWithheld",
+      "type": "about"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-STALE->addresses->cq:CQ5",
+      "source": "assertion:ASN-SEARCH-STALE",
+      "target": "cq:CQ5",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-STALE->addresses->cq:CQ9",
+      "source": "assertion:ASN-SEARCH-STALE",
+      "target": "cq:CQ9",
+      "type": "addresses"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-STALE->evidenced_by->source:SRC-QUERY-SKILL",
+      "source": "assertion:ASN-SEARCH-STALE",
+      "target": "source:SRC-QUERY-SKILL",
+      "type": "evidenced_by"
+    },
+    {
+      "id": "edge:assertion:ASN-SEARCH-STALE->governs->capability:QueryingOntologiesSkill",
+      "label": "governs",
+      "source": "assertion:ASN-SEARCH-STALE",
+      "target": "capability:QueryingOntologiesSkill",
+      "type": "governs"
     },
     {
       "id": "edge:assertion:ASN-SKILL-BUILD->about->resource:AgentOntologyPlugin",
@@ -1673,7 +1959,7 @@
       ],
       "id": "edge:capability:BuildingOntologiesSkill->depends_on->resource:SharedCoreUtilities#ASN-DEP-BUILD-CORE",
       "label": "building-ontologies owns shared core utilities",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:BuildingOntologiesSkill",
       "target": "resource:SharedCoreUtilities",
       "type": "depends_on",
@@ -1698,7 +1984,7 @@
       ],
       "id": "edge:capability:BuildingOntologiesSkill->enables->initiative:AiCapabilityDiscoveryUseCase#ASN-UC-10",
       "label": "UC10: AI agent and capability discovery (illustrative)",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:BuildingOntologiesSkill",
       "target": "initiative:AiCapabilityDiscoveryUseCase",
       "type": "enables",
@@ -1723,7 +2009,7 @@
       ],
       "id": "edge:capability:BuildingOntologiesSkill->enables->initiative:HumanKnowledgeRefinementUseCase#ASN-FEEDBACK-LOOP",
       "label": "Continuous bidirectional knowledge feedback loop",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:BuildingOntologiesSkill",
       "target": "initiative:HumanKnowledgeRefinementUseCase",
       "type": "enables",
@@ -1747,7 +2033,7 @@
       ],
       "id": "edge:capability:BuildingOntologiesSkill->enables->initiative:HumanKnowledgeRefinementUseCase#ASN-UC-13",
       "label": "UC13: Human knowledge refinement",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:BuildingOntologiesSkill",
       "target": "initiative:HumanKnowledgeRefinementUseCase",
       "type": "enables",
@@ -1771,7 +2057,7 @@
       ],
       "id": "edge:capability:BuildingOntologiesSkill->enables->initiative:InstitutionalKnowledgeDiscoveryUseCase#ASN-UC-01",
       "label": "UC1: Institutional knowledge discovery",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:BuildingOntologiesSkill",
       "target": "initiative:InstitutionalKnowledgeDiscoveryUseCase",
       "type": "enables",
@@ -1796,7 +2082,7 @@
       ],
       "id": "edge:capability:BuildingOntologiesSkill->enables->initiative:KnowledgePreservationUseCase#ASN-UC-06",
       "label": "UC6: Institutional knowledge preservation",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:BuildingOntologiesSkill",
       "target": "initiative:KnowledgePreservationUseCase",
       "type": "enables",
@@ -1820,7 +2106,7 @@
       ],
       "id": "edge:capability:BuildingOntologiesSkill->enables->initiative:TerminologyReconciliationUseCase#ASN-UC-08",
       "label": "UC8: Terminology and semantic reconciliation",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:BuildingOntologiesSkill",
       "target": "initiative:TerminologyReconciliationUseCase",
       "type": "enables",
@@ -1845,7 +2131,7 @@
       ],
       "id": "edge:capability:BuildingOntologiesSkill->enables->resource:OverridesArtifact#ASN-ART-OVERRIDES",
       "label": "Human corrections persist in overrides.json",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:BuildingOntologiesSkill",
       "target": "resource:OverridesArtifact",
       "type": "enables",
@@ -1870,7 +2156,7 @@
       ],
       "id": "edge:capability:BuildingOntologiesSkill->invokes->resource:ExportOntologyGraphScript#ASN-DEP-FINALIZE-EDGE",
       "label": "workflow_gate finalize invokes export_ontology_graph",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:BuildingOntologiesSkill",
       "target": "resource:ExportOntologyGraphScript",
       "type": "invokes",
@@ -1895,7 +2181,7 @@
       ],
       "id": "edge:capability:BuildingOntologiesSkill->invokes->role:OntologyClaimReviewer#ASN-AGENT-CLAIM",
       "label": "building-ontologies invokes ontology-claim-reviewer",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:BuildingOntologiesSkill",
       "target": "role:OntologyClaimReviewer",
       "type": "invokes",
@@ -1920,7 +2206,7 @@
       ],
       "id": "edge:capability:BuildingOntologiesSkill->invokes->role:OntologyEvidenceExtractor#ASN-AGENT-EXTRACT",
       "label": "building-ontologies invokes ontology-evidence-extractor",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:BuildingOntologiesSkill",
       "target": "role:OntologyEvidenceExtractor",
       "type": "invokes",
@@ -1945,7 +2231,7 @@
       ],
       "id": "edge:capability:BuildingOntologiesSkill->invokes->role:OntologyModelReviewer#ASN-AGENT-MODEL",
       "label": "building-ontologies invokes ontology-model-reviewer",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:BuildingOntologiesSkill",
       "target": "role:OntologyModelReviewer",
       "type": "invokes",
@@ -1969,7 +2255,7 @@
       ],
       "id": "edge:capability:PublicContractVerification->validates->resource:AgentOntologyPlugin#ASN-CONTRACT-GOLDEN",
       "label": "test_public_contract validates golden JSON compatibility",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:PublicContractVerification",
       "target": "resource:AgentOntologyPlugin",
       "type": "validates",
@@ -1993,7 +2279,7 @@
       ],
       "id": "edge:capability:PublishingOntologiesSkill->depends_on->resource:SharedCoreUtilities#ASN-DEP-PUB-CORE",
       "label": "publishing-ontologies depends on shared core utilities",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:PublishingOntologiesSkill",
       "target": "resource:SharedCoreUtilities",
       "type": "depends_on",
@@ -2018,7 +2304,7 @@
       ],
       "id": "edge:capability:PublishingOntologiesSkill->enables->initiative:AnalystOnboardingUseCase#ASN-UC-07",
       "label": "UC7: Analyst and developer onboarding",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:PublishingOntologiesSkill",
       "target": "initiative:AnalystOnboardingUseCase",
       "type": "enables",
@@ -2042,7 +2328,7 @@
       ],
       "id": "edge:capability:PublishingOntologiesSkill->enables->initiative:ExecutiveUnderstandingUseCase#ASN-UC-14",
       "label": "UC14: Executive and stakeholder understanding",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:PublishingOntologiesSkill",
       "target": "initiative:ExecutiveUnderstandingUseCase",
       "type": "enables",
@@ -2067,7 +2353,7 @@
       ],
       "id": "edge:capability:PublishingOntologiesSkill->enables->initiative:KnowledgeInteroperabilityUseCase#ASN-UC-15",
       "label": "UC15: Knowledge interoperability and exchange",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:PublishingOntologiesSkill",
       "target": "initiative:KnowledgeInteroperabilityUseCase",
       "type": "enables",
@@ -2091,7 +2377,7 @@
       ],
       "id": "edge:capability:PublishingOntologiesSkill->enables->resource:SemanticAndSqlExports#ASN-PUB-FORMATS",
       "label": "publishing-ontologies enables RDF, OWL, SKOS, SHACL, JSON-LD and SQL exports",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:PublishingOntologiesSkill",
       "target": "resource:SemanticAndSqlExports",
       "type": "enables",
@@ -2117,7 +2403,7 @@
       ],
       "id": "edge:capability:PublishingOntologiesSkill->invokes->role:OntologyPublicationReviewer#ASN-AGENT-PUB",
       "label": "publishing-ontologies invokes ontology-publication-reviewer",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:PublishingOntologiesSkill",
       "target": "role:OntologyPublicationReviewer",
       "type": "invokes",
@@ -2167,10 +2453,60 @@
       ],
       "id": "edge:capability:QueryingOntologiesSkill->depends_on->resource:SharedCoreUtilities#ASN-DEP-QUERY-CORE",
       "label": "querying-ontologies depends on shared core utilities",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:QueryingOntologiesSkill",
       "target": "resource:SharedCoreUtilities",
       "type": "depends_on",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "ASN-SEARCH-CLAIMS",
+      "authority_role": "advisory",
+      "cq_ids": [
+        "CQ5",
+        "CQ8"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "For a plain-language or broad question, use claim search",
+          "revision": "373daa4e",
+          "source_id": "SRC-QUERY-SKILL"
+        }
+      ],
+      "id": "edge:capability:QueryingOntologiesSkill->enables->capability:ClaimSearch#ASN-SEARCH-CLAIMS",
+      "label": "Querying searches every visible claim",
+      "needs_re_review": false,
+      "source": "capability:QueryingOntologiesSkill",
+      "target": "capability:ClaimSearch",
+      "type": "enables",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "ASN-SEARCH-SAVED",
+      "authority_role": "advisory",
+      "cq_ids": [
+        "CQ2",
+        "CQ8"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Plain-language question: saved answers first, then claims",
+          "revision": "373daa4e",
+          "source_id": "SRC-QUERY-SKILL"
+        }
+      ],
+      "id": "edge:capability:QueryingOntologiesSkill->enables->capability:SavedQuestionMatching#ASN-SEARCH-SAVED",
+      "label": "Querying matches saved questions before searching claims",
+      "needs_re_review": false,
+      "source": "capability:QueryingOntologiesSkill",
+      "target": "capability:SavedQuestionMatching",
+      "type": "enables",
       "unresolved_note": null
     },
     {
@@ -2191,7 +2527,7 @@
       ],
       "id": "edge:capability:QueryingOntologiesSkill->enables->initiative:BusinessProcessReconstructionUseCase#ASN-UC-05",
       "label": "UC5: Business process reconstruction",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:QueryingOntologiesSkill",
       "target": "initiative:BusinessProcessReconstructionUseCase",
       "type": "enables",
@@ -2215,7 +2551,7 @@
       ],
       "id": "edge:capability:QueryingOntologiesSkill->enables->initiative:ChangeImpactAnalysisUseCase#ASN-UC-11",
       "label": "UC11: Policy and change impact analysis",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:QueryingOntologiesSkill",
       "target": "initiative:ChangeImpactAnalysisUseCase",
       "type": "enables",
@@ -2240,7 +2576,7 @@
       ],
       "id": "edge:capability:QueryingOntologiesSkill->enables->initiative:IntegrationLandscapeUseCase#ASN-UC-09",
       "label": "UC9: Application and integration landscape discovery",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:QueryingOntologiesSkill",
       "target": "initiative:IntegrationLandscapeUseCase",
       "type": "enables",
@@ -2266,7 +2602,7 @@
       ],
       "id": "edge:capability:QueryingOntologiesSkill->enables->initiative:LegacyModernizationUseCase#ASN-UC-02",
       "label": "UC2: Legacy application modernization",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:QueryingOntologiesSkill",
       "target": "initiative:LegacyModernizationUseCase",
       "type": "enables",
@@ -2290,7 +2626,7 @@
       ],
       "id": "edge:capability:QueryingOntologiesSkill->enables->initiative:ModernizationRequirementsUseCase#ASN-UC-12",
       "label": "UC12: Modernization requirements discovery",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:QueryingOntologiesSkill",
       "target": "initiative:ModernizationRequirementsUseCase",
       "type": "enables",
@@ -2315,7 +2651,7 @@
       ],
       "id": "edge:capability:QueryingOntologiesSkill->enables->initiative:PolicyImplementationReconciliationUseCase#ASN-UC-04",
       "label": "UC4: Policy and implementation reconciliation",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:QueryingOntologiesSkill",
       "target": "initiative:PolicyImplementationReconciliationUseCase",
       "type": "enables",
@@ -2339,7 +2675,7 @@
       ],
       "id": "edge:capability:QueryingOntologiesSkill->enables->initiative:UndocumentedBusinessRulesUseCase#ASN-UC-03",
       "label": "UC3: Undocumented business rules recovery",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:QueryingOntologiesSkill",
       "target": "initiative:UndocumentedBusinessRulesUseCase",
       "type": "enables",
@@ -2364,7 +2700,7 @@
       ],
       "id": "edge:capability:QueryingOntologiesSkill->invokes->role:OntologyModernizationAnalyst#ASN-AGENT-MOD",
       "label": "querying-ontologies invokes ontology-modernization-analyst",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "capability:QueryingOntologiesSkill",
       "target": "role:OntologyModernizationAnalyst",
       "type": "invokes",
@@ -2728,6 +3064,79 @@
       "type": "serves"
     },
     {
+      "assertion_id": "ASN-LAYOUT-BUILD",
+      "authority_role": "advisory",
+      "cq_ids": [
+        "CQ3",
+        "CQ4"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Ask the user only for the area folder. Inside it, the YAML and JSON files at the top are maintained by people, `report/` holds the generated graph and page, and `search-index/` holds local search files that ignore themselves in Git.",
+          "revision": "373daa4e",
+          "source_id": "SRC-BUILD-SKILL"
+        }
+      ],
+      "id": "edge:policy:AreaFolderLayout->governs->capability:BuildingOntologiesSkill#ASN-LAYOUT-BUILD",
+      "label": "The user chooses the area folder and the layout inside it is fixed",
+      "needs_re_review": false,
+      "source": "policy:AreaFolderLayout",
+      "target": "capability:BuildingOntologiesSkill",
+      "type": "governs",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "ASN-LAYOUT-PUB",
+      "authority_role": "advisory",
+      "cq_ids": [
+        "CQ3"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Generated files go in the area folder: `report/` for the graph and page, `search-index/` for local search files.",
+          "revision": "373daa4e",
+          "source_id": "SRC-PUB-SKILL"
+        }
+      ],
+      "id": "edge:policy:AreaFolderLayout->governs->capability:PublishingOntologiesSkill#ASN-LAYOUT-PUB",
+      "label": "Publishing follows the area folder layout",
+      "needs_re_review": false,
+      "source": "policy:AreaFolderLayout",
+      "target": "capability:PublishingOntologiesSkill",
+      "type": "governs",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "ASN-LAYOUT-QUERY",
+      "authority_role": "advisory",
+      "cq_ids": [
+        "CQ3"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Generated files go in the area folder: `report/` for the graph and page, `search-index/` for local search files.",
+          "revision": "373daa4e",
+          "source_id": "SRC-QUERY-SKILL"
+        }
+      ],
+      "id": "edge:policy:AreaFolderLayout->governs->capability:QueryingOntologiesSkill#ASN-LAYOUT-QUERY",
+      "label": "Querying follows the area folder layout",
+      "needs_re_review": false,
+      "source": "policy:AreaFolderLayout",
+      "target": "capability:QueryingOntologiesSkill",
+      "type": "governs",
+      "unresolved_note": null
+    },
+    {
       "assertion_id": "ASN-HUMAN-GATE",
       "authority_role": "policy",
       "cq_ids": [
@@ -2746,7 +3155,7 @@
       ],
       "id": "edge:policy:HumanOnlyReviewGate->governs->resource:AgentOntologyPlugin#ASN-HUMAN-GATE",
       "label": "Human-only review gate governs the plugin",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "policy:HumanOnlyReviewGate",
       "target": "resource:AgentOntologyPlugin",
       "type": "governs",
@@ -2775,6 +3184,79 @@
       "source": "policy:Rule8SelfContainedSkills",
       "target": "resource:AgentOntologyPlugin",
       "type": "constrains",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "ASN-SEARCH-NOT-EVIDENCE",
+      "authority_role": "advisory",
+      "cq_ids": [
+        "CQ5"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Saved answers are never evidence.",
+          "revision": "373daa4e",
+          "source_id": "SRC-QUERY-SKILL"
+        }
+      ],
+      "id": "edge:policy:SavedAnswersAreNotEvidence->governs->capability:QueryingOntologiesSkill#ASN-SEARCH-NOT-EVIDENCE",
+      "label": "Saved answers never count as evidence",
+      "needs_re_review": false,
+      "source": "policy:SavedAnswersAreNotEvidence",
+      "target": "capability:QueryingOntologiesSkill",
+      "type": "governs",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "ASN-INDEX-RELEASE",
+      "authority_role": "advisory",
+      "cq_ids": [
+        "CQ9"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Never include `search-index/` in a release.",
+          "revision": "373daa4e",
+          "source_id": "SRC-PUB-SKILL"
+        }
+      ],
+      "id": "edge:policy:SearchIndexesStayLocal->governs->capability:PublishingOntologiesSkill#ASN-INDEX-RELEASE",
+      "label": "Search indexes are never part of a release",
+      "needs_re_review": false,
+      "source": "policy:SearchIndexesStayLocal",
+      "target": "capability:PublishingOntologiesSkill",
+      "type": "governs",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "ASN-SEARCH-STALE",
+      "authority_role": "advisory",
+      "cq_ids": [
+        "CQ5",
+        "CQ9"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "On `stale_visibility`, give no evidence from this area: no cached answer and no direct file reads.",
+          "revision": "373daa4e",
+          "source_id": "SRC-QUERY-SKILL"
+        }
+      ],
+      "id": "edge:policy:StaleEvidenceWithheld->governs->capability:QueryingOntologiesSkill#ASN-SEARCH-STALE",
+      "label": "Evidence is withheld when the graph no longer matches source visibility",
+      "needs_re_review": false,
+      "source": "policy:StaleEvidenceWithheld",
+      "target": "capability:QueryingOntologiesSkill",
+      "type": "governs",
       "unresolved_note": null
     },
     {
@@ -2972,7 +3454,7 @@
       ],
       "id": "edge:resource:AgentOntologyPlugin->defines->capability:BuildingOntologiesSkill#ASN-SKILL-BUILD",
       "label": "Plugin defines building-ontologies skill",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "resource:AgentOntologyPlugin",
       "target": "capability:BuildingOntologiesSkill",
       "type": "defines",
@@ -2998,7 +3480,7 @@
       ],
       "id": "edge:resource:AgentOntologyPlugin->defines->capability:PublishingOntologiesSkill#ASN-SKILL-PUB",
       "label": "Plugin defines publishing-ontologies skill",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "resource:AgentOntologyPlugin",
       "target": "capability:PublishingOntologiesSkill",
       "type": "defines",
@@ -3024,7 +3506,7 @@
       ],
       "id": "edge:resource:AgentOntologyPlugin->defines->capability:QueryingOntologiesSkill#ASN-SKILL-QUERY",
       "label": "Plugin defines querying-ontologies skill",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "resource:AgentOntologyPlugin",
       "target": "capability:QueryingOntologiesSkill",
       "type": "defines",
@@ -3080,7 +3562,7 @@
       ],
       "id": "edge:resource:AgentOntologyPlugin->implements->capability:InstitutionalKnowledgeDiscovery#ASN-VISION-01",
       "label": "Agent Ontology implements institutional knowledge discovery",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "resource:AgentOntologyPlugin",
       "target": "capability:InstitutionalKnowledgeDiscovery",
       "type": "implements",
@@ -3157,10 +3639,35 @@
       ],
       "id": "edge:resource:ExportOntologyGraphScript->implements->capability:PublishingOntologiesSkill#ASN-EXP-BELONGS",
       "label": "export_ontology_graph belongs to publishing-ontologies",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "resource:ExportOntologyGraphScript",
       "target": "capability:PublishingOntologiesSkill",
       "type": "implements",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "ASN-INDEX-REFRESH",
+      "authority_role": "advisory",
+      "cq_ids": [
+        "CQ3",
+        "CQ8"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "every export of the area's own graph refreshes the existing claim and saved-question indexes.",
+          "revision": "373daa4e",
+          "source_id": "SRC-PUB-SKILL"
+        }
+      ],
+      "id": "edge:resource:ExportOntologyGraphScript->supplies_input->resource:SearchIndexes#ASN-INDEX-REFRESH",
+      "label": "Each export refreshes existing search indexes",
+      "needs_re_review": false,
+      "source": "resource:ExportOntologyGraphScript",
+      "target": "resource:SearchIndexes",
+      "type": "supplies_input",
       "unresolved_note": null
     },
     {
@@ -3182,10 +3689,35 @@
       ],
       "id": "edge:resource:FusekiIntegrationGuidance->documents->resource:SemanticAndSqlExports#ASN-GAP-FUSEKI",
       "label": "Apache Jena / Fuseki is documented integration guidance only",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "resource:FusekiIntegrationGuidance",
       "target": "resource:SemanticAndSqlExports",
       "type": "documents",
+      "unresolved_note": null
+    },
+    {
+      "assertion_id": "ASN-INDEX-SEARCH",
+      "authority_role": "advisory",
+      "cq_ids": [
+        "CQ8",
+        "CQ10"
+      ],
+      "direct_concept_edge": true,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "A failed refresh never fails the export; searches fall back to keywords.",
+          "revision": "373daa4e",
+          "source_id": "SRC-PUB-SKILL"
+        }
+      ],
+      "id": "edge:resource:SearchIndexes->supplies_input->capability:ClaimSearch#ASN-INDEX-SEARCH",
+      "label": "Search indexes are optional input to claim search",
+      "needs_re_review": false,
+      "source": "resource:SearchIndexes",
+      "target": "capability:ClaimSearch",
+      "type": "supplies_input",
       "unresolved_note": null
     },
     {
@@ -3207,7 +3739,7 @@
       ],
       "id": "edge:role:DomainSubjectMatterExpert->governs->capability:BuildingOntologiesSkill#ASN-HUMAN-ROLES",
       "label": "Human authority roles govern review outcomes",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "role:DomainSubjectMatterExpert",
       "target": "capability:BuildingOntologiesSkill",
       "type": "governs",
@@ -3232,7 +3764,7 @@
       ],
       "id": "edge:role:PublicationAuthority->governs->capability:PublishingOntologiesSkill#ASN-HUMAN-PUB",
       "label": "Publication authority governs release approvals",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "source": "role:PublicationAuthority",
       "target": "capability:PublishingOntologiesSkill",
       "type": "governs",
@@ -3879,10 +4411,18 @@
       "type": "action"
     },
     {
-      "concept_degree": 13,
+      "concept_degree": 14,
       "display_label": "Building Ontologies Skill",
       "id": "capability:BuildingOntologiesSkill",
       "label": "BuildingOntologiesSkill",
+      "review_state": "n/a",
+      "type": "capability"
+    },
+    {
+      "concept_degree": 2,
+      "display_label": "Claim Search",
+      "id": "capability:ClaimSearch",
+      "label": "ClaimSearch",
       "review_state": "n/a",
       "type": "capability"
     },
@@ -3903,7 +4443,7 @@
       "type": "capability"
     },
     {
-      "concept_degree": 10,
+      "concept_degree": 12,
       "display_label": "Publishing Ontologies Skill",
       "id": "capability:PublishingOntologiesSkill",
       "label": "PublishingOntologiesSkill",
@@ -3911,10 +4451,18 @@
       "type": "capability"
     },
     {
-      "concept_degree": 10,
+      "concept_degree": 15,
       "display_label": "Querying Ontologies Skill",
       "id": "capability:QueryingOntologiesSkill",
       "label": "QueryingOntologiesSkill",
+      "review_state": "n/a",
+      "type": "capability"
+    },
+    {
+      "concept_degree": 1,
+      "display_label": "Saved Question Matching",
+      "id": "capability:SavedQuestionMatching",
+      "label": "SavedQuestionMatching",
       "review_state": "n/a",
       "type": "capability"
     },
@@ -4039,6 +4587,14 @@
       "type": "initiative"
     },
     {
+      "concept_degree": 3,
+      "display_label": "Area Folder Layout",
+      "id": "policy:AreaFolderLayout",
+      "label": "AreaFolderLayout",
+      "review_state": "n/a",
+      "type": "policy"
+    },
+    {
       "concept_degree": 1,
       "display_label": "Human Only Review Gate",
       "id": "policy:HumanOnlyReviewGate",
@@ -4051,6 +4607,30 @@
       "display_label": "Rule8 Self Contained Skills",
       "id": "policy:Rule8SelfContainedSkills",
       "label": "Rule8SelfContainedSkills",
+      "review_state": "n/a",
+      "type": "policy"
+    },
+    {
+      "concept_degree": 1,
+      "display_label": "Saved Answers Are Not Evidence",
+      "id": "policy:SavedAnswersAreNotEvidence",
+      "label": "SavedAnswersAreNotEvidence",
+      "review_state": "n/a",
+      "type": "policy"
+    },
+    {
+      "concept_degree": 1,
+      "display_label": "Search Indexes Stay Local",
+      "id": "policy:SearchIndexesStayLocal",
+      "label": "SearchIndexesStayLocal",
+      "review_state": "n/a",
+      "type": "policy"
+    },
+    {
+      "concept_degree": 1,
+      "display_label": "Stale Evidence Withheld",
+      "id": "policy:StaleEvidenceWithheld",
+      "label": "StaleEvidenceWithheld",
       "review_state": "n/a",
       "type": "policy"
     },
@@ -4081,7 +4661,7 @@
       "type": "resource"
     },
     {
-      "concept_degree": 2,
+      "concept_degree": 3,
       "display_label": "Export Ontology Graph Script",
       "id": "resource:ExportOntologyGraphScript",
       "label": "ExportOntologyGraphScript",
@@ -4109,6 +4689,14 @@
       "display_label": "Py YAML Runtime Env",
       "id": "resource:PyYAMLRuntimeEnv",
       "label": "PyYAMLRuntimeEnv",
+      "review_state": "n/a",
+      "type": "resource"
+    },
+    {
+      "concept_degree": 2,
+      "display_label": "Search Indexes",
+      "id": "resource:SearchIndexes",
+      "label": "SearchIndexes",
       "review_state": "n/a",
       "type": "resource"
     },
@@ -4198,11 +4786,17 @@
       ],
       "id": "assertion:ASN-AGENT-CLAIM",
       "label": "building-ontologies invokes ontology-claim-reviewer",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "role:OntologyClaimReviewer",
       "relationship": "invokes",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-AGENTS"
+        }
+      ],
       "subject": "capability:BuildingOntologiesSkill",
       "type": "assertion"
     },
@@ -4220,11 +4814,17 @@
       ],
       "id": "assertion:ASN-AGENT-EXTRACT",
       "label": "building-ontologies invokes ontology-evidence-extractor",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "role:OntologyEvidenceExtractor",
       "relationship": "invokes",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-AGENTS"
+        }
+      ],
       "subject": "capability:BuildingOntologiesSkill",
       "type": "assertion"
     },
@@ -4242,11 +4842,17 @@
       ],
       "id": "assertion:ASN-AGENT-MOD",
       "label": "querying-ontologies invokes ontology-modernization-analyst",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "role:OntologyModernizationAnalyst",
       "relationship": "invokes",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-AGENTS"
+        }
+      ],
       "subject": "capability:QueryingOntologiesSkill",
       "type": "assertion"
     },
@@ -4264,11 +4870,17 @@
       ],
       "id": "assertion:ASN-AGENT-MODEL",
       "label": "building-ontologies invokes ontology-model-reviewer",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "role:OntologyModelReviewer",
       "relationship": "invokes",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-AGENTS"
+        }
+      ],
       "subject": "capability:BuildingOntologiesSkill",
       "type": "assertion"
     },
@@ -4286,11 +4898,17 @@
       ],
       "id": "assertion:ASN-AGENT-PUB",
       "label": "publishing-ontologies invokes ontology-publication-reviewer",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "role:OntologyPublicationReviewer",
       "relationship": "invokes",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-AGENTS"
+        }
+      ],
       "subject": "capability:PublishingOntologiesSkill",
       "type": "assertion"
     },
@@ -4308,11 +4926,17 @@
       ],
       "id": "assertion:ASN-ART-OVERRIDES",
       "label": "Human corrections persist in overrides.json",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "resource:OverridesArtifact",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-CONTRACT-TEST"
+        }
+      ],
       "subject": "capability:BuildingOntologiesSkill",
       "type": "assertion"
     },
@@ -4330,11 +4954,17 @@
       ],
       "id": "assertion:ASN-CONTRACT-GOLDEN",
       "label": "test_public_contract validates golden JSON compatibility",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "resource:AgentOntologyPlugin",
       "relationship": "validates",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-CONTRACT-TEST"
+        }
+      ],
       "subject": "capability:PublicContractVerification",
       "type": "assertion"
     },
@@ -4352,11 +4982,17 @@
       ],
       "id": "assertion:ASN-DEP-BUILD-CORE",
       "label": "building-ontologies owns shared core utilities",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "resource:SharedCoreUtilities",
       "relationship": "depends_on",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-CONSTANTS"
+        }
+      ],
       "subject": "capability:BuildingOntologiesSkill",
       "type": "assertion"
     },
@@ -4374,11 +5010,17 @@
       ],
       "id": "assertion:ASN-DEP-FINALIZE-EDGE",
       "label": "workflow_gate finalize invokes export_ontology_graph",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "resource:ExportOntologyGraphScript",
       "relationship": "invokes",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-WORKFLOW-GATE"
+        }
+      ],
       "subject": "capability:BuildingOntologiesSkill",
       "type": "assertion"
     },
@@ -4396,11 +5038,17 @@
       ],
       "id": "assertion:ASN-DEP-PUB-CORE",
       "label": "publishing-ontologies depends on shared core utilities",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "resource:SharedCoreUtilities",
       "relationship": "depends_on",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-PUB-SKILL"
+        }
+      ],
       "subject": "capability:PublishingOntologiesSkill",
       "type": "assertion"
     },
@@ -4418,11 +5066,17 @@
       ],
       "id": "assertion:ASN-DEP-QUERY-CORE",
       "label": "querying-ontologies depends on shared core utilities",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "resource:SharedCoreUtilities",
       "relationship": "depends_on",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "capability:QueryingOntologiesSkill",
       "type": "assertion"
     },
@@ -4462,11 +5116,17 @@
       ],
       "id": "assertion:ASN-EXP-BELONGS",
       "label": "export_ontology_graph belongs to publishing-ontologies",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "capability:PublishingOntologiesSkill",
       "relationship": "implements",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-PUB-SKILL"
+        }
+      ],
       "subject": "resource:ExportOntologyGraphScript",
       "type": "assertion"
     },
@@ -4484,11 +5144,17 @@
       ],
       "id": "assertion:ASN-FEEDBACK-LOOP",
       "label": "Continuous bidirectional knowledge feedback loop",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "initiative:HumanKnowledgeRefinementUseCase",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "capability:BuildingOntologiesSkill",
       "type": "assertion"
     },
@@ -4528,11 +5194,17 @@
       ],
       "id": "assertion:ASN-GAP-FUSEKI",
       "label": "Apache Jena / Fuseki is documented integration guidance only",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "resource:SemanticAndSqlExports",
       "relationship": "documents",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "resource:FusekiIntegrationGuidance",
       "type": "assertion"
     },
@@ -4594,11 +5266,17 @@
       ],
       "id": "assertion:ASN-HUMAN-GATE",
       "label": "Human-only review gate governs the plugin",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "resource:AgentOntologyPlugin",
       "relationship": "governs",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-BUILD-SKILL"
+        }
+      ],
       "subject": "policy:HumanOnlyReviewGate",
       "type": "assertion"
     },
@@ -4616,11 +5294,17 @@
       ],
       "id": "assertion:ASN-HUMAN-PUB",
       "label": "Publication authority governs release approvals",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "capability:PublishingOntologiesSkill",
       "relationship": "governs",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-INTERACTIVE"
+        }
+      ],
       "subject": "role:PublicationAuthority",
       "type": "assertion"
     },
@@ -4638,12 +5322,150 @@
       ],
       "id": "assertion:ASN-HUMAN-ROLES",
       "label": "Human authority roles govern review outcomes",
+      "needs_re_review": true,
+      "object": "capability:BuildingOntologiesSkill",
+      "relationship": "governs",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-INTERACTIVE"
+        }
+      ],
+      "subject": "role:DomainSubjectMatterExpert",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "advisory",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "every export of the area's own graph refreshes the existing claim and saved-question indexes.",
+          "revision": "373daa4e",
+          "source_id": "SRC-PUB-SKILL"
+        }
+      ],
+      "id": "assertion:ASN-INDEX-REFRESH",
+      "label": "Each export refreshes existing search indexes",
+      "needs_re_review": false,
+      "object": "resource:SearchIndexes",
+      "relationship": "supplies_input",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "resource:ExportOntologyGraphScript",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "advisory",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Never include `search-index/` in a release.",
+          "revision": "373daa4e",
+          "source_id": "SRC-PUB-SKILL"
+        }
+      ],
+      "id": "assertion:ASN-INDEX-RELEASE",
+      "label": "Search indexes are never part of a release",
+      "needs_re_review": false,
+      "object": "capability:PublishingOntologiesSkill",
+      "relationship": "governs",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "policy:SearchIndexesStayLocal",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "advisory",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "A failed refresh never fails the export; searches fall back to keywords.",
+          "revision": "373daa4e",
+          "source_id": "SRC-PUB-SKILL"
+        }
+      ],
+      "id": "assertion:ASN-INDEX-SEARCH",
+      "label": "Search indexes are optional input to claim search",
+      "needs_re_review": false,
+      "object": "capability:ClaimSearch",
+      "relationship": "supplies_input",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "resource:SearchIndexes",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "advisory",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Ask the user only for the area folder. Inside it, the YAML and JSON files at the top are maintained by people, `report/` holds the generated graph and page, and `search-index/` holds local search files that ignore themselves in Git.",
+          "revision": "373daa4e",
+          "source_id": "SRC-BUILD-SKILL"
+        }
+      ],
+      "id": "assertion:ASN-LAYOUT-BUILD",
+      "label": "The user chooses the area folder and the layout inside it is fixed",
       "needs_re_review": false,
       "object": "capability:BuildingOntologiesSkill",
       "relationship": "governs",
       "review_state": "unreviewed",
       "stale_evidence_refs": [],
-      "subject": "role:DomainSubjectMatterExpert",
+      "subject": "policy:AreaFolderLayout",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "advisory",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Generated files go in the area folder: `report/` for the graph and page, `search-index/` for local search files.",
+          "revision": "373daa4e",
+          "source_id": "SRC-PUB-SKILL"
+        }
+      ],
+      "id": "assertion:ASN-LAYOUT-PUB",
+      "label": "Publishing follows the area folder layout",
+      "needs_re_review": false,
+      "object": "capability:PublishingOntologiesSkill",
+      "relationship": "governs",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "policy:AreaFolderLayout",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "advisory",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Generated files go in the area folder: `report/` for the graph and page, `search-index/` for local search files.",
+          "revision": "373daa4e",
+          "source_id": "SRC-QUERY-SKILL"
+        }
+      ],
+      "id": "assertion:ASN-LAYOUT-QUERY",
+      "label": "Querying follows the area folder layout",
+      "needs_re_review": false,
+      "object": "capability:QueryingOntologiesSkill",
+      "relationship": "governs",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "policy:AreaFolderLayout",
       "type": "assertion"
     },
     {
@@ -4660,12 +5482,106 @@
       ],
       "id": "assertion:ASN-PUB-FORMATS",
       "label": "publishing-ontologies enables RDF, OWL, SKOS, SHACL, JSON-LD and SQL exports",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "resource:SemanticAndSqlExports",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-EXCHANGE-REF"
+        }
+      ],
       "subject": "capability:PublishingOntologiesSkill",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "advisory",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "For a plain-language or broad question, use claim search",
+          "revision": "373daa4e",
+          "source_id": "SRC-QUERY-SKILL"
+        }
+      ],
+      "id": "assertion:ASN-SEARCH-CLAIMS",
+      "label": "Querying searches every visible claim",
+      "needs_re_review": false,
+      "object": "capability:ClaimSearch",
+      "relationship": "enables",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "capability:QueryingOntologiesSkill",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "advisory",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Saved answers are never evidence.",
+          "revision": "373daa4e",
+          "source_id": "SRC-QUERY-SKILL"
+        }
+      ],
+      "id": "assertion:ASN-SEARCH-NOT-EVIDENCE",
+      "label": "Saved answers never count as evidence",
+      "needs_re_review": false,
+      "object": "capability:QueryingOntologiesSkill",
+      "relationship": "governs",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "policy:SavedAnswersAreNotEvidence",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "advisory",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "Plain-language question: saved answers first, then claims",
+          "revision": "373daa4e",
+          "source_id": "SRC-QUERY-SKILL"
+        }
+      ],
+      "id": "assertion:ASN-SEARCH-SAVED",
+      "label": "Querying matches saved questions before searching claims",
+      "needs_re_review": false,
+      "object": "capability:SavedQuestionMatching",
+      "relationship": "enables",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "capability:QueryingOntologiesSkill",
+      "type": "assertion"
+    },
+    {
+      "authority_role": "advisory",
+      "concept_degree": 0,
+      "disputed": false,
+      "established_by": "agent_proposed",
+      "evidence_refs": [
+        {
+          "excerpt": "On `stale_visibility`, give no evidence from this area: no cached answer and no direct file reads.",
+          "revision": "373daa4e",
+          "source_id": "SRC-QUERY-SKILL"
+        }
+      ],
+      "id": "assertion:ASN-SEARCH-STALE",
+      "label": "Evidence is withheld when the graph no longer matches source visibility",
+      "needs_re_review": false,
+      "object": "capability:QueryingOntologiesSkill",
+      "relationship": "governs",
+      "review_state": "unreviewed",
+      "stale_evidence_refs": [],
+      "subject": "policy:StaleEvidenceWithheld",
       "type": "assertion"
     },
     {
@@ -4682,11 +5598,17 @@
       ],
       "id": "assertion:ASN-SKILL-BUILD",
       "label": "Plugin defines building-ontologies skill",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "capability:BuildingOntologiesSkill",
       "relationship": "defines",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-BUILD-SKILL"
+        }
+      ],
       "subject": "resource:AgentOntologyPlugin",
       "type": "assertion"
     },
@@ -4704,11 +5626,17 @@
       ],
       "id": "assertion:ASN-SKILL-PUB",
       "label": "Plugin defines publishing-ontologies skill",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "capability:PublishingOntologiesSkill",
       "relationship": "defines",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-PUB-SKILL"
+        }
+      ],
       "subject": "resource:AgentOntologyPlugin",
       "type": "assertion"
     },
@@ -4726,11 +5654,17 @@
       ],
       "id": "assertion:ASN-SKILL-QUERY",
       "label": "Plugin defines querying-ontologies skill",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "capability:QueryingOntologiesSkill",
       "relationship": "defines",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "fa33f183",
+          "source_id": "SRC-QUERY-SKILL"
+        }
+      ],
       "subject": "resource:AgentOntologyPlugin",
       "type": "assertion"
     },
@@ -4748,11 +5682,17 @@
       ],
       "id": "assertion:ASN-UC-01",
       "label": "UC1: Institutional knowledge discovery",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "initiative:InstitutionalKnowledgeDiscoveryUseCase",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "capability:BuildingOntologiesSkill",
       "type": "assertion"
     },
@@ -4770,11 +5710,17 @@
       ],
       "id": "assertion:ASN-UC-02",
       "label": "UC2: Legacy application modernization",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "initiative:LegacyModernizationUseCase",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "capability:QueryingOntologiesSkill",
       "type": "assertion"
     },
@@ -4792,11 +5738,17 @@
       ],
       "id": "assertion:ASN-UC-03",
       "label": "UC3: Undocumented business rules recovery",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "initiative:UndocumentedBusinessRulesUseCase",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "capability:QueryingOntologiesSkill",
       "type": "assertion"
     },
@@ -4814,11 +5766,17 @@
       ],
       "id": "assertion:ASN-UC-04",
       "label": "UC4: Policy and implementation reconciliation",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "initiative:PolicyImplementationReconciliationUseCase",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "capability:QueryingOntologiesSkill",
       "type": "assertion"
     },
@@ -4836,11 +5794,17 @@
       ],
       "id": "assertion:ASN-UC-05",
       "label": "UC5: Business process reconstruction",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "initiative:BusinessProcessReconstructionUseCase",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "capability:QueryingOntologiesSkill",
       "type": "assertion"
     },
@@ -4858,11 +5822,17 @@
       ],
       "id": "assertion:ASN-UC-06",
       "label": "UC6: Institutional knowledge preservation",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "initiative:KnowledgePreservationUseCase",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "capability:BuildingOntologiesSkill",
       "type": "assertion"
     },
@@ -4880,11 +5850,17 @@
       ],
       "id": "assertion:ASN-UC-07",
       "label": "UC7: Analyst and developer onboarding",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "initiative:AnalystOnboardingUseCase",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "capability:PublishingOntologiesSkill",
       "type": "assertion"
     },
@@ -4902,11 +5878,17 @@
       ],
       "id": "assertion:ASN-UC-08",
       "label": "UC8: Terminology and semantic reconciliation",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "initiative:TerminologyReconciliationUseCase",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "capability:BuildingOntologiesSkill",
       "type": "assertion"
     },
@@ -4924,11 +5906,17 @@
       ],
       "id": "assertion:ASN-UC-09",
       "label": "UC9: Application and integration landscape discovery",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "initiative:IntegrationLandscapeUseCase",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "capability:QueryingOntologiesSkill",
       "type": "assertion"
     },
@@ -4946,11 +5934,17 @@
       ],
       "id": "assertion:ASN-UC-10",
       "label": "UC10: AI agent and capability discovery (illustrative)",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "initiative:AiCapabilityDiscoveryUseCase",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "capability:BuildingOntologiesSkill",
       "type": "assertion"
     },
@@ -4968,11 +5962,17 @@
       ],
       "id": "assertion:ASN-UC-11",
       "label": "UC11: Policy and change impact analysis",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "initiative:ChangeImpactAnalysisUseCase",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "capability:QueryingOntologiesSkill",
       "type": "assertion"
     },
@@ -4990,11 +5990,17 @@
       ],
       "id": "assertion:ASN-UC-12",
       "label": "UC12: Modernization requirements discovery",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "initiative:ModernizationRequirementsUseCase",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "capability:QueryingOntologiesSkill",
       "type": "assertion"
     },
@@ -5012,11 +6018,17 @@
       ],
       "id": "assertion:ASN-UC-13",
       "label": "UC13: Human knowledge refinement",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "initiative:HumanKnowledgeRefinementUseCase",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "capability:BuildingOntologiesSkill",
       "type": "assertion"
     },
@@ -5034,11 +6046,17 @@
       ],
       "id": "assertion:ASN-UC-14",
       "label": "UC14: Executive and stakeholder understanding",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "initiative:ExecutiveUnderstandingUseCase",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "capability:PublishingOntologiesSkill",
       "type": "assertion"
     },
@@ -5056,11 +6074,17 @@
       ],
       "id": "assertion:ASN-UC-15",
       "label": "UC15: Knowledge interoperability and exchange",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "initiative:KnowledgeInteroperabilityUseCase",
       "relationship": "enables",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "capability:PublishingOntologiesSkill",
       "type": "assertion"
     },
@@ -5078,11 +6102,17 @@
       ],
       "id": "assertion:ASN-VISION-01",
       "label": "Agent Ontology implements institutional knowledge discovery",
-      "needs_re_review": false,
+      "needs_re_review": true,
       "object": "capability:InstitutionalKnowledgeDiscovery",
       "relationship": "implements",
       "review_state": "unreviewed",
-      "stale_evidence_refs": [],
+      "stale_evidence_refs": [
+        {
+          "current_revision": "373daa4e",
+          "reviewed_revision": "docs/ontology-vision-and-use-cases",
+          "source_id": "SRC-README"
+        }
+      ],
       "subject": "resource:AgentOntologyPlugin",
       "type": "assertion"
     },
@@ -5094,7 +6124,7 @@
       "label": "Registered Specialist Agents (.apm/agents)",
       "locator": "plugins/agent-ontology/.apm/agents/",
       "review_state": "n/a",
-      "revision": "fa33f183",
+      "revision": "373daa4e",
       "type": "source"
     },
     {
@@ -5127,7 +6157,7 @@
       "label": "building-ontologies SKILL.md",
       "locator": "plugins/agent-ontology/.apm/skills/building-ontologies/SKILL.md",
       "review_state": "n/a",
-      "revision": "fa33f183",
+      "revision": "373daa4e",
       "type": "source"
     },
     {
@@ -5138,7 +6168,7 @@
       "label": "Shared Core Constants & humanize_id",
       "locator": "plugins/agent-ontology/.apm/skills/building-ontologies/scripts/constants.py",
       "review_state": "n/a",
-      "revision": "fa33f183",
+      "revision": "373daa4e",
       "type": "source"
     },
     {
@@ -5149,7 +6179,7 @@
       "label": "Public Compatibility Contract Tests",
       "locator": "plugins/agent-ontology/tests/test_public_contract.py",
       "review_state": "n/a",
-      "revision": "fa33f183",
+      "revision": "373daa4e",
       "type": "source"
     },
     {
@@ -5193,7 +6223,7 @@
       "label": "Semantic Interoperability Reference",
       "locator": "plugins/agent-ontology/.apm/skills/publishing-ontologies/references/semantic-interoperability.md",
       "review_state": "n/a",
-      "revision": "fa33f183",
+      "revision": "373daa4e",
       "type": "source"
     },
     {
@@ -5204,7 +6234,7 @@
       "label": "Interactive Guide & Human Authority Roles",
       "locator": "plugins/agent-ontology/.apm/skills/building-ontologies/references/interactive-guide.md",
       "review_state": "n/a",
-      "revision": "fa33f183",
+      "revision": "373daa4e",
       "type": "source"
     },
     {
@@ -5215,7 +6245,7 @@
       "label": "publishing-ontologies SKILL.md",
       "locator": "plugins/agent-ontology/.apm/skills/publishing-ontologies/SKILL.md",
       "review_state": "n/a",
-      "revision": "fa33f183",
+      "revision": "373daa4e",
       "type": "source"
     },
     {
@@ -5226,7 +6256,7 @@
       "label": "querying-ontologies SKILL.md",
       "locator": "plugins/agent-ontology/.apm/skills/querying-ontologies/SKILL.md",
       "review_state": "n/a",
-      "revision": "fa33f183",
+      "revision": "373daa4e",
       "type": "source"
     },
     {
@@ -5237,7 +6267,7 @@
       "label": "Agent Ontology Plugin README",
       "locator": "plugins/agent-ontology/README.md",
       "review_state": "n/a",
-      "revision": "docs/ontology-vision-and-use-cases",
+      "revision": "373daa4e",
       "type": "source"
     },
     {
@@ -5248,7 +6278,7 @@
       "label": "Shared Releases & Federation Reference",
       "locator": "plugins/agent-ontology/.apm/skills/publishing-ontologies/references/exchange-services.md",
       "review_state": "n/a",
-      "revision": "fa33f183",
+      "revision": "373daa4e",
       "type": "source"
     },
     {
@@ -5259,7 +6289,7 @@
       "label": "Workflow Gate & Finalize Pipeline",
       "locator": "plugins/agent-ontology/.apm/skills/building-ontologies/scripts/workflow_gate.py",
       "review_state": "n/a",
-      "revision": "fa33f183",
+      "revision": "373daa4e",
       "type": "source"
     }
   ],
@@ -5274,10 +6304,10 @@
     "decisions": "Discover, reconstruct, reconcile, and preserve institutional knowledge from fragmented policies, documentation, source code, database logic, and human expertise.",
     "example": {
       "aliases": [],
-      "concept_id": "capability:BuildingOntologiesSkill",
-      "degree": 13,
+      "concept_id": "capability:QueryingOntologiesSkill",
+      "degree": 15,
       "description": "",
-      "name": "Building Ontologies Skill",
+      "name": "Querying Ontologies Skill",
       "neighbours": [
         {
           "direction": "in",
@@ -5296,71 +6326,71 @@
           "type": "resource"
         },
         {
-          "direction": "out",
-          "disputed": false,
-          "id": "resource:ExportOntologyGraphScript",
-          "name": "Export Ontology Graph Script",
-          "relationship": "invokes",
-          "type": "resource"
-        },
-        {
-          "direction": "out",
-          "disputed": false,
-          "id": "initiative:AiCapabilityDiscoveryUseCase",
-          "name": "Ai Capability Discovery Use Case",
-          "relationship": "enables",
-          "type": "initiative"
-        },
-        {
           "direction": "in",
           "disputed": false,
-          "id": "role:DomainSubjectMatterExpert",
-          "name": "Domain Subject Matter Expert",
+          "id": "policy:AreaFolderLayout",
+          "name": "Area Folder Layout",
           "relationship": "governs",
+          "type": "policy"
+        },
+        {
+          "direction": "out",
+          "disputed": false,
+          "id": "capability:ClaimSearch",
+          "name": "Claim Search",
+          "relationship": "enables",
+          "type": "capability"
+        },
+        {
+          "direction": "out",
+          "disputed": false,
+          "id": "role:OntologyModernizationAnalyst",
+          "name": "Ontology Modernization Analyst",
+          "relationship": "invokes",
           "type": "role"
         },
         {
           "direction": "out",
           "disputed": false,
-          "id": "initiative:HumanKnowledgeRefinementUseCase",
-          "name": "Human Knowledge Refinement Use Case",
+          "id": "capability:SavedQuestionMatching",
+          "name": "Saved Question Matching",
           "relationship": "enables",
-          "type": "initiative"
+          "type": "capability"
         }
       ],
       "sentences": [
         {
-          "assertion_id": "assertion:ASN-SKILL-BUILD",
+          "assertion_id": "assertion:ASN-UC-02",
           "disputed": false,
-          "excerpt": "Build, maintain, correct and validate one ontology area.",
-          "object": "Building Ontologies Skill",
-          "relationship": "defines",
-          "review_state": "unreviewed",
-          "source_id": "SRC-BUILD-SKILL",
-          "source_title": "building-ontologies SKILL.md",
-          "subject": "Agent Ontology Plugin"
-        },
-        {
-          "assertion_id": "assertion:ASN-UC-10",
-          "disputed": false,
-          "excerpt": "Illustrative application (uses existing entity/capability types)",
-          "object": "Ai Capability Discovery Use Case",
+          "excerpt": "You can build a valuable operational ontology without accessing live transactional records.",
+          "object": "Legacy Modernization Use Case",
           "relationship": "enables",
           "review_state": "unreviewed",
           "source_id": "SRC-README",
           "source_title": "Agent Ontology Plugin README",
-          "subject": "Building Ontologies Skill"
+          "subject": "Querying Ontologies Skill"
         },
         {
-          "assertion_id": "assertion:ASN-HUMAN-ROLES",
+          "assertion_id": "assertion:ASN-AGENT-MOD",
           "disputed": false,
-          "excerpt": "Human-only review decisions (review outcomes) and overrides (overrides.json) remain authoritative over agent drafts",
-          "object": "Building Ontologies Skill",
-          "relationship": "governs",
+          "excerpt": "Strictly read-only. Never modify authoritative ontology files, regenerate exports, or alter classifications.",
+          "object": "Ontology Modernization Analyst",
+          "relationship": "invokes",
           "review_state": "unreviewed",
-          "source_id": "SRC-INTERACTIVE",
-          "source_title": "Interactive Guide & Human Authority Roles",
-          "subject": "Domain Subject Matter Expert"
+          "source_id": "SRC-AGENTS",
+          "source_title": "Registered Specialist Agents (.apm/agents)",
+          "subject": "Querying Ontologies Skill"
+        },
+        {
+          "assertion_id": "assertion:ASN-SKILL-QUERY",
+          "disputed": false,
+          "excerpt": "Retrieve evidence, answer competency questions, trace dependencies, discover business rules, reconstruct workflows and analyze legacy modernization",
+          "object": "Querying Ontologies Skill",
+          "relationship": "defines",
+          "review_state": "unreviewed",
+          "source_id": "SRC-QUERY-SKILL",
+          "source_title": "querying-ontologies SKILL.md",
+          "subject": "Agent Ontology Plugin"
         }
       ],
       "type": "capability"
@@ -6444,16 +7474,16 @@
     "conflicts": [],
     "counts": {
       "blocked": 0,
-      "claims": 41,
-      "claims_unreviewed": 41,
+      "claims": 51,
+      "claims_unreviewed": 51,
       "claims_validated": 0,
-      "concepts": 73,
+      "concepts": 80,
       "conflicts": 0,
       "gating_elements": 35,
-      "links": 40,
+      "links": 50,
       "questions": 10,
       "sources": 16,
-      "stale_claims": 0
+      "stale_claims": 37
     },
     "cq_coverage": [
       {
@@ -6479,6 +7509,7 @@
           "ASN-AGENT-MOD",
           "ASN-AGENT-MODEL",
           "ASN-AGENT-PUB",
+          "ASN-SEARCH-SAVED",
           "ASN-SKILL-BUILD",
           "ASN-SKILL-PUB",
           "ASN-SKILL-QUERY"
@@ -6488,7 +7519,7 @@
         "id": "CQ2",
         "previous_question": "Which skill and specialist agents should handle a given build, query, modernization, or publishing task?",
         "question": "Which skills and specialist agents should I use for different ontology tasks, and how do they work together?",
-        "summary_note": "7 model element(s), 8 assertion(s)"
+        "summary_note": "7 model element(s), 9 assertion(s)"
       },
       {
         "assertion_ids": [
@@ -6499,6 +7530,10 @@
           "ASN-DEPS-D3",
           "ASN-EXP-BELONGS",
           "ASN-GAP-SELF-CONTAINED",
+          "ASN-INDEX-REFRESH",
+          "ASN-LAYOUT-BUILD",
+          "ASN-LAYOUT-PUB",
+          "ASN-LAYOUT-QUERY",
           "ASN-SKILL-BUILD",
           "ASN-SKILL-PUB",
           "ASN-SKILL-QUERY",
@@ -6509,13 +7544,14 @@
         "id": "CQ3",
         "previous_question": "How do the three skills, shared core modules, assets, and dependency manifests depend on one another?",
         "question": "How is the plugin architected, how do its components depend on one another, and what do I need to install and operate it?",
-        "summary_note": "11 model element(s), 11 assertion(s)"
+        "summary_note": "11 model element(s), 15 assertion(s)"
       },
       {
         "assertion_ids": [
           "ASN-AGENT-EXTRACT",
           "ASN-FEEDBACK-LOOP",
           "ASN-GAP-PYYAML",
+          "ASN-LAYOUT-BUILD",
           "ASN-SKILL-BUILD",
           "ASN-UC-02"
         ],
@@ -6524,12 +7560,15 @@
         "id": "CQ4",
         "previous_question": "How is an ontology built from policies, manuals, code, and schemas without live production data?",
         "question": "How can I build an ontology of my organization or software system using documentation, source code, database schemas and human expertise without accessing production data?",
-        "summary_note": "6 model element(s), 5 assertion(s)"
+        "summary_note": "6 model element(s), 6 assertion(s)"
       },
       {
         "assertion_ids": [
           "ASN-AGENT-CLAIM",
           "ASN-AGENT-MODEL",
+          "ASN-SEARCH-CLAIMS",
+          "ASN-SEARCH-NOT-EVIDENCE",
+          "ASN-SEARCH-STALE",
           "ASN-UC-04",
           "ASN-UC-08"
         ],
@@ -6538,7 +7577,7 @@
         "id": "CQ5",
         "previous_question": "How are evidence provenance, conflicting claims, terminology, and model quality verified?",
         "question": "How can I trust the knowledge in an ontology, and how are accuracy, evidence, terminology, relationships and conflicting information evaluated?",
-        "summary_note": "8 model element(s), 4 assertion(s)"
+        "summary_note": "8 model element(s), 7 assertion(s)"
       },
       {
         "assertion_ids": [
@@ -6582,7 +7621,11 @@
           "ASN-EXP-BELONGS",
           "ASN-GAP-FUSEKI",
           "ASN-HUMAN-PUB",
+          "ASN-INDEX-REFRESH",
+          "ASN-INDEX-SEARCH",
           "ASN-PUB-FORMATS",
+          "ASN-SEARCH-CLAIMS",
+          "ASN-SEARCH-SAVED",
           "ASN-SKILL-PUB",
           "ASN-UC-07",
           "ASN-UC-14",
@@ -6593,7 +7636,7 @@
         "id": "CQ8",
         "previous_question": "How are offline HTML/D3 reports, JSON graph exports, RDF/OWL/SKOS/SHACL, and SQL projections produced and governed?",
         "question": "How can humans, AI agents and other applications consume, visualize and integrate the knowledge contained in an ontology?",
-        "summary_note": "9 model element(s), 10 assertion(s)"
+        "summary_note": "9 model element(s), 14 assertion(s)"
       },
       {
         "assertion_ids": [
@@ -6603,6 +7646,8 @@
           "ASN-HUMAN-GATE",
           "ASN-HUMAN-PUB",
           "ASN-HUMAN-ROLES",
+          "ASN-INDEX-RELEASE",
+          "ASN-SEARCH-STALE",
           "ASN-UC-15"
         ],
         "category": "Technical architecture and assurance",
@@ -6610,7 +7655,7 @@
         "id": "CQ9",
         "previous_question": "How are backward compatibility, stable IDs, and restricted-information boundaries protected?",
         "question": "How does agent-ontology protect sensitive information, preserve existing knowledge and maintain compatibility as ontologies and the plugin evolve?",
-        "summary_note": "14 model element(s), 7 assertion(s)"
+        "summary_note": "14 model element(s), 9 assertion(s)"
       },
       {
         "assertion_ids": [
@@ -6620,6 +7665,7 @@
           "ASN-GAP-FUSEKI",
           "ASN-GAP-PYYAML",
           "ASN-GAP-SELF-CONTAINED",
+          "ASN-INDEX-SEARCH",
           "ASN-UC-10"
         ],
         "category": "Technical architecture and assurance",
@@ -6627,10 +7673,10 @@
         "id": "CQ10",
         "previous_question": "Where are the real gaps between documented intent, implemented executables, and runtime verification?",
         "question": "What are the current capabilities, limitations and maturity of agent-ontology, and which capabilities have been independently verified?",
-        "summary_note": "7 model element(s), 7 assertion(s)"
+        "summary_note": "7 model element(s), 8 assertion(s)"
       }
     ],
-    "export_fingerprint": "52596727b307",
+    "export_fingerprint": "2904330a136b",
     "filtered": {
       "max_classification": "internal",
       "omitted_assertions": 0,
@@ -6640,7 +7686,7 @@
     "ok": false,
     "promotion_ready": false,
     "provenance": {
-      "agent_proposed": 41,
+      "agent_proposed": 51,
       "configuration": 16,
       "observation": 0,
       "parser_extracted": 0,
@@ -6656,7 +7702,7 @@
       "unreviewed": 36,
       "validated": 0
     },
-    "stale_assertions_count": 0
+    "stale_assertions_count": 37
   },
   "viewer": {
     "expected_categories": [

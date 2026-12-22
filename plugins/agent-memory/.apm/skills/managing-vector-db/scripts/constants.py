@@ -82,6 +82,8 @@ VISIBLE_PROFILE_PATH = Path("vector_profiles.json")
 MANIFEST_NAME = "vector_manifest.json"
 DECISION_NAME = "vector_decision.json"
 INDEX_FOLDER = "search-index"
+# The same name in every project, so nobody has to invent one.
+FILES_PROFILE = "source-files"
 PROFILE_SCHEMA = 3
 DEFAULT_LIMIT = 5
 

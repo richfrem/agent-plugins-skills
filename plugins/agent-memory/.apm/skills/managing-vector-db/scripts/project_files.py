@@ -5,6 +5,7 @@ optional consumer-owned RLM summary cache named in .agent/learning/rlm_profiles.
 
 Script/Function Index:
     Manifest           list the files a manifest selects
+    repository_top     find the Git repository that holds a folder
     load_manifest      read a manifest file
     load_summaries     read optional per-file summaries
     read_file          return one file as searchable text
@@ -19,9 +20,12 @@ from typing import Any, Dict, List, Sequence
 
 import ingest_code_shim
 from console import log
+from constants import DECISION_NAME, INDEX_FOLDER, MANIFEST_NAME, VISIBLE_PROFILE_PATH
 
-DEFAULT_EXTENSIONS = [".md", ".txt", ".py", ".json", ".yaml", ".yml", ".sql", ".xml"]
-CODE_EXTENSIONS = (".py", ".js", ".ts", ".tsx", ".xml", ".sql")
+DEFAULT_EXTENSIONS = [".md", ".mmd", ".txt", ".py", ".js", ".ts", ".tsx", ".json", ".yaml", ".yml", ".sql", ".xml"]
+DEFAULT_EXCLUDES = [".git/", ".agent/", ".venv/", ".vector_data/", f"{INDEX_FOLDER}/", "__pycache__/", "node_modules/",
+                    "vendor/", "tests/", "evals/", "package-lock.json", VISIBLE_PROFILE_PATH.name, MANIFEST_NAME, DECISION_NAME]
+CODE_EXTENSIONS = (".py", ".js", ".ts", ".tsx", ".xml", ".sql", ".mmd", ".mermaid")
 MIN_FACT_LENGTH = 20
 
 
@@ -88,11 +92,31 @@ class Manifest:
             raise ValueError("The manifest selects no files")
 
 
+def repository_top(folder: Path) -> Path | None:
+    """Return the nearest folder, this one or above, that is a Git repository."""
+    return next((place for place in (folder, *folder.parents) if (place / ".git").exists()), None)
+
+
 def load_manifest(path: Path, root: Path) -> Manifest:
-    """Read a manifest. A missing or broken one is an error, not an empty project."""
+    """Read a manifest. A missing or broken one is an error, not an empty project.
+
+    Its optional `root` is the folder that the paths start from, relative to the main folder. It may lead up to the
+    top of the same Git repository and no further, so a manifest can never reach another project.
+    """
     if not path.is_file():
         raise ValueError(f"Manifest not found at {path}")
-    return Manifest(json.loads(path.read_text(encoding="utf-8")), root)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    base = (root / data.get("root", ".")).resolve()
+    if base != root.resolve():
+        top = repository_top(root.resolve())
+        if top is None or not base.is_relative_to(top) or not base.is_dir():
+            raise ValueError(f"The manifest's root must be a folder in the same Git repository: {data['root']}")
+    else:
+        base = root
+    outside = [item for item in data.get("include", []) if not Path(os.path.normpath(base / item)).is_relative_to(base)]
+    if outside:
+        raise ValueError(f"The manifest includes paths outside {base}: {outside}")
+    return Manifest(data, base)
 
 
 def load_summaries(root: Path, profile_name: str) -> Dict[str, dict]:

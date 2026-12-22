@@ -24,6 +24,15 @@ python3 scripts/semantic_index.py --manifest "$manifest" --download-model
 
 The area must have been exported first. In December 2026 the packages did not support Python 3.15; 3.13 was tested. Use the same Python for later exports, or they cannot refresh the indexes.
 
+## Search the source files too
+
+These indexes hold the area's claims and saved questions, not the full text of its sources. If users also want to search the files themselves, offer it once and use the `managing-vector-db` skill:
+
+1. Tell the user first: this adds a third file, `source-files`, beside `claims.npz` and `questions.npz`. Recommend NPZ, so the folder has one format, and wait for their choice.
+2. Use the area folder as its main folder. Its settings and `vector_manifest.json` sit beside `ontology-area.yaml`, and its index goes in the same `search-index/` folder.
+3. Agree which folders and files to include and leave out. Start from the locators in `sources.yaml`, and leave out sources marked `restricted`.
+4. Treat what it finds as a lead to a source, never as a claim. Add a fact to the ontology only through `building-ontologies`.
+
 ## Refresh
 
 | Event | What happens |

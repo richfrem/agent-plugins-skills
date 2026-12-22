@@ -37,6 +37,7 @@ Start with [workload and model selection](selection.md). Use [generic local work
 See [what each one does](architecture.md#layers).
 
 - [scripts/select_vector.py](../scripts/select_vector.py)
+- [scripts/select_files.py](../scripts/select_files.py)
 - [scripts/configure.py](../scripts/configure.py)
 - [scripts/migrate_profiles.py](../scripts/migrate_profiles.py)
 - [scripts/vector.py](../scripts/vector.py)

@@ -32,8 +32,11 @@ def storage(args: argparse.Namespace, fits: bool) -> tuple[str, str]:
         return COLLECTION, "A localhost collection service can coordinate writers."
     if args.search == FILTERED:
         return COLLECTION, "Test filtered approximate retrieval against exact neighbors."
-    if args.search == SQL or args.updates == ROWS or not fits:
-        return RELATIONAL, "Use transactional rows and score bounded batches after SQL filtering."
+    causes = [text for true, text in (
+        (args.search == SQL, "the search answer was 'sql'"), (args.updates == ROWS, "the updates answer was 'row-updates'"),
+        (not fits, "the vectors do not fit the memory budget")) if true]
+    if causes:
+        return RELATIONAL, f"Because {' and '.join(causes)}. Check that this is right; otherwise NPZ is simpler."
     return SNAPSHOT, "One writer can replace a snapshot and the exact matrix fits its budget."
 
 
@@ -53,7 +56,8 @@ def recommend(args: argparse.Namespace) -> dict:
     size = args.records * dimensions * FLOAT32_BYTES
     backend, reason = storage(args, size <= args.matrix_mib * MIB)
     return dict(result, backend=backend, model=model, dimensions=dimensions,
-                matrix_bytes=size, reason=reason)
+                matrix_bytes=size, reason=reason,
+                next_step="Show the user this recommendation, the answers behind it and the other stores. Build only after they choose")
 
 
 def main() -> None:

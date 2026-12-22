@@ -1,0 +1,21 @@
+{
+  "backend": "numpy-npz",
+  "dimensions": 384,
+  "input": "files",
+  "inputs": {
+    "access": "single-writer",
+    "deployment": "local-only",
+    "language": "english",
+    "matching": "paraphrases",
+    "matrix_mib": 64,
+    "passage": "short",
+    "records": 5155,
+    "search": "exact",
+    "updates": "batch"
+  },
+  "matrix_bytes": 7918080,
+  "model": "BAAI/bge-small-en-v1.5",
+  "provider": "fastembed",
+  "reason": "One writer can replace a snapshot and the exact matrix fits its budget.",
+  "version": 1
+}

@@ -181,7 +181,7 @@ def parse_json_to_markdown(file_path: Path) -> str:
         raise ValueError(f"cannot parse JSON: {e}") from e
 
 def parse_python_to_markdown(file_path: Path) -> str:
-    """Extracts function/class definitions and docstrings from Python source."""
+    """Extracts function/class definitions, docstrings and the remaining top-level code from Python source."""
     file_path = Path(file_path)
     if not file_path.exists():
         return f"File not found: {file_path}"
@@ -215,7 +215,15 @@ def parse_python_to_markdown(file_path: Path) -> str:
             segment = ast.get_source_segment(source, node)
             if segment:
                 markdown_output += f"```python\n{segment}\n```\n\n"
-                
+
+    # Everything not shown above: constants, imports, decorators, the command-line entry, and comments between functions.
+    shown = {number for node in tree.body
+             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) or (node is tree.body[0] and docstring)
+             for number in range(node.lineno, node.end_lineno + 1)}
+    rest = [line for number, line in enumerate(source.splitlines(), 1) if number not in shown and line.strip()]
+    if rest:
+        markdown_output += "## Module code\n\n```python\n" + "\n".join(rest) + "\n```\n"
+
     return markdown_output
 
 def parse_javascript_to_markdown(file_path: Path) -> str:
@@ -238,6 +246,11 @@ def parse_javascript_to_markdown(file_path: Path) -> str:
         markdown_output += f"## Source\n```javascript\n{source[:50000]}\n...[Truncated]\n```\n"
         
     return markdown_output
+
+def parse_diagram_to_markdown(file_path: Path) -> str:
+    """Name the diagram in words, because its own text seldom says what it shows."""
+    title = re.sub(r"[-_]+", " ", file_path.stem)
+    return f"# Diagram: {title}\n\nFlowchart or diagram file: {file_path.name}\n\n{file_path.read_text(encoding='utf-8', errors='replace')}"
 
 def convert_code_file(input_file: Path) -> str:
     """
@@ -262,6 +275,8 @@ def convert_code_file(input_file: Path) -> str:
         return parse_xml_to_markdown(input_file)
     elif suffix == '.sql':
         return parse_sql_to_markdown(input_file)
+    elif suffix in ['.mmd', '.mermaid']:
+        return parse_diagram_to_markdown(input_file)
     elif suffix == '.json':
         return parse_json_to_markdown(input_file)
     else:
