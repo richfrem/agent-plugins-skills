@@ -21,7 +21,8 @@ from backend import IngestOptions, open_backend, report_errors, show
 
 def add_ingest_options(parser: argparse.ArgumentParser) -> None:
     """Add the ingestion choices. Backends refuse the ones they do not support."""
-    parser.add_argument("--full", action="store_true", help="Project files: delete the index and rebuild it")
+    parser.add_argument("--rebuild", "--full", dest="full", action="store_true",
+                        help="Project files: build a new index, check it, then switch to it")
     parser.add_argument("--since", type=int, metavar="HOURS", help="Project files: only those modified recently")
     parser.add_argument("--file", help="Project files: one file, relative to the project")
     parser.add_argument("--folder", help="Project files: one folder, relative to the project")

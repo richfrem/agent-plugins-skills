@@ -66,6 +66,8 @@ class ChromaBackend(VectorBackend):
                                download_model=options.download_model)
         if options.full and (options.since or options.file or options.folder):
             raise ValueError("--full rebuilds everything; do not combine it with --since, --file or --folder")
+        if options.full:
+            self._manifest().require_input()
         targets = [t.replace("\\", "/") for t in self._targets(options)]
         indexed = self.store.sources()
         changed = targets if options.full else [t for t in targets if not self._is_current(t, indexed)]
@@ -73,20 +75,40 @@ class ChromaBackend(VectorBackend):
                   "changed": len(changed), "removed": 0, "failed": 0, "chunks": 0, "applied": False}
         if not options.apply or not changed:
             return result
-        if options.full:
-            log("[PURGE] Removing the existing index before the rebuild")
-            self.store.purge()
-            indexed = {}
         summaries = load_summaries(self.profile.root, self.profile.name)
-        size = self.settings.batch_size
-        for start in range(0, len(changed), size):
-            self._write(changed[start:start + size], indexed, summaries, result)
-            log(f"   ... {min(start + size, len(changed))}/{len(changed)} files")
+        if options.full:
+            return self._rebuild(changed, summaries, result)
+        self._write_all(self.store, changed, indexed, summaries, result)
         result["applied"] = result["failed"] < len(changed)
         return result
 
+    # The old index stays active and untouched until the new one is complete and checked.
+    def _rebuild(self, sources: list[str], summaries: dict, result: dict[str, Any]) -> dict[str, Any]:
+        """Build a new index beside the old one, check it, then switch to it."""
+        new = self.store.staged()
+        try:
+            self._write_all(new, sources, {}, summaries, result)
+            if result["failed"]:
+                raise RuntimeError(f"{result['failed']} files failed")
+            new.verify(result["chunks"])
+            previous = new.activate()
+        except BaseException:
+            log("[ERROR] Rebuild stopped. The old index is still active")
+            new.discard()
+            raise
+        self.store = new
+        log(f"[OK] Active index: {new.names}. Previous index kept for rollback: {previous}")
+        return {**result, "applied": True, "active": new.names, "previous": previous}
+
+    def _write_all(self, store: ChromaStore, sources: list[str], indexed: dict, summaries: dict, result: dict[str, Any]) -> None:
+        """Write files in batches."""
+        size = self.settings.batch_size
+        for start in range(0, len(sources), size):
+            self._write(store, sources[start:start + size], indexed, summaries, result)
+            log(f"   ... {min(start + size, len(sources))}/{len(sources)} files")
+
     # The store undoes a failed batch, so a file is never half indexed. Old passages go only after new ones are in.
-    def _write(self, sources: list[str], indexed: dict, summaries: dict, result: dict[str, Any]) -> None:
+    def _write(self, store: ChromaStore, sources: list[str], indexed: dict, summaries: dict, result: dict[str, Any]) -> None:
         """Write one batch of files and count the outcome."""
         documents = []
         for source in sources:
@@ -102,7 +124,7 @@ class ChromaBackend(VectorBackend):
         if not documents:
             return
         try:
-            result["chunks"] += self.store.add(documents)
+            result["chunks"] += store.add(documents)
         except Exception as exc:
             log(f"[ERROR] Batch of {len(documents)} files failed: {exc}")
             result["failed"] += len(documents)
@@ -110,7 +132,7 @@ class ChromaBackend(VectorBackend):
         for document in documents:
             old = indexed.get(document.metadata["source"])
             if old:
-                self.store.delete(old)
+                store.delete(old)
 
     def query(self, text: str, limit: int, group: str | None = None, include_text: bool = False) -> list[dict[str, Any]]:
         """Return the closest passages. The score is a distance, so lower is better."""

@@ -79,7 +79,8 @@ class ChromaWorkflow(unittest.TestCase):
         return code or 0, out.getvalue()
 
     def texts(self) -> list[str]:
-        """Return every stored passage."""
+        """Return every stored passage in the active index."""
+        self.store = open_backend("p").store
         return sorted(self.store.vectors.get()["documents"])
 
     def parents(self) -> int:
@@ -186,6 +187,64 @@ class ChromaWorkflow(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "Manifest not found"):
             self.run_main(ingest, "--full")
         self.assertEqual(self.parents(), 2)
+
+    def test_rebuild_failure_at_any_step_keeps_the_old_index(self) -> None:
+        """Whatever step fails, the old pair stays active and searchable, and nothing new is left behind."""
+        self.run_main(ingest)
+        self.edit("docs/a.md", "second text of a")
+        store = chroma_store.ChromaStore
+        before = (self.texts(), self.parents(), self.on_disk())
+        steps = {
+            "model": (chroma_store, "HuggingFaceEmbeddings"), "collection": (store, "_open_vectors"),
+            "passages": (chroma_store.Chroma, "add_documents"), "parents": (chroma_store.EncoderBackedStore, "mset"),
+            "count": (store, "sources"), "probe": (store, "search"), "switch": (chroma_store.os, "replace")}
+        for step, (owner, name) in steps.items():
+            real, calls = getattr(owner, name), []
+
+            def fail(*args: object, **kwargs: object) -> object:
+                """Let the old index be opened or read first, then fail."""
+                calls.append(name)
+                if step in ("collection", "count") and len(calls) == 1:
+                    return real(*args, **kwargs)
+                raise RuntimeError(f"{step} failed")
+
+            with self.subTest(step=step), patch.object(owner, name, fail):
+                with self.assertRaises(SystemExit):
+                    self.run_main(ingest, "--rebuild")
+                self.assertTrue(calls)
+            with self.subTest(step=step):
+                self.assertEqual((self.texts(), self.parents(), self.on_disk()), before)
+                self.assertIn("Source: docs/a.md", self.run_main(query, "first text of a")[1])
+
+    def on_disk(self) -> tuple[list[str], list[str]]:
+        """List every collection and every parent folder or marker."""
+        store = open_backend("p").store
+        names = sorted(c.name for c in store.client.list_collections())
+        return names, sorted(p.name for p in store.data_path.glob("vector_*"))
+
+    def test_rebuild_switches_last_and_keeps_one_previous_index(self) -> None:
+        """The marker names the new pair, and only the pair it replaced survives."""
+        self.run_main(ingest)
+        self.edit("docs/a.md", "second text of a")
+        code, out = self.run_main(ingest, "--rebuild")
+        result = json.loads(out)
+        self.assertEqual((code, result["applied"], result["previous"]),
+                         (0, True, {"child": "vector_child_v1", "parent": "vector_parent_v1"}))
+        self.assertEqual(self.texts(), ["first text of b", "second text of a"])
+        old = chroma_store.ChromaStore(self.root, self.store.settings, names=result["previous"])
+        self.assertEqual(sorted(old.vectors.get()["documents"]), ["first text of a", "first text of b"])
+        again = json.loads(self.run_main(ingest, "--rebuild")[1])
+        self.assertEqual(again["previous"], result["active"])
+        self.assertEqual(self.on_disk()[0], sorted([again["active"]["child"], again["previous"]["child"]]))
+
+    def test_rebuild_refuses_bad_input(self) -> None:
+        """A misspelled or empty selection changes nothing."""
+        self.run_main(ingest)
+        for include in (["typo/"], ["docs/", "typo/"], []):
+            (self.root / ".agent/learning/manifest.json").write_text(json.dumps({"include": include}))
+            with self.subTest(include=include), self.assertRaises(SystemExit):
+                self.run_main(ingest, "--rebuild")
+        self.assertEqual((len(self.texts()), self.parents()), (2, 2))
 
     def test_query_keeps_the_source_line(self) -> None:
         """The wiki skill reads `Source:` lines from this output."""

@@ -113,6 +113,6 @@ Confirm files generated:
 2. `.agent/learning/vector_profiles.json`
 
 Next actions:
-- Preview matched files. Use [ingestion](vector-db-ingest.md) with the approved scope. A full rebuild purges the existing collection.
+- Preview matched files. Use [ingestion](vector-db-ingest.md) with the approved scope. A rebuild keeps the existing index until the new one is checked.
 - Search content: `vector-db-search` (`python ./scripts/query.py "query" --profile wiki`)
 - Audit coverage: `vector-db-audit`

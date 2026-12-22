@@ -39,7 +39,7 @@ Add `--preview` to see what would change without writing.
    - Specific directory: `python3 scripts/ingest.py --profile wiki --folder path/to/folder`
    - Recent changes: `python3 scripts/ingest.py --profile wiki --since 24`
    - All new and changed files: `python3 scripts/ingest.py --profile wiki`
-   - Full rebuild purges the collection. Require explicit authorization before running `python3 scripts/ingest.py --profile wiki --full`
+   - Rebuild: `python3 scripts/ingest.py --profile wiki --rebuild`. It builds and checks a new index, then switches to it. The previous index is kept and its name is printed
 3. **Report Output**: State target profile, files considered, changed and failed, and chunks created.
 
 ## Verification

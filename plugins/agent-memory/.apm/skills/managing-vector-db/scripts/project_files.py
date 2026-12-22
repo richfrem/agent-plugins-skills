@@ -72,6 +72,14 @@ class Manifest:
                         results.append(rel)
         return sorted(list(set(results)))
 
+    def require_input(self) -> None:
+        """Refuse a manifest that selects nothing or names a missing folder, so a typing error cannot empty an index."""
+        gone = [path for path in self.include_dirs if not (self.project_root / path).exists()]
+        if gone:
+            raise ValueError(f"The manifest includes paths that do not exist: {gone}")
+        if not self.get_files():
+            raise ValueError("The manifest selects no files")
+
     def get_files_in_folder(self, folder: str) -> List[str]:
         """Get files within a specific subfolder."""
         folder_path = self.project_root / folder

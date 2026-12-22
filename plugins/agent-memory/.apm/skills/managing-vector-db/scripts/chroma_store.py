@@ -7,11 +7,13 @@ Key Input Dependencies: requirements.txt (chromadb, LangChain, sentence-transfor
 
 Script/Function Index:
     ChromaSettings    Chroma-only profile settings and their defaults
-    ChromaStore       open, write, search, list, delete and purge
+    ChromaStore       open, write, search, list, delete, and build a replacement beside the active index
 """
 import json
+import os
 import shutil
 from dataclasses import dataclass, fields
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -77,13 +79,70 @@ def _bytes_to_doc(raw: bytes) -> Document:
 class ChromaStore:
     """One pair of child and parent collections."""
 
-    def __init__(self, root: Path, settings: ChromaSettings) -> None:
-        """Connect to the server or in-process database, without loading the model."""
+    def __init__(self, root: Path, settings: ChromaSettings, client: Any = None, names: dict[str, str] | None = None) -> None:
+        """Open the active pair, or the named pair, without loading the model."""
+        self.root = root
         self.settings = settings
         self.data_path = (root / settings.chroma_data_path).resolve()
-        self.client = self._connect()
+        self.client = client or self._connect()
+        self.marker = self.data_path / f"{settings.child_collection}.active.json"
+        self.names = names or self._pointer()["active"]
         self._vectors: Chroma | None = None
         self.parents = self._open_parents()
+
+    def _pointer(self) -> dict[str, Any]:
+        """Read which pair is active. Without a marker it is the pair named in the profile."""
+        if self.marker.is_file():
+            return json.loads(self.marker.read_text(encoding="utf-8"))
+        return {"active": {"child": self.settings.child_collection, "parent": self.settings.parent_collection}}
+
+    def staged(self) -> "ChromaStore":
+        """Return a store for a new, empty pair. Loads the model first, so a missing model changes nothing."""
+        version = f"__{datetime.now(timezone.utc):%Y%m%dT%H%M%S}_{uuid4().hex[:6]}"
+        model = self.vectors.embeddings
+        store = ChromaStore(self.root, self.settings, self.client, {
+            "child": self.settings.child_collection + version, "parent": self.settings.parent_collection + version})
+        try:
+            store._vectors = store._open_vectors(model)
+        except Exception:
+            store.discard()
+            raise
+        return store
+
+    def verify(self, chunks: int) -> None:
+        """Refuse a pair that is incomplete or cannot find one of its own passages."""
+        collection = self._collection()
+        stored = collection.count() if collection else 0
+        parents = {parent for entry in self.sources().values() for parent in entry["parents"]}
+        if stored != chunks or not chunks or parents != set(self.parents.yield_keys()):
+            raise RuntimeError(f"The new index is incomplete: {stored} of {chunks} passages, {len(parents)} parents")
+        sample = collection.peek(1)["documents"][0]
+        if not any(sample in hit["text"] for hit in self.search(sample, 10)):
+            raise RuntimeError("The new index cannot find its own passage")
+
+    def activate(self) -> dict[str, str]:
+        """Make this pair active by replacing the marker file. Return the pair it replaced, kept for rollback."""
+        pointer = self._pointer()
+        temporary = self.marker.with_suffix(".tmp")
+        temporary.write_text(json.dumps({"active": self.names, "previous": pointer["active"]}, indent=2), encoding="utf-8")
+        try:
+            os.replace(temporary, self.marker)
+        finally:
+            temporary.unlink(missing_ok=True)
+        if pointer.get("previous"):
+            try:
+                ChromaStore(self.root, self.settings, self.client, pointer["previous"]).discard()
+            except Exception as exc:
+                log(f"[WARN] Could not delete the older index {pointer['previous']}: {exc}")
+        return pointer["active"]
+
+    def discard(self) -> None:
+        """Delete this pair, unless it is the active one."""
+        if self._pointer()["active"] == self.names:
+            return
+        if self._collection():
+            self.client.delete_collection(self.names["child"])
+        shutil.rmtree(self.data_path / self.names["parent"], ignore_errors=True)
 
     def _connect(self) -> Any:
         """Return a client. An unreachable server is never replaced by a local store."""
@@ -102,7 +161,7 @@ class ChromaStore:
 
     def _open_parents(self) -> EncoderBackedStore:
         """Open the folder of parent passages."""
-        folder = self.data_path / self.settings.parent_collection
+        folder = self.data_path / self.names["parent"]
         folder.mkdir(parents=True, exist_ok=True)
         return EncoderBackedStore(store=LocalFileStore(str(folder)), key_encoder=lambda key: key,
                                   value_serializer=_doc_to_bytes, value_deserializer=_bytes_to_doc)
@@ -115,15 +174,18 @@ class ChromaStore:
                 model_name=self.settings.embedding_model,
                 model_kwargs={"device": self.settings.device, "trust_remote_code": True},
                 encode_kwargs={"normalize_embeddings": True})
-            self._vectors = Chroma(client=self.client, collection_name=self.settings.child_collection,
-                                   embedding_function=model)
+            self._vectors = self._open_vectors(model)
         return self._vectors
+
+    def _open_vectors(self, model: Any) -> Chroma:
+        """Open the searchable collection with a loaded model."""
+        return Chroma(client=self.client, collection_name=self.names["child"], embedding_function=model)
 
     def _collection(self) -> Any:
         """Return the raw collection, or None if nothing has been indexed yet."""
-        if self.settings.child_collection not in {c.name for c in self.client.list_collections()}:
+        if self.names["child"] not in {c.name for c in self.client.list_collections()}:
             return None
-        return self.client.get_collection(self.settings.child_collection, embedding_function=None)
+        return self.client.get_collection(self.names["child"], embedding_function=None)
 
     def sources(self) -> dict[str, dict[str, Any]]:
         """Return chunk IDs, parent IDs and indexed modified time for every source."""
@@ -185,11 +247,3 @@ class ChromaStore:
         for start in range(0, len(entry["ids"]) if collection else 0, WRITE_BATCH):
             collection.delete(ids=entry["ids"][start:start + WRITE_BATCH])
         self.parents.mdelete(sorted(p for p in entry["parents"] if p))
-
-    def purge(self) -> None:
-        """Delete both collections and start empty."""
-        if self._collection():
-            self.client.delete_collection(self.settings.child_collection)
-        self._vectors = None
-        shutil.rmtree(self.data_path / self.settings.parent_collection)
-        self.parents = self._open_parents()
