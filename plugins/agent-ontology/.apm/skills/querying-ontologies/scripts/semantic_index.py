@@ -1,0 +1,164 @@
+"""
+semantic_index.py
+=================
+
+Purpose:
+    Build and read a local vector index of the claims visible in a knowledge
+    area. Optional: keyword search works without it. Embedding runs on this
+    machine; claim text is never sent anywhere.
+
+Key Input Dependencies:
+    requirements-semantic.txt (fastembed, numpy). Imported only when used.
+
+Usage:
+    python3 semantic_index.py --manifest <area>/ontology-area.yaml [--index-dir DIR] [--download-model]
+
+Script/Function Index:
+    IndexUnavailable    reason the index cannot be used
+    index_path          where an area's index lives
+    corpus_digest       hash of the exact text that was embedded
+    embed               turn text into unit vectors with the local model
+    build_index         embed all passages and write one file atomically
+    score_claims        best cosine score per claim for a query
+    main                build command
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any
+
+MODEL_NAME = "BAAI/bge-small-en-v1.5"
+INDEX_FORMAT = 1
+INDEX_FILE = "claims.npz"
+MODEL_CACHE = Path(os.environ.get("ONTOLOGY_MODEL_CACHE", Path.home() / ".cache" / "ontology-search"))
+
+
+class IndexUnavailable(Exception):
+    """The vector index or its model cannot be used; the message says why."""
+
+
+# Keep the derived index beside the other outputs unless told otherwise.
+def index_path(area_dir: Path, index_dir: Path | None = None) -> Path:
+    """Return the index file path for an area."""
+    return (index_dir or area_dir / "outputs" / "search") / INDEX_FILE
+
+
+# A text, visibility or model-name change gives a different digest.
+def corpus_digest(passages: dict[str, list[str]], ceiling: str) -> str:
+    """Return a SHA-256 over claim IDs, their passages, the ceiling and the model name."""
+    payload = json.dumps([INDEX_FORMAT, MODEL_NAME, ceiling, sorted(passages.items())], ensure_ascii=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+# Load the model from the local cache; download only on explicit request.
+def _load_model(download: bool = False) -> Any:
+    """Return a fastembed model or raise IndexUnavailable."""
+    try:
+        from fastembed import TextEmbedding
+    except ImportError as exc:
+        raise IndexUnavailable("optional packages from requirements-semantic.txt are not installed") from exc
+    try:
+        return TextEmbedding(MODEL_NAME, cache_dir=str(MODEL_CACHE), local_files_only=not download)
+    except Exception as exc:
+        raise IndexUnavailable("the embedding model is not available locally; build with --download-model") from exc
+
+
+# Hash the weights so vectors from two different model files are never compared.
+def _model_sha256() -> str:
+    """Return a hash over every cached ONNX file."""
+    files = sorted(MODEL_CACHE.rglob("*.onnx"))
+    if not files:
+        raise IndexUnavailable("the embedding model is not available locally; build with --download-model")
+    digest = hashlib.sha256()
+    for file in files:
+        digest.update(file.read_bytes())
+    return digest.hexdigest()
+
+
+def embed(model: Any, texts: list[str], is_query: bool = False) -> Any:
+    """Return an array of unit vectors, one row per text."""
+    import numpy as np
+
+    rows = np.asarray(list(model.query_embed(texts) if is_query else model.embed(texts)), dtype=np.float32)
+    return rows / np.clip(np.linalg.norm(rows, axis=1, keepdims=True), 1e-12, None)
+
+
+# Write to a temporary file first so an interrupted build leaves the old index intact.
+def build_index(passages: dict[str, list[str]], ceiling: str, target: Path, download: bool = False) -> dict[str, Any]:
+    """Embed `passages` and replace the index at `target`."""
+    model = _load_model(download)
+    import numpy as np
+
+    owners = [aid for aid in sorted(passages) for _ in passages[aid]]
+    vectors = embed(model, [text for aid in sorted(passages) for text in passages[aid]])
+    if len(vectors) != len(owners) or not np.isfinite(vectors).all():
+        raise IndexUnavailable("the model returned missing or invalid vectors")
+    meta = {"format": INDEX_FORMAT, "model": MODEL_NAME, "model_sha256": _model_sha256(),
+            "digest": corpus_digest(passages, ceiling), "claims": len(passages), "vectors": len(owners)}
+    target.parent.mkdir(parents=True, exist_ok=True)
+    (target.parent / ".gitignore").write_text("*\n", encoding="utf-8")
+    handle, tmp = tempfile.mkstemp(dir=target.parent, suffix=".npz")
+    os.close(handle)
+    try:
+        np.savez(tmp, vectors=vectors, owners=np.array(owners), meta=np.array(json.dumps(meta)))
+        os.replace(tmp, target)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+    return meta
+
+
+# Refuse an index that does not match today's visible claims before scoring anything.
+def score_claims(query: str, passages: dict[str, list[str]], ceiling: str, target: Path) -> dict[str, float]:
+    """Return `{claim_id: best cosine}` for every claim."""
+    if not target.exists():
+        raise IndexUnavailable("no vector index has been built for this area")
+    try:
+        import numpy as np
+    except ImportError as exc:
+        raise IndexUnavailable("optional packages from requirements-semantic.txt are not installed") from exc
+    try:
+        with np.load(target, allow_pickle=False) as data:
+            meta, owners, vectors = json.loads(str(data["meta"])), data["owners"], data["vectors"]
+    except Exception as exc:
+        raise IndexUnavailable("the vector index is unreadable; build it again") from exc
+    if meta.get("digest") != corpus_digest(passages, ceiling) or len(owners) != len(vectors):
+        raise IndexUnavailable("the vector index does not match the current claims; build it again")
+    model = _load_model()
+    if meta.get("model_sha256") != _model_sha256():
+        raise IndexUnavailable("the vector index was built with different model files; build it again")
+    best: dict[str, float] = {}
+    for aid, score in zip(owners.tolist(), (vectors @ embed(model, [query], is_query=True)[0]).tolist()):
+        best[aid] = max(score, best.get(aid, -1.0))
+    return best
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Build the index for one area."""
+    from claim_search import load_corpus
+
+    parser = argparse.ArgumentParser(description="Build the optional local vector index for claim search.")
+    parser.add_argument("--manifest", required=True, type=Path)
+    parser.add_argument("--index-dir", type=Path, help="Default: <area>/outputs/search")
+    parser.add_argument("--download-model", action="store_true", help="Allow the public model to be downloaded once")
+    args = parser.parse_args(argv)
+    corpus, err = load_corpus(manifest=args.manifest)
+    if err is not None or corpus is None:
+        print(f"ERROR ({(err or {}).get('status')}): {(err or {}).get('message')}", file=sys.stderr)
+        return 1
+    target = index_path(corpus["manifest"].parent, args.index_dir)
+    try:
+        meta = build_index(corpus["passages"], corpus["ceiling"], target, args.download_model)
+    except IndexUnavailable as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    print(f"Indexed {meta['claims']} claims ({meta['vectors']} vectors) in {target}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

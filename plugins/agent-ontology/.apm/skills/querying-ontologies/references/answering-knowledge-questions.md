@@ -21,7 +21,7 @@ Never make the user re-enter file paths when the knowledge area already exists:
 
 ## 2. Retrieve Evidence Deterministically First
 
-For a question that spans several concepts, run one lookup per concept and combine the results.
+For a plain-language question, or one that spans several concepts, start with [claim search](searching-claims.md). Use the lookup below for a named concept.
 
 Extract a **short lookup term** from the user's question (e.g., `"order cancellation"` from *"What do we know about order cancellation?"*, or `"order"` if broad) and pass the full user intent to your synthesis step:
 

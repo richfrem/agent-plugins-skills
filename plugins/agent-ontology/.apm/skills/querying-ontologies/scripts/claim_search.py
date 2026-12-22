@@ -3,8 +3,9 @@ claim_search.py
 ===============
 
 Purpose:
-    Rank every visible claim in a knowledge area against a plain-language query
-    (BM25 keyword ranking). Read-only, deterministic, standard library only.
+    Rank every visible claim in a knowledge area against a plain-language query.
+    Read-only. Keyword ranking (exact ID, phrases, BM25) needs only the standard
+    library. Semantic and hybrid ranking use the optional index from semantic_index.py.
 
 Key Input Dependencies:
     query_ontology.py (area loading, visibility check, citations).
@@ -12,18 +13,28 @@ Key Input Dependencies:
 Script/Function Index:
     _terms              tokenise text and fold simple plurals
     _claim_text         searchable text of one claim
+    _with_phrases       add adjacent word pairs so phrases score higher
+    _passages           readable text per claim excerpt, used for embeddings
     rank_claims         BM25 scores for claim documents
+    alternate           take the next best claim from each ranked list in turn
+    merge_repeats       show claims that share the same evidence once
+    load_corpus         load an area's visible, active claims after the visibility check
     search_claims       load an area and return the ranked result packet
     format_search       short text view of the packet
 """
 
 import math
 from collections import Counter
+from itertools import zip_longest
 from pathlib import Path
 from typing import Any
 
 import query_ontology as q
+import semantic_index
 
+STRATEGIES = ("lexical", "semantic", "hybrid")
+# Cosine below this is treated as unrelated, so a nearest neighbour cannot force an answer.
+MIN_COSINE = 0.63
 BM25_K1 = 1.2
 BM25_B = 0.75
 # Words that carry a question's grammar, not its subject. Concept lookup keeps its own shorter list.
@@ -49,9 +60,10 @@ def _terms(text: str) -> list[str]:
 
 
 # Join what a reader would recognise a claim by.
-def _claim_text(asn: dict[str, Any], labels: dict[str, str], aliases: dict[str, list[str]]) -> str:
+def _claim_text(asn_id: str, asn: dict[str, Any], labels: dict[str, str], aliases: dict[str, list[str]]) -> str:
     """Return endpoint names, aliases, relationship, label, value and excerpts."""
-    parts: list[str] = [str(asn.get("relationship", "")), str(asn.get("label", ""))]
+    label = str(asn.get("label", ""))
+    parts: list[str] = [str(asn.get("relationship", "")), "" if label == asn_id else label]
     for key in ("subject", "object"):
         node_id = str(asn.get(key) or "")
         parts.append(node_id.split(":", 1)[-1])
@@ -61,6 +73,25 @@ def _claim_text(asn: dict[str, Any], labels: dict[str, str], aliases: dict[str, 
         parts.append(str(asn["value"]))
     parts.extend(str(r.get("excerpt", "")) for r in asn.get("evidence_refs", []) if isinstance(r, dict))
     return " ".join(parts)
+
+
+# A pair such as "private endpoint" is rarer than its words, so BM25 rewards the phrase.
+def _with_phrases(terms: list[str]) -> list[str]:
+    """Return terms plus adjacent pairs."""
+    return [*terms, *(f"{a} {b}" for a, b in zip(terms, terms[1:]))]
+
+
+# One passage per distinct excerpt, each led by the claim itself.
+def _passages(asn: dict[str, Any], labels: dict[str, str]) -> list[str]:
+    """Return readable text to embed for one claim."""
+    def name(key: str) -> str:
+        node_id = str(asn.get(key) or "")
+        return labels.get(node_id) or node_id.split(":", 1)[-1]
+
+    target = str(asn["value"]) if "value" in asn else name("object")
+    lead = f"{name('subject')} {str(asn.get('relationship', '')).replace('_', ' ')} {target}."
+    excerpts = {str(r.get("excerpt", "")).strip() for r in asn.get("evidence_refs", []) if isinstance(r, dict)}
+    return [f"{lead} {text}" for text in sorted(excerpts - {""})] or [lead]
 
 
 # Score documents with BM25; only documents sharing a query term are returned.
@@ -86,6 +117,92 @@ def rank_claims(docs: dict[str, list[str]], query_terms: list[str]) -> list[tupl
     return sorted(ranked, key=lambda r: (-r[1], r[0]))
 
 
+# Alternate instead of summing ranks: a claim that is strong in one list must not lose
+# to claims that are middling in both.
+def alternate(*rankings: list[str]) -> list[str]:
+    """Return unique IDs, taking the next best from each list in turn."""
+    return list(dict.fromkeys(aid for row in zip_longest(*rankings) for aid in row if aid is not None))
+
+
+# Claims often repeat one excerpt; show it once and list the others. Disputed claims always stay.
+def merge_repeats(ids: list[str], corpus: dict[str, Any]) -> tuple[list[str], dict[str, list[str]]]:
+    """Return `(kept_ids, {kept_id: ids_with_the_same_evidence})`."""
+    first: dict[tuple[tuple[str, str], ...], str] = {}
+    same: dict[str, list[str]] = {}
+    kept: list[str] = []
+    for aid in ids:
+        asn = corpus["claims"][aid]
+        key = tuple(sorted((str(r.get("source_id")), str(r.get("excerpt", ""))) for r in asn.get("evidence_refs", [])))
+        protected = asn.get("disputed") or corpus["conflicts"].get(aid) or not any(text for _sid, text in key)
+        if not protected and key in first:
+            same.setdefault(first[key], []).append(aid)
+            continue
+        if not protected:
+            first[key] = aid
+        kept.append(aid)
+    return kept, same
+
+
+# Shared by search and index building, so both see exactly the same claims.
+def load_corpus(
+    manifest: Path | None = None, repo: Path | None = None, area: str | None = None,
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """Return `(corpus, error)`; superseded and hidden claims are never included."""
+    mpath, err = q.resolve_manifest(manifest, repo, area)
+    if err is not None or mpath is None:
+        return None, err or {"ok": False, "status": q.QUERY_STATUS_MISSING_INPUTS, "message": "Unable to resolve manifest."}
+    mdoc, paths = q._load_area_paths(mpath)
+    graph, gerr = q._load_graph_payload(mpath, paths["graph"])
+    if gerr is not None or graph is None:
+        return None, gerr or {"ok": False, "status": q.QUERY_STATUS_MISSING_INPUTS, "message": "Unable to load graph."}
+    hidden = q._check_current_visibility(graph, paths)
+    if hidden is not None:
+        return None, hidden
+    staleness = q._check_graph_staleness(paths["graph"], paths)
+    ceiling, sources, assertions = q._load_allowed_companions(graph, paths)
+    aliases, _weak = q._collect_all_aliases(paths)
+    nodes = {str(n["id"]): n for n in graph.get("nodes", [])}
+    labels = {nid: str(n.get("label", "")) for nid, n in nodes.items()}
+    claims = {aid: a for aid, a in assertions.items() if not a.get("superseded_by_override")}
+    return {
+        "manifest": mpath, "ceiling": ceiling, "sources": sources, "claims": claims, "labels": labels,
+        "overridden": {nid for nid, n in nodes.items() if n.get("has_human_override")},
+        "terms": {aid: _with_phrases(_terms(_claim_text(aid, a, labels, aliases))) for aid, a in claims.items()},
+        "passages": {aid: _passages(a, labels) for aid, a in claims.items()},
+        "conflicts": q._index_conflicts_by_assertion(graph),
+        "export_metadata": q._build_export_metadata(mdoc, mpath, paths["graph"], graph, ceiling, staleness),
+    }, None
+
+
+# Rank with the requested strategy, saying plainly when hybrid fell back to keywords.
+def _rank(
+    query: str, corpus: dict[str, Any], strategy: str, index_dir: Path | None,
+) -> tuple[list[tuple[str, float | None]], dict[str, dict[str, Any]], str, str | None]:
+    """Return `(ranked, detail_by_id, effective_strategy, fallback_reason)`."""
+    detail: dict[str, dict[str, Any]] = {}
+    lexical = rank_claims(corpus["terms"], _with_phrases(_terms(query))) if strategy != "semantic" else []
+    exact = [aid for aid in corpus["claims"] if aid.lower() in query.lower().split()]
+    lexical = [(aid, float("inf"), ["exact id"]) for aid in sorted(exact)] + [r for r in lexical if r[0] not in exact]
+    for rank, (aid, _score, matched) in enumerate(lexical, 1):
+        detail[aid] = {"keyword_rank": rank, "matched_terms": matched}
+    if strategy == "lexical":
+        return [(aid, score) for aid, score, _m in lexical], detail, strategy, None
+    try:
+        target = semantic_index.index_path(corpus["manifest"].parent, index_dir)
+        cosine = semantic_index.score_claims(query, corpus["passages"], corpus["ceiling"], target)
+    except semantic_index.IndexUnavailable as exc:
+        if strategy == "semantic":
+            raise
+        return [(aid, score) for aid, score, _m in lexical], detail, "lexical", str(exc)
+    near = sorted(((a, s) for a, s in cosine.items() if s >= MIN_COSINE), key=lambda r: (-r[1], r[0]))
+    for rank, (aid, score) in enumerate(near, 1):
+        detail.setdefault(aid, {}).update(semantic_rank=rank, cosine=round(score, 4))
+    if strategy == "semantic":
+        return near, detail, strategy, None
+    order = alternate([r[0] for r in lexical], [r[0] for r in near])
+    return [(aid, None) for aid in sorted(exact) + [a for a in order if a not in exact]], detail, strategy, None
+
+
 # Search all visible claims, after the same visibility check as every other operation.
 def search_claims(
     query: str,
@@ -93,36 +210,33 @@ def search_claims(
     repo: Path | None = None,
     area: str | None = None,
     max_assertions: int = q.DEFAULT_MAX_ASSERTIONS,
+    strategy: str = "lexical",
+    index_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Return ranked claims with citations, or an error payload."""
-    terms = _terms(query)
-    if not terms or max_assertions < 1:
+    if not _terms(query) or max_assertions < 1 or strategy not in STRATEGIES:
         return {"ok": False, "status": "invalid_request",
-                "message": "Search needs query words and --max-assertions of at least 1."}
-    mpath, err = q.resolve_manifest(manifest, repo, area)
-    if err is not None or mpath is None:
-        return err or {"ok": False, "status": q.QUERY_STATUS_MISSING_INPUTS, "message": "Unable to resolve manifest."}
-    mdoc, paths = q._load_area_paths(mpath)
-    graph, gerr = q._load_graph_payload(mpath, paths["graph"])
-    if gerr is not None or graph is None:
-        return gerr or {"ok": False, "status": q.QUERY_STATUS_MISSING_INPUTS, "message": "Unable to load graph."}
-    hidden = q._check_current_visibility(graph, paths)
-    if hidden is not None:
-        return hidden
-    staleness = q._check_graph_staleness(paths["graph"], paths)
-    max_cls, sources, assertions = q._load_allowed_companions(graph, paths)
-    aliases, _weak = q._collect_all_aliases(paths)
-    labels = {str(n["id"]): str(n.get("label", "")) for n in graph.get("nodes", [])}
-    active = {aid: a for aid, a in assertions.items() if not a.get("superseded_by_override")}
-    ranked = rank_claims({aid: _terms(_claim_text(a, labels, aliases)) for aid, a in active.items()}, terms)
-    conflicts = q._index_conflicts_by_assertion(graph)
+                "message": "Search needs query words, a known --strategy and --max-assertions of at least 1."}
+    corpus, err = load_corpus(manifest, repo, area)
+    if err is not None or corpus is None:
+        return err or {"ok": False, "status": q.QUERY_STATUS_MISSING_INPUTS, "message": "Unable to load the area."}
+    try:
+        ranked, detail, used, reason = _rank(query, corpus, strategy, index_dir)
+    except semantic_index.IndexUnavailable as exc:
+        return {"ok": False, "status": "semantic_unavailable", "message": f"Semantic search cannot run: {exc}."}
+    labels = corpus["labels"]
+    scores = dict(ranked)
+    kept, same = merge_repeats([aid for aid, _score in ranked], corpus)
     results = []
-    for aid, score, matched in ranked[:max_assertions]:
-        asn = active[aid]
+    for aid in kept[:max_assertions]:
+        score = scores[aid]
+        asn = corpus["claims"][aid]
         edge = {"assertion_id": aid, "type": asn.get("relationship", ""), "disputed": asn.get("disputed")}
-        record = q._build_assertion_record(edge, asn, sources, conflicts)
-        record.update(score=score, matched_terms=matched, label=asn.get("label"),
-                      subject_label=labels.get(str(asn.get("subject")), ""))
+        record = q._build_assertion_record(edge, asn, corpus["sources"], corpus["conflicts"])
+        record.update(detail.get(aid, {}), score=None if score in (None, float("inf")) else round(score, 4),
+                      same_evidence_ids=same.get(aid, []),
+                      label=asn.get("label"), subject_label=labels.get(str(asn.get("subject")), ""),
+                      has_human_override=bool({str(asn.get("subject")), str(asn.get("object"))} & corpus["overridden"]))
         if "value" in asn:
             record["value"] = asn["value"]
         else:
@@ -133,11 +247,14 @@ def search_claims(
         "op": "search",
         "status": q.QUERY_STATUS_MATCHED if results else q.QUERY_STATUS_NO_MATCH,
         "query": query,
-        "export_metadata": q._build_export_metadata(mdoc, mpath, paths["graph"], graph, max_cls, staleness),
+        "strategy": used,
+        "requested_strategy": strategy,
+        "fallback_reason": reason,
+        "export_metadata": corpus["export_metadata"],
         "results": results,
-        "claims_searched": len(active),
+        "claims_searched": len(corpus["claims"]),
         "total_matches": len(ranked),
-        "truncated": len(ranked) > len(results),
+        "truncated": len(kept) > len(results),
     }
 
 
@@ -147,10 +264,13 @@ def format_search(packet: dict[str, Any]) -> str:
     if not packet.get("ok"):
         return f"ERROR ({packet.get('status')}): {packet.get('message')}"
     lines = [f"Search: {packet['query']} | {packet['total_matches']} matches in {packet['claims_searched']} claims"
-             f" | Stale graph: {packet['export_metadata']['stale_graph']}"]
+             f" | Strategy: {packet['strategy']} | Stale graph: {packet['export_metadata']['stale_graph']}"]
+    if packet["fallback_reason"]:
+        lines.append(f"Keyword search only: {packet['fallback_reason']}")
     for rank, item in enumerate(packet["results"], 1):
         target = item["value"] if "value" in item else item.get("object_label") or item.get("object")
         flag = " [disputed]" if item["disputed"] or item["conflicts"] else ""
+        flag += " [human override on concept]" if item["has_human_override"] else ""
         lines.append(f"{rank}. {item['id']}{flag}: {item['subject_label'] or item['subject']}"
                      f" {item['relationship']} {target}")
         for cite in item["evidence"][:1]:

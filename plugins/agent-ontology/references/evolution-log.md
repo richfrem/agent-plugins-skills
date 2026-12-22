@@ -13,3 +13,11 @@
 - **Cause:** lookup ranks concepts and returns claims for the top one, so broad questions missed relevant claims.
 - **Fix:** `--op search` ranks every visible claim with keyword ranking (BM25, standard library only) after the same visibility check.
 - **Still open:** no meaning-based matching; common words in a question can outrank the subject. Measure misses before adding embeddings.
+
+## 2026-12-22: optional semantic and hybrid claim search
+
+- **Added:** `--strategy semantic|hybrid`, a local vector index and pinned optional requirements. Keyword search stays the default.
+- **Pilot:** one area, 6 questions, 34 needed facts, 15 results. Hybrid found more facts than keyword search from a single question. After two rewordings the two were level. Small sample, tuned and measured on the same questions.
+- **Lesson:** rewording a question helped more than changing the ranking method.
+- **Lesson:** reciprocal rank fusion buried claims that were strong in only one list. Alternating between lists did better here.
+- **Still open:** test on fresh questions with a human judge, and score written answers, before changing the default.

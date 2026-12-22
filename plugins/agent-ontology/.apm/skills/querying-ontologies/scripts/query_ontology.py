@@ -1295,6 +1295,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-relationships", type=int, default=DEFAULT_MAX_RELATIONSHIPS)
     parser.add_argument("--max-assertions", type=int, default=DEFAULT_MAX_ASSERTIONS)
     parser.add_argument("--max-related", type=int, default=DEFAULT_MAX_RELATED)
+    parser.add_argument("--strategy", default="lexical", choices=["lexical", "semantic", "hybrid"], help="Ranking for --op search")
+    parser.add_argument("--index-dir", type=Path, help="Vector index folder for semantic or hybrid search")
     parser.add_argument("--json", action="store_true", help="Emit structured JSON retrieval packet")
     return parser
 
@@ -1323,6 +1325,8 @@ def main(argv: list[str] | None = None) -> int:
             repo=Path(args.repo) if args.repo else None,
             area=args.area or req.get("area_id"),
             max_assertions=args.max_assertions,
+            strategy=args.strategy,
+            index_dir=args.index_dir,
         )
         print(json.dumps(packet, indent=2, sort_keys=True) if args.json else format_search(packet))
         return EXIT_OK if packet.get("ok") else EXIT_ERRORS

@@ -19,7 +19,7 @@ Compare the question with the entries in `answers.json` and the competency quest
 
 ## 2. Gather evidence
 
-- Split a broad question into its concepts and run one short lookup for each. A long sentence as one `--query` often finds nothing useful.
+- Run claim search with the question, then with two or three rewordings ([searching-claims.md](searching-claims.md)). Use a short `--query` lookup for a named concept.
 - Try the area's own words and common synonyms before reporting a gap.
 - Do not rely on `--cq` alone. Claims are often tagged unevenly, so relevant evidence can sit under another question or none. Search by topic too.
 - If the packet looks cut off, raise `--max-assertions` and `--max-relationships`.
