@@ -74,7 +74,7 @@ Schema-first sources still need confirmed competency questions before any claim 
 
 ## What next?
 
-Run these read-only checks, then recommend **one** action: the first row that applies.
+For the full list of what is left, run `area_checklist.py` ([area-design.md](area-design.md#update-an-area)). To pick one next action, run these read-only checks, then recommend **one** action: the first row that applies.
 
 ```bash
 python3 scripts/workspace.py locate --repo <repo> --name "<area>"

@@ -1,5 +1,14 @@
 # agent-ontology evolution log
 
+## 2026-12-22: one design file and schema for a whole area
+
+- **Cause:** the plan for an area was spread over several files and the chat. Nothing listed its knowledge, search, skills and test questions together, so updating an area meant following several guides by hand.
+- **Fix:** an optional `design` block in `ontology-area.yaml`, a schema for the whole file, three starters and `area_design.py` to check, draw and test it. `finalize` stops when a design has a problem. Areas without one are unaffected.
+- **Kept:** the design lists what to read, not what the ontology will say. The analysis of domains, names, aliases and relationships is still done from the sources.
+- **One checklist:** reminders were spread over many guides. `area_checklist.py` prints them all in working order, ticks what a script can check, and always shows the items that need judgement. The three skills and `finalize` point to it.
+- **Evidence, not promises:** an item that needs judgement is ticked only with a recorded result. The result is tied to the files it was based on and expires when they change. Decisions that belong to the user cannot be recorded by an agent. The idea comes from the skill-simulation protocol: a ticked box is not proof, and an old check must not vouch for new files.
+- **Borrowed from:** another skill that builds everything from one checked design file and shows a diagram for approval first.
+
 ## 2026-12-22: Checking saved answers, tested on real questions
 
 A cheap worker checked each saved answer with one shared prompt: one answer first, then two batches, with the prompt fixed between batches. Every saved answer needed a correction. A new question was then answered with the finished process.

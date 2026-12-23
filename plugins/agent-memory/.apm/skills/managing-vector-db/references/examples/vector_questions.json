@@ -1,0 +1,7 @@
+{
+  "source-files": [
+    {"question": "How do I install this?", "finds": "docs/install.md"},
+    {"question": "Who approves a refund?", "finds": "docs/policies/"},
+    {"question": "What happens when a payment fails?", "finds": "src/payments/"}
+  ]
+}

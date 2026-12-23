@@ -47,3 +47,5 @@ python3 scripts/query.py "a question the new text answers" --profile wiki
 ```
 
 Report the profile, the sources added, changed, removed and failed, and one search that worked.
+
+After `--apply`, run `check_vector.py` to confirm that the index is current and still finds the right files.

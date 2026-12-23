@@ -4,7 +4,7 @@ Use this when the user wants an answer saved to the report, or pastes a prompt f
 
 ## Checklist
 
-Do all of these each time an answer is added or changed:
+Do all of these each time an answer is added or changed. For everything else an area needs, run the full checklist (`building-ontologies` → scripts/area_checklist.py):
 
 - [ ] Every fact has a source, and the answer was checked ([checking-answers.md](checking-answers.md)).
 - [ ] It was saved with `saved_answers.py save`. This writes `answers.json` and updates the question vectors.

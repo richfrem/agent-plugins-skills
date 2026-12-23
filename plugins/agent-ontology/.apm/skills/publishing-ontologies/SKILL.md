@@ -37,6 +37,8 @@ Generated files go in the area folder: `report/` for the graph and page, `search
 3. Compare JSON and output set against an approved snapshot for identical inputs.
 4. Open local HTML and verify Overview, Knowledge graph, search, Sources & evidence, Claim filter, a citation and Concept details work offline.
 
+**Working on the whole area?** Run the full checklist: `building-ontologies` → scripts/area_checklist.py.
+
 ## Quick start
 Owned exporters, D3 viewer toolchain, assets and exchange scripts live in this skill (shared core modules `constants.py`, `yaml_loader.py`, `validate_ontology.py`, `assertions.py`, `overrides.py`, `promotion.py` resolve from sibling `../building-ontologies/scripts/` without loading `building-ontologies/SKILL.md`).
 

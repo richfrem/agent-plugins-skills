@@ -20,6 +20,7 @@ Ask only for the main folder. Suggest the folder the user already works in, usua
   vector_profiles.json    settings: what each index holds, its model and its store
   vector_manifest.json    which project files to index
   vector_decision.json    why the store and model were chosen
+  vector_questions.json   questions with a known answer, to check the search
   search-index/           the indexes: <profile>.npz, <profile>.sqlite or a Chroma folder <profile>/
 ```
 
@@ -96,10 +97,18 @@ python3 scripts/ingest.py --profile source-files         # preview the files; ad
 
 ## 5. Finish
 
-1. Run `python3 scripts/vector.py status` and expect `ready`.
-2. Search for something you know is there.
+1. Add [known questions](#known-questions) with the user.
+2. Run `python3 scripts/check_vector.py --profile source-files`. Fix every `[ ]` line and ask the user about each `[user]` line.
 3. Tell the user the full path of the settings and the index, which `status` prints.
 4. Delete any trial copies, backups and reports you made. Ask before deleting anything you did not make.
+
+### Known questions
+
+A built index can still find the wrong files. Keep at least three questions with a known answer in `vector_questions.json`, beside the settings ([example](examples/vector_questions.json)). `finds` is the file or folder that must be in the results.
+
+- Ask the user for real questions, in the words people use. Do not copy the wording of the file, or the check proves nothing.
+- Include one that could easily find the wrong file.
+- If a question fails, find out why: a file left out, passages that are too long, or an unsuitable model. Do not reword the question to make it pass.
 
 ## Working with RLM and wiki skills
 

@@ -42,7 +42,7 @@ Work in short stages and stop at each gate. Interaction rules (from `authoring-s
 3. What sources exist (repos, documents, MCP knowledge, databases, our own skills), which are the most authoritative, and which are unreadable for now?
 4. What export classification applies by default, and are there restricted sources?
 5. Who reviews and approves assertions? (A human always sets the `review` outcome; you never do.)
-Then run `workspace.py init`, write the manifest, and show the user the created paths.
+Then run `workspace.py init`, record the answers in the `design` block, and show the user the created paths and the diagram ([area-design.md](area-design.md)). Agree the diagram before reading any source.
 
 **Stage B: define the questions.** Propose 5-10 competency questions from the answers, mark which are general and which are specific to one workload, and ask the user to confirm, change or drop each. Draft `ontology.yaml` from the template using only confirmed questions, run `validate_ontology.py`, and show the user the result. Missing structure is reported, not invented: ask or record `unknown`.
 
@@ -148,5 +148,7 @@ After every wave of workers, and before launching the next, answer these yoursel
 Only then start the next batch.
 
 ## Finish
+
+Run `area_checklist.py` and deal with or report each open item ([area-design.md](area-design.md#update-an-area)).
 
 Report what was ingested (counts, new nodes, conflicts, source categories before and after), what the plugin review changed, what was verified and what was not, and the open questions for the user.

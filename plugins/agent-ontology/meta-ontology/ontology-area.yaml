@@ -105,3 +105,55 @@ viewer:
         - ["Staff memory", "Remembers the workaround from five years ago"]
         - ["Training deck", "Teaches last year's exception"]
       point: "agent-ontology connects those fragments into one evidence-backed model while keeping contradictions and unknowns visible."
+
+design:
+  type: skills-and-tools
+  purpose: Explain what the ontology plugin does, how its skills fit together and how far to trust it.
+  audience: People and agents who use or maintain the plugin
+  reviewer: unknown
+  knowledge:
+    - name: Ontology skills
+      kind: skill
+      location: plugins/agent-ontology/.apm
+      description: Guides, prompts, scripts and agents of the three ontology skills.
+      authority: primary
+      use: [claims, search]
+    - name: Plugin overview
+      kind: doc
+      location: plugins/agent-ontology/README.md
+      authority: primary
+      use: [claims, search]
+    - name: Vector search guide
+      kind: skill
+      location: plugins/agent-memory/.apm/skills/managing-vector-db/SKILL.md
+      description: Entry point of the skill that searches source files.
+      authority: primary
+      use: [claims, search]
+    - name: Vector store decision guide
+      kind: doc
+      location: plugins/agent-memory/.apm/skills/managing-vector-db/references/selection.md
+      description: How a vector store and model are chosen.
+      authority: primary
+      use: [claims, search]
+    - name: Installation guide
+      kind: doc
+      location: INSTALL.md
+      authority: primary
+      use: [claims]
+  search: {claims_and_questions: true, source_files: true, store: numpy-npz}
+  skills:
+    - {name: building-ontologies, when_to_use: "Add, correct or refresh knowledge", required: true}
+    - {name: querying-ontologies, when_to_use: "Answer a question or check a saved answer", required: true}
+    - {name: publishing-ontologies, when_to_use: "Rebuild or share the report", required: true}
+    - {name: managing-vector-db, when_to_use: "Search the text of the source files", required: false}
+  tools: []
+  guardrails:
+    classification: internal
+    personal_information: Leave out names, accounts and keys.
+    out_of_scope: ["Projects that use the plugin"]
+  tests:
+    - {question: "Who decides which vector store is used?", expect: answered, finds: ["policy:UserChoosesVectorStore"]}
+    - {question: "Can a saved answer be used as evidence?", expect: answered, finds: ["policy:SavedAnswersAreNotEvidence"]}
+    - {question: "Which skill answers questions about an ontology?", expect: answered, finds: ["capability:QueryingOntologiesSkill"]}
+    - {question: "How many teams use the plugin today?", expect: not_known}
+    - {question: "What does one project that uses the plugin keep in its database?", expect: out_of_scope}

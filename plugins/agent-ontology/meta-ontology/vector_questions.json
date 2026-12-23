@@ -1,0 +1,8 @@
+{
+  "source-files": [
+    {"question": "Who picks the kind of database for search?", "finds": "plugins/agent-memory/.apm/skills/managing-vector-db/"},
+    {"question": "How do I bring an old ontology up to date with a newer version of the skills?", "finds": "plugins/agent-ontology/.apm/skills/building-ontologies/references/upgrading-older-areas.md"},
+    {"question": "Two names mean the same system. How do I record that?", "finds": "plugins/agent-ontology/.apm/skills/building-ontologies/references/managing-aliases.md"},
+    {"question": "How is an old saved answer checked before it is used again?", "finds": "plugins/agent-ontology/.apm/skills/querying-ontologies/"}
+  ]
+}

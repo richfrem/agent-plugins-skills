@@ -17,6 +17,7 @@ For skill paths and installation, do [migrating-from-agent-memory.md](migrating-
 | `titles.json` missing or short | Extended by `finalize`; existing labels can change, so review the diff |
 | `qa_catalogue.json` | Moved to `answers.json` |
 | Competency questions with no saved answer | Answered in `answers.json` |
+| No `design` in `ontology-area.yaml` | Added with the owner, if they want it ([area-design.md](area-design.md#update-an-area)) |
 | `ontology-area.yaml` | New `overview.sections` for the main page; `viewer.family_labels`; outdated text in `overview` |
 | Commands and runbooks naming the old skill | Point to building, querying or publishing |
 
@@ -87,6 +88,8 @@ Compare with the baseline. The JSON will not be byte-identical, because labels a
 - [ ] The project's updated commands run as written
 
 ## 6. Report
+
+Run `area_checklist.py` first and deal with or report each open item ([area-design.md](area-design.md#update-an-area)).
 
 Tell the owner what changed, what stayed the same and where the report is. State these separately:
 

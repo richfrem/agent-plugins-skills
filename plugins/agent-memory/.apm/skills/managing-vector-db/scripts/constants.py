@@ -81,6 +81,7 @@ VISIBLE_PROFILE_PATH = Path("vector_profiles.json")
 # Default places inside the project folder. Only the settings, manifest and decision belong in Git.
 MANIFEST_NAME = "vector_manifest.json"
 DECISION_NAME = "vector_decision.json"
+QUESTIONS_NAME = "vector_questions.json"
 INDEX_FOLDER = "search-index"
 # The same name in every project, so nobody has to invent one.
 FILES_PROFILE = "source-files"
