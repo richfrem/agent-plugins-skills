@@ -12,6 +12,7 @@ Usage:
 Script/Function Index:
     git_lines    run a read-only Git listing
     suggest      build a manifest from starting paths
+    passages_in  count the search passages the files would make
     describe     count the selected files by folder and type, and the types left out
     main         command line
 """
@@ -25,7 +26,8 @@ from typing import Any
 
 from console import show
 from constants import MANIFEST_NAME, consumer_project_root
-from project_files import DEFAULT_EXCLUDES, DEFAULT_EXTENSIONS, Manifest, load_manifest, repository_top
+from preparers import SIZES, split_text
+from project_files import DEFAULT_EXCLUDES, DEFAULT_EXTENSIONS, Manifest, load_manifest, read_file, repository_top
 
 
 def git_lines(folder: Path, *options: str) -> list[str]:
@@ -57,12 +59,20 @@ def suggest(main_folder: Path, starts: list[str], types: list[str], excludes: li
     return data
 
 
+def passages_in(root: Path, files: list[str]) -> int | str:
+    """Count passages with the default sizes, without building anything. The store decision needs this number."""
+    try:
+        return sum(len(split_text(name, read_file(root / name), SIZES)) for name in files)
+    except ModuleNotFoundError as exc:
+        return f"not counted: install the packages first ({exc.name} is missing)"
+
+
 def describe(selection: Manifest) -> dict[str, Any]:
     """Count what is selected, and name the file types in the same folders that are not."""
     files = selection.get_files()
     everything = Manifest({**selection.data, "extensions": [""]}, selection.project_root).get_files()
     folders = Counter("/".join(Path(name).parent.parts[:6]) or "." for name in files)
-    return {"root": str(selection.project_root), "files": len(files),
+    return {"root": str(selection.project_root), "files": len(files), "passages": passages_in(selection.project_root, files),
             "by_type": dict(Counter(Path(name).suffix for name in files).most_common()),
             "by_folder": dict(sorted(folders.items())),
             "types_left_out": dict(Counter(Path(name).suffix or Path(name).name

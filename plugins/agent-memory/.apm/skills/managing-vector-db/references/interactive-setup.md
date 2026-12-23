@@ -69,7 +69,7 @@ If the user already has such a list, use it. Otherwise:
 The [decision guide](selection.md) recommends. **The user decides.** Do these in order, and build nothing before step 4:
 
 1. **Look first.** List `search-index/`. If search files exist, say what each one holds and which skill made it. Ask whether to add another. Never add one silently, and prefer the format already in use.
-2. **Answer from facts.** Count the passages; do not guess. "Row updates" means single records change all the time. Files that are edited now and then are `batch`.
+2. **Answer from facts.** `select_files.py` prints the number of files and passages; do not guess. "Row updates" means single records change all the time. Files that are edited now and then are `batch`.
 3. **Show the result** in this form, in plain words:
 
    | Store | Fits? | Why |
@@ -79,7 +79,7 @@ The [decision guide](selection.md) recommends. **The user decides.** Do these in
    | Chroma | | Several writers at once, or approximate search over a very large set |
 
    Name the one you recommend, the answer that led to it, and the embedding model.
-4. **Wait for the user's choice.** If they told you to answer for them, show the same table and say what you picked before you build.
+4. **Wait for the user's choice.** Save the draft settings first and give their full path, so the user can open what they are asked to approve. Only building the index waits for the answer. If they told you to answer for them, show the same table and say what you picked before you build.
 5. Save the result as `vector_decision.json` in the project folder. Install the matching [dependency list](dependencies.md) only when approved.
 
 **Names.** Use the default name `source-files` for project files, in every project. Never name an index after the project, plugin or tool.
@@ -108,7 +108,7 @@ A built index can still find the wrong files. Keep at least three questions with
 
 - Ask the user for real questions, in the words people use. Do not copy the wording of the file, or the check proves nothing.
 - Include one that could easily find the wrong file.
-- If a question fails, find out why: a file left out, passages that are too long, or an unsuitable model. Do not reword the question to make it pass.
+- If a question fails, find out why: a file left out, passages that are too long, or an unsuitable model. Do not reword the question to make it pass. When people search, try two wordings: their own words and the words the project uses.
 
 ## Working with RLM and wiki skills
 

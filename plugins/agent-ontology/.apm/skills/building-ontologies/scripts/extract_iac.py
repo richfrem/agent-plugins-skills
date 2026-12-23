@@ -35,6 +35,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from workspace import repository_name  # noqa: E402
+
 _TF_RESOURCE_RE = re.compile(r'^\s*resource\s+"([^"]+)"\s+"([^"]+)"\s*\{', re.MULTILINE)
 _TF_MODULE_RE = re.compile(r'^\s*module\s+"([^"]+)"\s*\{', re.MULTILINE)
 _TF_BACKEND_RE = re.compile(r'^\s*backend\s+"([^"]+)"\s*\{', re.MULTILINE)
@@ -227,7 +231,7 @@ def pre_extract_structured(
     else:
         summary, claims = f"Unsupported suffix {suffix!r} for deterministic pre-extraction at {rel_path}.", []
     if len(summary) < 60:
-        summary = f"{summary} Source file is located at {rel_path} inside {repo_root.name}."
+        summary = f"{summary} Source file is located at {rel_path} inside {repository_name(repo_root)}."
     return {
         "path": rel_path,
         "title": Path(rel_path).name,

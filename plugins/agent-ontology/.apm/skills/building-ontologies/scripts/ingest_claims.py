@@ -53,6 +53,7 @@ import re
 import subprocess
 import sys
 import textwrap
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -71,7 +72,7 @@ from constants import (  # noqa: E402
     MAX_SOURCE_SUMMARY_CHARS,
     SOURCE_KINDS,
 )
-from workspace import area_file
+from workspace import area_file, elsewhere, repository_name, source_path
 
 MAX_EXCERPT_CHARS = 180
 AFTER_MERGE_STEPS = [
@@ -205,7 +206,7 @@ def _locator(extraction: dict[str, Any], repo_root: Path) -> str:
     declared = extraction.get("locator")
     if isinstance(declared, str) and declared.strip() and "/Users/" not in declared:
         return " ".join(declared.split())
-    return f"{repo_root.resolve().name}/{extraction['path']}"
+    return f"{repository_name(repo_root)}/{extraction['path']}"
 
 
 # Find 1-based line number of `excerpt` in `raw_text`, or None if wrapped/unmatched.
@@ -367,7 +368,7 @@ def _attach_to_source(
     source = next((s for s in rows if s["id"] == source_id), None)
     if source is None:
         return [f"source {source_id} is not registered"]
-    if source.get("locator") not in (path, f"{repo_root.resolve().name}/{path}"):
+    if source_path(source.get("locator"), repository_name(repo_root)) != path:
         return [f"source {source_id} is {source.get('locator')}, not {path}"]
     revision = str(source["revision"])
     same = subprocess.run(["git", "-C", str(repo_root), "diff", "--quiet", revision, "--", path], capture_output=True)
@@ -493,13 +494,15 @@ def check_quotes(manifest: Path, repo_root: Path) -> dict[str, Any]:
 
     area = manifest.parent
     rows = yaml.safe_load(area_file(area, "sources").read_text(encoding="utf-8"))["sources"] or []
-    locators = {s["id"]: str(s.get("locator", "")).removeprefix(f"{repo_root.resolve().name}/") for s in rows}
+    repo_name = repository_name(repo_root)
+    locators = {s["id"]: source_path(s.get("locator"), repo_name) for s in rows}
+    outside = elsewhere({s["id"]: s.get("locator") for s in rows}, repo_root)
     texts: dict[str, str | None] = {}
 
     def plain(text: str) -> str:
         return normalize_text(re.sub(r"[`*]", "", text))
 
-    exact, formatting, missing, unreadable = 0, [], [], []
+    exact, formatting, missing, unreadable, not_here = 0, [], [], [], []
     for claim in json.loads(area_file(area, "assertions").read_text(encoding="utf-8"))["assertions"]:
         for ref in claim.get("evidence_refs", []):
             source, quote = ref.get("source_id"), ref.get("excerpt")
@@ -512,7 +515,7 @@ def check_quotes(manifest: Path, repo_root: Path) -> dict[str, Any]:
                 texts[source] = "\n".join(f.read_text(encoding="utf-8", errors="replace") for f in readable) if readable else None
             body = texts[source]
             if body is None:
-                unreadable.append(claim["id"])
+                (not_here if source in outside else unreadable).append(claim["id"])
             elif normalize_text(quote) in normalize_text(body):
                 exact += 1
             elif plain(quote) in plain(body):
@@ -520,7 +523,7 @@ def check_quotes(manifest: Path, repo_root: Path) -> dict[str, Any]:
             else:
                 missing.append(claim["id"])
     return {"ok": not missing and not unreadable, "exact": exact, "formatting_only": formatting,
-            "not_found": missing, "source_not_readable": unreadable}
+            "not_found": missing, "source_not_readable": unreadable, "source_elsewhere": not_here}
 
 
 # Backfill `summary` onto an already-merged source, by repo-relative file path.
@@ -532,7 +535,7 @@ def set_summary(manifest: Path, repo_root: Path, payload: dict[str, Any], id_pre
     if not isinstance(path, str) or not (repo_root / path).is_file():
         problems.append(f"path does not resolve to a file inside the repo root: {path}")
     source_id = f"SRC-{id_prefix}-{slugify(str(path))}"
-    locator = f"{repo_root.resolve().name}/{path}"
+    locator = f"{repository_name(repo_root)}/{path}"
     locators = _source_locators(paths["sources"])
     full_id = f"SRC-{id_prefix}-{slugify(str(path), full=True)}"
     if locators.get(source_id) != locator and locators.get(full_id) == locator:
@@ -555,7 +558,7 @@ def set_summary(manifest: Path, repo_root: Path, payload: dict[str, Any], id_pre
 
 # Write the context files subagents read before extracting.
 def write_context(manifest: Path, out_dir: Path) -> dict[str, int]:
-    """Write `node_ids.txt` and `cqs.txt` for workers; return counts."""
+    """Write `node_ids.txt` (each name with how many claims use it) and `cqs.txt` for workers; return counts."""
     import yaml
 
     paths, _cqs, nodes, _sources = _area_context(manifest)
@@ -563,8 +566,10 @@ def write_context(manifest: Path, out_dir: Path) -> dict[str, int]:
     cq_lines = [f"{q['id']}: {q.get('question') or q.get('text')}" for q in ontology["competency_questions"]]
     canonical_aliases = set(_load_replacement_map(manifest).values())
     node_ids = sorted(n for n in (nodes | canonical_aliases) if n.split(":")[0] in CONTEXT_NODE_TYPES)
+    uses = Counter(claim.get(field) for claim in json.loads(paths["assertions"].read_text(encoding="utf-8"))["assertions"]
+                   for field in ("subject", "object"))
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "node_ids.txt").write_text("\n".join(node_ids) + "\n", encoding="utf-8")
+    (out_dir / "node_ids.txt").write_text("".join(f"{node}\t{uses[node]}\n" for node in node_ids), encoding="utf-8")
     (out_dir / "cqs.txt").write_text("\n".join(cq_lines) + "\n", encoding="utf-8")
     return {"nodes": len(node_ids), "cqs": len(cq_lines)}
 
@@ -610,16 +615,18 @@ def _node_words(node_id: str) -> frozenset[str]:
 
 
 # Find near-duplicate node IDs.
-def find_twins(manifest: Path, extraction_dir: Path) -> list[list[str]]:
+def find_twins(manifest: Path, extraction_dir: Path, everything: bool = False) -> list[list[str]]:
     """Return groups of node IDs that look like the same thing minted twice.
 
     Workers run in parallel and cannot see each other's new IDs, so the same
     concept can arrive as `PIIRedactionService` and `PiiRedactionService`, or as
     a resource and a capability. Groups match on the normalised name, or when one
     name contains the other and they differ by at most TWIN_LENGTH_SLACK characters, or when their CamelCase word sets overlap by at least TWIN_MIN_WORD_OVERLAP (catches an inserted word).
+    Only groups with a name that is new in `extraction_dir` are returned, unless `everything` is set.
     """
     _paths, _cqs, nodes, _sources = _area_context(manifest)
     ids = {n for n in nodes if n.split(":")[0] in CONTEXT_NODE_TYPES}
+    known = set(ids)
     for file in sorted(extraction_dir.glob("*.json")):
         for claim in json.loads(file.read_text(encoding="utf-8")).get("claims", []):
             ids.update((claim["subject"], claim["object"]))
@@ -639,15 +646,20 @@ def find_twins(manifest: Path, extraction_dir: Path) -> list[list[str]]:
                 for group in merged:
                     groups.remove(group)
                 groups.append({node, other}.union(*merged))
-    return [sorted(g) for g in sorted(groups, key=sorted)]
+    return [sorted(g) for g in sorted(groups, key=sorted) if everything or g - known]
 
 
 # Apply a rename map to every extraction in a folder.
 def rename_nodes(extraction_dir: Path, rename_map: dict[str, str]) -> dict[str, int]:
-    """Rewrite subject and object IDs per `rename_map`; drop claims that become self-edges."""
+    """Rewrite IDs in claims and `concept_summaries`; drop claims that become self-edges. Change nothing if a file is broken."""
     changed = dropped = 0
+    payloads = {}
     for file in sorted(extraction_dir.glob("*.json")):
-        payload = json.loads(file.read_text(encoding="utf-8"))
+        try:
+            payloads[file] = json.loads(file.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            raise ValueError(f"{file} is not valid JSON, so nothing was renamed: {exc}") from exc
+    for file, payload in payloads.items():
         kept = []
         touched = False
         for claim in payload.get("claims", []):
@@ -660,6 +672,11 @@ def rename_nodes(extraction_dir: Path, rename_map: dict[str, str]) -> dict[str, 
                 touched = True
                 continue
             kept.append(claim)
+        summaries = payload.get("concept_summaries")
+        if isinstance(summaries, dict) and rename_map.keys() & summaries.keys():
+            moved = {rename_map[old]: text for old, text in summaries.items() if old in rename_map}
+            payload["concept_summaries"] = moved | {name: text for name, text in summaries.items() if name not in rename_map}
+            touched = True
         if touched:
             payload["claims"] = kept
             file.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -743,6 +760,7 @@ def _parser() -> argparse.ArgumentParser:
     tw = sub.add_parser("twins")
     tw.add_argument("--manifest", required=True, type=Path)
     tw.add_argument("--extraction-dir", required=True, type=Path)
+    tw.add_argument("--all", action="store_true", help="also list groups that hold no new name")
     rn = sub.add_parser("rename")
     rn.add_argument("--extraction-dir", type=Path, help="folder of extraction JSON files to rewrite")
     rn.add_argument("--assertions", type=Path, help="an area's assertions.json to rewrite (after a merge)")
@@ -754,7 +772,7 @@ def _parser() -> argparse.ArgumentParser:
     pe.add_argument("--out", type=Path, default=None, help="optional output JSON path")
     merge = sub.choices["merge"]
     merge.add_argument("--id-prefix", required=True)
-    merge.add_argument("--classification", default="public", choices=sorted(EXPORT_CLASSIFICATIONS))
+    merge.add_argument("--classification", default="internal", choices=sorted(EXPORT_CLASSIFICATIONS), help="default: internal")
     merge.add_argument("--dry-run", action="store_true")
     merge.add_argument("--revision", default=None, help="revision for non-Git sources (date, version, hash)")
     merge.add_argument("--kind", default="doc", choices=sorted(SOURCE_KINDS))
@@ -788,7 +806,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         return 0
     if args.command == "twins":
-        print(json.dumps({"twin_groups": find_twins(args.manifest, args.extraction_dir)}, indent=2))
+        print(json.dumps({"twin_groups": find_twins(args.manifest, args.extraction_dir, args.all)}, indent=2))
         return 0
     if args.command == "rename":
         mapping = json.loads(args.map.read_text(encoding="utf-8"))
@@ -797,7 +815,11 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         result = {}
         if args.extraction_dir:
-            result["extractions"] = rename_nodes(args.extraction_dir, mapping)
+            try:
+                result["extractions"] = rename_nodes(args.extraction_dir, mapping)
+            except ValueError as exc:
+                print(f"error: {exc}", file=sys.stderr)
+                return 2
         if args.assertions:
             result["assertions"] = rename_in_assertions(args.assertions, mapping)
         print(json.dumps(result))

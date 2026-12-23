@@ -1,5 +1,24 @@
 # agent-ontology evolution log
 
+## 2026-12-22: lessons from refreshing a large area in a Git worktree
+
+An area with several hundred sources was refreshed in full, with cheap readers, a separate reviewer and new search indexes.
+
+| Friction seen | Change |
+|---|---|
+| In a worktree every saved quote was reported missing, because the folder has another name than the repository | `repository_name` uses the main checkout's name wherever a locator is written or read |
+| Sources in other repositories were counted as lost quotes | `check-quotes` lists them apart (`source_elsewhere`), and the checklist says how many were not checked |
+| Changed sources had to be compared one at a time, and files added since were invisible | `workspace.py compare-sources` sorts all sources and lists never-read files by folder |
+| `merge` registered sources as public unless told otherwise | The default is `internal` |
+| Readers picked a rarely used twin of a common name | `node_ids.txt` shows how many claims use each name |
+| `twins` listed the whole area, nearly all false alarms | It shows only groups with a new name; `--all` shows the rest |
+| `rename` stopped on a half-written file after changing others, and left old descriptions behind | It reads every file first, names the broken one, changes nothing, and moves descriptions too |
+| Readers called a project's own decisions policy | The prompt has a rule for decision records |
+| Cheap readers got a third of the links in a Terraform file wrong | The guide asks for a stronger reader for code |
+| A reviewer could not list a folder | The review guide asks for exact file names |
+| Titles took names apart ("V Net", "I Ds", "On401") | `suggest_titles.py` keeps known names and plural codes whole and sets status codes apart |
+| One long silent setup command was interrupted and left half a setup | The refresh guide asks for small visible steps and says to resume from what exists |
+
 ## 2026-12-22: one design file and schema for a whole area
 
 - **Cause:** the plan for an area was spread over several files and the chat. Nothing listed its knowledge, search, skills and test questions together, so updating an area meant following several guides by hand.

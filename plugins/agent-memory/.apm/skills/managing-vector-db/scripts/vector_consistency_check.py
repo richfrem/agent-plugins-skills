@@ -12,16 +12,19 @@ Script/Function Index:
 import argparse
 import sys
 from collections import Counter
+from typing import TYPE_CHECKING
 
 from backend import open_backend
 from console import report_errors
-from index import VectorIndex
 from ingest import refuse_removed_flags
+
+if TYPE_CHECKING:
+    from index import VectorIndex  # needs numpy, which --help does not
 
 TOP_RESULTS = 3
 
 
-def check(backend: VectorIndex, text: str, source: str) -> tuple[str, str]:
+def check(backend: "VectorIndex", text: str, source: str) -> tuple[str, str]:
     """Return a status and, unless it is OK, what was found instead."""
     try:
         found = [hit.source for hit in backend.search(text, TOP_RESULTS).hits]

@@ -169,7 +169,7 @@ def test_context_files_written(tmp_path: Path) -> None:
     graph.write_text(json.dumps({"nodes": [{"id": "resource:A"}, {"id": "source:S"}]}), encoding="utf-8")
     counts = ic.write_context(manifest, tmp_path / "ctx")
     assert counts == {"nodes": 1, "cqs": 1}
-    assert (tmp_path / "ctx" / "node_ids.txt").read_text().split() == ["resource:A"]
+    assert (tmp_path / "ctx" / "node_ids.txt").read_text() == "resource:A\t0\n"
 
 
 def test_summary_required_and_bounded(tmp_path: Path) -> None:
@@ -430,7 +430,7 @@ def test_check_quotes_reports_changed_text(tmp_path: Path) -> None:
     assert ic.merge_extraction(manifest, repo, _extraction(), "T", "public", False)["ok"]
     doc = repo / "docs" / "appgw.md"
     assert ic.check_quotes(manifest, repo) == {
-        "ok": True, "exact": 1, "formatting_only": [], "not_found": [], "source_not_readable": []}
+        "ok": True, "exact": 1, "formatting_only": [], "not_found": [], "source_not_readable": [], "source_elsewhere": []}
     doc.write_text(DOC.replace("WAF_v2", "`WAF_v2`"), encoding="utf-8")
     assert len(ic.check_quotes(manifest, repo)["formatting_only"]) == 1
     doc.write_text("# Gone\n", encoding="utf-8")
@@ -460,3 +460,76 @@ def test_relative_repo_root_keeps_repo_name(tmp_path: Path, monkeypatch: pytest.
     row = yaml.safe_load((manifest.parent / "sources.yaml").read_text(encoding="utf-8"))["sources"][0]
     assert row["locator"] == f"{repo.name}/docs/appgw.md"
     assert ic.check_quotes(manifest, Path(".."))["ok"]
+
+
+def test_worktree_uses_the_repository_name(tmp_path: Path) -> None:
+    """Claims merged in the main checkout keep their quotes in a worktree whose folder has another name."""
+    repo, manifest = _make_fixture(tmp_path)
+    assert ic.merge_extraction(manifest, repo, _extraction(), "T", "public", False)["ok"]
+    tree = tmp_path / "other-name"
+    subprocess.run(["git", "-C", str(repo), "worktree", "add", "-q", str(tree)], check=True, capture_output=True)
+    assert ic.repository_name(tree) == ic.repository_name(repo) == "ref-repo"
+    assert ic.repository_name(tree / "docs") == "docs"
+    assert ic.check_quotes(manifest, tree)["exact"] == 1
+
+
+def test_other_repositories_are_not_missing_files(tmp_path: Path) -> None:
+    """A source in another repository or on the web is reported apart from a file that has gone."""
+    repo, manifest = _make_fixture(tmp_path)
+    assert ic.merge_extraction(manifest, repo, _extraction(), "T", "public", False)["ok"]
+    sources = manifest.parent / "sources.yaml"
+    mine = sources.read_text(encoding="utf-8")
+    for locator, key in (("ref-repo/docs/appgw.md#L1-L5", None), ("ref-repo/docs/gone.md", "source_not_readable"),
+                         ("https://example.org/a", "source_elsewhere"), ("other/docs/a.md", "source_elsewhere")):
+        sources.write_text(mine.replace("ref-repo/docs/appgw.md", locator), encoding="utf-8")
+        found = ic.check_quotes(manifest, repo)
+        assert (found["exact"] == 1) == (key is None)
+        assert key is None or len(found[key]) == 1
+        assert found["ok"] == (key != "source_not_readable")
+
+
+def _write_graph(manifest: Path, *names: str) -> None:
+    """Write an exported graph that holds these names."""
+    graph = manifest.parent / "report" / "g.json"
+    graph.parent.mkdir(exist_ok=True)
+    graph.write_text(json.dumps({"nodes": [{"id": name} for name in names], "edges": []}), encoding="utf-8")
+
+
+def test_twins_show_only_groups_with_a_new_name(tmp_path: Path) -> None:
+    """Old look-alikes in the area are left out unless all groups are asked for."""
+    repo, manifest = _make_fixture(tmp_path)
+    old = _extraction(subject="resource:ReturnsRegister", object="resource:ReturnsRegisters")
+    assert ic.merge_extraction(manifest, repo, old, "T", "public", False, allow_twins=True)["ok"]
+    _write_graph(manifest, old["claims"][0]["subject"], old["claims"][0]["object"])
+    folder = tmp_path / "wave"
+    _write_extraction(folder, "a", "resource:Unrelated", "resource:AzureAPIM")
+    pair = ["resource:ReturnsRegister", "resource:ReturnsRegisters"]
+    assert ic.find_twins(manifest, folder) == []
+    assert ic.find_twins(manifest, folder, everything=True) == [pair]
+
+
+def test_rename_moves_descriptions_and_stops_on_a_broken_file(tmp_path: Path) -> None:
+    """Descriptions follow the new name, and one broken file means nothing is changed."""
+    folder = tmp_path / "wave"
+    _write_extraction(folder, "a", "resource:Old", "resource:AzureAPIM")
+    first = folder / "a.json"
+    data = json.loads(first.read_text(encoding="utf-8")) | {"concept_summaries": {"resource:Old": "A thing."}}
+    first.write_text(json.dumps(data), encoding="utf-8")
+    (folder / "b.json").write_text("{", encoding="utf-8")
+    with pytest.raises(ValueError, match="b.json is not valid JSON"):
+        ic.rename_nodes(folder, {"resource:Old": "resource:New"})
+    assert json.loads(first.read_text(encoding="utf-8")) == data
+    (folder / "b.json").unlink()
+    ic.rename_nodes(folder, {"resource:Old": "resource:New"})
+    assert json.loads(first.read_text(encoding="utf-8"))["concept_summaries"] == {"resource:New": "A thing."}
+
+
+def test_name_list_shows_use_and_new_sources_are_internal(tmp_path: Path) -> None:
+    """Workers can see which name is used most, and nothing is registered as public by accident."""
+    repo, manifest = _make_fixture(tmp_path)
+    assert ic.merge_extraction(manifest, repo, _extraction(), "T", "public", False)["ok"]
+    _write_graph(manifest, "resource:AzureApplicationGateway")
+    ic.write_context(manifest, tmp_path / "ctx")
+    assert "resource:AzureApplicationGateway\t1\n" in (tmp_path / "ctx" / "node_ids.txt").read_text(encoding="utf-8")
+    args = ["merge", "--repo-root", "r", "--extraction", "e", "--manifest", "m", "--id-prefix", "T"]
+    assert ic._parser().parse_args(args).classification == "internal"

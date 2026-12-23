@@ -43,7 +43,7 @@ from pathlib import Path
 from typing import Any
 
 from constants import EXIT_ERRORS, EXIT_OK, EXIT_UNREADABLE
-from workspace import area_file
+from workspace import area_file, repository_name
 from yaml_loader import DuplicateKeyError, load_yaml_file, yaml
 
 SKILL = Path(__file__).resolve().parents[1]
@@ -200,7 +200,8 @@ def _covers(location: str, path: str) -> bool:
 def knowledge_steps(design: dict[str, Any], area: Path, repo: Path) -> list[dict[str, str]]:
     """Return one step for each knowledge source that needs work."""
     rows = (load_yaml_file(area_file(area, "sources")) or {}).get("sources") or []
-    locators = [str(row.get("locator", "")).removeprefix(f"{repo.name}/") for row in rows]
+    repo_name = repository_name(repo)
+    locators = [str(row.get("locator", "")).removeprefix(f"{repo_name}/") for row in rows]
     steps = []
     for row in design["knowledge"]:
         location = row["location"]

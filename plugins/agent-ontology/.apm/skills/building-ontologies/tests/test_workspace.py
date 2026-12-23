@@ -20,6 +20,7 @@ Index:
     test_init_preserves_existing_manifest init preserves custom paths and rejects conflicts
     test_locate_prefers_id_and_flags_ambiguity exact ID beats title; duplicate IDs return ambiguous
     test_init_seeds_empty_companions   init creates mergeable files and keeps existing ones
+    test_compare_sources               changed, unchanged, unknown and never-read files
     test_status_and_check_revision     detect affected assertions preserving prior review
 """
 
@@ -372,3 +373,31 @@ def test_analysis_ontology_root_is_discoverable(tmp_path: Path) -> None:
     code, payload = _run_ws("locate", "--repo", str(tmp_path), "--name", "demo")
     assert code == 0, payload
     assert payload["found"] is True
+
+
+def test_compare_sources(tmp_path: Path) -> None:
+    """Sort every source, count its claims, and list the files nobody has read."""
+    repo = tmp_path / "shop"
+    for name in ("docs/same.md", "docs/edited.md", "docs/unread.md", "src/app/a.py", "area/notes.md"):
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text("one\n", encoding="utf-8")
+    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.org"]
+    for args in (["init", "-q"], ["add", "."], ["commit", "-qm", "x"]):
+        subprocess.run([*git, *args], check=True, capture_output=True)
+    (repo / "docs/edited.md").write_text("two\n", encoding="utf-8")
+    area = repo / "area"
+    (area / "ontology-area.yaml").write_text(yaml.safe_dump(
+        {"id": "a", "title": "A", "paths": {"sources": "sources.yaml", "assertions": "assertions.json"}}), encoding="utf-8")
+    rows = {"SAME": ("shop/docs/same.md", "HEAD"), "EDITED": ("shop/docs/edited.md#L1", "HEAD"), "DATED": ("shop/docs/same.md", "2026-01-01"),
+            "WEB": ("https://example.org", "2026-01-01"), "OTHER": ("lib/x.md", "abc")}
+    (area / "sources.yaml").write_text(yaml.safe_dump(
+        {"sources": [{"id": key, "locator": place, "revision": rev} for key, (place, rev) in rows.items()]}), encoding="utf-8")
+    (area / "assertions.json").write_text(json.dumps(
+        {"assertions": [{"id": "A", "evidence_refs": [{"source_id": "EDITED"}, {"source_id": "WEB"}]}]}), encoding="utf-8")
+    code, data = _run_ws("compare-sources", "--manifest", str(area / "ontology-area.yaml"), "--repo-root", str(repo))
+    assert code == 0
+    assert data["changed"] == [{"source_id": "EDITED", "path": "docs/edited.md", "claims": 1}]
+    assert [row["source_id"] for row in data["unchanged"]] == ["SAME"]
+    assert (data["unknown"]["sources"], data["unknown"]["claims"]) == (3, 1)
+    assert [row["source_id"] for row in data["unknown"]["in_this_repository"]] == ["DATED"]
+    assert data["never_read_files_by_folder"] == {"docs": 1, "src/app": 1}

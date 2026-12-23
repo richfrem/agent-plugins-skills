@@ -5,6 +5,7 @@ Key Input Dependencies: project_files (manifest, readers), langchain-text-splitt
 Script/Function Index:
     in_scope           whether a source lies under one of the given paths
     source_digest      hash of everything a reader or a model would see for one source
+    split_text         split one file's text into passages
     Preparer           the interface
     FilePreparer       project files chosen by a manifest
     RecordPreparer     prepared JSONL records
@@ -36,6 +37,22 @@ def in_scope(source: str, only: Sequence[str]) -> bool:
 def source_digest(passages: Sequence[Passage]) -> str:
     """Hash one source's passages, so an edit is noticed and a changed timestamp alone is not."""
     return digest_of([[p.id, p.text, p.context, p.group] for p in passages])
+
+
+def split_text(source: str, text: str, sizes: dict[str, int]) -> list[Passage]:
+    """Split one file's text into parent passages, and those into smaller search passages."""
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+    parents = RecursiveCharacterTextSplitter(
+        chunk_size=sizes["parent_size"], chunk_overlap=sizes["parent_overlap"], separators=SEPARATORS)
+    children = RecursiveCharacterTextSplitter(
+        chunk_size=sizes["child_size"], chunk_overlap=sizes["child_overlap"], separators=SEPARATORS)
+    passages: list[Passage] = []
+    for number, parent in enumerate(parents.split_text(text if text.strip() else source)):
+        key = digest_of([source, number, parent])[:32]
+        for child in children.split_text(parent):
+            passages.append(Passage(f"{source}#{len(passages):04d}", source, child, parent, key))
+    return passages
 
 
 class Preparer(ABC):
@@ -105,20 +122,7 @@ class FilePreparer(Preparer):
 
     def read(self, source: str) -> list[Passage]:
         """Split one file. A blank file is represented by its name, so it never looks unindexed."""
-        from langchain_text_splitters import RecursiveCharacterTextSplitter
-
-        sizes = self.sizes
-        parents = RecursiveCharacterTextSplitter(
-            chunk_size=sizes["parent_size"], chunk_overlap=sizes["parent_overlap"], separators=SEPARATORS)
-        children = RecursiveCharacterTextSplitter(
-            chunk_size=sizes["child_size"], chunk_overlap=sizes["child_overlap"], separators=SEPARATORS)
-        text = read_file(self.root / source, self._summary(source))
-        passages: list[Passage] = []
-        for number, parent in enumerate(parents.split_text(text if text.strip() else source)):
-            key = digest_of([source, number, parent])[:32]
-            for child in children.split_text(parent):
-                passages.append(Passage(f"{source}#{len(passages):04d}", source, child, parent, key))
-        return passages
+        return split_text(source, read_file(self.root / source, self._summary(source)), self.sizes)
 
     def probes(self, only: Sequence[str] = ()) -> Iterator[Probe]:
         """Yield each fact in the selected Markdown notes."""

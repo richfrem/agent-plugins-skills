@@ -24,13 +24,13 @@ During active delivery, treat refresh as a **continuous bidirectional feedback l
 Start and finish with `area_checklist.py`, so nothing after the refresh is missed ([area-design.md](area-design.md#update-an-area)).
 
 1. **Read the area's runbook** if it has one. If not, offer to create one from [refresh-runbook-template.md](../assets/refresh-runbook-template.md).
-2. **Detect, read-only.** Compare every registered source against its recorded `revision` using the table below. Do not switch branches or edit files in source repositories.
-3. **Report** three lists: changed, unchanged and unknown, with the number of assertions each changed source affects (`workspace.py check-revision`, one source at a time).
+2. **Detect, read-only.** Run `workspace.py compare-sources --manifest <ontology-area.yaml> --repo-root <repo>` for each repository. It compares every source with the files now, and lists files that were never read, by folder. Use the table below for other source types. Do not switch branches or edit files in source repositories.
+3. **Report** three lists: changed, unchanged and unknown, with the number of assertions each changed source affects (`compare-sources` gives it), and the never-read folders that look relevant.
 4. **Agree the scope** with the user and wait. Large areas are refreshed in batches.
 5. **Re-extract** only the changed material, following [guided-ingestion.md](guided-ingestion.md).
 6. **Record revisions** as described in "Revising an existing source" in [adding-sources-and-discovery.md](adding-sources-and-discovery.md).
 7. **Validate, regenerate and spot-check** with `scripts/validate_ontology.py`, `../publishing-ontologies/scripts/export_ontology_graph.py` and `../querying-ontologies/scripts/query_ontology.py` on the affected topics. If the area has search indexes, the export refreshes both (claims and saved questions). Saved answers whose evidence changed are marked for review the next time someone asks. Read `search_index` in the output: anything other than `refreshed` means searches use keywords only until it is fixed.
-   Also run `ingest_claims.py check-quotes --manifest <ontology-area.yaml> --repo-root <repo>`. It lists claims whose quote is no longer in the file.
+   Also run `ingest_claims.py check-quotes --manifest <ontology-area.yaml> --repo-root <repo>`. It lists claims whose quote is no longer in the file, and separately those it could not check because the source is in another repository (`source_elsewhere`).
 8. **Save baselines** for the repositories you refreshed, and update the runbook's last-refreshed record.
 
 ## Detecting change by source type
@@ -44,7 +44,7 @@ Start and finish with `area_checklist.py`, so nothing after the refresh is misse
 | Database schema or live environment | A new export compared with the saved one |
 | Human input and overrides | No automatic signal; use a review date |
 
-If a source has no reliable signal or cannot be reached, report it as **unknown**, never as current. Only repository files have script support (`check-freshness`); the other types are checked by hand.
+If a source has no reliable signal or cannot be reached, report it as **unknown**, never as current. Only repository files have script support (`compare-sources`, `check-freshness`); the other types are checked by hand.
 
 ## File baselines
 
@@ -61,6 +61,8 @@ python3 scripts/workspace.py check-freshness --manifest <ontology-area.yaml> --r
 
 ## Rules
 
+- Run setup in small, visible steps. After an interruption, look at what already exists and continue from there.
+- A Git worktree is fine: the scripts use the name of the main checkout, not of the worktree folder.
 - Keep earlier evidence, conflicts and human review records. Add new assertions; do not rewrite old ones.
 - Never set a review outcome.
 - A refresh does not authorize commits, pushes or pull requests.
