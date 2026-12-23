@@ -1,1 +1,3 @@
-# No external dependencies required. Standard library only.
+# Runtime dependency of the hook (.apm/hooks/closure_guard.py). APM does not install Python packages:
+# install this into the interpreter that runs hooks. Skill dependencies live inside each skill.
+pyyaml>=6.0.2

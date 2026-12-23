@@ -1,0 +1,2 @@
+# Test tooling only; the runtime scripts use the standard library.
+pytest>=8.0
