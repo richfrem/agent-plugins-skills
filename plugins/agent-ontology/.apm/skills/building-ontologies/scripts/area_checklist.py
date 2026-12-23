@@ -43,7 +43,7 @@ from typing import Any
 from area_design import check_manifest, knowledge_steps, repository_root, search_steps
 from constants import EXIT_ERRORS, EXIT_OK, EXIT_UNREADABLE
 from ingest_claims import check_quotes
-from workspace import MANIFEST_FILENAME, area_file
+from workspace import MANIFEST_FILENAME, area_file, repository_name, source_path
 from yaml_loader import DuplicateKeyError, load_yaml_file, yaml
 
 DONE, OPEN, JUDGE, USER = "done", "open", "judge", "user"
@@ -86,7 +86,8 @@ def _digest(area: Path, repo: Path, key: str) -> str:
     for name in BASED_ON[key]:
         if name == SOURCE_FILES:
             rows = (load_yaml_file(area_file(area, "sources")) or {}).get("sources") or [] if area_file(area, "sources").is_file() else []
-            local = (str(row.get("locator", "")).split("#")[0].removeprefix(f"{repo.name}/") for row in rows)
+            repo_name = repository_name(repo)
+            local = (source_path(row.get("locator"), repo_name) for row in rows)
             paths += [repo / item for item in sorted(set(local)) if item and "://" not in item]
         else:
             paths.append(area / name if "." in name else area_file(area, name))
@@ -162,11 +163,12 @@ def _sources(f: dict[str, Any], repo: Path) -> list[dict[str, str]]:
     rows = _from_steps(knowledge_steps(f["design"], f["area"], repo), "Every knowledge source has been read", "references/guided-ingestion.md") \
         if ready else [item("Every knowledge source has been read", "references/guided-ingestion.md")]
     quotes = check_quotes(f["manifest"], repo) if f["claims"] else {}
-    lost = quotes.get("not_found", []) + quotes.get("source_not_readable", [])
+    lost, elsewhere = quotes.get("not_found", []) + quotes.get("source_not_readable", []), quotes.get("source_elsewhere", [])
+    detail = "; ".join(filter(None, [f"{len(lost)} not found: {', '.join(lost[:3])}" if lost else "",
+                                     f"{len(elsewhere)} not checked: the source is not in this repository" if elsewhere else ""]))
     return rows + [
         item("Sources that changed since last time were found and agreed", "references/refreshing-knowledge.md", key="changed-sources"),
-        item("Saved quotes are still in their files", "ingest_claims.py check-quotes", OPEN if lost else DONE,
-             f"{len(lost)} not found: {', '.join(lost[:3])}" if lost else ""),
+        item("Saved quotes are still in their files", "ingest_claims.py check-quotes", OPEN if lost else DONE, detail),
         item("Someone other than the reader checked the new claims", "references/claim-review-prompt.md", key="claim-review"),
     ]
 

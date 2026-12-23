@@ -16,7 +16,6 @@ import sys
 from backend import open_backend
 from console import report_errors
 from constants import DEFAULT_LIMIT
-from index import Incomplete
 from vector_types import SearchResult
 
 EXCERPT = 1000
@@ -60,6 +59,8 @@ def main() -> int:
         with report_errors():
             result = open_backend(args.profile).search(args.query, args.limit, args.group, args.strict)
     except SystemExit as exc:
+        from index import Incomplete  # needs numpy, which --help does not
+
         if isinstance(exc.__cause__, Incomplete):
             print(exc, file=sys.stderr)
             return REFUSED_STRICT

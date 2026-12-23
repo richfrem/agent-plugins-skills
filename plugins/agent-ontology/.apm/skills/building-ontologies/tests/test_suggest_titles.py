@@ -34,3 +34,11 @@ def test_labels_it_does_not_generate_are_kept(tmp_path: Path) -> None:
     assert main(["--area-dir", str(tmp_path)]) == 0  # concept_descriptions.json does not exist yet
     assert json.loads((tmp_path / "titles.json").read_text()) == {
         "domain:Billing": "Billing and payment", "resource:OMS": "Order system", "capability:PackOrderProcedure": "Pack Order"}
+
+
+# Splitting on capitals must not take well-known names apart.
+def test_known_names_stay_whole() -> None:
+    for name, title in {"DenyVNetCreation": "Deny VNet Creation", "SharedVNets": "Shared VNets", "NoHardcodedIDs": "No Hardcoded IDs",
+                        "PostgreSQLBackup": "PostgreSQL Backup", "RetryOn503": "Retry On 503", "IaCValidation": "IaC Validation",
+                        "ProtectedBCompliance": "Protected B Compliance", "UseSha256": "Use Sha256"}.items():
+        assert title_from_id(f"policy:{name}") == title

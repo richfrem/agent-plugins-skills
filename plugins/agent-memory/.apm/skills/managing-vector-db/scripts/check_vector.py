@@ -19,13 +19,15 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from backend import open_backend
 from console import report_errors
 from constants import DEFAULT_LIMIT, QUESTIONS_NAME, consumer_project_root
-from index import VectorIndex
 from vector_config import read_profiles
+
+if TYPE_CHECKING:
+    from index import VectorIndex  # needs numpy, which --help does not
 
 READY = "ready"
 MIN_QUESTIONS = 3
@@ -48,7 +50,7 @@ def read_questions(root: Path, profile: str) -> list[dict[str, str]]:
     return questions
 
 
-def check_index(index: VectorIndex, root: Path, decision: str | None) -> list[dict[str, Any]]:
+def check_index(index: "VectorIndex", root: Path, decision: str | None) -> list[dict[str, Any]]:
     """Compare the index with its files and settings."""
     audit = index.audit()
     gaps = {"missing": audit.missing, "changed": audit.changed, "removed": audit.removed}
@@ -61,7 +63,7 @@ def check_index(index: VectorIndex, root: Path, decision: str | None) -> list[di
     ]
 
 
-def check_questions(index: VectorIndex, questions: list[dict[str, str]], limit: int) -> list[dict[str, Any]]:
+def check_questions(index: "VectorIndex", questions: list[dict[str, str]], limit: int) -> list[dict[str, Any]]:
     """Search for each known question and look for the expected file or folder."""
     enough = row(len(questions) >= MIN_QUESTIONS, f"{len(questions)} known questions (at least {MIN_QUESTIONS})",
                  f"Agree them with the user and add them to {QUESTIONS_NAME}")

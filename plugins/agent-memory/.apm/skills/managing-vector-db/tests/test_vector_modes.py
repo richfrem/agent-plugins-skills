@@ -236,6 +236,7 @@ class VectorModes(unittest.TestCase):
 
         shown = json.loads(run("--start", "../src").stdout)
         self.assertEqual((shown["files"], shown["by_type"], shown["types_left_out"]), (2, {".py": 1, ".mmd": 1}, {".bin": 1}))
+        self.assertEqual(shown["passages"], 2)
         self.assertEqual(shown["suggestion"]["root"], "..")
         self.assertFalse((area / "vector_manifest.json").exists())
         self.assertEqual(run("--start", "../src", "--apply").returncode, 0)

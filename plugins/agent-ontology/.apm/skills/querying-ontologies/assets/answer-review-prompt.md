@@ -29,6 +29,9 @@ and skip node_modules and saved answers.
    unsupported  you found nothing after two wordings
    suggestion   an idea, not a fact: say if it is still open or already done
    Give the claim ID or path:line for each one. "None found" is not evidence.
+   A claim that only puts something in a domain ("part_of domain:...") proves nothing. Never cite it.
+   Before you change a number, count the items themselves. A table row can cover several.
+   A source is out of date only if the file now says something else. A different revision alone is not a reason.
    Before you choose wrong or unsupported, or call a step optional, also grep the key words
    in all the source files. Guides can disagree: if they do, say so in gap_note and name both.
    Every fact in the answer needs a source: a claim, a file in the repository, or, for
@@ -48,7 +51,7 @@ and skip node_modules and saved answers.
    sections [{"heading": "", "bullets": [""]}], gap_note and improvements [""]. Leave out cq_id if the saved
    answer has none. Copy question word for word, because later questions are matched
    against it. For a new answer use an id such as ANS-QA-SHORT-TOPIC-01. If facts come from
-   files that no claim covers, end with a section headed "Files behind this answer" that lists them. gap_note and improvements are for a reader who never saw this task: do not
+   files that no claim covers, end with a section headed "Files behind this answer" that lists them, without line numbers. gap_note and improvements are for a reader who never saw this task: do not
    mention proposed claims, claims-N files, out-of-date warnings or what you did not run. Use no Markdown. Do not say the same thing twice.
 6. When the answer needs a fact that no claim holds, propose a claim: only
    where a reader would be misled without it, and at most 3 in total. Search the claims
@@ -58,11 +61,12 @@ and skip node_modules and saved answers.
     "claims": [{"label": "short name", "description": "the fact in one sentence",
       "subject": "type:Name", "relationship": "", "object": "type:Name", "authority_role": "",
       "confidence": "EXTRACTED", "cq_ids": ["CQ1"], "heading": "", "excerpt": "copied exactly, at most 180 characters"}]}
-   Reuse names from {output_dir}/node_ids.txt and questions from {output_dir}/cqs.txt. Make a new
+   Reuse names from {output_dir}/node_ids.txt (the number is how many claims use it; prefer the higher) and questions from {output_dir}/cqs.txt. Make a new
    name only for a real thing that is not listed.
    relationship: defines, applies_to, declares, implements, supplies_input, invokes, documents,
    validates, packages, constrains, requires, enables, governs, depends_on, part_of.
-   authority_role: policy (a rule with authority), configuration (a setting or a build choice),
+   authority_role: policy (a rule set by an outside authority the quote names), configuration (a setting,
+   a build choice or the project's own decision),
    runtime_behavior (what code or a product does), advisory (a recommendation or a plan),
    verification (an observed result).
    label is plain words, such as "Searches need a local index".

@@ -3,7 +3,10 @@
 Key Input Dependencies: support.py and the skill's scripts. No model or network.
 """
 import json
+import subprocess
+import sys
 import unittest
+from pathlib import Path
 
 from support import Project
 
@@ -82,6 +85,14 @@ class CheckVector(Project):
         self.ask([{"question": "x", "find": "docs/a.md"}])
         self.check(1)
         self.assertIn("each entry needs only", self.errors)
+
+    def test_help_works_without_packages(self) -> None:
+        """A new user can read the options before installing anything."""
+        block = "import runpy, sys; sys.modules['numpy'] = None; sys.path.insert(0, sys.argv[1]); script = sys.argv[2]; "
+        for script in ("check_vector.py", "query.py", "vector_consistency_check.py", "ingest.py", "select_files.py"):
+            code = block + "sys.argv = [script, '--help']; runpy.run_path(sys.path[0] + '/' + script, run_name='__main__')"
+            done = subprocess.run([sys.executable, "-c", code, str(Path(check_vector.__file__).parent), script], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
 
 
 if __name__ == "__main__":

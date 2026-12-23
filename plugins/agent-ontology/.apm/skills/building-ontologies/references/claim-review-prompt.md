@@ -19,7 +19,7 @@ This step is recommended, not enforced: `workflow_gate.py` has no receipt for it
 ## Orchestrator steps
 
 1. Render one prompt per extraction: `python3 scripts/ingest_claims.py render-prompt --review --repo-root <repo> --path <repo-relative file> --scratch-dir <scratch>/<wave>`. Use the same `--slug` as the extraction if you set one.
-2. Start a **fresh** worker with a one-line instruction to read and follow that file. Do not use the worker that wrote the extraction, and do not pass on its reasoning. Use a model at least as capable as the extractor. With no subagents available, do the review in a new session, or inline and say that it was not independent.
+2. Start a **fresh** worker with a one-line instruction to read and follow that file. Do not use the worker that wrote the extraction, and do not pass on its reasoning. Use a model at least as capable as the extractor. A reviewer may only have Read and Write, so give exact file names, never a folder to list. With no subagents available, do the review in a new session, or inline and say that it was not independent.
 3. Read `<scratch>/<wave>/reviews/<slug>.json`. Check that it has one verdict per claim. Open the source for each finding before acting: the reviewer can be wrong too.
 4. Correct or drop the claims you agree with in the extraction JSON, then run `verify` again (and record the wave's `verify` step again). Ask the user when the source is ambiguous.
 5. Log a fault that repeats across files in the failure log of [subagent-extraction-prompt.md](subagent-extraction-prompt.md), and fix the extraction prompt.

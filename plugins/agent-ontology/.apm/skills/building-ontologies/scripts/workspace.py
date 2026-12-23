@@ -17,6 +17,7 @@ Usage:
     python3 workspace.py locate --repo . --name "document validation"
     python3 workspace.py status --manifest <path/to/ontology-area.yaml>
     python3 workspace.py check-revision --manifest <path/to/ontology-area.yaml> --source-id SRC-1 --new-revision v2
+    python3 workspace.py compare-sources --manifest <path/to/ontology-area.yaml> --repo-root <path/to/repo>
     python3 workspace.py check-freshness --manifest <path/to/ontology-area.yaml> --repo-root <path/to/repo> [--update-state]
 
 Index:
@@ -24,6 +25,9 @@ Index:
     MANIFEST_FILENAME                  standard manifest filename
     EMPTY_COMPANIONS                   empty sources/assertions files seeded by init
     POINTER_REL_PATH                   local pointer map for out-of-root areas
+    repository_name                    the repository's name, also when run from a worktree
+    source_path                        repo-relative file path behind a source locator
+    elsewhere                          source ids whose file is outside this repository
     is_git_ignored                     verify whether a path is gitignored
     _load_pointers, _save_pointers     read/write local out-of-root area pointers
     _normalize_name                    case/separator-insensitive area matching
@@ -35,6 +39,7 @@ Index:
     _find_source_revision              read recorded revision for one source id
     _find_affected_assertions          list assertions referencing one source id
     check_source_revision              detect affected assertions on source update
+    compare_sources                    changed, unchanged, unknown and never-read files of one repository
     _md5_file                          compute MD5 hex digest for a file
     _load_file_state                   read a saved file-state snapshot
     _repo_baseline                     choose the baseline for one source repo
@@ -74,6 +79,38 @@ DEFAULT_PATHS = {
     "aliases": "aliases.json",
     "file_state": "source_hashes.json",
 }
+
+
+# A worktree folder has its own name, but saved locators start with the repository's name.
+def repository_name(root: Path) -> str:
+    """Return the name of the main checkout when `root` is a Git worktree, else the folder's own name."""
+    root = root.resolve()
+    proc = subprocess.run(["git", "-C", str(root), "rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir"],
+                          capture_output=True, text=True, check=False)
+    lines = proc.stdout.splitlines()
+    if proc.returncode != 0 or len(lines) != 2 or Path(lines[0]).resolve() != root:
+        return root.name
+    common = Path(lines[1])
+    return common.parent.name if common.name == ".git" else root.name
+
+
+# Locators may start with the repository's name and end with a line range.
+def source_path(locator: Any, repo_name: str) -> str:
+    """Return the repo-relative path in a locator, without the repository name or a `#L1-L20` ending."""
+    return str(locator or "").split("#")[0].removeprefix(f"{repo_name}/")
+
+
+# A missing file here is a problem to fix; a file in another repository just cannot be checked from here.
+def elsewhere(locators: dict[str, Any], root: Path) -> set[str]:
+    """Return the source ids whose file is outside this repository.
+
+    When some locators start with this repository's name, a path without it that is not here belongs to another repository.
+    """
+    prefix = f"{repository_name(root)}/"
+    texts = {key: str(value or "").split("#")[0] for key, value in locators.items()}
+    named = any(text.startswith(prefix) for text in texts.values())
+    return {key for key, text in texts.items() if "://" in text or (
+        not text.startswith(prefix) and not (root / text).exists() and (named or not (root / text.split("/")[0]).exists()))}
 
 
 # Find a file by its manifest key, so a renamed file is never missed.
@@ -366,6 +403,48 @@ def check_source_revision(
     }
 
 
+# Compare every source with the files as they are now, and find files nobody has read.
+def compare_sources(manifest_path: Path, repo_root: Path) -> dict[str, Any]:
+    """Return changed, unchanged and unknown sources with claim counts, and tracked files with no source, by folder.
+
+    A source is unknown when it is in another repository or on the web, or when its revision is not a commit here.
+    """
+    area, root = manifest_path.resolve().parent, repo_root.resolve()
+    rows = (load_yaml_file(area_file(area, "sources")) or {}).get("sources") or []
+    claims = json.loads(area_file(area, "assertions").read_text(encoding="utf-8"))["assertions"]
+    outside = elsewhere({row["id"]: row.get("locator") for row in rows}, root)
+    name = repository_name(root)
+
+    def git(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=False)
+
+    listed = git("ls-files", "-z")
+    if listed.returncode != 0:
+        raise ValueError(f"{root} is not a Git repository")
+    result: dict[str, Any] = {"changed": [], "unchanged": [], "unknown": []}
+    read = []
+    for row in rows:
+        path = source_path(row.get("locator"), name)
+        state = "unknown"
+        if row["id"] not in outside:
+            read.append(path.rstrip("/"))
+            code = git("diff", "--quiet", str(row.get("revision")), "--", path).returncode
+            state = {0: "unchanged", 1: "changed"}.get(code, "unknown")
+        count = sum(any(ref.get("source_id") == row["id"] for ref in claim.get("evidence_refs", [])) for claim in claims)
+        result[state].append({"source_id": row["id"], "path": path, "claims": count})
+    own = f"{area.relative_to(root).as_posix()}/" if area.is_relative_to(root) else None
+    unread: dict[str, int] = {}
+    for file in filter(None, listed.stdout.split("\0")):
+        if (own and file.startswith(own)) or any(file == item or file.startswith(f"{item}/") for item in read):
+            continue
+        folder = "/".join(Path(file).parent.parts[:3]) or "."
+        unread[folder] = unread.get(folder, 0) + 1
+    unknown = result["unknown"]
+    result["unknown"] = {"sources": len(unknown), "claims": sum(item["claims"] for item in unknown),
+                         "in_this_repository": [item for item in unknown if item["source_id"] not in outside]}
+    return {"ok": True, **result, "never_read_files_by_folder": dict(sorted(unread.items()))}
+
+
 # Compute the MD5 hex digest for a file without loading it all at once.
 def _md5_file(path: Path) -> str:
     """Return the lowercase MD5 hex digest of `path`."""
@@ -400,7 +479,7 @@ def _load_file_state(state_path: Path | None) -> dict[str, Any]:
 # Pick the per-repo baseline, falling back to the older shared file when it describes this repo.
 def _repo_baseline(shared_path: Path, root: Path, files: list[Path]) -> tuple[Path, dict[str, Any]]:
     """Return `(state_path, previous_state)` for one source repository."""
-    key = re.sub(r"[^A-Za-z0-9_.-]+", "-", root.name) or "repo"
+    key = re.sub(r"[^A-Za-z0-9_.-]+", "-", repository_name(root)) or "repo"
     state_path = shared_path.with_name(f"{shared_path.stem}.{key}{shared_path.suffix}")
     if state_path.exists():
         return state_path, _load_file_state(state_path)
@@ -530,6 +609,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_rev.add_argument("--source-id", required=True, help="source id")
     p_rev.add_argument("--new-revision", required=True, help="incoming revision string")
 
+    p_all = sub.add_parser("compare-sources", help="compare all sources with the files now, and list files never read")
+    p_all.add_argument("--manifest", required=True, help="path to ontology-area.yaml")
+    p_all.add_argument("--repo-root", required=True, help="path to source repository root")
+
     p_fresh = sub.add_parser("check-freshness", help="classify repo files against recorded MD5 hashes")
     p_fresh.add_argument("--manifest", required=True, help="path to ontology-area.yaml")
     p_fresh.add_argument("--repo-root", required=True, help="path to source repository root")
@@ -557,6 +640,8 @@ def main(argv: list[str] | None = None) -> int:
             result = workspace_status(Path(args.manifest))
         elif args.cmd == "check-revision":
             result = check_source_revision(Path(args.manifest), args.source_id, args.new_revision)
+        elif args.cmd == "compare-sources":
+            result = compare_sources(Path(args.manifest), Path(args.repo_root))
         else:
             result = check_repo_freshness(
                 Path(args.manifest),

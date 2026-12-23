@@ -26,6 +26,9 @@ from constants import humanize_id  # noqa: E402
 TOPIC_RE = re.compile(r"described in the (.+?) topic\.?$", re.I)
 RULE_RE = re.compile(r"^(do not|don't|never|always|must|should|avoid)\b|\bpolicy\b", re.I)
 SMALL = {"of", "to", "and", "the", "in", "for", "a", "an", "as", "on", "with", "by", "or", "at", "is"}
+# Names whose capitals look like word breaks, so splitting an id takes them apart.
+WHOLE_WORDS = ("VNet", "IaC", "PaaS", "SaaS", "IaaS", "PostgreSQL", "MySQL", "OTel", "OAuth", "DevOps", "GitHub")
+STATUS_RE = re.compile(r"(?<=[A-Za-z][a-z])(200|4[0-2]\d|50\d)\b")
 SKIP_KINDS = {"application", "platform", "interface"}
 
 
@@ -46,6 +49,14 @@ def tidy_caps(text: str) -> str:
     return " ".join(words)
 
 
+def rejoin(text: str) -> str:
+    """Put known names and plural codes back together ("V Net", "I Ds"), and set a status code apart ("On401")."""
+    for word in WHOLE_WORDS:
+        text = re.sub(rf"\b{re.escape(humanize_id(word))}(?=s?\b)", word, text)
+    text = re.sub(r"\b([A-Z]+) ([A-Z]s)\b", r"\1\2", text)
+    return STATUS_RE.sub(r" \1", text)
+
+
 def title_from_description(desc: str) -> str | None:
     """Return the topic name quoted in a "described in the X topic" description."""
     match = TOPIC_RE.search(desc.strip())
@@ -62,7 +73,7 @@ def title_from_id(node_id: str) -> str:
     tail = re.sub(r"(Step|Result|Rule)\d+$", "", tail)
     tail = re.sub(r"(Procedure)+$", "", tail)
     text = humanize_id(tail) or humanize_id(node_id)
-    text = text.strip()
+    text = rejoin(text.strip())
     return f"{text} \u2013 {step.group(1).lower()} {step.group(2)}" if step else text
 
 
