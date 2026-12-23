@@ -246,6 +246,12 @@ def validate_assertions(
         if raw.get("authority_role") not in AUTHORITY_ROLES:
             errors.append({"where": label, "message": f"`authority_role` must be in {sorted(AUTHORITY_ROLES)}"})
         stale = _check_evidence_refs(label, raw.get("evidence_refs"), sources_by_id, errors)
+        dates = {key: raw[key] for key in ("created_on", "updated_on") if key in raw}
+        invalid_dates = [key for key, value in dates.items() if not is_valid_date(value)]
+        for key in invalid_dates:
+            errors.append({"where": label, "message": f"`{key}` must be a date like 2026-01-31"})
+        if len(dates) == 2 and not invalid_dates and dates["updated_on"] < dates["created_on"]:
+            errors.append({"where": label, "message": "`updated_on` precedes `created_on`"})
         review_state = _check_assertion_review(label, raw.get("review"), errors)
         rec = dict(raw)
         rec["review_state"] = review_state

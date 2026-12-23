@@ -24,6 +24,14 @@ This step is recommended, not enforced: `workflow_gate.py` has no receipt for it
 4. Correct or drop the claims you agree with in the extraction JSON, then run `verify` again (and record the wave's `verify` step again). Ask the user when the source is ambiguous.
 5. Log a fault that repeats across files in the failure log of [subagent-extraction-prompt.md](subagent-extraction-prompt.md), and fix the extraction prompt.
 
+## Reuse a completed review
+
+Before dispatching a reviewer, run `scripts/review_receipt.py status --repo-root <repo> --extraction <extraction.json> --review <review.json>`. Exit 0 means the existing verdicts can be reused. Read any outstanding findings before merge. Exit 1 means a current review is needed. Keep completed review JSON and its receipt together in the area's `history/` if they must survive scratch cleanup, following the area's evidence handling rules.
+
+For a new review, use the same arguments with `pin` before dispatch and `record` after checking the returned findings. Use a fresh output path when replacing a stale review. The receipt records when it was written and binds the source file, extraction, review result and review rubric. A change anywhere in the source invalidates the file's review because conditions outside the excerpt can change the verdict. Legacy reviews without dispatch pins cannot seed a receipt retroactively. A receipt records agent review evidence. Human validation still belongs in the assertion's `review` field.
+
+Assertion records may carry `created_on` and `updated_on` as ISO calendar dates. Ingestion sets both for new assertions. An edit to the assertion payload or its evidence advances `updated_on` and preserves `created_on`. For manual edits, follow the same rule. Legacy assertions may omit either date where the history is unknown. These fields describe the assertion record itself. Source revisions and fingerprints determine whether evidence or a review has gone stale.
+
 ## The prompt
 
 ```text

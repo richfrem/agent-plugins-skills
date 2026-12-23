@@ -61,7 +61,7 @@ python3 scripts/structured_handoff.py import --manifest <area>/ontology-area.yam
 ```
 
 ## After adding knowledge
-Keep source registration and claim verification here. Preview the merge, then validate the updated registry and assertions before publishing. Vector ingestion cannot add facts. Search indexes for claims and saved questions belong to querying-ontologies. Hand the validated area to publishing-ontologies and keep each output separate.
+Before dispatching claim reviewers, [check for reusable review receipts](references/claim-review-prompt.md#reuse-a-completed-review). Keep source registration and claim verification here. Preview the merge, then validate the updated registry and assertions before publishing. Vector ingestion cannot add facts. Search indexes for claims and saved questions belong to querying-ontologies. Hand the validated area to publishing-ontologies and keep each output separate.
 
 ## Verification
 `validate_ontology.py <area>/ontology.yaml` exits `0` (clean), `1` (errors), or `2` (unreadable). Completion criteria: [acceptance-criteria.md](references/acceptance-criteria.md). Run `scripts/check_sensitivity.py --area-dir <area>` before export. Maintainers: `python3 -m pytest tests -q` and `evals/`.
