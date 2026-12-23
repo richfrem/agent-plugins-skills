@@ -165,3 +165,7 @@ CI does not run this plugin's skill tests, so these went unnoticed.
 ### 2026-12-23 — Reuse independent claim reviews
 
 Repeated ingestion could dispatch reviewers for the same extraction because saved verdicts had no input binding. The building-ontologies skill now pins the source, extraction and review rubric before dispatch and checks a timestamped receipt before assigning a repeat review. Assertion ingestion records creation and update dates, and validation accepts undated legacy records.
+
+### 2026-12-23 — Verify quotes in review findings
+
+A review round returned source quotes with punctuation and Markdown differences. The review receipt tool now rejects nonverbatim finding quotes and reports the claim index before recording or reusing a receipt.
