@@ -1,0 +1,3 @@
+# Runtime dependencies of swarm_run.py (YAML input) and validate_manifest.py (JSON schema checks).
+jsonschema>=4.23.0
+pyyaml>=6.0.2

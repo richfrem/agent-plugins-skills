@@ -2379,3 +2379,14 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Severity:** M
 - **Repeat:** NO
 - **Status:** RESOLVED
+
+### 2026-12-23 — agent-orchestration did not declare its Python requirements
+- **Logged date:** 2026-12-23
+- **Cycle/Session ID:** `fffbc4ba-bbdf-4fe7-81d5-6254e6b83f66`
+- **Artifact affected:** `plugins/agent-orchestration/`
+- **Friction observed:** The closure-guard hook needs PyYAML, but the requirements files declared no dependencies.
+- **Recommended fix / fix applied:** Declared and pinned the plugin and per-skill requirements.
+- **Evidence/repro:** Run the hook with an interpreter that has no PyYAML.
+- **Severity:** S
+- **Repeat:** NO
+- **Status:** RESOLVED

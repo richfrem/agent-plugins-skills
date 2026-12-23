@@ -1,0 +1,2 @@
+# Runtime dependency of scripts/test_harness.py.
+pyyaml>=6.0.2
