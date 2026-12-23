@@ -104,6 +104,9 @@ def validate_sources(doc: Any) -> tuple[dict[str, dict[str, Any]], list[dict[str
             if not is_non_empty_str(str(raw.get(req) or "")):
                 errors.append({"where": f"{where} ({sid})", "message": f"missing `{req}`"})
         _check_source_summary(f"{where} ({sid})", raw.get("summary"), errors)
+        for key in ("read_on", "checked_on"):
+            if raw.get(key) is not None and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(raw[key])):
+                errors.append({"where": f"{where} ({sid})", "message": f"`{key}` must be a date like 2026-01-31"})
         sources_by_id[sid] = raw
     return sources_by_id, errors
 

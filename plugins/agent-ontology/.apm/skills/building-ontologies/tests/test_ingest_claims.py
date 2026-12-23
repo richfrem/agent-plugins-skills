@@ -533,3 +533,51 @@ def test_name_list_shows_use_and_new_sources_are_internal(tmp_path: Path) -> Non
     assert "resource:AzureApplicationGateway\t1\n" in (tmp_path / "ctx" / "node_ids.txt").read_text(encoding="utf-8")
     args = ["merge", "--repo-root", "r", "--extraction", "e", "--manifest", "m", "--id-prefix", "T"]
     assert ic._parser().parse_args(args).classification == "internal"
+
+
+def test_merge_records_when_a_file_was_read_and_checked(tmp_path: Path) -> None:
+    """Dates and reader are kept, on new sources and on later additions; unchecked stays blank."""
+    repo, manifest = _make_fixture(tmp_path)
+    sources = manifest.parent / "sources.yaml"
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    first = ic.merge_extraction(manifest, repo, {**_extraction(), "read_by": "small model"}, "T", "internal", False)
+    assert first["ok"], first
+    row = yaml.safe_load(sources.read_text(encoding="utf-8"))["sources"][-1]
+    assert row["read_on"] and row["read_by"] == "small model" and "checked_on" not in row
+    before = sources.read_text(encoding="utf-8")
+    stamped = ic._stamp_source(before, row["id"], {"checked_on": "2026-01-31"})
+    after = yaml.safe_load(stamped)["sources"]
+    assert after[-1]["checked_on"] == "2026-01-31" and after[-1]["read_by"] == "small model"
+    assert after[:-1] == yaml.safe_load(before)["sources"][:-1]
+
+
+def test_a_file_with_no_claims_is_recorded_as_read(tmp_path: Path) -> None:
+    """It gets a source entry, so it is not read again."""
+    repo, manifest = _make_fixture(tmp_path)
+    empty = {**_extraction(), "claims": []}
+    assert ic.merge_extraction(manifest, repo, empty, "T", "internal", False)["ok"]
+    assert yaml.safe_load((manifest.parent / "sources.yaml").read_text(encoding="utf-8"))["sources"][-1]["read_on"]
+
+
+def test_confirm_moves_a_source_only_while_its_quotes_hold(tmp_path: Path) -> None:
+    """A harmless edit is recorded without rereading; a removed quote is named; a diff prompt holds new lines."""
+    repo, manifest = _make_fixture(tmp_path)
+
+    def commit() -> None:
+        for args in (["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "c"]):
+            subprocess.run(["git", "-C", str(repo), *args], check=True)
+
+    assert ic.merge_extraction(manifest, repo, _extraction(), "T", "internal", False)["ok"]
+    source = yaml.safe_load((manifest.parent / "sources.yaml").read_text(encoding="utf-8"))["sources"][-1]["id"]
+    doc = repo / "docs" / "appgw.md"
+    doc.write_text(doc.read_text(encoding="utf-8") + "\nA new line.\n", encoding="utf-8")
+    assert "uncommitted" in ic.confirm_source(manifest, repo, source)["problems"][0]
+    commit()
+    assert "+A new line." in ic.changes_note(manifest, repo, source, "docs/appgw.md")
+    done = ic.confirm_source(manifest, repo, source, checked=True)
+    assert done["ok"] and done["checked_on"], done
+    with pytest.raises(ValueError, match="no changes"):
+        ic.changes_note(manifest, repo, source, "docs/appgw.md")
+    doc.write_text("Nothing left.\n", encoding="utf-8")
+    commit()
+    assert "quotes no longer" in ic.confirm_source(manifest, repo, source)["problems"][0]

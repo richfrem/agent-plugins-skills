@@ -29,6 +29,7 @@ Output JSON exactly like this:
 {
   "path": "{{path}}",
   "title": "<the page title>",
+  "read_by": "<optional: the model you are, only if you know it>",
   "locator": "<optional: original document name or URL when the file you read is a converted copy>",
   "summary": "<dense digest of the whole file, 60 to 1200 characters>",
   "concept_summaries": {

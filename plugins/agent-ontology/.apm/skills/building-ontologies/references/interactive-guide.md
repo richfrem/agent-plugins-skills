@@ -18,6 +18,7 @@ Ask one question, in plain chat, and recommend an option. Do not use a pop-up di
 > 4. Ask a question about what an area knows (nothing is changed)
 > 5. Fix a conflict, an out-of-date claim or a gap
 > 6. Not sure: look at my workspace and tell me what to do next
+> 7. Run the full cycle: bring everything up to date
 
 | Choice | Go to | Ask next |
 |---|---|---|
@@ -27,6 +28,7 @@ Ask one question, in plain chat, and recommend an option. Do not use a pop-up di
 | 4 | `querying-ontologies` → references/answering-knowledge-questions.md | What is the question? |
 | 5 | [correcting-knowledge.md](correcting-knowledge.md) | Which claim or topic looks wrong? |
 | 6 | [What next?](#what-next) | Nothing; inspect first, then recommend one action |
+| 7 | [full-cycle.md](full-cycle.md) | Nothing; look first, then interview |
 
 ## Human authority roles
 

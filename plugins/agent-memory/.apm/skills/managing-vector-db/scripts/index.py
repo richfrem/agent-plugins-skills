@@ -7,7 +7,7 @@ Key Input Dependencies: one preparer, one embedder and one store, chosen by back
 
 Script/Function Index:
     Difference     what a sync would do
-    VectorIndex    status, audit, sync, search, probes and rollback
+    VectorIndex    status, files, audit, sync, search, probes and rollback
 """
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
@@ -116,6 +116,15 @@ class VectorIndex:
         return AuditResult(self.profile.name, len(difference.stamps), difference.added, difference.changed,
                            difference.removed, self._state(difference, mismatch), mismatch)
 
+    def files(self) -> dict[str, dict[str, str | None]]:
+        """Return each file's state and when it was loaded. A file loaded before dates were kept has none."""
+        difference = self.compare()
+        loaded = self.store.meta().get("loaded_on", {}) if self.store.version else {}
+        state = dict.fromkeys(difference.stamps, "current")
+        for name, paths in (("missing", difference.added), ("changed", difference.changed), ("removed", difference.removed)):
+            state |= dict.fromkeys(paths, name)
+        return {path: {"state": state[path], "loaded_on": loaded.get(path)} for path in sorted(state)}
+
     def status(self) -> dict[str, Any]:
         """Describe the index and its state."""
         settings, audit = self.profile.settings, self.audit()
@@ -187,6 +196,7 @@ class VectorIndex:
         batches = [targets[start:start + size] for start in range(0, len(targets), size)] or [[]]
         held = store.state() if difference.touched else {}
         old = store.meta()
+        loaded = dict(old.get("loaded_on", {}))
         for number, batch in enumerate(batches, 1):
             last = number == len(batches)
             passages, states = self._read(batch, difference.stamps, result)
@@ -196,6 +206,10 @@ class VectorIndex:
             if not states and not (last and difference.removed) and not (finished and old["manifest"] != self.preparer.manifest()):
                 continue
             meta = self._description() if finished else {**old, "built_at": self._description()["built_at"]}
+            loaded |= {s: meta["built_at"] for s in batch if s in states}
+            for gone in difference.removed if last else ():
+                loaded.pop(gone, None)
+            meta = {**meta, "loaded_on": loaded}
             try:
                 vectors = self.embedder.documents([p.text for p in passages]) if passages else np.empty((0, 0))
                 store.write(passages, vectors, states, difference.removed if last else (), meta)

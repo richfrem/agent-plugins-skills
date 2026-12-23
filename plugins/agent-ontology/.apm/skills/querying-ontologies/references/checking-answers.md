@@ -1,5 +1,7 @@
 # Checking answers
 
+**Never start checking saved answers without asking.** Say how many are out of date and let the user choose all, some or none. A skip is recorded in the area checklist (`building-ontologies` → references/full-cycle.md).
+
 Use this to check saved answers, or to check a new answer before the user relies on it. Use the scripts named here. Do not write one-off scripts for these steps.
 
 ## 1. Get both searches ready

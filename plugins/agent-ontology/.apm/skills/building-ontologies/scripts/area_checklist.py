@@ -51,13 +51,14 @@ MARKS = {DONE: "[x]", OPEN: "[ ]", JUDGE: "[?]", USER: "[user]"}
 RECORD_FILE = "checklist.json"
 MIN_RESULT_WORDS = 4
 REPORT_KEY = "report"
+SKIP_KEY = "answers-skipped"  # the one open item the user may decline
 MODEL = ("ontology", "assertions", "aliases")
 SOURCE_FILES = "source files"  # stands for every registered local source
 EVERYTHING = ("ontology", "sources", "assertions", "overrides", "aliases", MANIFEST_FILENAME, "answers.json",
               "node-kinds.json", "titles.json", "concept_descriptions.json")
 # What each result depends on. A change to any of these reopens the item.
 BASED_ON: dict[str, tuple[str, ...]] = {
-    "changed-sources": ("sources", SOURCE_FILES), "claim-review": ("assertions",),
+    "changed-sources": ("sources", SOURCE_FILES), "claim-review": ("assertions",), SKIP_KEY: ("assertions", "answers.json"),
     "kinds": (*MODEL, "node-kinds.json"), "names": (*MODEL, "titles.json"), "aliases": MODEL, "duplicates": MODEL,
     "relationships": MODEL, "unconnected": MODEL, "disagreements": MODEL,
     "file-index": ("vector_manifest.json", "vector_questions.json", SOURCE_FILES), "test-questions": (MANIFEST_FILENAME, "assertions"),
@@ -116,11 +117,14 @@ def record(manifest: Path, repo: Path, key: str, result: str) -> dict[str, Any]:
 def _apply_records(sections: dict[str, list[dict[str, str]]], area: Path, repo: Path) -> None:
     """Tick judgement items whose recorded result still applies."""
     saved = _load(area / RECORD_FILE, {})
-    for row in (row for rows in sections.values() for row in rows if row["state"] == JUDGE and row["key"] in saved):
+    waiting = [row for rows in sections.values() for row in rows
+               if row["key"] in saved and (row["state"] == JUDGE or row["state"] == OPEN and row["key"] == SKIP_KEY)]
+    for row in waiting:
         entry = saved[row["key"]]
         if entry["based_on"] == _digest(area, repo, row["key"]):
-            row.update(state=DONE, why=f"checked {entry['checked_on']}: {entry['result']}")
-        else:
+            verb = "skipped by the user" if row["key"] == SKIP_KEY else "checked"
+            row.update(state=DONE, why=f"{verb} {entry['checked_on']}: {entry['result']}")
+        elif row["key"] != SKIP_KEY:
             row["why"] = f"checked {entry['checked_on']}, but its files changed since"
 
 
@@ -215,8 +219,9 @@ def _answers(f: dict[str, Any]) -> list[dict[str, str]]:
     return [
         item("Every competency question has a saved answer", f"{QUERYING}: references/caching-answers.md",
              OPEN if missing or not f["questions"] else DONE, f"missing: {', '.join(missing)}" if missing else ""),
-        item("Saved answers were rechecked since the ontology last changed", f"{QUERYING}: references/checking-answers.md",
-             OPEN if old else DONE, f"{len(old)} of {len(f['answers'])} need a recheck" if old else ""),
+        item("Saved answers were rechecked since the ontology last changed",
+             f"{QUERYING}: references/checking-answers.md. Ask the user first; if they decline, --record {SKIP_KEY}",
+             OPEN if old else DONE, f"{len(old)} of {len(f['answers'])} need a recheck" if old else "", key=SKIP_KEY),
         item("Each answer was looked up in the claims and in the source-file search, in two wordings", f"{QUERYING}: references/checking-answers.md", key="lookups"),
         item("Every fact has a claim, a file or an opened outside source", f"{QUERYING}: references/checking-answers.md", key="facts"),
         item("Every answer was saved with the script, which updates the question search", "saved_answers.py save",

@@ -2368,3 +2368,14 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Severity:** S
 - **Repeat:** YES
 - **Status:** RESOLVED
+
+### 2026-12-23 — Ontology cycle had no resume or file-read tracking, and assumed the user knew the steps
+- **Logged date:** 2026-12-23
+- **Cycle/Session ID:** `fffbc4ba-bbdf-4fe7-81d5-6254e6b83f66`
+- **Artifact affected:** `plugins/agent-ontology/.apm/skills/`, `plugins/agent-memory/.apm/skills/managing-vector-db/`
+- **Friction observed:** The user had to remember the cycle steps; interview questions were unexplained; unchanged files were assessed again; saved-answer checks were not offered as optional.
+- **Recommended fix / fix applied:** Added a full-cycle reference, a plain-language update interview, read and checked dates per source, `file_status.py`, per-file load dates in the vector index, a sources template and an ask-first answer check.
+- **Evidence/repro:** Skill tests for both plugins.
+- **Severity:** M
+- **Repeat:** NO
+- **Status:** RESOLVED
