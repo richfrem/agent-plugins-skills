@@ -25,6 +25,7 @@ Build, maintain, correct and validate one ontology area. Route read-only questio
 ## Workflow
 | Request | Follow |
 |---|---|
+| "Run the full cycle": build or bring an area fully up to date | [full-cycle.md](references/full-cycle.md) |
 | Unsure, or returning to an area | [interactive-guide.md](references/interactive-guide.md); new to ontologies: [ontology-primer.md](references/ontology-primer.md) |
 | New area | Stage A interview in [guided-ingestion.md](references/guided-ingestion.md#guiding-the-user), then `workspace.py init` ([knowledge-areas.md](references/knowledge-areas.md)) |
 | Know what to do next, or check that nothing was missed | `area_checklist.py --manifest <area>/ontology-area.yaml`. Run it at the start and before finishing ([guide](references/area-design.md#update-an-area)) |
@@ -32,6 +33,7 @@ Build, maintain, correct and validate one ontology area. Route read-only questio
 | Continue an existing area | `workspace.py locate`, then `status`; run `compare-sources` to see what changed or was never read |
 | No live data (manuals, schema, code map, or cold start) | [schema-first-modeling.md](references/schema-first-modeling.md) |
 | Ingest sources (repo, doc, MCP, schema) | [guided-ingestion.md](references/guided-ingestion.md); up to 5 files: [small batch](references/interactive-guide.md#small-batches), else [gated wave](references/interactive-guide.md#gated-waves) |
+| See which files changed since they were read or loaded for search | `file_status.py` ([refresh guide](references/refreshing-knowledge.md#procedure)) |
 | Preserve structured migration records | [evidence-snapshots.md](references/evidence-snapshots.md) (`evidence_snapshot.py`) |
 | Import verified producer handoff | `structured_handoff.py validate`, then `import` ([schema](assets/structured-handoff.schema.json)) |
 | Upgrade an area built with an older version, or fix a report that mixes old and new | [upgrading-older-areas.md](references/upgrading-older-areas.md) |
@@ -73,5 +75,5 @@ Small batches run directly in this skill. Delegate bounded work to `.apm/agents/
 ## References
 - **Ingestion & modeling:** [adding-sources-and-discovery.md](references/adding-sources-and-discovery.md) · [domain-analysis.md](references/domain-analysis.md) · [technologies-and-interfaces.md](references/technologies-and-interfaces.md) · [relationship-labels.md](references/relationship-labels.md) · [resolving-unknowns.md](references/resolving-unknowns.md)
 - **Prompts & workflows:** [subagent-extraction-prompt.md](references/subagent-extraction-prompt.md) · [claim-review-prompt.md](references/claim-review-prompt.md) · [ontology-workflow.mmd](references/ontology-workflow.mmd) · [workflows/](references/workflows/)
-- **Templates & migration:** [ontology-template.yaml](assets/ontology-template.yaml) · [workspace-manifest-template.yaml](assets/workspace-manifest-template.yaml) · [aliases-template.json](assets/aliases-template.json) · [override-template.json](assets/override-template.json) · [refresh-runbook-template.md](assets/refresh-runbook-template.md) · [migrating-from-agent-memory.md](references/migrating-from-agent-memory.md) · [upgrading-older-areas.md](references/upgrading-older-areas.md)
+- **Templates & migration:** [ontology-template.yaml](assets/ontology-template.yaml) · [workspace-manifest-template.yaml](assets/workspace-manifest-template.yaml) · [aliases-template.json](assets/aliases-template.json) · [override-template.json](assets/override-template.json) · [sources-template.yaml](assets/sources-template.yaml) · [refresh-runbook-template.md](assets/refresh-runbook-template.md) · [migrating-from-agent-memory.md](references/migrating-from-agent-memory.md) · [upgrading-older-areas.md](references/upgrading-older-areas.md)
 - **Worked areas & maintenance:** agent-ontology self-model (source checkout only, plugins/agent-ontology/meta-ontology/ontology-area.yaml) · [order-fulfilment](assets/examples/order-fulfilment/ontology.yaml) · [forms-signature-trace](assets/examples/forms-signature-trace/ontology-area.yaml) · [simulation-rehearsals.md](references/simulation-rehearsals.md)

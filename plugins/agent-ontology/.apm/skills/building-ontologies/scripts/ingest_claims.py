@@ -54,6 +54,7 @@ import subprocess
 import sys
 import textwrap
 from collections import Counter
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -388,17 +389,94 @@ def _attach_to_source(
     return []
 
 
+# Record when a registered file was read and checked, so it is not assessed again.
+def _stamp_source(text: str, source_id: str, fields: dict[str, str]) -> str:
+    """Set `fields` on one `sources` entry, keeping the rest of the file as written."""
+    import yaml
+
+    sequence = next(value for key, value in yaml.compose(text).value if key.value == "sources")
+    expected = yaml.safe_load(text)
+    index = next(i for i, row in enumerate(expected["sources"]) if row["id"] == source_id)
+    if all(expected["sources"][index].get(key) == value for key, value in fields.items()):
+        return text
+    expected["sources"][index].update(fields)
+    node = sequence.value[index]
+    if node.flow_style:
+        candidate = yaml.safe_dump(expected, sort_keys=False, allow_unicode=True, width=1000)
+    else:
+        start, end = node.start_mark.index, node.end_mark.index
+        pad = " " * node.start_mark.column
+        lines = text[start:end].rstrip().split("\n")
+        lines = [line for line in lines if not any(line.startswith(f"{pad}{key}:") for key in fields)]
+        lines += [f"{pad}{key}: {json.dumps(value)}" for key, value in fields.items()]
+        rest = text[start:end][len(text[start:end].rstrip()):]
+        candidate = text[:start] + "\n".join(lines) + rest + text[end:]
+    if yaml.safe_load(candidate) != expected:
+        raise ValueError("Cannot preserve existing source registry")
+    return candidate
+
+
+# A change that leaves every saved quote in place needs no new reading.
+def confirm_source(manifest: Path, repo_root: Path, source_id: str, checked: bool = False) -> dict[str, Any]:
+    """Move a source to the current commit when all its quotes still hold; otherwise list what broke."""
+    paths = _area_context(manifest)[0]
+    import yaml
+
+    rows = yaml.safe_load(paths["sources"].read_text(encoding="utf-8"))["sources"] or []
+    source = next((s for s in rows if s["id"] == source_id), None)
+    if source is None:
+        return {"ok": False, "problems": [f"source {source_id} is not registered"]}
+    path = source_path(source.get("locator"), repository_name(repo_root))
+    target = repo_root / path
+    if not target.is_file():
+        return {"ok": False, "problems": [f"{path} is not a file in this repository"]}
+    if subprocess.run(["git", "-C", str(repo_root), "diff", "--quiet", "HEAD", "--", path], capture_output=True).returncode:
+        return {"ok": False, "problems": [f"{path} has uncommitted changes; commit them first"]}
+    text = target.read_text(encoding="utf-8", errors="replace")
+    body = normalize_text(text)
+    claims = json.loads(paths["assertions"].read_text(encoding="utf-8"))["assertions"]
+    lost = [c["id"] for c in claims for ref in c.get("evidence_refs", [])
+            if ref.get("source_id") == source_id and normalize_text(str(ref.get("excerpt", ""))) not in body]
+    if lost:
+        return {"ok": False, "problems": [f"quotes no longer in {path}: {', '.join(lost)}; revise these claims"]}
+    today = date.today().isoformat()
+    fields = {"revision": _repo_revision(repo_root), "content_sha256": _content_sha256(text), "read_on": today}
+    if checked:
+        fields["checked_on"] = today
+    paths["sources"].write_text(_stamp_source(paths["sources"].read_text(encoding="utf-8"), source_id, fields), encoding="utf-8")
+    return {"ok": True, "source_id": source_id, **fields}
+
+
+# Give a worker only what is new, so a small edit does not cost a full reading.
+def changes_note(manifest: Path, repo_root: Path, source_id: str, path: str) -> str:
+    """Return prompt text holding the diff since the source's recorded revision."""
+    import yaml
+
+    rows = yaml.safe_load(_area_context(manifest)[0]["sources"].read_text(encoding="utf-8"))["sources"] or []
+    source = next((s for s in rows if s["id"] == source_id), None)
+    if source is None:
+        raise ValueError(f"source {source_id} is not registered")
+    done = subprocess.run(["git", "-C", str(repo_root), "diff", "-U5", str(source["revision"]), "--", path],
+                          capture_output=True, text=True)
+    if done.returncode or not done.stdout.strip():
+        raise ValueError(f"no changes to {path} since revision {source['revision']}")
+    return ("\nONLY WHAT CHANGED: this file was read before. Do not read it all again. Take claims only from the added "
+            "lines below (those starting with +), quoting them without the +. Removed lines are context, not facts. "
+            "If nothing new is stated, return an empty claims list.\n\n" + done.stdout)
+
+
 # Append records to the area files, or only report what would change.
 def merge_extraction(
     manifest: Path, repo_root: Path, extraction: dict[str, Any], id_prefix: str,
     classification: str, dry_run: bool, revision: str | None = None, kind: str = "doc",
-    allow_twins: bool = False, attach_to: str | None = None,
+    allow_twins: bool = False, attach_to: str | None = None, checked: bool = False,
 ) -> dict[str, Any]:
     """Verify then append one extraction; return a result summary (never partial writes).
 
     `revision` overrides the Git revision for sources that are not Git repos (converted PDFs,
     web exports); `kind` is a `SOURCE_KINDS` value. `attach_to` adds the claims to that
-    registered source and leaves `sources.yaml` as it is.
+    registered source. The source is stamped with `read_on`, `read_by` when the extraction
+    names its reader, and `checked_on` when `checked` says a second reader reviewed the claims.
     """
     if kind not in SOURCE_KINDS:
         return {"ok": False, "problems": [f"kind {kind!r} is not one of {sorted(SOURCE_KINDS)}"]}
@@ -461,10 +539,19 @@ def merge_extraction(
     }
     import yaml
 
+    today = date.today().isoformat()
+    stamp = {"read_on": today}
+    reader = extraction.get("read_by")
+    if isinstance(reader, str) and reader.strip():
+        stamp["read_by"] = " ".join(reader.split())
+    if checked:
+        stamp["checked_on"] = today
     try:
         registry = paths["sources"].read_text(encoding="utf-8")
-        if not attach_to:
-            registry = _append_registry_entry(registry, source)
+        if attach_to:
+            registry = _stamp_source(registry, attach_to, stamp)
+        else:
+            registry = _append_registry_entry(registry, {**source, **stamp})
     except (ValueError, yaml.YAMLError) as exc:
         return {"ok": False, "problems": [str(exc)]}
     if dry_run:
@@ -756,7 +843,14 @@ def _parser() -> argparse.ArgumentParser:
     rp.add_argument("--path", required=True)
     rp.add_argument("--scratch-dir", required=True, type=Path)
     rp.add_argument("--slug", default=None)
+    rp.add_argument("--changes-since", metavar="SOURCE_ID", help="send only what changed since this source was read")
+    rp.add_argument("--manifest", type=Path, help="needed with --changes-since")
     rp.add_argument("--review", action="store_true", help="render the claim review prompt for an existing extraction")
+    conf = sub.add_parser("confirm", help="move a changed source forward when all its quotes still hold")
+    conf.add_argument("--manifest", required=True, type=Path)
+    conf.add_argument("--repo-root", required=True, type=Path)
+    conf.add_argument("--source-id", required=True)
+    conf.add_argument("--checked", action="store_true", help="a second reader looked at the change")
     tw = sub.add_parser("twins")
     tw.add_argument("--manifest", required=True, type=Path)
     tw.add_argument("--extraction-dir", required=True, type=Path)
@@ -778,6 +872,7 @@ def _parser() -> argparse.ArgumentParser:
     merge.add_argument("--kind", default="doc", choices=sorted(SOURCE_KINDS))
     merge.add_argument("--allow-twins", action="store_true", help="skip exact-key twin node pre-merge check")
     merge.add_argument("--source-id", default=None, help="add the claims to this registered source")
+    merge.add_argument("--checked", action="store_true", help="a second reader reviewed these claims; records `checked_on`")
     merge.add_argument("--require-wave", action="store_true", help="refuse unless the area's wave gate allows this merge")
     return parser
 
@@ -791,6 +886,10 @@ def main(argv: list[str] | None = None) -> int:
         result = set_summary(args.manifest, args.repo_root, payload, args.id_prefix)
         print(json.dumps(result))
         return 0 if result["ok"] else 1
+    if args.command == "confirm":
+        result = confirm_source(args.manifest, args.repo_root, args.source_id, args.checked)
+        print(json.dumps(result))
+        return 0 if result["ok"] else 1
     if args.command == "check-quotes":
         result = check_quotes(args.manifest, args.repo_root)
         print(json.dumps(result, indent=2))
@@ -800,7 +899,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "render-prompt":
         try:
-            print(render_prompt(args.repo_root, args.path, args.scratch_dir, args.slug, args.review))
+            if args.changes_since and not args.manifest:
+                raise ValueError("--changes-since needs --manifest")
+            note = changes_note(args.manifest, args.repo_root, args.changes_since, args.path) if args.changes_since else ""
+            prompt = render_prompt(args.repo_root, args.path, args.scratch_dir, args.slug, args.review)
+            if note:
+                with open(prompt, "a", encoding="utf-8") as handle:
+                    handle.write(note)
+            print(prompt)
         except ValueError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
@@ -857,7 +963,7 @@ def main(argv: list[str] | None = None) -> int:
         result = merge_extraction(
             args.manifest, args.repo_root, extraction, args.id_prefix,
             args.classification, args.dry_run, args.revision, args.kind, args.allow_twins,
-            args.source_id,
+            args.source_id, args.checked,
         )
     print(json.dumps(result, indent=2) if args.json else result)
     return 0 if result["ok"] else 1

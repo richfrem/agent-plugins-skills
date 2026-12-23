@@ -4,6 +4,8 @@
 
 [Constraints](#constraints) · [Quick start](#quick-start) · [Workflow](#workflow) · [Verification](#verification)
 
+For a full update, follow [full-cycle.md](../full-cycle.md). This page covers single changes.
+
 ## Constraints
 
 Start with detection only. Never infer an expert decision, overwrite an override, drop dissent or mark a baseline current before a completed refresh.

@@ -1,0 +1,14 @@
+# Template for <area>/sources.yaml. `ingest_claims.py merge` writes these entries; edit by hand only to revise a source.
+# A source is something that was read. Listing it here is what stops it being read again.
+sources:
+- id: SRC-EXAMPLE-DOCS-ORDERS-MD          # unique, stable
+  title: Orders guide
+  kind: doc                               # the `--kind` used at merge
+  locator: example-repo/docs/orders.md    # repository-relative path or URL
+  revision: a1b2c3d                       # commit, version or date that was read
+  export_classification: internal         # public, internal or restricted
+  content_sha256: 0123456789ab            # optional: fingerprint of the text read
+  summary: What the file defines or decides, and what it depends on.   # optional, 60 to 1200 characters
+  read_on: '2026-01-31'                   # optional: when it was read
+  read_by: small model                    # optional: who read it, from the extraction's `read_by`
+  checked_on: '2026-01-31'                # optional: only when a second reader checked the claims (`merge --checked`)

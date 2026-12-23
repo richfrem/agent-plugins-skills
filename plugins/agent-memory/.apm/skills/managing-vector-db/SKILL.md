@@ -64,6 +64,7 @@ python3 scripts/vector.py status
 python3 scripts/ingest.py --profile wiki            # preview; add --apply to write
 python3 scripts/query.py "how does session memory persist" --profile wiki --limit 5
 python3 scripts/audit_vector.py --profile wiki
+python3 scripts/audit_vector.py --profile wiki --files   # per file: current, changed or missing, and when loaded
 ```
 
 **Where files go.** Ask the user for the main project folder and which files to index. Inside that folder, `vector_profiles.json` (settings), `vector_manifest.json` (files to index) and `vector_decision.json` (reasons) belong in Git. Indexes of every kind go in `search-index/`, which ignores itself.

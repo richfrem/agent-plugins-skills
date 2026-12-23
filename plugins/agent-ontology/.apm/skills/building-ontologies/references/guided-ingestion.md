@@ -27,6 +27,7 @@ Detect with `scripts/workspace.py locate --repo <repo> --name "<area>"` and `sta
 
 Work in short stages and stop at each gate. Interaction rules (from `authoring-skills` `hitl-interaction-design.md`):
 
+- **Explain before you ask, in everyday words.** Say what the step is, what it will change and why it matters, then ask. Do not use a term (claim, source, merge, index, sub-agent) without saying what it means the first time. Say how many questions there are and which one this is.
 - **One question at a time**, broad to narrow; tie at most two together when one answer depends on the other. Give an example with each open question.
 - **Recommend a default and say why**, so the user can reply "go with that". Use a numbered menu (3-7 options, recommended one marked, last option "Other (describe)") when the choices are discrete, and a small table when options differ on several dimensions (scope, cost, risk).
 - **Recap before you act.** Before anything that writes files, creates branches, or spends tokens (creating the area, starting a pilot, fanning out workers), list what you understood and what you will do (paths, scope, worker count and model tier, classification) and ask "does this look right? (yes / adjust)".
@@ -51,6 +52,26 @@ Then run `workspace.py init`, record the answers in the `design` block, and show
 **Stage D/E: each repo.** Follow the runbook below. The scoping report is the user's main decision point; present it as a table (folders, file counts, in or out) with your recommendation and the two or three questions that change the outcome.
 
 **After each stage** tell the user: what changed (paths), what was verified and what was not, the open questions, and what you propose next. Keep the tracker current so a new session can resume from it without chat history.
+
+**Updating an existing area.** Start with this, then ask these one at a time, in order, skipping only what the user has already answered. Read-only checks come first, so each question carries real numbers. Open with an overview:
+
+> **Where we are:** [what is done].
+> **Next step:** [add missing information to the ontology, load files into the search index, or both], and what each will change.
+> **After that:** [the remaining steps].
+
+> An **ontology** is a list of facts about your project, each with the exact sentence it came from. The **search index** helps find passages in your files; it adds no facts. **Saved answers** are written replies to common questions, built from those facts.
+
+1. **What to do.** "Do you want to (A) bring the ontology up to date, or (B) start a new one?"
+2. **What to read.** "[N] files have never been read and [M] have changed. Reading them adds facts. Which should I read? (A) all, (B) only some folders, (C) none."
+3. **Code.** "Some of those files are program code. Should I read (A) only the parts about [the platform in scope], (B) all of it, or (C) none?"
+4. **Privacy.** "New facts will be marked [label], with no names, IDs, keys or passwords. Is that right?"
+5. **Where the changes go.** "Git keeps changes on a branch. Should I use [current branch] or make a new one?"
+6. **Helpers.** "Reading many files takes a while. May I use small, cheap helper agents, one per file or code folder, with a separate one checking their facts? I would try three files first and show you the results and cost. (A) yes, 10 at a time, (B) yes, 5 at a time, (C) no, I read them myself, which is slower."
+7. **Saved answers.** Ask after the reading: "[N] saved answers are older than the facts. Checking them costs extra. Check (A) all, (B) some, or (C) none for now?"
+
+Then repeat the whole plan in a few plain lines and wait for a yes.
+
+**Do not assess a file twice.** `sources.yaml` records each file read: its `revision`, `content_sha256`, `read_on`, `read_by` (put it in the extraction) and `checked_on` (`merge --checked`, after a claim review). A file with no claims is still merged, so it counts as read. Before giving files to workers, leave out those `compare-sources` lists as unchanged and those with a verified draft in the wave folder. A tracker summarizes batches; it does not repeat this per-file record.
 
 ## Source types
 

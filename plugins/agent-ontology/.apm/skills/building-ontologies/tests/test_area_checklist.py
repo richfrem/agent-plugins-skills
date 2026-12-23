@@ -194,3 +194,18 @@ def test_command_line(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
     assert "1. Plan" in json.loads(capsys.readouterr().out)
     manifest.write_text("a: [", encoding="utf-8")
     assert ac.main(["--manifest", str(manifest)]) == 2
+
+
+def test_a_declined_answer_check_can_be_recorded(tmp_path: Path) -> None:
+    """A skip closes the item, says it was skipped, and lapses when the facts change."""
+    manifest = _area(tmp_path)
+    area = _finish(manifest)
+    (area / "answers.json").write_text(json.dumps({"answers": [{"id": "ANS", "cq_id": "CQ1", "export_fingerprint": "old",
+                                                                "evidence_digest": "d"}]}), encoding="utf-8")
+    text = "Saved answers were rechecked since the ontology last changed"
+    assert _rows(manifest)[text]["state"] == ac.OPEN
+    assert ac.record(manifest, tmp_path, ac.SKIP_KEY, "Skipped one answer at the user's request")["ok"]
+    row = _rows(manifest)[text]
+    assert row["state"] == ac.DONE and row["why"].startswith("skipped by the user")
+    (area / "assertions.json").write_text('{"assertions": []}', encoding="utf-8")
+    assert _rows(manifest)[text]["state"] == ac.OPEN

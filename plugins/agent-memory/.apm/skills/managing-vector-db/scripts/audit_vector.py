@@ -4,6 +4,7 @@ Key Input Dependencies: backend.py and a profile in the consumer's vector_profil
 
 Usage:
     python3 audit_vector.py --profile NAME [--report FILE] [--csv FILE]
+    python3 audit_vector.py --profile NAME --files    every file, its state and when it was loaded, as JSON
 
 Script/Function Index:
     format_report    readable summary of an audit
@@ -13,6 +14,7 @@ Script/Function Index:
 import argparse
 import csv
 import io
+import json
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -54,8 +56,12 @@ def main() -> int:
     parser.add_argument("--profile", help="Profile name; default: default_profile")
     parser.add_argument("--csv", help="Save the missing sources as CSV")
     parser.add_argument("--report", help="Save the report as text")
+    parser.add_argument("--files", action="store_true", help="Print each file's state and load date as JSON")
     args = parser.parse_args()
     with report_errors():
+        if args.files:
+            print(json.dumps({"files": open_backend(args.profile).files()}, indent=1))
+            return 0
         result = open_backend(args.profile).audit()
         report = format_report(result)
         print(report)

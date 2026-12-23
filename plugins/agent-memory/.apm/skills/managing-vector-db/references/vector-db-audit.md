@@ -15,3 +15,7 @@ It counts sources that are missing, changed or removed since the last sync. `--c
 | `not built` or `out of date` | [Sync](vector-db-ingest.md) |
 | `fingerprint mismatch` | The settings or model changed. Sync with `--rebuild` |
 | `missing model` | Sync with `--download-model`, if the download is approved |
+
+## Each file's state and load date
+
+`python3 scripts/audit_vector.py --profile NAME --files` prints every file as `current`, `changed`, `missing` or `removed`, with `loaded_on`. A file loaded before dates were kept shows `null` until it is next reloaded. The dates live in the index, which is local and not in Git.
