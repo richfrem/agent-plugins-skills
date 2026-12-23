@@ -3,6 +3,8 @@
   "assertions": [
     {
       "id": "ASN-V1-POLICY",
+      "created_on": "2026-01-31",
+      "updated_on": "2026-01-31",
       "label": "Form V1 requires signature (policy)",
       "cq_ids": ["CQ1", "CQ4"],
       "subject": "guard:G-SIGNATURE-REQUIRED",

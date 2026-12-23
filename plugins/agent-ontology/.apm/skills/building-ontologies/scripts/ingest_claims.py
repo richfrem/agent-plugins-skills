@@ -273,6 +273,7 @@ def build_records(
     repl = replacement_map or {}
     assertions: list[dict[str, Any]] = []
     num = 0
+    today = date.today().isoformat()
     for claim in extraction["claims"]:
         subj = repl.get(claim["subject"], claim["subject"])
         obj = repl.get(claim["object"], claim["object"])
@@ -294,6 +295,8 @@ def build_records(
             "authority_role": claim["authority_role"],
             "cq_ids": claim["cq_ids"],
             "evidence_refs": [ref],
+            "created_on": today,
+            "updated_on": today,
         }
         for key in ("confidence", "label", "description"):
             if claim.get(key):
@@ -779,6 +782,7 @@ def rename_in_assertions(assertions_file: Path, rename_map: dict[str, str]) -> d
     writer's `ensure_ascii=True` format so the diff shows only the renames.
     """
     doc = json.loads(assertions_file.read_text(encoding="utf-8"))
+    today = date.today().isoformat()
     renamed = dropped = merged_dups = 0
     kept: list[dict[str, Any]] = []
     seen_keys: dict[tuple[str, str, str, str], tuple[dict[str, Any], bool]] = {}
@@ -789,6 +793,8 @@ def rename_in_assertions(assertions_file: Path, rename_map: dict[str, str]) -> d
                 record[field] = rename_map[record[field]]
                 renamed += 1
                 touched = True
+        if touched:
+            record["updated_on"] = today
         if record.get("subject") == record.get("object"):
             dropped += 1
             continue
@@ -803,6 +809,7 @@ def rename_in_assertions(assertions_file: Path, rename_map: dict[str, str]) -> d
             existing = seen_keys[key][0]
             existing["cq_ids"] = sorted(set(existing.get("cq_ids", [])) | set(record.get("cq_ids", [])))
             existing.setdefault("evidence_refs", []).extend(record.get("evidence_refs", []))
+            existing["updated_on"] = today
             merged_dups += 1
             continue
         if "object" in record:

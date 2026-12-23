@@ -161,3 +161,7 @@ CI does not run this plugin's skill tests, so these went unnoticed.
 - **Problem:** imports and bulk changes saved ledgers, proposals and snapshots beside the maintained files. A large area had more than 40 of them.
 - **Fix:** new records go in `history/`. Records an older version left at the top are still found and updated there, so no area needs moving.
 - **Changed checks:** four tests expect the new folder.
+
+### 2026-12-23 — Reuse independent claim reviews
+
+Repeated ingestion could dispatch reviewers for the same extraction because saved verdicts had no input binding. The building-ontologies skill now pins the source, extraction and review rubric before dispatch and checks a timestamped receipt before assigning a repeat review. Assertion ingestion records creation and update dates, and validation accepts undated legacy records.
