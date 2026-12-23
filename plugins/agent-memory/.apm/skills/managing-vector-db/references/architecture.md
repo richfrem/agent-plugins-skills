@@ -29,7 +29,7 @@ Each build has a dated file name, and `<index>.active` names the current one. Th
 ## Layers
 
 ```text
-Commands    vector.py  ingest.py  query.py  audit_vector.py  cleanup.py  vector_consistency_check.py
+Commands    vector.py  ingest.py  query.py  audit_vector.py  check_vector.py  cleanup.py  vector_consistency_check.py
 Setup       select_vector.py  configure.py  migrate_profiles.py
 Rules       index.py       VectorIndex: status, sync, search, audit, rebuild, rollback
               |-- preparers.py   input:  project files, or prepared JSONL records

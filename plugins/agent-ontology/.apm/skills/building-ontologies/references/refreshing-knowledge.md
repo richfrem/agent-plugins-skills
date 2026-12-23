@@ -21,6 +21,8 @@ During active delivery, treat refresh as a **continuous bidirectional feedback l
 
 ## Procedure
 
+Start and finish with `area_checklist.py`, so nothing after the refresh is missed ([area-design.md](area-design.md#update-an-area)).
+
 1. **Read the area's runbook** if it has one. If not, offer to create one from [refresh-runbook-template.md](../assets/refresh-runbook-template.md).
 2. **Detect, read-only.** Compare every registered source against its recorded `revision` using the table below. Do not switch branches or edit files in source repositories.
 3. **Report** three lists: changed, unchanged and unknown, with the number of assertions each changed source affects (`workspace.py check-revision`, one source at a time).

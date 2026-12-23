@@ -73,7 +73,7 @@ For source discovery, use managing-rlm-cache first if it is installed and config
 
 ## Verification
 
-Confirm ingested files are retrievable through the intended profile and rerun its audit.
+Run `python3 scripts/check_vector.py --profile NAME` after every setup or sync. It is the one checklist: the index is current, and known questions find the right files ([known questions](references/interactive-setup.md#known-questions)). Never report an index as working because it was built.
 Read [retrieval criteria](references/vector-db-search-acceptance-criteria.md) and
 [recovery](references/vector-db-search-fallback-tree.md) before diagnosing missing results.
 

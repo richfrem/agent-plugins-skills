@@ -1,0 +1,12 @@
+{
+  "report": {
+    "based_on": "6e024babb48ce200",
+    "checked_on": "2026-12-22",
+    "result": "finalize rebuilt the report with 291 concepts"
+  },
+  "test-questions": {
+    "based_on": "bfed77ba57c84372",
+    "checked_on": "2026-12-22",
+    "result": "Ran area_design.py test: 3 of 3 questions found their evidence"
+  }
+}

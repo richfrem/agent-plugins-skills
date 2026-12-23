@@ -66,6 +66,8 @@ from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 from typing import Any
 
+from area_checklist import REPORT_KEY, record
+from area_design import check_manifest, repository_root
 from constants import (
     AUTHORITY_GATE_STEP,
     EXIT_ERRORS,
@@ -492,6 +494,9 @@ def finalize_area(manifest: Path, export_flags: tuple[str, ...] = (), no_wave: b
         _write_atomic(path, text)
         return json.loads(text), path
 
+    design = check_manifest(manifest)
+    if design["has_design"] and not design["ok"]:
+        raise FinalizeError("design", design["problems"])
     _run_script("kinds_titles", "assign_kinds", "--area-dir", area)
     _run_script("kinds_titles", "suggest_titles", "--area-dir", area)
     done("kinds_titles", [area / "node-kinds.json", area / "titles.json"], "kinds and titles written")
@@ -508,6 +513,7 @@ def finalize_area(manifest: Path, export_flags: tuple[str, ...] = (), no_wave: b
     done("audit_relationships", [labels_file], f"{labels['smell_claims']} claims with a wrong-label smell; report saved")
     final = json.loads(_run_script("export", "export_ontology_graph", *export_args, *(["--require-wave"] if in_wave else [])))
     done("export", [area_path(area, "@graph"), area_path(area, "@report")], f"{final['nodes']} nodes, {final['edges']} edges")
+    record(manifest, repository_root(manifest), REPORT_KEY, f"finalize rebuilt the report with {final['nodes']} concepts")
     return {
         "ok": True, "validation_errors": 0, "validation_warnings": len(checked["warnings"]),
         "islands": graph["islands"], "orphans": len(graph["orphans"]),
@@ -518,6 +524,7 @@ def finalize_area(manifest: Path, export_flags: tuple[str, ...] = (), no_wave: b
         "nodes": final["nodes"], "edges": final["edges"], "wave_recorded": in_wave,
         **({"search_index": final["search_index"]} if final.get("search_index") else {}),
         "reports": [stored_path(area, graph_file), stored_path(area, labels_file)],
+        "next_step": "Run area_checklist.py for what is left",
     }
 
 

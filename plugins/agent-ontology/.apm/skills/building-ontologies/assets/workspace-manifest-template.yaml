@@ -13,6 +13,9 @@ paths:
   graph: report/ontology.graph.json
   report: report/index.html
 
+# Whole-area design: knowledge, search, skills, guardrails and tests. Add a starter with
+# scripts/area_design.py add; see references/area-design.md.
+
 # Main page content. Without `sections` the Overview shows only counts, review status and findings.
 # Format: publishing-ontologies/references/report-viewer.md, "Main page content".
 # overview:

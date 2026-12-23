@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ontology-area.schema.json",
+  "title": "Ontology area",
+  "description": "The whole ontology-area.yaml file. The design block is optional, so older areas stay valid.",
+  "type": "object",
+  "required": ["schema_version", "id", "title", "paths"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "id": {"type": "string", "minLength": 1},
+    "title": {"type": "string", "minLength": 1},
+    "repo_relative_root": {"type": "string"},
+    "git_ignored": {"type": "boolean"},
+    "paths": {"type": "object", "required": ["ontology", "sources", "assertions"], "additionalProperties": {"type": "string"}},
+    "overview": {"type": "object"},
+    "viewer": {"type": "object"},
+    "design": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["purpose", "audience", "reviewer", "knowledge", "search", "guardrails", "tests"],
+      "properties": {
+        "type": {"type": "string", "description": "Starter this design came from"},
+        "purpose": {"type": "string", "minLength": 1, "description": "The decisions this area supports"},
+        "audience": {"type": "string", "minLength": 1, "description": "Who asks the questions"},
+        "reviewer": {"type": "string", "minLength": 1, "description": "The person or role who approves claims, or unknown"},
+        "knowledge": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "kind", "location", "authority", "use"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "kind": {
+                "description": "The --kind given to ingest_claims.py merge",
+                "enum": ["analysis", "code_symbol", "db_column", "doc", "email", "form_spec", "manifest", "manual", "mcp", "microsoft_learn", "openapi", "pdf", "procedure", "service_design", "sharepoint", "skill", "spreadsheet", "teams", "test", "ticket", "training", "wiki"]
+              },
+              "location": {"type": "string", "minLength": 1, "description": "A file or folder from the top of the repository, or a URL"},
+              "description": {"type": "string"},
+              "authority": {"enum": ["primary", "secondary"], "description": "Secondary sources can advise but never set policy"},
+              "use": {
+                "type": "array",
+                "minItems": 1,
+                "description": "claims: read for facts with quotes. search: add its text to the source-file index",
+                "items": {"enum": ["claims", "search"]}
+              },
+              "classification": {"enum": ["public", "internal", "restricted"]}
+            }
+          }
+        },
+        "search": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["claims_and_questions", "source_files"],
+          "properties": {
+            "claims_and_questions": {"type": "boolean", "description": "Match claims and saved questions by meaning"},
+            "source_files": {"type": "boolean", "description": "Index the text of knowledge marked for search"},
+            "store": {"enum": ["undecided", "numpy-npz", "sqlite", "chroma"], "description": "Store for source files, chosen by the user"}
+          }
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "when_to_use"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "when_to_use": {"type": "string", "minLength": 1},
+              "required": {"type": "boolean"}
+            }
+          }
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "type", "when_to_use", "changes_data"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "type": {"enum": ["mcp", "api", "script", "manual"]},
+              "when_to_use": {"type": "string", "minLength": 1},
+              "changes_data": {"type": "boolean"},
+              "approver": {"type": "string", "minLength": 1, "description": "Who approves each use. Needed when changes_data is true"}
+            }
+          }
+        },
+        "guardrails": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["classification", "personal_information"],
+          "properties": {
+            "classification": {"enum": ["public", "internal", "restricted"], "description": "Default for new sources"},
+            "personal_information": {"type": "string", "minLength": 1, "description": "How personal details are kept out"},
+            "out_of_scope": {"type": "array", "items": {"type": "string", "minLength": 1}}
+          }
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["question", "expect"],
+            "properties": {
+              "question": {"type": "string", "minLength": 1},
+              "expect": {"enum": ["answered", "not_known", "out_of_scope"]},
+              "finds": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}, "description": "Claim or concept IDs the search must return"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

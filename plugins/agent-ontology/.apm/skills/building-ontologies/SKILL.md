@@ -27,6 +27,8 @@ Build, maintain, correct and validate one ontology area. Route read-only questio
 |---|---|
 | Unsure, or returning to an area | [interactive-guide.md](references/interactive-guide.md); new to ontologies: [ontology-primer.md](references/ontology-primer.md) |
 | New area | Stage A interview in [guided-ingestion.md](references/guided-ingestion.md#guiding-the-user), then `workspace.py init` ([knowledge-areas.md](references/knowledge-areas.md)) |
+| Know what to do next, or check that nothing was missed | `area_checklist.py --manifest <area>/ontology-area.yaml`. Run it at the start and before finishing ([guide](references/area-design.md#update-an-area)) |
+| Design a whole area in one file | [area-design.md](references/area-design.md) (`area_design.py`, [schema](assets/ontology-area.schema.json), [starters](assets/area-types.yaml)) |
 | Continue an existing area | `workspace.py locate`, then `status`; run `check-revision` when revised sources arrive |
 | No live data (manuals, schema, code map, or cold start) | [schema-first-modeling.md](references/schema-first-modeling.md) |
 | Ingest sources (repo, doc, MCP, schema) | [guided-ingestion.md](references/guided-ingestion.md); up to 5 files: [small batch](references/interactive-guide.md#small-batches), else [gated wave](references/interactive-guide.md#gated-waves) |

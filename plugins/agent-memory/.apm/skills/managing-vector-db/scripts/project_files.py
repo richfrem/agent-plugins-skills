@@ -20,11 +20,11 @@ from typing import Any, Dict, List, Sequence
 
 import ingest_code_shim
 from console import log
-from constants import DECISION_NAME, INDEX_FOLDER, MANIFEST_NAME, VISIBLE_PROFILE_PATH
+from constants import DECISION_NAME, INDEX_FOLDER, MANIFEST_NAME, QUESTIONS_NAME, VISIBLE_PROFILE_PATH
 
 DEFAULT_EXTENSIONS = [".md", ".mmd", ".txt", ".py", ".js", ".ts", ".tsx", ".json", ".yaml", ".yml", ".sql", ".xml"]
 DEFAULT_EXCLUDES = [".git/", ".agent/", ".venv/", ".vector_data/", f"{INDEX_FOLDER}/", "__pycache__/", "node_modules/",
-                    "vendor/", "tests/", "evals/", "package-lock.json", VISIBLE_PROFILE_PATH.name, MANIFEST_NAME, DECISION_NAME]
+                    "vendor/", "tests/", "evals/", "package-lock.json", VISIBLE_PROFILE_PATH.name, MANIFEST_NAME, DECISION_NAME, QUESTIONS_NAME]
 CODE_EXTENSIONS = (".py", ".js", ".ts", ".tsx", ".xml", ".sql", ".mmd", ".mermaid")
 MIN_FACT_LENGTH = 20
 

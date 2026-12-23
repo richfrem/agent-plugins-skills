@@ -8,6 +8,7 @@
 - Select the intended profile for ingestion, query, audit and cleanup. Report the scope, affected sources/chunks, retrieval results and failures.
 - Use this skill's scripts; never inspect or mutate backing files directly. Coverage audits do not mutate index records.
 - Chroma only: prefer in-process persistence; a server starts only when needed, binds to localhost and is checked before duplicate launch.
+- An index counts as working only when `check_vector.py` passes: it is current, and at least three known questions find the expected files.
 - Keep vector dependencies optional for the other skills. Dependency installation, database writes and model downloads require the selected workflow's authorization.
 
 ## Backend verification

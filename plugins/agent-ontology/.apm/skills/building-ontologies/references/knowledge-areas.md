@@ -33,6 +33,8 @@ paths:
   report: report/index.html
 ```
 
+An optional `design` block adds the knowledge, search, skills, guardrails and test questions: see [area-design.md](area-design.md).
+
 ## Discovery and Git-ignored roots
 
 Because an entire knowledge-area directory may be Git-ignored, `git ls-files` will not find it. `scripts/workspace.py` locates areas by ID or title across:

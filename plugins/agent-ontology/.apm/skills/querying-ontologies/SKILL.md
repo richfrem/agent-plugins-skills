@@ -37,6 +37,8 @@ Generated files go in the area folder: `report/` for the graph and page, `search
 
 For definitions, taxonomy and conceptual layers, read the [learning cards](references/embeddings.md#learning-questions). Keep educational matches separate from supporting claim IDs.
 
+**Working on the whole area?** Run the full checklist: `building-ontologies` → scripts/area_checklist.py.
+
 ## Quick start
 Owned scripts live in `scripts/` (shared core utilities `constants.py`, `yaml_loader.py`, `validate_ontology.py`, `assertions.py`, `overrides.py`, `workspace.py`, `discovery_sources.py` are resolved from sibling `../building-ontologies/scripts/` without loading `building-ontologies/SKILL.md`):
 

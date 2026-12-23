@@ -1,0 +1,103 @@
+# Starter designs. Add one to an area with: scripts/area_design.py add --manifest <ontology-area.yaml> --type <name>
+# Every [Add ...] must be filled in, or `check` fails. Add a type by copying a section; the tests check each one.
+
+# ==== type: documents
+design:
+  type: documents
+  purpose: "[Add the decisions this area supports]"
+  audience: "[Add who asks the questions]"
+  reviewer: "[Add who approves claims, or unknown]"
+  knowledge:
+    - name: "[Add document set]"
+      kind: manual
+      location: "[Add folder, file or URL]"
+      description: "[Add what it covers]"
+      authority: primary
+      use: [claims, search]
+  search: {claims_and_questions: true, source_files: true, store: undecided}
+  skills:
+    - {name: querying-ontologies, when_to_use: "Someone asks a question about this area", required: true}
+    - {name: publishing-ontologies, when_to_use: "The report needs to be rebuilt or shared", required: true}
+    - {name: managing-vector-db, when_to_use: "Search the text of the source files", required: false}
+  tools: []
+  guardrails:
+    classification: internal
+    personal_information: "Leave out personal details. Quote rules, never records."
+    out_of_scope: ["[Add a topic this area does not cover]"]
+  tests:
+    - {question: "[Add a question the documents answer]", expect: answered}
+    - {question: "[Add a question the documents do not answer]", expect: not_known}
+    - {question: "[Add a question outside this area]", expect: out_of_scope}
+
+# ==== type: legacy-application
+design:
+  type: legacy-application
+  purpose: "[Add the replacement or change decisions this area supports]"
+  audience: "[Add who asks the questions]"
+  reviewer: "[Add who approves claims, or unknown]"
+  knowledge:
+    - name: Application code
+      kind: code_symbol
+      location: "[Add code folder]"
+      description: What the system does today. It does not show what a replacement should do.
+      authority: primary
+      use: [claims, search]
+    - name: Database definitions
+      kind: db_column
+      location: "[Add schema export; no live connection]"
+      authority: primary
+      use: [claims, search]
+    - name: Policy and procedures
+      kind: procedure
+      location: "[Add folder, file or URL]"
+      description: What the rules say should happen.
+      authority: primary
+      use: [claims, search]
+  search: {claims_and_questions: true, source_files: true, store: undecided}
+  skills:
+    - {name: querying-ontologies, when_to_use: "Compare policy with code, or trace what a change affects", required: true}
+    - {name: publishing-ontologies, when_to_use: "The report needs to be rebuilt or shared", required: true}
+    - {name: managing-vector-db, when_to_use: "Search the text of the source files", required: false}
+  tools: []
+  guardrails:
+    classification: internal
+    personal_information: "Use definitions and rules only. Never read production records."
+    out_of_scope: ["Approving what the replacement must do"]
+  tests:
+    - {question: "[Add a rule question the code answers]", expect: answered}
+    - {question: "[Add a question no source answers]", expect: not_known}
+    - {question: "[Add a question outside this area]", expect: out_of_scope}
+
+# ==== type: skills-and-tools
+design:
+  type: skills-and-tools
+  purpose: "[Add the decisions this area supports]"
+  audience: "[Add who asks the questions]"
+  reviewer: "[Add who approves claims, or unknown]"
+  knowledge:
+    - name: Skill guides
+      kind: skill
+      location: "[Add skills folder]"
+      description: What each skill does and its rules.
+      authority: primary
+      use: [claims, search]
+    - name: Scripts
+      kind: code_symbol
+      location: "[Add scripts folder]"
+      description: What the skills really do.
+      authority: primary
+      use: [claims, search]
+  search: {claims_and_questions: true, source_files: true, store: undecided}
+  skills:
+    - {name: querying-ontologies, when_to_use: "Someone asks which skill to use or how one works", required: true}
+    - {name: publishing-ontologies, when_to_use: "The report needs to be rebuilt or shared", required: true}
+    - {name: managing-vector-db, when_to_use: "Search the text of the source files", required: false}
+  tools: []
+  guardrails:
+    classification: internal
+    personal_information: "Leave out names, accounts and keys."
+    out_of_scope: ["[Add a topic this area does not cover]"]
+  tests:
+    - {question: "[Add a question the guides answer]", expect: answered}
+    - {question: "[Add a question the guides do not answer]", expect: not_known}
+    - {question: "[Add a question outside this area]", expect: out_of_scope}
