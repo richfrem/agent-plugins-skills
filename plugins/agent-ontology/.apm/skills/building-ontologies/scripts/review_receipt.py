@@ -40,8 +40,8 @@ def fingerprint(repo_root: Path, extraction: Path, data: dict) -> dict[str, str]
     }
 
 
-def review_digest(review: Path, extraction: dict) -> str:
-    """Require a complete verdict list and bind the exact review bytes."""
+def review_digest(review: Path, extraction: dict, source_text: str) -> str:
+    """Check verdict coverage and verbatim quotes, then bind the review bytes."""
     raw = review.read_bytes()
     data = json.loads(raw)
     findings = data["findings"]
@@ -50,6 +50,9 @@ def review_digest(review: Path, extraction: dict) -> str:
     for index, finding in enumerate(findings):
         if finding["claim_index"] != index or finding["verdict"] not in VERDICTS:
             raise ValueError(f"invalid review finding at index {index}")
+        quote = finding.get("source_quote", "")
+        if not isinstance(quote, str) or (quote and quote not in source_text):
+            raise ValueError(f"source_quote is not verbatim at claim index {index}")
     return sha256(raw).hexdigest()
 
 
@@ -79,7 +82,8 @@ def main() -> int:
             return 0
         if args.action == "record" and read_json(pin_path) != inputs:
             raise ValueError("review inputs changed since dispatch")
-        digest = review_digest(args.review, extraction)
+        source_text = (args.repo_root / inputs["path"]).read_bytes().decode("utf-8")
+        digest = review_digest(args.review, extraction, source_text)
         if args.action == "record" and not receipt_path.exists():
             write_json(receipt_path, {
                 "inputs": inputs,
