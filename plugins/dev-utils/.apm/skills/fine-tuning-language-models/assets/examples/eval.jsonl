@@ -1,0 +1,1 @@
+{"messages": [{"role": "system", "content": "Answer only from the evidence in the message. Say so when it is not enough."}, {"role": "user", "content": "Evidence:\n[1] Gift cards do not expire.\n\nQuestion: How long is a gift card valid?"}, {"role": "assistant", "content": "Gift cards do not expire [1]."}]}

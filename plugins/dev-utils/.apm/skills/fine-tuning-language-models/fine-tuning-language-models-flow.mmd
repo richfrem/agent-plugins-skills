@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Validate : chat_dataset.py
+    Validate --> DryRun : valid
+    DryRun --> Approval : no blockers
+    Approval --> Train : approved (smoke, then full)
+    Train --> Train : --resume
+    Train --> Evaluate : base and adapter, same payloads
+    Evaluate --> Train : regressions
+    Evaluate --> Package : optional merge, GGUF, Modelfile
+    Evaluate --> [*]
+    Package --> Publish : separate approval
+    Package --> [*]
+    Publish --> [*]

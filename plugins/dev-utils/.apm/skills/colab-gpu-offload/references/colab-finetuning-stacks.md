@@ -1,6 +1,6 @@
 # Fine-Tuning Stacks on Colab GPUs (Unsloth, Axolotl, TorchTune)
 
-Guide for choosing the fastest fine-tuning stack and CUDA training settings on single-GPU Colab runtimes (`T4`, `L4`, `A100`, `G4`) vs. multi-GPU clusters.
+Guide for choosing the fastest fine-tuning stack and CUDA training settings on single-GPU Colab runtimes (`T4`, `L4`, `A100`, `G4`) vs. multi-GPU clusters. For a ready training script with data checks, use the `fine-tuning-language-models` skill.
 
 ## Contents
 
