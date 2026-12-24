@@ -15,7 +15,7 @@ For routine regeneration of an existing authorized output, reuse its established
 1. Who is the intended audience (executives, business experts, technical teams, AI agents or external systems)?
 2. What is the purpose (understanding, exploration, reporting, interoperability, integration or archival snapshot)?
 3. Which output formats are required?
-   - **Executable in this skill:** offline HTML/D3 (`export_ontology_graph.py`), default JSON graph, learning pages (`export_learning_page.py`), RDF/Turtle, OWL, SKOS, SHACL, JSON-LD, SQLite, PostgreSQL, and federation/mapping validation (`exchange.py`).
+   - **Executable in this skill:** offline HTML/D3 (`export_ontology_graph.py`), default JSON graph, learning pages (`export_learning_page.py`), RDF/Turtle, OWL, SKOS, SHACL, JSON-LD, SQLite, PostgreSQL, federation/mapping validation (`exchange.py`), and chat JSONL training data from approved examples (`export_training_data.py`, [training-datasets.md](../training-datasets.md)).
    - **Documented integration guidance only (not deployed here):** Apache Jena / Fuseki loopback hosting and external service deployment (`../exchange-services.md`).
 4. What classification ceiling and authorization apply?
 5. May evidence excerpts, provenance, source locators and internal annotations be included?

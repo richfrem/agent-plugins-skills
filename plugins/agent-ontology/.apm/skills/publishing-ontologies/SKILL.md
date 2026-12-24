@@ -1,6 +1,6 @@
 ---
 name: publishing-ontologies
-description: "Publish ontology JSON, HTML and D3 visualizations, verify downstream compatibility, export scoped vocabularies and share semantic or SQL snapshots."
+description: "Publish ontology JSON, HTML and D3 visualizations, verify downstream compatibility, export scoped vocabularies, share semantic or SQL snapshots, and export approved examples as fine-tuning JSONL."
 ---
 
 # Publishing Ontologies
@@ -24,6 +24,7 @@ Generated files go in the area folder: `report/` for the graph and page, `search
 | Offline HTML/D3 report, viewer tabs, customization or learning pages | [report-viewer.md](references/report-viewer.md) (`export_ontology_graph.py`) |
 | Scoped RDF, OWL, SKOS, SHACL, JSON-LD or SQLite snapshots | [sharing/README.md](references/sharing/README.md) and [semantic-interoperability.md](references/semantic-interoperability.md) (`exchange.py`) |
 | PostgreSQL, Fuseki, Apache Jena or federation mappings | [exchange-services.md](references/exchange-services.md) |
+| Approved question and answer examples as chat JSONL for fine-tuning | [training-datasets.md](references/training-datasets.md) (`export_training_data.py`) |
 | Downstream JSON/HTML regression check | `scripts/check_publication.py` |
 
 ### Search indexes (optional)
@@ -64,5 +65,5 @@ Routine authorized exports run directly via `scripts/export_ontology_graph.py` o
 
 ## References
 - **Viewer & presentation:** [report-viewer.md](references/report-viewer.md) · [meta-ontology.mmd](references/meta-ontology.mmd) · [package.json](package.json)
-- **Scoped releases & exchange:** [sharing/README.md](references/sharing/README.md) · [semantic-interoperability.md](references/semantic-interoperability.md) · [exchange-services.md](references/exchange-services.md) · [requirements-exchange.in](requirements-exchange.in)
+- **Scoped releases & exchange:** [sharing/README.md](references/sharing/README.md) · [semantic-interoperability.md](references/semantic-interoperability.md) · [exchange-services.md](references/exchange-services.md) · [training-datasets.md](references/training-datasets.md) · [requirements-exchange.in](requirements-exchange.in)
 - **Diagrams:** [architecture.svg](references/architecture.svg) ([source](references/architecture.mmd)) · [federation.svg](references/federation.svg) ([source](references/federation.mmd))

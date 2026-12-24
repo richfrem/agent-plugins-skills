@@ -1,5 +1,11 @@
 # agent-ontology evolution log
 
+## 2026-12-23: training data from approved examples
+
+- **Need:** projects wanted fine-tuning data from an ontology. Turning claims or generated answers straight into rows would train on unreviewed, stale or restricted material, and random splits would put the same evidence in training and evaluation.
+- **Change:** `export_training_data.py` exports only examples a person approved. The approval is tied to a digest of the example and its claims, so later changes need a new review. Related examples stay on one side of the split, and every exclusion is listed with its reasons.
+- **Kept:** the graph, viewer and exchange outputs are unchanged. The rows follow the contract of `fine-tuning-language-models`; the two plugins share only files.
+
 ## 2026-12-22: lessons from refreshing a large area in a Git worktree
 
 An area with several hundred sources was refreshed in full, with cheap readers, a separate reviewer and new search indexes.

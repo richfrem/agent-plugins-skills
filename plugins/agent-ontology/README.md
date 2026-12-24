@@ -129,7 +129,7 @@ For the education-only page without the self-model, run `python3 scripts/export_
 
 ## Publication & interoperability capabilities
 
-- **Executable in `publishing-ontologies`:** default `ontology.graph.json` and offline `ontology.html` (D3.js + BC Design System), standalone learning pages, byte-equality regression checks (`check_publication.py`), scoped RDF/Turtle, OWL, SKOS, SHACL, JSON-LD, SQLite, PostgreSQL projections, and federation/mapping verification (`exchange.py`).
+- **Executable in `publishing-ontologies`:** default `ontology.graph.json` and offline `ontology.html` (D3.js + BC Design System), standalone learning pages, byte-equality regression checks (`check_publication.py`), scoped RDF/Turtle, OWL, SKOS, SHACL, JSON-LD, SQLite, PostgreSQL projections, and federation/mapping verification (`exchange.py`). Also approved question and answer examples as chat JSONL for fine-tuning ([training-datasets.md](.apm/skills/publishing-ontologies/references/training-datasets.md)).
 - **Documented integration guidance only:** Apache Jena / Fuseki loopback hosting and external service deployment ([exchange-services.md](.apm/skills/publishing-ontologies/references/exchange-services.md)).
 - **Dependencies:** `requirements.txt` (`PyYAML`) in each skill; `requirements-exchange.txt` (`rdflib`, `pyshacl`, `psycopg[binary]`) and `package.json` (`d3`, `d3-shape`, `esbuild`) in `publishing-ontologies`.
 
