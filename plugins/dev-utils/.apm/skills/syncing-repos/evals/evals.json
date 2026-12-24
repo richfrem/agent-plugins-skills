@@ -14,5 +14,14 @@
   {
     "query": "How do I boil an egg?",
     "should_trigger": false
+  },
+  {
+    "query": "Reinstall just the dev-utils plugin globally from my clone, leave the others alone.",
+    "should_trigger": true,
+    "expected_behavior": [
+      "Installs only the named plugin with an absolute path",
+      "Checks the existing source and scope first",
+      "Records it with sync_state.py mark-installed REPO PLUGIN"
+    ]
   }
 ]

@@ -7,5 +7,5 @@
 5. The owner ran each command that touched a real key, and tested the program that uses it.
 6. Nothing was deleted without a clear yes for that item.
 7. The owner was told that programs started from the terminal still receive the keys.
-8. Windows, WSL and Linux advice was described as untested here.
+8. On Windows or WSL, `selftest` passed on that PC before a real key was moved. Linux advice was described as untested.
 9. `add` and `update` take values only at a hidden prompt; `remove` needs the name typed in a terminal, and refuses to break a lookup line or delete the only copy.

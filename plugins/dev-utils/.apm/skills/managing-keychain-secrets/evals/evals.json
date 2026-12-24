@@ -74,8 +74,8 @@
     "should_trigger": true,
     "expected_behavior": [
       "Uses references/platforms.md",
-      "Says those sections are untested here",
-      "Suggests a fake key first"
+      "Has selftest pass on that PC before any real key",
+      "Uses keychain-secrets.ps1 on Windows and keychain_secrets.py in WSL"
     ]
   }
 ]

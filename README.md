@@ -117,7 +117,7 @@ Everyday repository work.
 | [`syncing-repos`](plugins/dev-utils/.apm/skills/syncing-repos/SKILL.md) | Keep local repositories and installs up to date |
 | [`colab-gpu-offload`](plugins/dev-utils/.apm/skills/colab-gpu-offload/SKILL.md) | Run GPU jobs on Google Colab |
 | [`fine-tuning-language-models`](plugins/dev-utils/.apm/skills/fine-tuning-language-models/SKILL.md) | Fine-tune an open model on chat JSONL, compare it with the base model, export GGUF |
-| [`managing-keychain-secrets`](plugins/dev-utils/.apm/skills/managing-keychain-secrets/SKILL.md) | Keep shell API keys in macOS Keychain instead of `~/.zshrc`; Windows, WSL and Linux notes |
+| [`managing-keychain-secrets`](plugins/dev-utils/.apm/skills/managing-keychain-secrets/SKILL.md) | Keep shell API keys in macOS Keychain or Windows encrypted storage instead of plain text |
 
 ### [agent-agentic-os](plugins/agent-agentic-os/README.md)
 
