@@ -1,6 +1,6 @@
 # dev-utils
 
-Developer utilities as 11 self-contained skills. Each skill carries its own scripts, references, assets and tests; there are no plugin-root scripts, no symlinks and no copy-manifest entries.
+Developer utilities as 12 self-contained skills. Each skill carries its own scripts, references, assets and tests; there are no plugin-root scripts, no symlinks and no copy-manifest entries.
 
 ## Skills
 
@@ -17,6 +17,7 @@ Developer utilities as 11 self-contained skills. Each skill carries its own scri
 | [`syncing-repos`](.apm/skills/syncing-repos/SKILL.md) | Keep local repositories and their installs up to date |
 | [`colab-gpu-offload`](.apm/skills/colab-gpu-offload/SKILL.md) | Run GPU jobs on Google Colab, with budget approval and teardown |
 | [`fine-tuning-language-models`](.apm/skills/fine-tuning-language-models/SKILL.md) | Fine-tune an open model on chat JSONL, compare it with the base model, export GGUF |
+| [`managing-keychain-secrets`](.apm/skills/managing-keychain-secrets/SKILL.md) | Move, add, list, update and remove shell keys in macOS Keychain and `~/.zshrc`; Windows, WSL and Linux reference |
 
 | Sub-agent | What it does |
 | --- | --- |

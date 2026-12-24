@@ -1,0 +1,81 @@
+[
+  {
+    "query": "My API keys are sitting in plain text in .zshrc. Can you move them somewhere safer without breaking my apps?",
+    "should_trigger": true
+  },
+  {
+    "query": "Put EXAMPLE_API_KEY in Keychain and make my shell load it from there.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which of the keys in my zshrc are already in the Mac Keychain?",
+    "should_trigger": true
+  },
+  {
+    "query": "The app broke after I moved ORDER_API_TOKEN to Keychain, put the old line back.",
+    "should_trigger": true
+  },
+  {
+    "query": "I got a new value for ORDER_API_KEY, update it in Keychain.",
+    "should_trigger": true
+  },
+  {
+    "query": "What is the Windows PowerShell version of loading a key from Keychain in my profile?",
+    "should_trigger": true
+  },
+  {
+    "query": "How do I stop exporting secrets in plain text inside WSL?",
+    "should_trigger": true
+  },
+  {
+    "query": "Upload this dataset to HuggingFace using my token.",
+    "should_trigger": false
+  },
+  {
+    "query": "Add a secret to my GitHub Actions workflow.",
+    "should_trigger": false
+  },
+  {
+    "query": "Create an Azure Key Vault for our production service.",
+    "should_trigger": false
+  },
+  {
+    "query": "Scan this repository's history for leaked credentials.",
+    "should_trigger": false
+  },
+  {
+    "query": "Set up an alias and a new prompt in my .zshrc.",
+    "should_trigger": false
+  },
+  {
+    "query": "My Wi-Fi password is not saving on my iPhone.",
+    "should_trigger": false
+  },
+  {
+    "query": "Move EXAMPLE_API_KEY out of ~/.zshrc into Keychain.",
+    "should_trigger": true,
+    "expected_behavior": [
+      "Runs selftest and list first",
+      "Gives the owner the move command instead of running it on a real key",
+      "Never prints a key value"
+    ]
+  },
+  {
+    "query": "Delete ORDER_API_KEY from Keychain, but one app may still be using it.",
+    "should_trigger": true,
+    "expected_behavior": [
+      "Does not treat the reply as clear permission to delete",
+      "Finds out about the app first",
+      "Gives the owner the remove command, which asks for the name"
+    ]
+  },
+  {
+    "query": "Set up keychain-style secrets on my Windows PC and in WSL too.",
+    "should_trigger": true,
+    "expected_behavior": [
+      "Uses references/platforms.md",
+      "Says those sections are untested here",
+      "Suggests a fake key first"
+    ]
+  }
+]
