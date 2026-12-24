@@ -161,14 +161,15 @@ migration). Backed by a hardened Python state engine in `.apm/skills/running-exp
 envelopes, approval gating). Any change to these files requires reading `docs/ADRs/007_maf_adapter_runtime_decision.md`
 first — no casual convenience bypasses to the authorization gate or path enforcement.
 
-### 4.7. Plugin: dev-utils (10 skills)
+### 4.7. Plugin: dev-utils (11 skills)
 Self-contained utilities: `managing-github-issues` (log, promote, rank, refactor proposals,
 resolution audits), `resolving-github-issues` (issue worktrees and the issue-to-PR flow),
 `bundling-context` (including Multi-Persona Fan-Out mode for parallel adversarial plan review),
 `checking-links`, `enforcing-coding-conventions`, `managing-adrs`, `managing-symlinks` (the only
 sanctioned way to create symlinks in this repo), `managing-huggingface-assets`, `syncing-repos`
-(manifest-driven multi-repo git sync and APM install), and `colab-gpu-offload` (governed GPU
-offload to Google Colab (headless CLI, with `colab-mcp` as fallback)). The
+(manifest-driven multi-repo git sync and APM install), `colab-gpu-offload` (governed GPU
+offload to Google Colab (headless CLI, with `colab-mcp` as fallback)), and
+`fine-tuning-language-models` (chat JSONL validation, LoRA training, evaluation payloads and packaging). The
 `dependency-management` rule (pip-compile `requirements.in → requirements.txt`, no manual
 `pip install`) now ships from dev-utils; the former dependency-management plugin is retired.
 

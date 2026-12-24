@@ -1,0 +1,42 @@
+[
+  {
+    "query": "Fine-tune a small open model on our chat JSONL and export a GGUF",
+    "should_trigger": true
+  },
+  {
+    "query": "Check that this training file is valid before we rent a GPU",
+    "should_trigger": true
+  },
+  {
+    "query": "Smoke-test a LoRA run with the Colab L4 profile",
+    "should_trigger": true
+  },
+  {
+    "query": "Which base model fits a laptop with 16 GB after quantization?",
+    "should_trigger": true
+  },
+  {
+    "query": "Compare the base model with our LoRA adapter on held-out prompts",
+    "should_trigger": true
+  },
+  {
+    "query": "Write an Ollama Modelfile for the GGUF we just trained",
+    "should_trigger": true
+  },
+  {
+    "query": "Start an L4 session on Colab and serve this model",
+    "should_trigger": false
+  },
+  {
+    "query": "Upload this folder to HuggingFace",
+    "should_trigger": false
+  },
+  {
+    "query": "Improve the wording of this prompt",
+    "should_trigger": false
+  },
+  {
+    "query": "Export reviewed training examples from the ontology",
+    "should_trigger": false
+  }
+]

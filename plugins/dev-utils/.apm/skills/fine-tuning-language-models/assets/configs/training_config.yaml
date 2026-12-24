@@ -1,0 +1,48 @@
+# Template: copy this file into your project and edit the copy.
+# Relative paths resolve from the folder you run train.py in.
+# Command line values win over the profile, and the profile wins over `training`.
+
+# Choose the base model per project: references/choosing-a-base-model.md
+base_model: "unsloth/Qwen3-8B"
+
+data:
+  train_file: "data/train.jsonl"     # chat JSONL: references/dataset-contract.md
+  eval_file: ""                      # optional held-out chat JSONL, checked for overlap, never trained on
+  manifest: ""                       # optional sidecar with `classification` and `files` hashes
+  classification: ""                 # public | internal | restricted; needed before any --push
+
+lora:
+  r: 16
+  lora_alpha: 16
+  lora_dropout: 0.0                  # 0 keeps Unsloth's fast path
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+
+# Passed to TRL's SFTConfig. Fields the installed version does not know are reported and skipped.
+training:
+  num_train_epochs: 1
+  learning_rate: 2.0e-4
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 4
+  warmup_ratio: 0.03
+  lr_scheduler_type: "cosine"
+  optim: "adamw_8bit"
+  logging_steps: 10
+  save_steps: 50
+  save_total_limit: 2
+  seed: 42
+
+export:
+  output_dir: "out"                  # on Colab this disk is lost when the session stops
+  gguf_quantization: "q4_k_m"
+  hub_adapter_repo: ""               # used only with --push
+  hub_gguf_repo: ""                  # used only with --push
+  hub_private: true
+
+# Hardware profiles. load_in_4bit and max_seq_length are required; max_steps and max_rows are optional;
+# any other key replaces the same key in `training`. bf16 or fp16 is chosen from the GPU at run time.
+profiles:
+  smoke:      {load_in_4bit: true,  max_seq_length: 1024, max_steps: 30, max_rows: 100}
+  cuda-8gb:   {load_in_4bit: true,  max_seq_length: 1024, per_device_train_batch_size: 1, gradient_accumulation_steps: 8}
+  colab-t4:   {load_in_4bit: true,  max_seq_length: 2048}
+  colab-l4:   {load_in_4bit: true,  max_seq_length: 4096}
+  colab-a100: {load_in_4bit: false, max_seq_length: 8192, per_device_train_batch_size: 8}
