@@ -1,6 +1,6 @@
 # Agent Plugins and Skills
 
-<!-- ECOSYSTEM_STATS_START -->**Current Scale:** 7 Plugins · 41 Skills · 24 Sub-Agents<!-- ECOSYSTEM_STATS_END -->
+<!-- ECOSYSTEM_STATS_START -->**Current Scale:** 7 Plugins · 45 Skills · 24 Sub-Agents<!-- ECOSYSTEM_STATS_END -->
 
 Plugins, skills and sub-agents for AI coding agents, including Claude Code, Codex, GitHub Copilot
 and Antigravity. They cover ontologies, business discovery, agent orchestration, memory, skill
