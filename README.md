@@ -1,6 +1,6 @@
 # Agent Plugins and Skills
 
-<!-- ECOSYSTEM_STATS_START -->**Current Scale:** 7 Plugins · 42 Skills · 24 Sub-Agents<!-- ECOSYSTEM_STATS_END -->
+<!-- ECOSYSTEM_STATS_START -->**Current Scale:** 7 Plugins · 43 Skills · 24 Sub-Agents<!-- ECOSYSTEM_STATS_END -->
 
 Plugins, skills and sub-agents for AI coding agents, including Claude Code, Codex, GitHub Copilot
 and Antigravity. They cover ontologies, business discovery, agent orchestration, memory, skill
@@ -117,6 +117,7 @@ Everyday repository work.
 | [`syncing-repos`](plugins/dev-utils/.apm/skills/syncing-repos/SKILL.md) | Keep local repositories and installs up to date |
 | [`colab-gpu-offload`](plugins/dev-utils/.apm/skills/colab-gpu-offload/SKILL.md) | Run GPU jobs on Google Colab |
 | [`fine-tuning-language-models`](plugins/dev-utils/.apm/skills/fine-tuning-language-models/SKILL.md) | Fine-tune an open model on chat JSONL, compare it with the base model, export GGUF |
+| [`managing-keychain-secrets`](plugins/dev-utils/.apm/skills/managing-keychain-secrets/SKILL.md) | Keep shell API keys in macOS Keychain instead of `~/.zshrc`; Windows, WSL and Linux notes |
 
 ### [agent-agentic-os](plugins/agent-agentic-os/README.md)
 

@@ -23,7 +23,7 @@ Current scale (read from `plugins/` — verify with `find plugins -name SKILL.md
 `find plugins/*/.apm/agents -maxdepth 1 -name '*.md' | wc -l` before quoting a number elsewhere;
 `plugins/spec-kitty-plugin` was removed 2026-09-05, never part of this count):
 - **7 plugins**
-- **41 skills** (active SKILL.md definitions across plugins)
+- **43 skills** (active SKILL.md definitions across plugins)
 - **24 agent definitions** (`.apm/agents/*.md` across plugins)
 
 ## 2. Project Structure
@@ -36,7 +36,7 @@ Current scale (read from `plugins/` — verify with `find plugins -name SKILL.md
 │   ├── agent-orchestration/        # Loops and task graphs, CLI routing, outcome evaluation (6 skills, 13 agents)
 │   ├── agent-memory/               # Memory, RLM, vector retrieval and Obsidian wiki (4 skills)
 │   ├── agent-extension-authoring/  # Skill, plugin, agent and rule authoring and packaging (10 skills)
-│   ├── dev-utils/                  # Issues, bundling, links, conventions, ADRs, repo sync (10 skills, 2 agents)
+│   ├── dev-utils/                  # Issues, bundling, links, conventions, ADRs, repo sync, local keys (12 skills, 2 agents)
 │   ├── agent-agentic-os/           # Optional control plane, setup and skill improvement lab (3 skills)
 │   └── <plugin>/
 │       ├── apm.yml                 # Package manifest
@@ -161,15 +161,16 @@ migration). Backed by a hardened Python state engine in `.apm/skills/running-exp
 envelopes, approval gating). Any change to these files requires reading `docs/ADRs/007_maf_adapter_runtime_decision.md`
 first — no casual convenience bypasses to the authorization gate or path enforcement.
 
-### 4.7. Plugin: dev-utils (11 skills)
+### 4.7. Plugin: dev-utils (12 skills)
 Self-contained utilities: `managing-github-issues` (log, promote, rank, refactor proposals,
 resolution audits), `resolving-github-issues` (issue worktrees and the issue-to-PR flow),
 `bundling-context` (including Multi-Persona Fan-Out mode for parallel adversarial plan review),
 `checking-links`, `enforcing-coding-conventions`, `managing-adrs`, `managing-symlinks` (the only
 sanctioned way to create symlinks in this repo), `managing-huggingface-assets`, `syncing-repos`
 (manifest-driven multi-repo git sync and APM install), `colab-gpu-offload` (governed GPU
-offload to Google Colab (headless CLI, with `colab-mcp` as fallback)), and
-`fine-tuning-language-models` (chat JSONL validation, LoRA training, evaluation payloads and packaging). The
+offload to Google Colab (headless CLI, with `colab-mcp` as fallback)),
+`fine-tuning-language-models` (chat JSONL validation, LoRA training, evaluation payloads and packaging), and
+`managing-keychain-secrets` (keeps shell keys in macOS Keychain, with a cross-platform reference). The
 `dependency-management` rule (pip-compile `requirements.in → requirements.txt`, no manual
 `pip install`) now ships from dev-utils; the former dependency-management plugin is retired.
 
