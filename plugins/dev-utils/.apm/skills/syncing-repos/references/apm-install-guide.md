@@ -1,5 +1,11 @@
 # APM Install Guide for Synced Repos
 
+## Contents
+
+- [Install rules and patterns](#install-rules-and-patterns) • [Install one plugin](#install-one-plugin) • [Clean install (global)](#clean-install-global) • [Sync state](#sync-state-per-plugin-install-tracking)
+
+## Install rules and patterns
+
 **Manifest authority:** `~/.config/syncing-repos/repos-manifest.json` controls which repos have `"apm_install": true`, their `"apm_scope"` (`"global"` vs `"local"`), and `"apm_targets"`. Remind the user of this file location when starting an install or cleanup pass.
 
 > **Non-APM repos & users:** Not every repo or user uses APM. If `apm` is not installed on `PATH` or a repo has `"apm_install": false` (no `apm.yml`), skip APM steps cleanly and treat it as a standard git-only repo.
@@ -44,6 +50,36 @@ When a repo in `~/.config/syncing-repos/repos-manifest.json` has `"apm_install":
    - After editing or adding skills in any `apm_install: true` repo: commit on a branch → PR → merge → `git checkout main && git pull --ff-only` → re-run `apm install` per `apm_scope` and `apm_targets`.
    - If the repo restructured, renamed, or removed skills/hooks, review stale skill/hook entries and confirm any prune operation per [cleanup-guide.md](cleanup-guide.md).
    - When syncing an `apm_install: true` repo, check whether its `AGENTS.md` and `INSTALL.md` document this cycle and the repo's `apm_scope` / `apm_targets`; if missing or outdated, recommend those updates to the user.
+
+## Install one plugin
+
+Use this when the user names one plugin. Do not sync or reinstall the rest. If the repo has an `INSTALL.md`, its commands win.
+
+1. Bring the clone up to date: `git checkout main && git pull --ff-only origin main`.
+2. Check how it is installed now: `apm deps list --global`, and its exact entry in `~/.apm/apm.yml`. Reuse that source, path style and scope. The same plugin from both GitHub and a clone, or both global and local, is installed twice.
+3. Install it:
+
+   | Case | Command |
+   |---|---|
+   | macOS / Linux, from a clone | `apm install "$REPO_PATH/plugins/<plugin>" --global --target claude,copilot,agy,codex --force` |
+   | Windows, from a clone | `apm install "$RepoPath\plugins\<plugin>" --global --target claude,copilot,agy,codex --force --parallel-downloads 0` |
+   | No clone, from GitHub | `apm install <owner>/<repo>/plugins/<plugin> --global --target claude,copilot,agy,codex` |
+   | From GitHub, pinned | `apm install "<owner>/<repo>/plugins/<plugin>#<tag-or-commit>" --global --target claude,copilot,agy,codex` |
+   | One project only | From the project root: `apm install <path-to-clone>/plugins/<plugin> --target claude,copilot,agy,codex` |
+   | Several plugins | List every absolute path in **one** command |
+   | Only some skills of a plugin | `packaging-with-apm`: `apm_consumer.py install --plugins <plugin> --checkout <clone> --global --skill <skill>` |
+   | Preview | Add `--dry-run` |
+
+   A global install from a clone needs an **absolute** path. For GitHub use the `owner/repo/plugins/<plugin>` shorthand, not an `https://` URL with extra path parts.
+4. Check it: `apm deps list --global` shows the new version, and the installed skill folder matches the source (`diff -r`).
+5. Record it, so the next sync does not repeat it. Repo and plugin are **two separate words**, not `repo/plugin`:
+
+   ```bash
+   python3 scripts/sync_state.py refresh --repo <repo>
+   python3 scripts/sync_state.py mark-installed <repo> <plugin>
+   ```
+
+To remove one plugin: `apm uninstall <entry exactly as in apm.yml> --global`.
 
 ## Clean install (global)
 

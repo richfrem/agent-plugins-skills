@@ -170,7 +170,7 @@ sanctioned way to create symlinks in this repo), `managing-huggingface-assets`, 
 (manifest-driven multi-repo git sync and APM install), `colab-gpu-offload` (governed GPU
 offload to Google Colab (headless CLI, with `colab-mcp` as fallback)),
 `fine-tuning-language-models` (chat JSONL validation, LoRA training, evaluation payloads and packaging), and
-`managing-keychain-secrets` (keeps shell keys in macOS Keychain, with a cross-platform reference). The
+`managing-keychain-secrets` (keeps shell keys in macOS Keychain, or Windows encrypted storage for PowerShell and WSL). The
 `dependency-management` rule (pip-compile `requirements.in → requirements.txt`, no manual
 `pip install`) now ships from dev-utils; the former dependency-management plugin is retired.
 

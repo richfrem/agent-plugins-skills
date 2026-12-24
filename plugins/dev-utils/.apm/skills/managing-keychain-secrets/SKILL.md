@@ -2,11 +2,10 @@
 name: managing-keychain-secrets
 plugin: dev-utils
 description: >
-  Moves plain-text API keys, tokens and passwords out of ~/.zshrc into the macOS login
-  Keychain, one tested step at a time, so programs still read the same environment
-  variables. Use when keys are exported in a shell startup file, when adding, checking or
-  restoring a Keychain-backed key, or when asking for the Windows, WSL or Linux
-  equivalent. Not for HuggingFace transfers, CI secrets, cloud key vaults or .env files.
+  Moves plain-text API keys, tokens and passwords out of ~/.zshrc, ~/.bashrc or a
+  PowerShell profile into macOS Keychain or Windows encrypted storage (including WSL), one
+  tested step at a time, so programs still read the same environment variables. Use when keys are exported in a shell startup file, when adding, checking or
+  restoring a Keychain-backed key, or when asking for the Linux equivalent. Not for HuggingFace transfers, CI secrets, cloud key vaults or .env files.
 allowed-tools: Bash, Read, Write
 ---
 
@@ -25,11 +24,11 @@ The key moves to Keychain; one lookup line in `~/.zshrc` loads it into the same 
 3. **Ask before each deletion.** Delete a key, line, Keychain entry or backup only after a clear yes for that exact item. An unclear answer is a no.
 4. **One key at a time.** Test the program that uses a key before switching the next.
 5. **State the limit.** This removes plain text from the file. Programs started from the terminal still receive the keys, and other programs running as the owner may be able to ask Keychain for them.
-6. The script is for macOS and zsh only. For other systems use [platforms.md](references/platforms.md).
+6. **Pick the script for the system.** macOS and WSL: `keychain_secrets.py`. Windows: `keychain-secrets.ps1`, same commands. Read [platforms.md](references/platforms.md) first on anything but macOS; those versions are not yet confirmed on a real Windows PC, so `selftest` must pass there.
 
 ## Quick start
 
-Python 3.9+, standard library only.
+macOS and WSL (Python 3.9+, standard library only). For Windows see [platforms.md](references/platforms.md#windows).
 
 ```bash
 python3 scripts/keychain_secrets.py selftest                # fake keys, temporary file

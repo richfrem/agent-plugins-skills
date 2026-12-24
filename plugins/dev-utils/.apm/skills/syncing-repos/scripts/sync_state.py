@@ -288,6 +288,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.command == "mark-installed":
         if not a.names:
             ap.error("mark-installed needs REPO [PLUGIN ...]")
+        if a.names[0] not in state["repos"]:
+            ap.error(f"unknown repo '{a.names[0]}'; give REPO and PLUGIN as separate words")
         print(f"marked {mark_installed(state, a.names[0], a.names[1:])} plugin(s) installed")
         atomic_write(a.state, state)
     elif a.command == "baseline":

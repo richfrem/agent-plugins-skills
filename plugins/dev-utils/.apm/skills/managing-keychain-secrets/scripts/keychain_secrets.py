@@ -4,8 +4,10 @@ keychain_secrets.py
 =====================================
 
 Purpose:
-    Move plain-text `export NAME="value"` keys from ~/.zshrc into the macOS login
-    Keychain, one verified step at a time. Secret values are never printed.
+    Move plain-text `export NAME="value"` keys from a shell startup file into the macOS
+    login Keychain, one verified step at a time. Inside WSL the same commands use Windows
+    encryption instead (wsl_store.py). Secret values are never printed.
+    For Windows PowerShell use keychain-secrets.ps1.
 
 Usage Examples:
     python3 scripts/keychain_secrets.py selftest
@@ -26,12 +28,12 @@ CLI Arguments:
     remove NAME --from file|keychain|both
                     Delete the line, the entry, or both, after typing the name.
     selftest        Full cycle with fake keys in a temporary file. Cleans up after itself.
-    --file PATH     Shell startup file (default: ~/.zshrc).
+    --file PATH     Shell startup file (default: ~/.zshrc; in WSL with bash, ~/.bashrc).
 
 Key Input Dependencies:
     - ~/.zshrc, or the file given with --file
     - USER environment variable
-    - macOS commands: /usr/bin/security, /bin/zsh
+    - macOS: /usr/bin/security, /bin/zsh. WSL: powershell.exe, and bash or zsh
 
 Output:
     One line per key: status and name. Exit 0 on success, 1 on a problem, 2 on bad usage.
@@ -60,8 +62,12 @@ import tempfile
 from pathlib import Path
 from typing import NamedTuple, Optional
 
+import wsl_store
+
 SECURITY = "/usr/bin/security"
-ZSH = "/bin/zsh"
+WSL = wsl_store.is_wsl()
+SHELL = "/bin/bash" if WSL and not os.environ.get("SHELL", "").endswith("zsh") else "/bin/zsh"
+STARTUP_FILE = ".bashrc" if SHELL.endswith("bash") else ".zshrc"
 SHELL_TIMEOUT = 30
 MAX_LENGTH = 1500  # `security -i` reads limited line lengths; the hex form doubles the size.
 SECRET_NAME = re.compile(r"(^|_)(TOKEN|KEY|SECRET|PASSWORD|PASSWD|CREDENTIALS?)(_|$)")
@@ -102,6 +108,8 @@ def account() -> str:
 # Read one secret.
 def keychain_get(name: str) -> Optional[str]:
     """Return the stored value, or None when it is missing or unreadable."""
+    if WSL:
+        return wsl_store.get(name)
     result = subprocess.run([SECURITY, "find-generic-password", "-a", account(), "-s", name, "-w"],
                             capture_output=True, text=True)
     return result.stdout[:-1] if result.returncode == 0 else None
@@ -110,6 +118,8 @@ def keychain_get(name: str) -> Optional[str]:
 # Attributes only: without -d, dump-keychain does not read any stored value.
 def keychain_names() -> list[str]:
     """Return this user's Keychain entry names that look like secret variables."""
+    if WSL:
+        return wsl_store.names()
     result = subprocess.run([SECURITY, "dump-keychain"], capture_output=True, text=True, errors="replace")
     names = set()
     for block in result.stdout.split("keychain: ")[1:]:
@@ -124,6 +134,8 @@ def keychain_add(name: str, value: str, replace: bool = False) -> bool:
     """Store a value and confirm it reads back. Overwrites only when `replace` is True."""
     if len(value) > MAX_LENGTH:
         return False
+    if WSL:
+        return wsl_store.put(name, value, replace)
     flag = "-U " if replace else ""
     command = f'add-generic-password {flag}-a "{account()}" -s "{name}" -X {value.encode().hex()}\n'
     subprocess.run([SECURITY, "-i"], input=command, capture_output=True, text=True)
@@ -133,12 +145,16 @@ def keychain_add(name: str, value: str, replace: bool = False) -> bool:
 # Callers must have the owner's confirmation, except selftest with its own fake entries.
 def keychain_delete(name: str) -> None:
     """Delete one entry."""
+    if WSL:
+        return wsl_store.delete(name)
     subprocess.run([SECURITY, "delete-generic-password", "-a", account(), "-s", name], capture_output=True)
 
 
 # The new form of the line.
 def lookup_line(name: str, prefix: str = "export ", suffix: str = "") -> str:
     """Return an export line that reads the value from Keychain."""
+    if WSL:
+        return wsl_store.lookup_line(name, prefix, suffix)
     return f'{prefix}{name}="$(security find-generic-password -a "$USER" -s "{name}" -w)"{suffix}'
 
 
@@ -210,12 +226,15 @@ def replace_line(path: Path, index: int, new_line: str) -> str:
 
 # Start clean, so a value inherited from this terminal cannot hide a failure.
 def shell_value(path: Path, name: str) -> Optional[str]:
-    """Return what a program sees after a new zsh loads the file, or None."""
+    """Return what a program sees after a new shell loads the file, or None."""
     env = {k: os.environ[k] for k in ("HOME", "USER") if k in os.environ}
     env.update(PATH="/usr/bin:/bin:/usr/sbin:/sbin", TERM="xterm")
-    script = 'source "$1" >/dev/null 2>&1; print -r -- "@@VALUE"; /usr/bin/printenv "$2"'
+    if WSL:  # Windows programs are found through PATH and the WSL variables.
+        env.update({k: v for k, v in os.environ.items() if k == "PATH" or k.startswith("WSL")})
+    script = 'source "$1" >/dev/null 2>&1; printf "@@VALUE\\n"; /usr/bin/printenv "$2"'
+    options = ["--norc", "--noprofile", "-ic"] if SHELL.endswith("bash") else ["-fic"]
     try:
-        result = subprocess.run([ZSH, "-fic", script, "zsh", str(path), name], env=env,
+        result = subprocess.run([SHELL, *options, script, "shell", str(path), name], env=env,
                                 stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                 timeout=SHELL_TIMEOUT)
     except subprocess.TimeoutExpired:
@@ -472,8 +491,8 @@ def cmd_selftest() -> int:
 # Command line.
 def main(argv: Optional[list[str]] = None) -> int:
     """Parse arguments and run one command."""
-    parser = argparse.ArgumentParser(description="Move keys from a zsh startup file into macOS Keychain.")
-    parser.add_argument("--file", type=Path, default=Path.home() / ".zshrc")
+    parser = argparse.ArgumentParser(description="Move keys from a shell startup file into macOS Keychain, or Windows encryption in WSL.")
+    parser.add_argument("--file", type=Path, default=Path.home() / STARTUP_FILE)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("list")
     commands.add_parser("selftest")
@@ -490,8 +509,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         parser.error("give variable names only, never values")
     if args.command == "copy" and bool(args.names) == args.all:
         parser.error("copy needs key names, or --all")
-    if sys.platform != "darwin":
-        print("ERROR: this script is for macOS. See references/platforms.md.", file=sys.stderr)
+    if sys.platform != "darwin" and not WSL:
+        print("ERROR: this script is for macOS and WSL. See references/platforms.md.", file=sys.stderr)
         return 2
     if args.command == "selftest":
         return cmd_selftest()

@@ -24,6 +24,8 @@ Keeps a curated manifest of local git repositories up to date (`git checkout mai
 
 Use `list` to inspect the manifest, `sync` for the guided menu, or name one repository to target its configured branch.
 
+To reinstall one plugin only, follow [Install one plugin](references/apm-install-guide.md#install-one-plugin).
+
 ## Constraints
 
 1. **Fast-forward only**: NEVER force-pull, rebase, or merge during sync; use `git pull --ff-only origin <branch>` and stop on dirty working trees or diverged branches.
@@ -36,6 +38,7 @@ Use `list` to inspect the manifest, `sync` for the guided menu, or name one repo
 | Mode | Use when | Action |
 |---|---|---|
 | `sync` | Refresh all (or one) managed repos | Checkout `main`, `pull --ff-only`, and run APM install if `apm_install: true` |
+| `plugin` | Install or reinstall one plugin | Follow [Install one plugin](references/apm-install-guide.md#install-one-plugin); no full sync |
 | `add` | Register a new local repo | Append entry to `~/.config/syncing-repos/repos-manifest.json` with `name`, `github_url`, `path`, `branch`, `apm_install` |
 | `remove` | Stop managing a repo | Remove matching entries from `~/.config/syncing-repos/repos-manifest.json`, and ask before deleting local clones on disk |
 | `list` | Show managed repos | Run `python scripts/show_manifest.py` to render `~/.config/syncing-repos/repos-manifest.json` as a table (sync-only vs APM, global vs local scope, targets) |
