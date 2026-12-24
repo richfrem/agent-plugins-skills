@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "destination": "local",
+  "classification": "internal",
+  "approved_by": "Forms team",
+  "system": "Answer only from the evidence. Cite it, state versions, and say when it is not enough.",
+  "split": {
+    "by": "source",
+    "eval_fraction": 0.25,
+    "seed": "1"
+  },
+  "examples": [
+    {
+      "id": "signature-v2",
+      "kind": "grounded",
+      "question": "Does Form V2 need a signature before it is submitted?",
+      "answer": "Yes. Form V2 needs a signature before it moves to submitted [1].",
+      "claims": [
+        "ASN-V2-POLICY"
+      ],
+      "classification": "internal",
+      "generated_by": "human",
+      "review": {
+        "outcome": "validated",
+        "by": "domain-owner",
+        "on": "2026-12-06",
+        "digest": "2de18b2127018ad720c74a160bb73fa00d951369736d1aece111438493675a15"
+      }
+    },
+    {
+      "id": "signature-v1-disputed",
+      "kind": "qualified",
+      "question": "Does Form V1 need a signature?",
+      "answer": "The sources disagree. Procedure v3 requires a verified signature for Form V1 submissions received after 2025-01-01 [1]. The 2024.1 training deck says Form V1 does not need one [2].",
+      "claims": [
+        "ASN-V1-POLICY",
+        "ASN-V1-TRAINING"
+      ],
+      "classification": "internal",
+      "generated_by": "human",
+      "review": {
+        "outcome": "validated",
+        "by": "domain-owner",
+        "on": "2026-12-06",
+        "digest": "96df1f50af735d80e7066a647b441188f18e2f7f7f82f459b9a32ca03c1f03dd"
+      }
+    },
+    {
+      "id": "submit-endpoint",
+      "kind": "grounded",
+      "question": "Which request field must a form submission include?",
+      "answer": "The body must include the boolean signature_present, according to API contract 1.2.0 [1].",
+      "claims": [
+        "ASN-OPENAPI-DECLARES"
+      ],
+      "classification": "internal",
+      "generated_by": "llm",
+      "review": {
+        "outcome": "validated",
+        "by": "domain-owner",
+        "on": "2026-12-06",
+        "digest": "61341e6d3bb016a5601d95f9064caa893e0e219a1791fcd106ead79499fe3f1d"
+      }
+    },
+    {
+      "id": "signature-storage-retention",
+      "kind": "abstention",
+      "question": "How long is the signature flag kept?",
+      "answer": "The evidence does not say. It only shows that the signature_present column was added with a default of FALSE [1].",
+      "claims": [
+        "ASN-DB-SUPPLIES"
+      ],
+      "classification": "internal",
+      "generated_by": "human",
+      "review": {
+        "outcome": "validated",
+        "by": "domain-owner",
+        "on": "2026-12-06",
+        "digest": "a7376f9269c8953c790a821d2974ab17dde4663aa6cbb8a2616ffcc3fa254d39"
+      }
+    }
+  ]
+}

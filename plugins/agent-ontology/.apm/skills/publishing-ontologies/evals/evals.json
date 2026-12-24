@@ -30,5 +30,13 @@
   {
     "query": "Create a new area from these manuals.",
     "should_trigger": false
+  },
+  {
+    "query": "Export the approved examples from this ontology as training JSONL.",
+    "should_trigger": true
+  },
+  {
+    "query": "Train a LoRA adapter on this JSONL file.",
+    "should_trigger": false
   }
 ]
