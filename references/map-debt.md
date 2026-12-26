@@ -2,6 +2,11 @@
 
 Persistent tracking of architectural friction, structural anomalies, and unclosed loops across sessions.
 
+## DEBT-20261225-BUNDLING-MANIFEST (RESOLVED)
+
+- Status: RESOLVED
+- The bundling-context skill never showed a manifest, and its command only worked from the skill folder while manifest paths are read from the current folder. A small local model guessed the format and wrote to `/tmp`. The quick start now shows an example, which a test builds.
+
 ## DEBT-20261222-ONTOLOGY-PLUGIN (RESOLVED)
 
 - Status: RESOLVED

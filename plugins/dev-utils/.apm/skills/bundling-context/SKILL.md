@@ -26,11 +26,27 @@ Compiles codebase files, documentation, and persona prompts into portable payloa
 
 ## Quick start
 
-Generate a Markdown bundle from a file manifest:
+1. Stay in the root folder of the project you are bundling. Manifest paths are read from the folder you run in.
+2. Create the output folder with `mkdir -p temp/bundles`. This is `temp/` inside the project, never `/tmp`.
+3. Write `temp/bundles/file-manifest.json`. Use these exact keys; a folder path includes everything in it:
+
+```json
+{
+  "title": "Project overview",
+  "files": [
+    {"path": "README.md", "note": "Start here"},
+    {"path": "docs/"}
+  ]
+}
+```
+
+4. Build the bundle. Replace `<skill-folder>` with the full path of the folder holding this `SKILL.md`:
 
 ```bash
-python3 scripts/bundle.py --manifest temp/bundles/file-manifest.json --bundle temp/bundles/payload.md
+python3 <skill-folder>/scripts/bundle.py --manifest temp/bundles/file-manifest.json --bundle temp/bundles/payload.md
 ```
+
+All manifest fields are in [file-manifest-schema.json](assets/resources/file-manifest-schema.json).
 
 ### Default Safeguards & CLI Overrides
 - **Noise & generated-file exclusions:** Directory walks skip lockfiles (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `Cargo.lock`, `poetry.lock`), minified/bundle assets (`*.min.js`, `*.min.css`, `*.bundle.*`), and `vendor/` / `third_party/` dirs by default. Override with `--include-generated` (`--no-default-excludes`).
