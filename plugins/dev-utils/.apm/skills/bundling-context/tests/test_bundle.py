@@ -16,9 +16,11 @@ Index:
     test_per_file_token_cap_skips       verifies oversized files are skipped with index note
     test_base64_strip_and_skip_modes    verifies inline stripping and skip mode
     test_high_signal_ordering           verifies SKILL.md -> references -> evals -> scripts -> tests -> assets
+    test_skill_manifest_example_works   verifies the example manifest in SKILL.md builds a bundle
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -142,3 +144,24 @@ def test_high_signal_ordering(tmp_path: Path, monkeypatch) -> None:
         text.index("## File: `skill/assets/tpl.yaml`"),
     ]
     assert order == sorted(order)
+
+
+def test_skill_manifest_example_works(tmp_path: Path, monkeypatch) -> None:
+    """The example manifest shown in SKILL.md bundles both a file and a folder."""
+    skill_text = (SCRIPTS_DIR.parent / "SKILL.md").read_text(encoding="utf-8")
+    example = re.search(r"```json\n(.*?)```", skill_text, re.DOTALL)
+    assert example, "SKILL.md must show an example manifest"
+
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "README.md").write_text("readme body\n", encoding="utf-8")
+    (tmp_path / "docs" / "guide.md").write_text("guide body\n", encoding="utf-8")
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(example.group(1), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    output = tmp_path / "bundle.md"
+    bundle.bundle_files(manifest_path, output)
+
+    text = output.read_text(encoding="utf-8")
+    assert "readme body" in text
+    assert "guide body" in text
