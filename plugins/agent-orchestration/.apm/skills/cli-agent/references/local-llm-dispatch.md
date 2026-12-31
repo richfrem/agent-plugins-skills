@@ -59,10 +59,11 @@ llama-server \
   --model ~/models/audit/qwen4-cyber/Qwen4-35B-A3B-Cyber-Q4_K_M-00001-of-00002.gguf \
   --host 127.0.0.1 --port 8090 --api-key-file "$KEYDIR/key" \
   --no-webui --offline --jinja --flash-attn on \
-  -ctk q8_0 -ctv q8_0 -ngl 99 -c 65536 --parallel 1
+  -ctk q4_0 -ctv q4_0 -ngl 99 -c 131072 --parallel 1
 ```
+*(Using `q4_0` KV cache at `-c 131072` keeps roughly the same ~1.5–2 GB KV footprint as `q8_0` at `65536`, avoiding swap pressure when containers run alongside `llama-server`.)*
 
-2. **Isolate `CODEX_HOME`** so Codex does not fall back to `~/.codex/auth.json` (ChatGPT account error: *"model is not supported when using Codex with a ChatGPT account"*):
+2. **Isolate `CODEX_HOME` and declare the context window** so Codex does not fall back to `~/.codex/auth.json` (ChatGPT account error: *"model is not supported when using Codex with a ChatGPT account"*) and auto-compacts before hitting `context_limit`:
 
 ```bash
 CODEX_DIR="$HOME/.cache/local-audit-model/codex-home"
@@ -70,6 +71,8 @@ mkdir -p "$CODEX_DIR"
 cat > "$CODEX_DIR/config.toml" <<'TOML'
 model = "qwen4-cyber"
 model_provider = "local_llama"
+model_context_window = 131072
+model_auto_compact_token_limit = 100000
 
 [model_providers.local_llama]
 name = "Local llama-server"
@@ -84,6 +87,13 @@ TOML
 ```bash
 cd /path/to/workspace
 ./run-codex.sh "Follow the instructions and rules in prompts/01-task.md exactly. Stay strictly read-only, mask all credentials, and write the report to results/01-result.md."
+```
+
+For **non-interactive / orchestrated runs** (`codex exec`) inside a workspace that is not a git repository (such as an external audit folder), add `--skip-git-repo-check`:
+
+```bash
+CODEX_HOME="$CODEX_DIR" LOCAL_AUDIT_KEY="$(cat "$HOME/.cache/local-audit-model/key")" \
+codex exec --skip-git-repo-check -C /path/to/workspace -s workspace-write "<bounded read-only prompt>"
 ```
 
 - Always scope to **one task per fresh session** (`-C <workspace>` avoids sandbox write-outside-workspace retries that exhaust context).
