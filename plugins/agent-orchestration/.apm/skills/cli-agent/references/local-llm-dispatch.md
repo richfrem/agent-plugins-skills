@@ -43,3 +43,48 @@ cat /tmp/test.md
 ```bash
 python3 scripts/run_agent.py <personas>/refactor-expert.md target.py review.md "List top 3 issues concisely." --cli llama
 ```
+
+## Pairing Codex CLI with Local `llama-server` (Interactive / Workspace-Write)
+
+When you want Codex CLI's tool loop (`-s workspace-write -a on-request`) backed by a local `llama-server` instead of cloud OpenAI auth:
+
+1. **Start `llama-server` on `127.0.0.1`** with a single large context slot (`--parallel 1`, Q8 KV cache) and **omit `--reasoning off`** (Codex sends `reasoning_effort=low`, which clashes with `--reasoning off` in Qwen's Jinja template and triggers HTTP 500):
+
+```bash
+KEYDIR="$HOME/.cache/local-audit-model"
+mkdir -p "$KEYDIR" && chmod 700 "$KEYDIR"
+[ -f "$KEYDIR/key" ] || (umask 077; openssl rand -hex 32 > "$KEYDIR/key")
+
+llama-server \
+  --model ~/models/audit/qwen4-cyber/Qwen4-35B-A3B-Cyber-Q4_K_M-00001-of-00002.gguf \
+  --host 127.0.0.1 --port 8090 --api-key-file "$KEYDIR/key" \
+  --no-webui --offline --jinja --flash-attn on \
+  -ctk q8_0 -ctv q8_0 -ngl 99 -c 65536 --parallel 1
+```
+
+2. **Isolate `CODEX_HOME`** so Codex does not fall back to `~/.codex/auth.json` (ChatGPT account error: *"model is not supported when using Codex with a ChatGPT account"*):
+
+```bash
+CODEX_DIR="$HOME/.cache/local-audit-model/codex-home"
+mkdir -p "$CODEX_DIR"
+cat > "$CODEX_DIR/config.toml" <<'TOML'
+model = "qwen4-cyber"
+model_provider = "local_llama"
+
+[model_providers.local_llama]
+name = "Local llama-server"
+base_url = "http://127.0.0.1:8090/v1"
+env_key = "LOCAL_AUDIT_KEY"
+requires_openai_auth = false
+TOML
+```
+
+3. **Use a thin `./run-codex.sh` wrapper** in the target workspace (`exec codex -C "$(cd "$(dirname "$0")" && pwd)" -s workspace-write -a on-request "$@"`). Because `codex` accepts `[PROMPT]` directly, you can launch a clean, workspace-scoped session per task in one command and append inline hints without editing the prompt file:
+
+```bash
+cd /path/to/workspace
+./run-codex.sh "Follow the instructions and rules in prompts/01-task.md exactly. Stay strictly read-only, mask all credentials, and write the report to results/01-result.md."
+```
+
+- Always scope to **one task per fresh session** (`-C <workspace>` avoids sandbox write-outside-workspace retries that exhaust context).
+- Review every command before approving (`-a on-request`); never point this mode at production environments.
