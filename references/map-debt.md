@@ -2,6 +2,11 @@
 
 Persistent tracking of architectural friction, structural anomalies, and unclosed loops across sessions.
 
+## DEBT-20261231-LOCAL-CODEX-CONTEXT-AND-EXEC (RESOLVED)
+
+- Status: RESOLVED
+- Local `codex` + `llama-server` runs hit `context_limit` at 64K because custom `CODEX_HOME/config.toml` omitted `model_context_window` / `model_auto_compact_token_limit`, and headless `codex exec` in non-git audit folders failed without `--skip-git-repo-check`. Updated `cli-agent/references/local-llm-dispatch.md` with `-ctk q4_0 -ctv q4_0 -c 131072` (128K in the same KV RAM footprint), auto-compaction config keys, and `--skip-git-repo-check`.
+
 ## DEBT-20261230-LOCAL-CODEX-LLAMA-DISPATCH (RESOLVED)
 
 - Status: RESOLVED
