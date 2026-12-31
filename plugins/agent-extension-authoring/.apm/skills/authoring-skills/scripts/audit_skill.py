@@ -23,6 +23,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import unquote, urlsplit
 
+# A script in command position: after an interpreter, or first on its line.
+COMMAND = re.compile(
+    r"""(?:^\s*(?:\$\s+)?|\b(?:python3?|bash|sh|zsh|node|uv\s+run|sudo)\s+(?:-\w+\s+)*)["']?(?P<prefix>[^\s"'`]*?)(?P<path>(?:scripts|tests)/[\w./-]+\.(?:py|sh|js|mjs|ts|rb|ps1))\b"""
+)
+DEPENDENCIES = "references/external-dependencies.json"
 CONTRACT_PATH = Path(__file__).absolute().parent.parent / "references/skill-authoring-contract.json"
 
 
@@ -206,6 +211,68 @@ def check_document(res: SkillAuditResult, path: Path, content: str) -> set:
     return targets
 
 
+def commands_in(content: str) -> list:
+    """Extract scripts used as commands, from fenced blocks and inline code.
+
+    Returns (line, prefix, path). An empty prefix means the path starts at the skill root.
+    Placeholders such as scripts/<name>.py never match, so examples are left alone.
+    """
+    found, fenced = [], False
+    for number, line in enumerate(content.splitlines(), 1):
+        if re.match(r"^\s*(?:`{3,}|~{3,})", line):
+            fenced = not fenced
+            continue
+        for text in [line] if fenced else re.findall(r"`([^`\n]+)`", line):
+            found += [(number, m["prefix"].removeprefix("./"), m["path"]) for m in COMMAND.finditer(text)]
+    return list(dict.fromkeys(found))
+
+
+def load_dependencies(res: SkillAuditResult) -> Dict[str, list]:
+    """Read the scripts a skill declares it needs from an application, by application name."""
+    path = res.skill_dir / DEPENDENCIES
+    if not path.is_file():
+        return {}
+    try:
+        declared = {}
+        for entry in json.loads(path.read_text(encoding="utf-8"))["applications"]:
+            name, locate, scripts = entry["name"], entry["locate"], entry["scripts"]
+            if not all(isinstance(x, str) and x.strip() for x in (name, locate, *scripts)) or not isinstance(scripts, list) or not scripts:
+                raise ValueError("each application needs a name, how to locate it, and a list of scripts")
+            if any(Path(s).is_absolute() or ".." in Path(s).parts for s in scripts):
+                raise ValueError("script paths must be relative to the application's folder")
+            declared[name] = scripts
+        return declared
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        res.add("dependencies.malformed", f"{DEPENDENCIES} is malformed: {error}", path)
+        return {}
+
+
+def check_commands(res: SkillAuditResult, documents: list, applications: Dict[str, Path]) -> None:
+    """Check that each command's script is in the skill, or declared as an application's.
+
+    A missing script that is declared is not a defect of the skill. Given the application's
+    folder, the declared script must exist there. Without it, the result says it is unverified.
+    """
+    declared = load_dependencies(res)
+    owners = {script: name for name, scripts in declared.items() for script in scripts}
+    used = set()
+    for document in documents:
+        for line, prefix, path in commands_in(document.read_text(encoding="utf-8")):
+            if path in owners and (prefix or not (res.skill_dir / path).is_file()):
+                used.add(path)
+            elif not prefix and not (res.skill_dir / path).is_file():
+                res.add("commands.missing-script", f"Command uses a script that isn't in the skill: {path}. Add it, or declare the application that owns it in {DEPENDENCIES}", document, line)
+    for path in sorted(set(owners) - used):
+        res.add("dependencies.unused", f"Declared application script is never used in a command: {path}", res.skill_dir / DEPENDENCIES)
+    for path in sorted(owners):
+        root = applications.get(owners[path])
+        if root and not (root / path).is_file():
+            res.add("dependencies.missing-script", f"{owners[path]} has no {path}", res.skill_dir / DEPENDENCIES)
+    if declared:
+        res.metrics["external_dependencies"] = {
+            name: {"scripts": sorted(scripts), "verified": name in applications} for name, scripts in declared.items()}
+
+
 def check_evals(res: SkillAuditResult) -> None:
     """Validate routing and task-success contracts separately, without inference."""
     for filename, rule in (("evals.json", "evals.routing"), ("task-success.json", "evals.task-success")):
@@ -315,7 +382,8 @@ def _manifest_copy_dsts(manifest: str) -> frozenset:
 
 
 def audit_skill(skill_path: Path | str, plugin_root: Optional[Path | str] = None,
-                fix: bool = False, mode: str = "source", profile: str = "repository") -> SkillAuditResult:
+                fix: bool = False, mode: str = "source", profile: str = "repository",
+                applications: Optional[Dict[str, Path]] = None) -> SkillAuditResult:
     """Audit one skill with explicit representation; never modify its files."""
     skill = Path(skill_path).absolute()
     res = SkillAuditResult(skill.name, skill, mode=mode, profile=profile)
@@ -359,6 +427,7 @@ def audit_skill(skill_path: Path | str, plugin_root: Optional[Path | str] = None
     check_evals(res)
     check_canonical_headings(res, path, content)
     direct = check_document(res, path, content)
+    check_commands(res, [path, *sorted(d for d in direct if d != path and d.is_file() and d.is_relative_to(skill))], applications or {})
     for reference in sorted(direct):
         if reference == path or reference.suffix != ".md":
             continue
@@ -498,12 +567,20 @@ def main() -> int:
     parser.add_argument("--legacy-json", action="store_true", help="Repository list compatibility")
     parser.add_argument("--mode", choices=("source", "installed"), default="source")
     parser.add_argument("--profile", choices=("repository", "anthropic"), default="repository")
+    parser.add_argument("--application", action="append", default=[], metavar="NAME=FOLDER",
+                        help="Also check a declared application's scripts in its folder. Repeat for more")
     parser.add_argument("--strict", action="store_true", help="Fail if any warnings are detected")
     args = parser.parse_args()
     if args.fix:
         parser.error("--fix is disabled for read-only rollout; no automatic inference or mutations")
     if not args.skill_path:
         parser.error("Explicit skill or repository path is required")
+    applications = {}
+    for given in args.application:
+        name, _, folder = given.partition("=")
+        if not name or not Path(folder).is_dir() or not folder:
+            parser.error(f"--application needs NAME=FOLDER, with a folder that exists: {given}")
+        applications[name] = Path(folder).absolute()
     root = Path(args.skill_path).absolute()
     try:
         if args.all:
@@ -518,7 +595,7 @@ def main() -> int:
         failures = []
         for skill in skills:
             try:
-                result = audit_skill(skill, args.plugin_root, mode=args.mode, profile=args.profile)
+                result = audit_skill(skill, args.plugin_root, mode=args.mode, profile=args.profile, applications=applications)
                 result.aliases = aliases.get(skill, [])
                 results.append(result.to_dict())
             except (OSError, ValueError, UnicodeError) as error:
@@ -537,6 +614,9 @@ def main() -> int:
                 print(f"{'PASS' if result['passed'] else 'FAIL'} {result['canonical_path']}")
                 for finding in result["findings"]:
                     print(f"  {finding['severity']} {finding['rule_id']}: {finding['message']}")
+                for name, found in result["metrics"].get("external_dependencies", {}).items():
+                    state = "verified" if found["verified"] else "NOT VERIFIED, pass --application"
+                    print(f"  external application {name}: {len(found['scripts'])} scripts, {state}")
             for failure in failures:
                 print(f"SCAN FAILURE {failure}")
         return 2 if failures else 1 if any(not r["passed"] or (args.strict and r["warnings"]) for r in results) else 0

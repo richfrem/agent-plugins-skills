@@ -2,6 +2,11 @@
 
 Persistent tracking of architectural friction, structural anomalies, and unclosed loops across sessions.
 
+## DEBT-20261230-LOCAL-CODEX-LLAMA-DISPATCH (RESOLVED)
+
+- Status: RESOLVED
+- `cli-agent` documented Codex (cloud) and `llama-server` (stateless `--cli llama`) separately, omitting how to pair Codex CLI (`-s workspace-write -a on-request`) with a local `llama-server`: omitting `--reasoning off` (prevents Qwen Jinja HTTP 500 with `reasoning_effort=low`), isolating `CODEX_HOME` (`requires_openai_auth = false` so Codex never falls back to ChatGPT auth), and launching one-command bounded sessions via `./run-codex.sh "<prompt>"`. Documented in `local-llm-dispatch.md` with cross-link from `codex-cli-dispatch.md`, alongside outstanding `audit_skill.py` checks.
+
 ## DEBT-20261225-BUNDLING-MANIFEST (RESOLVED)
 
 - Status: RESOLVED

@@ -14,6 +14,7 @@ model, or a proportionate `--tier` when no model was supplied. Do not hardcode a
 old model as the universal default or infer support for every OpenAI endpoint.
 Authenticate through the method supported by the installed Codex configuration.
 Never print API keys, credentials or raw authentication output in a health check.
+To back Codex CLI with a local `llama-server` using an isolated `CODEX_HOME` (`requires_openai_auth = false`) and one-command `./run-codex.sh "<prompt>"` launcher, see [local-llm-dispatch.md](local-llm-dispatch.md#pairing-codex-cli-with-local-llama-server-interactive--workspace-write).
 
 ## Execution
 
