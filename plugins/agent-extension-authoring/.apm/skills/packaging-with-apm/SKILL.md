@@ -21,7 +21,7 @@ Packages agent extensions for [APM](https://github.com/microsoft/apm) without ch
 2. **Pin APM** (`apm-cli==0.33.0`, see `requirements-dev.in`) and pin every install to `#<tag>` or `#<commit-sha>`.
 3. **Compiled files are outputs.** Never edit a generated `AGENTS.md` or `GEMINI.md` when `.apm/` sources exist; change the source and recompile.
 4. **No overwrites** of an existing package directory without explicit confirmation.
-5. **Never edit deployed files** in harness folders; change the source and reinstall.
+5. **Never edit deployed files** in harness folders; change the source and reinstall. Deployed copies sit at another folder depth, so scripts must never find their project by counting parent folders. Test them from an installed copy, not only from the source.
 
 ## Modes
 

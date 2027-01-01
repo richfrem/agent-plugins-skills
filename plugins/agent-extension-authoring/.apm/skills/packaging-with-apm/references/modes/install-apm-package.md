@@ -7,6 +7,7 @@ Installs APM packages, including this repository's plugins, globally or into a p
 - [Critical Constraints](#critical-constraints)
 - [Quick start](#quick-start)
 - [Workflow](#workflow)
+- [A Project That Installs Its Own Plugin](#a-project-that-installs-its-own-plugin)
 - [Where Files Land](#where-files-land)
 - [Verification](#verification)
 - [References](#references)
@@ -15,7 +16,7 @@ Installs APM packages, including this repository's plugins, globally or into a p
 
 1. **Pin every install** to `#<tag>` or `#<commit-sha>`. `scripts/apm_consumer.py` refuses unpinned installs.
 2. **Never edit deployed files** in harness folders; change the source package and reinstall.
-3. **Commit `apm.yml` and `apm.lock.yaml` together** for project installs; use `apm install --frozen` in CI.
+3. **Commit `apm.yml` and `apm.lock.yaml` together** for project installs; use `apm install --frozen` in CI. The exception is [a project that installs its own plugin](#a-project-that-installs-its-own-plugin).
 4. **One installer per plugin**: do not install the same plugin with APM and the legacy `plugin-add` installer (duplicate skill names).
 5. **Scope Discipline (Global vs. Local)**:
    - **Global (`--global`)**: Install only universal developer and agent OS infrastructure (`agent-plugins-skills`). Never install domain-specific plugins globally, or non-domain projects will suffer context window pollution and false-positive tool routing.
@@ -41,6 +42,23 @@ Default targets are `claude,copilot,agy,codex`. Add `--skill <name>` (repeatable
 4. **Undo**: no backups are kept. Run `set-ref` with the previous ref, or check out the previous commit in the clone and install again; `apm uninstall` anything you added.
 5. **Slow installs or old content**: the `syncing-repos` skill has a clean install (`install_pending.py --clean`) that rebuilds the global APM state and removes old files APM deployed.
 6. **Remove**: `apm uninstall <package> [--global]`. It keeps untracked files and stops (keeping its records) if a user file sits inside a package's skill folder.
+
+## A Project That Installs Its Own Plugin
+
+A repository can hold a plugin in `plugins/<name>/` and install it for the assistants that work there. Checked with APM `0.40.1`.
+
+1. Add a root `apm.yml` with `targets:` and a relative path under `dependencies.apm`:
+
+   ```yaml
+   dependencies:
+     apm:
+     - ./plugins/<name>
+   ```
+2. Add the deployed folders and `apm_modules/` to `.gitignore`.
+3. **Consider leaving `apm.lock.yaml` out of Git, and say why in `.gitignore`.** It holds a hash of every deployed file, so each skill edit changes it, and a path in the same commit needs no pin. Commit it if the project also installs packages from elsewhere, or if CI runs `apm install --frozen`.
+4. Run `apm install`, and compare each installed skill with its source (`diff -r`).
+5. **Load every script from the installed copy.** A script that counts parent folders works in `plugins/<name>/.apm/skills/<skill>/` and fails in `.claude/skills/<skill>/`.
+6. Tell people in `AGENTS.md` to run `apm install` after a clone, a pull or a skill change, and to run tests, timers and services from the source, never from a copy.
 
 ## Where Files Land
 
