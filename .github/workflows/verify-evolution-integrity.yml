@@ -20,23 +20,26 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.13'
 
       - name: Install Pytest & Test Dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install pytest
+          python -m pip install -r plugins/agent-agentic-os/.apm/skills/running-control-plane/requirements-dev.txt
 
       - name: Run Evolution Guard Unit Tests
         run: |
-          pytest plugins/agent-agentic-os/.apm/skills/running-control-plane/tests/test_evolution_guards.py -v
+          python -m pytest plugins/agent-agentic-os/.apm/skills/running-control-plane/tests/test_evolution_guards.py -v
 
       - name: Check Map Debt & Evolution Compliance in PR Diff
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          # Check if PR touches core logic
-          CHANGED_SRC=$(git diff --name-only origin/"$BASE_REF"...HEAD | grep -E '^(plugins/|py_services/|src/)' || true)
+          # Read the baseline before filtering so a failed diff cannot pass as empty.
+          if ! CHANGED_FILES=$(git diff --name-only "origin/${BASE_REF}...HEAD"); then
+            echo "Unable to read the PR baseline diff for origin/${BASE_REF}." >&2
+            exit 1
+          fi
+          CHANGED_SRC=$(grep -E '^(plugins/|py_services/|src/)' <<< "$CHANGED_FILES" || true)
 
           if [ -n "$CHANGED_SRC" ]; then
             echo "Checking Evolution & Map Debt compliance for modified code..."
@@ -48,7 +51,7 @@ jobs:
             fi
 
             # Check for map-debt, wiki, or evolution-log changes
-            DOC_CHANGED=$(git diff --name-only origin/"$BASE_REF"...HEAD | grep -E '^(references/map-debt.md|wiki/|plugins/.*/references/evolution-log.md)' || true)
+            DOC_CHANGED=$(grep -E '^(references/map-debt.md|wiki/|plugins/.*/references/evolution-log.md)' <<< "$CHANGED_FILES" || true)
             
             if [ -z "$DOC_CHANGED" ]; then
               echo "❌ CI FAILURE: PR modifies core logic but contains no staged Map Debt or Evolution Log updates!"

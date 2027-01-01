@@ -28,8 +28,10 @@ import shutil
 import random
 import signal
 import logging
+import hashlib
 import argparse
 import threading
+import tempfile
 import subprocess
 import concurrent.futures
 from pathlib import Path
@@ -545,8 +547,9 @@ def _resolve_run_dir(workdir: Path, job_stem: str, resume_id: Optional[str] = No
         run_id = datetime.now().strftime("%Y%m%d_%H%M%S")
 
     run_dir = base_dir / run_id
-    if not dry_run:
-        run_dir.mkdir(parents=True, exist_ok=True)
+    if not dry_run and not resume_id:
+        run_dir = Path(tempfile.mkdtemp(prefix=f"{run_id}_", dir=base_dir))
+        run_id = run_dir.name
     return run_dir, run_id
 
 
@@ -554,13 +557,26 @@ def _load_checkpoint(run_dir: Path, resume: bool) -> Tuple[Path, dict]:
     """Load or initialize state.json under run_dir."""
     state_file = run_dir / "state.json"
     state = {"completed": [], "failed": {}}
-    if resume and state_file.is_file():
+    if resume:
         try:
             state = json.loads(state_file.read_text(encoding="utf-8"))
-            logger.info(f"🔄 Resuming from run: {len(state.get('completed', []))} items done.")
-        except Exception:
-            pass
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"Cannot resume from checkpoint {state_file}: {exc}") from exc
+        if (not isinstance(state, dict) or not isinstance(state.get("completed"), list)
+                or not all(isinstance(item, str) for item in state["completed"])
+                or not isinstance(state.get("failed"), dict)):
+            raise ValueError(f"Invalid checkpoint structure: {state_file}")
+        logger.info(f"🔄 Resuming from run: {len(state['completed'])} items done.")
     return state_file, state
+
+
+# Stage complete checkpoint content before replacing the visible state file.
+def _save_checkpoint(path: Path, state: dict) -> None:
+    """Publish a checkpoint atomically within its run directory."""
+    with tempfile.TemporaryDirectory(dir=path.parent) as staging:
+        staged_file = Path(staging) / path.name
+        staged_file.write_text(json.dumps(state, indent=2), encoding="utf-8")
+        staged_file.replace(path)
 
 
 def _record_receipt(receipts_file: Path, res: dict) -> None:
@@ -630,13 +646,13 @@ def _run_swarm(
                             state["failed"][res["file"]] = res["error"]
 
                         if len(results) % 5 == 0:
-                            checkpoint_path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+                            _save_checkpoint(checkpoint_path, state)
     except KeyboardInterrupt:
         logger.warning("\n⚠️ Interrupted. Saving state...")
         interrupted = True
     finally:
         if not args.dry_run:
-            checkpoint_path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+            _save_checkpoint(checkpoint_path, state)
 
         success_count = sum(1 for r in results if r["success"])
         fail_count = sum(1 for r in results if not r["success"])
@@ -706,7 +722,11 @@ def main() -> None:
                 resume_id = existing[-1]
 
     run_dir, run_id = _resolve_run_dir(workdir, job_stem, resume_id, dry_run=args.dry_run)
-    checkpoint_path, state = _load_checkpoint(run_dir, resume_flag)
+    try:
+        checkpoint_path, state = _load_checkpoint(run_dir, resume_id is not None)
+    except ValueError as exc:
+        logger.error("%s", exc)
+        sys.exit(1)
     receipts_path = run_dir / "receipts.jsonl"
     summary_path = run_dir / "summary.json"
 
@@ -717,6 +737,20 @@ def main() -> None:
         if "=" in v:
             k, val = v.split("=", 1)
             user_vars[k.strip()] = val.strip()
+
+    identity = {
+        "workdir": str(workdir.resolve()),
+        "job": str(args.job.resolve()),
+        "job_digest": hashlib.sha256(args.job.read_bytes()).hexdigest(),
+        "engine": args.engine,
+        "model": model,
+        "vars_digest": hashlib.sha256(json.dumps(user_vars, sort_keys=True, default=str).encode()).hexdigest(),
+    }
+    if resume_id is not None and state.get("identity") != identity:
+        logger.error("Checkpoint %s cannot be matched to this worktree and job. Start a new run without --resume.",
+                     checkpoint_path)
+        sys.exit(1)
+    state["identity"] = identity
 
     all_files = resolve_files(args, job_config, workdir)
     pending = [f for f in all_files if f not in state["completed"]]
