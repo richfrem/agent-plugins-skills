@@ -24,3 +24,13 @@
 ## 2. Self-Contained Skill Enforcement
 - **[PASSED]**: Auditor strictly rejects raw filesystem symlinks (`SF-2`), nested `SKILL.md` files, and duplicate plugin-root files inside `.apm/skills/*/`.
 - **[FAILED]**: Auditor allows raw symlinks or nested `SKILL.md` files inside a skill's resource directories.
+
+## Mode: merge-plugins
+
+**Purpose**: Verify a merge or rename loses no file, link, test or safety check.
+
+- **[PASSED]**: The owner approves the names, the tradeoffs and a validated file map before any file moves.
+- **[PASSED]**: Programs that run from the old folders are listed, and their stop and restart agreed, before the move.
+- **[PASSED]**: Lists and tests that name plugins or skills are updated, and the same number of tests runs as before.
+- **[PASSED]**: Every remaining old name is history or is explained.
+- **[FAILED]**: Files move before approval, a skill is dropped without the owner naming it, or a running program breaks without warning.

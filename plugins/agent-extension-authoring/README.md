@@ -11,7 +11,7 @@ Every skill in this plugin is completely self-contained inside `.apm/skills/` wi
 | Skill | Purpose | Key capabilities |
 |---|---|---|
 | [`authoring-skills`](.apm/skills/authoring-skills/SKILL.md) | Scaffolds, evaluates, and audits agent skills | Instructional & executable skills, stateful skills, benchmark loop, 64-pattern catalog |
-| [`authoring-plugins`](.apm/skills/authoring-plugins/SKILL.md) | Scaffolds and audits whole plugins | Plugin skeleton, manifest compliance, structure verification, ecosystem indexing |
+| [`authoring-plugins`](.apm/skills/authoring-plugins/SKILL.md) | Scaffolds, audits, names and merges whole plugins | Plugin skeleton, file map for a merge, manifest compliance, structure verification, ecosystem indexing |
 | [`authoring-copilot-studio-agents`](.apm/skills/authoring-copilot-studio-agents/SKILL.md) | Designs, builds and validates Microsoft Copilot Studio agents as YAML | Interview and Mermaid design, schema validation, local copy, owner-run create/push/download via `pac` (dry run first) |
 | [`authoring-subagents`](.apm/skills/authoring-subagents/SKILL.md) | Scaffolds and audits sub-agents | Sub-agent markdown specs, sandboxing, permission gates, adversarial personas |
 | [`authoring-instructions`](.apm/skills/authoring-instructions/SKILL.md) | Scaffolds and audits governance instructions | AGENTS.md, CLAUDE.md, rules, lifecycle hooks (PreToolUse, PostToolUse) |

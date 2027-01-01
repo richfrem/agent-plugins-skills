@@ -4,6 +4,14 @@
     "should_trigger": true
   },
   {
+    "prompt": "Merge my three plugins into one and fix every link that breaks.",
+    "should_trigger": true
+  },
+  {
+    "prompt": "What should I call this plugin now that it covers orders and returns?",
+    "should_trigger": true
+  },
+  {
     "prompt": "Scaffold a complete Claude Code plugin directory structure with plugin.json.",
     "should_trigger": true
   },

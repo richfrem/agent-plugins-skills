@@ -35,3 +35,14 @@ If Jinja2 or the internal string templater fails to render constraints due to ma
 ## 4. Name Collision
 If the user requests a generation that shares a name with an already existing skill or plugin in the exact same path:
 - **Action**: Do NOT overwrite the existing directory without an explicit dual-confirmation loop. Ask the user: "Warning: Directory already exists. Do you want to recursively overwrite it? (yes/no)".
+
+## Mode: merge-plugins
+
+## 1. A Running Program Stops Working After the Move
+- **Action**: Tell the user at once what stopped, whether data is affected, and the exact restart command from the new path. Restart it only with their yes.
+
+## 2. Two Files Need the Same New Path
+- **Action**: Stop. Mark both as `merge` and show how the content combines, or give one another name. Never let a move overwrite a file.
+
+## 3. Fewer Tests Run Than Before
+- **Action**: Treat it as a failure. Look for a test that skips itself, or a runner that selects by an old name.

@@ -90,7 +90,7 @@ Create, check and ship skills, plugins and agents.
 | Skill | Use it to |
 | --- | --- |
 | [`authoring-skills`](plugins/agent-extension-authoring/.apm/skills/authoring-skills/SKILL.md) | Create and audit skills |
-| [`authoring-plugins`](plugins/agent-extension-authoring/.apm/skills/authoring-plugins/SKILL.md) | Scaffold and audit plugins |
+| [`authoring-plugins`](plugins/agent-extension-authoring/.apm/skills/authoring-plugins/SKILL.md) | Scaffold, audit, name and merge plugins |
 | [`authoring-subagents`](plugins/agent-extension-authoring/.apm/skills/authoring-subagents/SKILL.md) | Sub-agent definitions |
 | [`authoring-instructions`](plugins/agent-extension-authoring/.apm/skills/authoring-instructions/SKILL.md) | Rules, `AGENTS.md` and hooks |
 | [`authoring-github-workflows`](plugins/agent-extension-authoring/.apm/skills/authoring-github-workflows/SKILL.md) | CI workflows and GitHub agents |

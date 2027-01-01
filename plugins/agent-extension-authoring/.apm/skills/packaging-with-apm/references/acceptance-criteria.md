@@ -52,6 +52,7 @@ Merged verbatim from the five retired APM skills; one section per mode.
 - [ ] Warns that installing both `.agents/skills/` and target-specific skill folders can cause duplicate skill discovery.
 - [ ] Recommends the smallest target set needed for the user’s active runtime.
 - [ ] Distinguishes install verification from runtime-discovery hygiene.
+- [ ] For a project that installs its own plugin, states whether the lock file is committed and why, and loads every script from the installed copy.
 
 ## Mode: manage-marketplace
 

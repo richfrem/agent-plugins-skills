@@ -5,6 +5,7 @@ Comprehensive reference guide for authoring, configuring, and packaging APM-nati
 ## Contents
 
 - [Overview & Workflow](#overview--workflow)
+- [Choosing the Plugin Name](#choosing-the-plugin-name)
 - [APM Package Manifest (`apm.yml`)](#apm-package-manifest-apmyml)
 - [Claude Code Manifest (`.claude-plugin/plugin.json`)](#claude-code-manifest-claude-pluginpluginjson)
 - [APM-Native Directory Layout (`.apm/`)](#apm-native-directory-layout-apm)
@@ -21,6 +22,22 @@ Comprehensive reference guide for authoring, configuring, and packaging APM-nati
 2. **Phase 2: Directory Scaffolding**: Run `scripts/scaffold_plugin.py` to create `apm.yml`, `.claude-plugin/plugin.json`, `.apm/skills/`, and `README.md`.
 3. **Phase 3: Component Implementation**: Scaffold individual skills under `.apm/skills/` via `authoring-skills`, sub-agents under `.apm/agents/` via `authoring-subagents`, and hooks under `.apm/hooks/` via `authoring-instructions`.
 4. **Phase 4: Validation**: Verify using `scripts/audit_plugin_structure.py`, `scripts/audit.py`, and the `packaging-with-apm` skill (`apm_build_pipeline.py`).
+
+---
+
+## Choosing the Plugin Name
+
+A plugin name says what the group of skills is about. A skill name says what one skill does.
+
+- **Format:** lowercase words joined by hyphens, 64 characters or fewer, the same as the folder, `apm.yml` and `plugin.json`. Avoid reserved and look-alike marketplace names (see `packaging-with-apm`).
+- **Use a noun phrase.** The `-ing` style is for skills: `order-fulfilment` is a plugin, and `packing-orders` is a skill in it.
+- **Cover every skill, and no more.** If the name fits only some of the skills, it is too narrow, or the plugin should be split.
+- **Name the domain, not a product you may replace**, unless the plugin is only about that product.
+- **Leave out filler** such as `toolkit`, `utils`, `helpers` or `plugin`.
+- **One plugin that serves one project** may share the project's name. Then write "the project" or "the plugin" in the docs, so readers know which you mean.
+- **Check it is free:** search the repository and the installed packages (`apm deps list --global`) for the same name.
+
+Offer the owner one recommendation with its reason, and two or three others with why not. To change an existing name, use the [merge mode](modes/merge-plugins.md).
 
 ---
 
@@ -129,6 +146,7 @@ Checked 2026-12-17 with Claude Code `2.1.351` and APM `0.40.1`.
 Every skill in `.apm/skills/<skill-name>/` is 100% self-contained:
 - Scripts, references, assets, evals, and tests live directly inside `.apm/skills/<skill-name>/` as real files.
 - Do **not** place shared `scripts/`, `references/`, or `assets/` at the plugin root, and do **not** create symlinks or `symlinks.json` copy manifests.
+- Never find a project by counting parent folders (`parents[6]`). An installed copy sits at another depth. Look upwards for a file only that project has, then try an environment variable, and stop with a clear message if neither works.
 - When one skill needs functionality from another skill, delegate by skill name in natural language rather than importing or calling across skill directories (**SF-8**).
 
 ---
