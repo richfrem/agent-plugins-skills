@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "prompt": "Search my Digital Brain knowledge database for notes about local models",
+    "expected_output": "Uses using-digital-brain / knowledge.py --knowledge find and respects partition separation",
+    "should_trigger": true
+  },
+  {
+    "id": 2,
+    "prompt": "How does my Digital Brain connect to secure-agent-host and Hermes?",
+    "expected_output": "Links to richfrem/secure-agent-host ADRs and diagrams covering Sandbox DB, one-way pull, and planned read-only search (0034)",
+    "should_trigger": true
+  },
+  {
+    "id": 3,
+    "prompt": "Set up an Obsidian vault and Canvas board for this repo",
+    "expected_output": "Routes to managing-obsidian-vaults instead",
+    "should_trigger": false
+  },
+  {
+    "id": 4,
+    "prompt": "Pick between ChromaDB and NumPy NPZ for indexing this codebase",
+    "expected_output": "Routes to managing-vector-db instead",
+    "should_trigger": false
+  },
+  {
+    "id": 5,
+    "prompt": "Refresh stale RLM file summary entries after deleting code files",
+    "expected_output": "Routes to managing-rlm-cache instead",
+    "should_trigger": false
+  },
+  {
+    "id": 6,
+    "prompt": "Record a procedural lesson learned from this failed coding attempt in 3-layer session memory",
+    "expected_output": "Routes to memory-management instead",
+    "should_trigger": false
+  }
+]

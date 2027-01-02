@@ -1,7 +1,7 @@
 # Agent Memory & Knowledge
 
-Four self-contained skills for filesystem memory, summary ledgers, vector retrieval
-and Obsidian knowledge. Version 2 consolidates the former agent-memory and
+Five self-contained skills for filesystem memory, summary ledgers, vector retrieval,
+Obsidian knowledge, and the partitioned Digital Brain. Version 2 consolidates the former agent-memory and
 obsidian-wiki-engine plugins.
 
 | Skill | Use it for | Dependencies |
@@ -10,6 +10,7 @@ obsidian-wiki-engine plugins.
 | [managing-vector-db](.apm/skills/managing-vector-db/SKILL.md) | Interview, select embeddings, and manage NumPy, SQLite or ChromaDB indexes | Standard-library selection, requirements-local.txt for exact search, requirements.txt for Chroma |
 | [managing-obsidian-vaults](.apm/skills/managing-obsidian-vaults/SKILL.md) | Notes, Bases, Canvas, Markdown, graphs, wiki build/distill/query/lint | Its own requirements.txt; chosen CLI for semantic distillation/lint |
 | [memory-management](.apm/skills/memory-management/SKILL.md) | Filesystem memory and session continuity | Standard library and filesystem tools |
+| [using-digital-brain](.apm/skills/using-digital-brain/SKILL.md) | Owner's partitioned SQLite Digital Brain (`knowledge` & `personal`) linked to `richfrem/secure-agent-host` | Uses `secure-agent-host`'s `managing-digital-brain` engine (`brain-venv`, local FastEmbed) |
 
 Each skill owns its executable scripts, references and assets as real source files.
 There is no materialization step for this plugin. Interactive setup and operation run directly in the main conversation through
@@ -26,7 +27,8 @@ agent-memory/
       ├── managing-rlm-cache/         # scripts, references, assets, evals, dependencies
       ├── managing-vector-db/         # scripts, references, assets, evals, dependencies
       ├── managing-obsidian-vaults/   # scripts, references, assets, evals, dependencies
-      └── memory-management/         # scripts, references and evals
+      ├── memory-management/          # scripts, references and evals
+      └── using-digital-brain/        # references and evals (links to richfrem/secure-agent-host)
 ```
 
 ## Install
