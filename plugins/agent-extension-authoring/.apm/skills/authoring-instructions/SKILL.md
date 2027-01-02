@@ -22,7 +22,7 @@ Writes lean, invariant-driven instruction files and audits them deterministicall
 3. **Never overwrite** an existing `AGENTS.md` or `CLAUDE.md`; propose a diff. `CLAUDE.md` stays a bridge of 5 lines or fewer.
 4. **Audits are read-only.** They report findings; changes are reviewed edits.
 5. **APM-native hooks (SF-11)**: hooks live in `plugins/<plugin>/.apm/hooks/hooks.json` and use `python3 ... || python ...` commands anchored on `${CLAUDE_PLUGIN_ROOT}/.apm/hooks/<name>.py`. Hook scripts run under every target harness (`claude`, `copilot`, `codex`): use `Path(__file__).resolve()` for sibling files, store runtime state in harness-neutral paths (`context/`), never `.claude/` or `.agents/`, exit silently when the repository is not initialised, and stay fast.
-6. **Rules & APM (SF-9)**: APM does not deploy a plugin's `rules/` folder (instructions deploy from `.apm/instructions/`), so rules need no copy manifest or symlink registration step; setup copies needed rules into `.agent/rules/`.
+6. **Rules & APM (SF-9)**: APM does not deploy a plugin's `rules/` folder (instructions deploy from `.apm/instructions/`), so rules need no copy manifest or symlink registration step. Keep shared master rules in `plugins/<plugin>/rules/` and install them **once** at workspace root (`.agent/rules/`) or globally (`~/.gemini/config/rules/`); child repos keep **only repo-specific rules**. Always use `trigger:` and a string `globs:` (never a YAML list).
 
 ## Modes
 
