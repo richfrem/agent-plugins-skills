@@ -1,6 +1,6 @@
 # Agent Plugins and Skills
 
-<!-- ECOSYSTEM_STATS_START -->**Current Scale:** 7 Plugins · 44 Skills · 24 Sub-Agents<!-- ECOSYSTEM_STATS_END -->
+<!-- ECOSYSTEM_STATS_START -->**Current Scale:** 7 Plugins · 45 Skills · 24 Sub-Agents<!-- ECOSYSTEM_STATS_END -->
 
 Plugins, skills and sub-agents for AI coding agents, including Claude Code, Codex, GitHub Copilot
 and Antigravity. They cover ontologies, business discovery, agent orchestration, memory, skill
@@ -67,6 +67,7 @@ Run larger work across agents and models, and check the results.
 | --- | --- |
 | [`orchestrating-agent-work`](plugins/agent-orchestration/.apm/skills/orchestrating-agent-work/SKILL.md) | Choose and supervise a loop or a task graph |
 | [`cli-agent`](plugins/agent-orchestration/.apm/skills/cli-agent/SKILL.md) | Send bounded tasks to Claude, Codex, Copilot, Agy or a local model |
+| [`managing-local-models`](plugins/agent-orchestration/.apm/skills/managing-local-models/SKILL.md) | List, hash, download, remove, switch, and chat with local GGUF/MLX models |
 | [`evaluating-agent-outcomes`](plugins/agent-orchestration/.apm/skills/evaluating-agent-outcomes/SKILL.md) | Check a delivery against its work contract |
 | [`simulating-agent-skills`](plugins/agent-orchestration/.apm/skills/simulating-agent-skills/SKILL.md) | Rehearse and harden a skill |
 | [`agt-security`](plugins/agent-orchestration/.apm/skills/agt-security/SKILL.md) | Sandbox and boundary checks |

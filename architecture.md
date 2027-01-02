@@ -23,7 +23,7 @@ Current scale (read from `plugins/` — verify with `find plugins -name SKILL.md
 `find plugins/*/.apm/agents -maxdepth 1 -name '*.md' | wc -l` before quoting a number elsewhere;
 `plugins/spec-kitty-plugin` was removed 2026-09-05, never part of this count):
 - **7 plugins**
-- **44 skills** (active SKILL.md definitions across plugins)
+- **45 skills** (active SKILL.md definitions across plugins)
 - **24 agent definitions** (`.apm/agents/*.md` across plugins)
 
 ## 2. Project Structure
@@ -33,7 +33,7 @@ Current scale (read from `plugins/` — verify with `find plugins -name SKILL.md
 ├── plugins/                        # CANONICAL SOURCE for all skills and agents
 │   ├── agent-ontology/             # Building, querying and publishing ontologies (3 skills, 5 agents)
 │   ├── agent-exploration-cycle/    # Business discovery, prototyping and reengineering (5 skills, 4 agents)
-│   ├── agent-orchestration/        # Loops and task graphs, CLI routing, outcome evaluation (6 skills, 13 agents)
+│   ├── agent-orchestration/        # Loops and task graphs, CLI routing, local models, outcome evaluation (7 skills, 13 agents)
 │   ├── agent-memory/               # Memory, RLM, vector retrieval, Obsidian wiki and Digital Brain (5 skills)
 │   ├── agent-extension-authoring/  # Skill, plugin, agent and rule authoring and packaging (10 skills)
 │   ├── dev-utils/                  # Issues, bundling, links, conventions, ADRs, repo sync, local keys (12 skills, 2 agents)
