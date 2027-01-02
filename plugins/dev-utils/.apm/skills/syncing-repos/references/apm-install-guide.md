@@ -2,7 +2,7 @@
 
 ## Contents
 
-- [Install rules and patterns](#install-rules-and-patterns) • [Install one plugin](#install-one-plugin) • [Clean install (global)](#clean-install-global) • [Sync state](#sync-state-per-plugin-install-tracking)
+- [Install rules and patterns](#install-rules-and-patterns) • [Refreshing refs with `apm update`](#refreshing-refs-with-apm-update) • [Install one plugin](#install-one-plugin) • [Clean install (global)](#clean-install-global) • [Sync state](#sync-state-per-plugin-install-tracking)
 
 ## Install rules and patterns
 
@@ -50,6 +50,26 @@ When a repo in `~/.config/syncing-repos/repos-manifest.json` has `"apm_install":
    - After editing or adding skills in any `apm_install: true` repo: commit on a branch → PR → merge → `git checkout main && git pull --ff-only` → re-run `apm install` per `apm_scope` and `apm_targets`.
    - If the repo restructured, renamed, or removed skills/hooks, review stale skill/hook entries and confirm any prune operation per [cleanup-guide.md](cleanup-guide.md).
    - When syncing an `apm_install: true` repo, check whether its `AGENTS.md` and `INSTALL.md` document this cycle and the repo's `apm_scope` / `apm_targets`; if missing or outdated, recommend those updates to the user.
+
+## Refreshing refs with `apm update`
+
+`apm update` (vs. `apm install`) re-resolves upstream constraints/refs instead of strictly following the lockfile. It does **not** pull local git clones or sync non-APM repos—keep using `sync_repos.py` for git repos.
+
+| Scenario | Command |
+|---|---|
+| Preview remote ref changes first | `apm update --global --dry-run` (or omit `--global` for local project scope) |
+| Update one package only (lowest risk) | `apm update <package> --global --target "$TARGETS"` |
+| Refresh all global deps non-interactively | `apm update --global -y --target "$TARGETS"` |
+| Restore an empty `apm_modules/` cache | `apm update` (uses locked refs when `apm.yml` and lockfile match) |
+| Deterministic CI / no upstream drift | `apm install --frozen` (never run `apm update` in standard CI builds) |
+
+**Best practices:**
+- **Always `--dry-run` first**: inspect the change plan (added/updated/removed) before writing.
+- **Scope updates**: pass specific `[PACKAGES]...` when testing a single plugin rather than refreshing everything.
+- **Keep `--yes` deliberate**: default consent prompt declines ref changes; pass `-y`/`--yes` only in intentional automation.
+- **Pin tags, not floating branches**: prefer annotated tags/refs (e.g., `#stable` or `#v2.0.0`) in `apm.yml`; `apm update` advances pins deliberately and rewrites full-SHA annotations. Always commit both `apm.yml` and `apm.lock.yaml`.
+- **Re-compile if needed**: run `apm compile` explicitly when your repo relies on generated aggregate context files.
+- **Record local clone installs**: after updating a plugin sourced from a tracked local clone, run `python3 scripts/sync_state.py refresh --repo <repo>` and `mark-installed <repo> <plugin>` so `sync-state.json` stays current.
 
 ## Install one plugin
 

@@ -72,7 +72,7 @@ Run the [path simulations and structural audit](references/simulation-test-proto
 - [references/operations-index.md](references/operations-index.md) — Complete index of all supported Git, APM, non-APM, cleanup, and diagnostic operations.
 - [references/sync-interview.md](references/sync-interview.md) — Guided HITL intake menu covering full sync, single repo/plugin, tree cleanup, advisor scan, and gated reset.
 - [references/git-sync-best-practices.md](references/git-sync-best-practices.md) — Safe multi-repo git sync checklist (`fetch --prune`, `--ff-only`, dirty/detached checks).
-- [references/apm-install-guide.md](references/apm-install-guide.md) — Reading `INSTALL.md` / `apm.yml` and running `apm install`.
+- [references/apm-install-guide.md](references/apm-install-guide.md) — Reading `INSTALL.md` / `apm.yml`, running `apm install`, and using `apm update` safely for remote refs.
 - [references/cleanup-guide.md](references/cleanup-guide.md) — Handling dirty repos, moved folders, and stale global/local skills & hooks.
 - [references/syncing-repos-workflow.mmd](references/syncing-repos-workflow.mmd) — End-to-end Mermaid workflow diagram covering manifest JSON, sync interview, APM install, tree reconciliation, and harness cleanup.
 - [references/simulation-test-protocol.md](references/simulation-test-protocol.md) — Cheap-subagent (`flash_lite`) dry-run simulation protocol for testing interview structure and instruction clarity.
