@@ -1,6 +1,6 @@
 # Agent Plugins and Skills
 
-<!-- ECOSYSTEM_STATS_START -->**Current Scale:** 7 Plugins · 43 Skills · 24 Sub-Agents<!-- ECOSYSTEM_STATS_END -->
+<!-- ECOSYSTEM_STATS_START -->**Current Scale:** 7 Plugins · 44 Skills · 24 Sub-Agents<!-- ECOSYSTEM_STATS_END -->
 
 Plugins, skills and sub-agents for AI coding agents, including Claude Code, Codex, GitHub Copilot
 and Antigravity. They cover ontologies, business discovery, agent orchestration, memory, skill
@@ -82,6 +82,7 @@ Keep and find what agents learn.
 | [`managing-rlm-cache`](plugins/agent-memory/.apm/skills/managing-rlm-cache/SKILL.md) | Summaries of files for fast lookup |
 | [`managing-vector-db`](plugins/agent-memory/.apm/skills/managing-vector-db/SKILL.md) | Choose and operate NumPy, SQLite or ChromaDB retrieval |
 | [`managing-obsidian-vaults`](plugins/agent-memory/.apm/skills/managing-obsidian-vaults/SKILL.md) | Vaults and linked wikis |
+| [`using-digital-brain`](plugins/agent-memory/.apm/skills/using-digital-brain/SKILL.md) | Partitioned SQLite Digital Brain (`knowledge` & `personal`) linked to `richfrem/secure-agent-host` |
 
 ### [agent-extension-authoring](plugins/agent-extension-authoring/README.md)
 
