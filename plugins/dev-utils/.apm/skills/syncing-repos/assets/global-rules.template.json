@@ -1,0 +1,21 @@
+{
+  "global": [
+    "plugins/dev-utils/rules/coding-conventions.md",
+    "plugins/dev-utils/rules/dependency-management.md",
+    "plugins/dev-utils/rules/git-operations.md",
+    "plugins/agent-extension-authoring/rules/plugin-architecture-policy.md",
+    "plugins/agent-agentic-os/rules/adversarial-reasoning-before-agreement-rule.md",
+    "plugins/agent-agentic-os/rules/config-driven-constants-over-hardcoding.md",
+    "plugins/agent-agentic-os/rules/destructive-action-guard.md",
+    "plugins/agent-agentic-os/rules/test-driven-development.md",
+    "plugins/agent-agentic-os/rules/worktree-lifecycle-management.md",
+    "plugins/agent-agentic-os/rules/worktree-subagent-leak-detection.md"
+  ],
+  "project_scoped": [
+    "plugins/agent-agentic-os/rules/cryptographic-human-gates.md",
+    "plugins/agent-agentic-os/rules/engineering-lifecycle-policy.md",
+    "plugins/agent-agentic-os/rules/github-issue-logging-policy.md",
+    "plugins/agent-agentic-os/rules/self-evolution-policy.md",
+    "plugins/agent-agentic-os/rules/state-transition-guidance-compliance.md"
+  ]
+}

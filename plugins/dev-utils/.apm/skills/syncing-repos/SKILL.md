@@ -65,7 +65,9 @@ Run the [path simulations and structural audit](references/simulation-test-proto
 - [Architecture](references/architecture.md) — Configuration contracts, execution paths, helper boundaries, and verification coverage.
 
 - [assets/repos-manifest.template.json](assets/repos-manifest.template.json) — Template for `~/.config/syncing-repos/repos-manifest.json`.
+- [assets/global-rules.template.json](assets/global-rules.template.json) — Default `global` vs. `project_scoped` rules template (override at `~/.config/syncing-repos/global-rules.json`).
 - [assets/cleanup-policy.template.json](assets/cleanup-policy.template.json) — Default `protected_paths` and `disposable_caches` policy for `scripts/reconcile_tree.py`.
+- [scripts/install_global_rules.py](scripts/install_global_rules.py) — Cross-platform (macOS/Windows/Linux) installer for configured global rules (`--dry-run`, `--dest`, `--global`, `--config`).
 - [scripts/reconcile_tree.py](scripts/reconcile_tree.py) — Dry-run/execute tree reconciliation against `origin/<branch>` preserving gitignored paths.
 - [scripts/scan_installed_assets.py](scripts/scan_installed_assets.py) — Cross-platform (Windows/macOS) read-only scanner & advisor for skills, agents, workflows, commands, and hooks across global and project-local harness folders.
 - [scripts/show_manifest.py](scripts/show_manifest.py) — Render `~/.config/syncing-repos/repos-manifest.json` as a Markdown table (`apm-global`, `apm-local`, `git-only`, `disabled`).
@@ -73,6 +75,7 @@ Run the [path simulations and structural audit](references/simulation-test-proto
 - [references/sync-interview.md](references/sync-interview.md) — Guided HITL intake menu covering full sync, single repo/plugin, tree cleanup, advisor scan, and gated reset.
 - [references/git-sync-best-practices.md](references/git-sync-best-practices.md) — Safe multi-repo git sync checklist (`fetch --prune`, `--ff-only`, dirty/detached checks).
 - [references/apm-install-guide.md](references/apm-install-guide.md) — Reading `INSTALL.md` / `apm.yml`, running `apm install`, and using `apm update` safely for remote refs.
+- [references/global-rules.md](references/global-rules.md) — Canonical `global` vs. `project_scoped` rules config (`~/.config/syncing-repos/global-rules.json`) and cross-platform installation.
 - [references/cleanup-guide.md](references/cleanup-guide.md) — Handling dirty repos, moved folders, and stale global/local skills & hooks.
 - [references/syncing-repos-workflow.mmd](references/syncing-repos-workflow.mmd) — End-to-end Mermaid workflow diagram covering manifest JSON, sync interview, APM install, tree reconciliation, and harness cleanup.
 - [references/simulation-test-protocol.md](references/simulation-test-protocol.md) — Cheap-subagent (`flash_lite`) dry-run simulation protocol for testing interview structure and instruction clarity.

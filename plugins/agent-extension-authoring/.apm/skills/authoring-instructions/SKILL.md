@@ -22,7 +22,7 @@ Writes lean, invariant-driven instruction files and audits them deterministicall
 3. **Never overwrite** an existing `AGENTS.md` or `CLAUDE.md`; propose a diff. `CLAUDE.md` stays a bridge of 5 lines or fewer.
 4. **Audits are read-only.** They report findings; changes are reviewed edits.
 5. **APM-native hooks (SF-11)**: hooks live in `plugins/<plugin>/.apm/hooks/hooks.json` and use `python3 ... || python ...` commands anchored on `${CLAUDE_PLUGIN_ROOT}/.apm/hooks/<name>.py`. Hook scripts run under every target harness (`claude`, `copilot`, `codex`): use `Path(__file__).resolve()` for sibling files, store runtime state in harness-neutral paths (`context/`), never `.claude/` or `.agents/`, exit silently when the repository is not initialised, and stay fast.
-6. **Rules & APM (SF-9)**: APM does not deploy a plugin's `rules/` folder (instructions deploy from `.apm/instructions/`), so rules need no copy manifest or symlink registration step. Keep shared master rules in `plugins/<plugin>/rules/` and install the canonical global set **once** using [global-rules.md](references/global-rules.md) and `scripts/install_global_rules.py` (workspace root `.agent/rules/` or `~/.gemini/config/rules/`); child repos keep **only repo-specific rules**. Always use `trigger:` and a string `globs:` (never a YAML list).
+6. **Rules & APM (SF-9)**: APM does not deploy a plugin's `rules/` folder (instructions deploy from `.apm/instructions/`), so rules need no copy manifest or symlink registration step. Keep shared master rules in `plugins/<plugin>/rules/` and install the canonical global set **once** via the `syncing-repos` skill (`scripts/install_global_rules.py` + `~/.config/syncing-repos/global-rules.json`); child repos keep **only repo-specific rules**. Always use `trigger:` and a string `globs:` (never a YAML list).
 
 ## Modes
 
@@ -38,7 +38,6 @@ Writes lean, invariant-driven instruction files and audits them deterministicall
 
 ```bash
 python3 scripts/audit_rule.py <rules-dir-or-file> --json
-python3 scripts/install_global_rules.py --dry-run
 python3 scripts/audit_agents_md.py AGENTS.md --strict
 python3 scripts/scaffold_hook.py --event PreToolUse --name check-command --plugin-root plugins/<plugin>
 ```
@@ -63,6 +62,6 @@ Tests: `python3 -m pytest tests`. Check the mode's section in [acceptance-criter
 ## References
 
 - Modes: [create-rule](references/modes/create-rule.md) • [audit-rule](references/modes/audit-rule.md) • [create-agents-md](references/modes/create-agents-md.md) • [audit-agents-md](references/modes/audit-agents-md.md) • [hook](references/modes/create-hook.md)
-- Detail: [global-rules.md](references/global-rules.md) • [agents-md-contract.md](references/agents-md-contract.md) • [hooks-spec.md](references/hooks-spec.md) • [hook-patterns.md](references/hook-patterns.md) • [hook-advanced.md](references/hook-advanced.md) • [hook-migration.md](references/hook-migration.md)
+- Detail: [agents-md-contract.md](references/agents-md-contract.md) • [hooks-spec.md](references/hooks-spec.md) • [hook-patterns.md](references/hook-patterns.md) • [hook-advanced.md](references/hook-advanced.md) • [hook-migration.md](references/hook-migration.md)
 - Gates: [acceptance-criteria.md](references/acceptance-criteria.md) • [fallback-tree.md](references/fallback-tree.md)
 - Template: [AGENTS.md.jinja](assets/templates/AGENTS.md.jinja)
