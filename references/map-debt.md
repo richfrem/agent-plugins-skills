@@ -2411,3 +2411,10 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Fix applied:** Separate failed checks from empty results, require successful completion delivery before saving a marker, serialize Stop counter updates on platforms with file locking, preserve committed WAL state in migration backups, validate Swarm checkpoint identity, and display the dataset root for root uploads.
 - **Verification:** The migration, evolution guard and Swarm suites passed. Disposable fixtures also checked WAL contents, hook behavior, checkpoint handling, CI baseline handling, and upload output.
 - **Status:** RESOLVED for the changed paths. Abrupt interruption between a worker side effect and its checkpoint still requires recovery review.
+
+### 2027-01-01 — agent-agentic-os pulled a second, stale copy of agent-orchestration
+- **Artifact affected:** `plugins/agent-agentic-os/apm.yml`
+- **Friction observed:** The dependency named the GitHub copy of a sibling plugin. The lock pinned an older commit, so installing both from a local checkout deployed two sources and left stale skill and hook files.
+- **Fix applied:** Depend on `../agent-orchestration`, which APM resolves within the same repository for local and remote installs. Existing installs need `apm uninstall` then `apm install` of agent-agentic-os to drop the pinned copy.
+- **Verification:** Isolated project install and combined global install: no GitHub copy in the lock, installed files match source.
+- **Status:** RESOLVED
