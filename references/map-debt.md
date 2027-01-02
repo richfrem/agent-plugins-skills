@@ -2405,3 +2405,9 @@ Updated root documentation (AGENTS.md, README.md, START_HERE.md, COMPONENT_RETEN
 - **Severity:** S
 - **Repeat:** NO
 - **Status:** RESOLVED
+### 2027-01-01 — Audit follow-up for state and delivery failures
+- **Artifact affected:** Evolution CI, exploration completion hook, closure hook, migration backup, swarm resume, and Hugging Face upload reporting.
+- **Friction observed:** A failed baseline could appear clean, failed completion delivery could suppress retry, and state or checkpoint handling could overstate successful progress.
+- **Fix applied:** Separate failed checks from empty results, require successful completion delivery before saving a marker, serialize Stop counter updates on platforms with file locking, preserve committed WAL state in migration backups, validate Swarm checkpoint identity, and display the dataset root for root uploads.
+- **Verification:** The migration, evolution guard and Swarm suites passed. Disposable fixtures also checked WAL contents, hook behavior, checkpoint handling, CI baseline handling, and upload output.
+- **Status:** RESOLVED for the changed paths. Abrupt interruption between a worker side effect and its checkpoint still requires recovery review.

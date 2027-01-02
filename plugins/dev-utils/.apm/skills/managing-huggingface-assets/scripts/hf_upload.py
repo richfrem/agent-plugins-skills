@@ -170,7 +170,7 @@ async def upload_folder(folder: Path, remote_prefix: str = "",
         return HFUploadResult(
             success=True,
             repo_url=f"https://huggingface.co/datasets/{config.dataset_repo_id}",
-            remote_path=remote_prefix or folder.name
+            remote_path=remote_prefix or "/"
         )
     except Exception as e:
         return HFUploadResult(success=False, repo_url="", remote_path="", error=str(e))

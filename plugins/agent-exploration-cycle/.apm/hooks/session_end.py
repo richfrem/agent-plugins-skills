@@ -32,10 +32,18 @@ def _extract_session_name(content: str) -> str:
     return "unknown"
 
 
-def _emit_completion_event(kernel_script: Path, summary: str) -> None:
-    """Invoke kernel.py emit_event for a session-complete lifecycle event, if kernel.py exists."""
-    if not kernel_script.exists():
-        return
+def _emit_completion_event(kernel_script: Path, summary: str) -> bool:
+    """Invoke the optional kernel and check whether it accepted the event.
+
+    Args:
+        kernel_script: Project event handler.
+        summary: Completion summary to send.
+
+    Returns:
+        Whether the handler completed successfully.
+    """
+    if not kernel_script.is_file():
+        return False
     import subprocess
     cmd = [
         sys.executable, str(kernel_script), "emit_event",
@@ -45,7 +53,8 @@ def _emit_completion_event(kernel_script: Path, summary: str) -> None:
         "--status", "success",
         "--summary", summary,
     ]
-    subprocess.run(cmd, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    result = subprocess.run(cmd, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return result.returncode == 0
 
 
 def main() -> None:
@@ -70,7 +79,8 @@ def main() -> None:
         session_name = _extract_session_name(content)
         summary = f"Exploration session complete: {session_name}"
         kernel_script = Path(project_dir) / "context" / "kernel.py"
-        _emit_completion_event(kernel_script, summary)
+        if not _emit_completion_event(kernel_script, summary):
+            return
 
         # Write marker so we don't re-emit on next hook invocation
         marker_path.parent.mkdir(parents=True, exist_ok=True)

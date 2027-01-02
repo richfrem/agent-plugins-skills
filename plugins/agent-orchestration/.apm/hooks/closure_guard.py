@@ -17,6 +17,8 @@ Key Input Dependencies:
 Key Functions:
     - parse_frontmatter(): Extract YAML frontmatter from markdown file
     - _handle_closure_done(): Check if loop is ready for session exit
+    - _advance_state(): Evaluate and advance the locked state
+    - _write_iteration(): Publish the updated counter
 
 Layer: Investigate
 
@@ -30,7 +32,7 @@ import os
 
 try:
     import fcntl
-except ImportError:  # Windows has no fcntl; the atomic os.replace below still protects the write
+except ImportError:  # Windows has no fcntl; atomic replacement still protects publication.
     fcntl = None
 
 try:
@@ -59,7 +61,8 @@ def parse_frontmatter(content: str) -> dict:
     if not m:
         return {}
     try:
-        return yaml.safe_load(m.group(1)) or {}
+        parsed = yaml.safe_load(m.group(1))
+        return parsed if isinstance(parsed, dict) else {}
     except yaml.YAMLError:
         return {}
 
@@ -134,32 +137,18 @@ def _block_if_max_iterations(iteration: int, max_iterations_str: str) -> None:
     sys.exit(0)
 
 
-def _increment_iteration_locked() -> tuple:
-    """Acquire an exclusive lock, increment the iteration field, and return (next_iteration, content).
-
-    Prevents TOCTOU races when multiple hook invocations fire concurrently.
-    """
-    with open(LOOP_STATE_FILE, "r+") as f:
-        if fcntl:
-            fcntl.flock(f, fcntl.LOCK_EX)
-        content = f.read()
-        fm = parse_frontmatter(content)  # re-parse under lock for freshness
-        iteration_str = fm.get("iteration", "0")
-        if not re.match(r'^\d+$', str(iteration_str)):
-            iteration_str = "0"
-        next_iteration = int(iteration_str) + 1
-        new_content = re.sub(
-            r'^iteration: .*',
-            f'iteration: {next_iteration}',
-            content,
-            flags=re.MULTILINE,
-        )
-        tmp_path = f"{LOOP_STATE_FILE}.tmp.{os.getpid()}"
-        with open(tmp_path, "w") as tmp:
-            tmp.write(new_content)
-        os.replace(tmp_path, LOOP_STATE_FILE)
-        # fcntl lock released on f.close() via context manager
-    return next_iteration, content
+def _write_iteration(content: str, next_iteration: int) -> None:
+    """Publish the next counter value while the caller holds the stable lock."""
+    new_content = re.sub(
+        r'^iteration: .*',
+        f'iteration: {next_iteration}',
+        content,
+        flags=re.MULTILINE,
+    )
+    tmp_path = f"{LOOP_STATE_FILE}.tmp.{os.getpid()}"
+    with open(tmp_path, "w") as tmp:
+        tmp.write(new_content)
+    os.replace(tmp_path, LOOP_STATE_FILE)
 
 
 def _emit_continue_block(next_iteration: int, pattern: str, prompt_text: str) -> None:
@@ -191,27 +180,33 @@ def main() -> None:
     _ = sys.stdin.read()
 
     if not os.path.isfile(LOOP_STATE_FILE):
-        sys.exit(0)  # No active loop — allow exit
+        sys.exit(0)
 
-    with open(LOOP_STATE_FILE) as f:
-        content = f.read()
+    # Keep the lock on an inode that is never replaced by a state update.
+    with open(f"{LOOP_STATE_FILE}.lock", "a") as lock:
+        if fcntl:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        _advance_state()
+
+
+# Read and transition existing state while the stable lock is held.
+def _advance_state() -> None:
+    """Check closure and limits before advancing the current iteration."""
+    if not os.path.isfile(LOOP_STATE_FILE):
+        return
+    with open(LOOP_STATE_FILE) as state:
+        content = state.read()
 
     fm = parse_frontmatter(content)
     _handle_closure_done(fm)
-
-    iteration_str = fm.get("iteration", "")
-    max_iterations_str = fm.get("max_iterations", "")
-    pattern = fm.get("pattern", "")
-
+    iteration_str = str(fm.get("iteration", ""))
     _block_if_corrupted(iteration_str)
     iteration = int(iteration_str)
-    _block_if_max_iterations(iteration, max_iterations_str)
+    _block_if_max_iterations(iteration, str(fm.get("max_iterations", "")))
 
-    # Closure not done — acquire exclusive lock, increment iteration, release
-    next_iteration, content = _increment_iteration_locked()
-    prompt_text = get_body(content)
-
-    _emit_continue_block(next_iteration, pattern, prompt_text)
+    next_iteration = iteration + 1
+    _write_iteration(content, next_iteration)
+    _emit_continue_block(next_iteration, str(fm.get("pattern", "")), get_body(content))
 
 
 if __name__ == "__main__":

@@ -5,8 +5,8 @@ control_plane/migration.py — Sole Owner of the Schema v14 -> v15 Data Migratio
 
 Purpose:
     Performs the atomic v14 -> v15 control-plane database migration:
-      1. Backs up the DB file to `<db>.bak-v14-<UTC>`.
-      2. In ONE BEGIN IMMEDIATE transaction:
+      1. Acquires the migration write transaction and backs up committed state to `<db>.bak-v14-<UTC>`.
+      2. In the same BEGIN IMMEDIATE transaction:
          - applies the v15 DDL (columns, migration_edges, schema_migration_runs, signed_decisions, trigger rebuild);
          - writes derived rows via SqlitePersistenceAdapter._write_derived_rows(conn) (no nested BEGIN);
          - opens a schema_migration_runs row (from_version=14, to_version=15, started_at=UTC ISO-8601, finished_at=NULL);
@@ -30,6 +30,8 @@ from __future__ import annotations
 
 import shutil
 import sqlite3
+import tempfile
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
@@ -105,6 +107,25 @@ def _read_retired_tasks(conn: sqlite3.Connection) -> List[Dict[str, str]]:
     ]
 
 
+# Use SQLite's backup API so the snapshot includes committed WAL pages.
+def _backup_database(db_path: Path, backup_path: Path, journal_mode: str) -> None:
+    """Create and publish a consistent backup in the database directory."""
+    with tempfile.TemporaryDirectory(dir=backup_path.parent) as temporary:
+        staged = Path(temporary) / backup_path.name
+        if journal_mode == "wal":
+            with closing(sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)) as source:
+                with closing(sqlite3.connect(staged)) as destination:
+                    source.backup(destination)
+            shutil.copymode(db_path, staged)
+        else:
+            # The migration holds the writer lock and has not modified pages.
+            shutil.copy2(db_path, staged)
+        with closing(sqlite3.connect(staged)) as destination:
+            if destination.execute("PRAGMA quick_check").fetchone() != ("ok",):
+                raise sqlite3.DatabaseError("Migration backup failed SQLite quick_check")
+        staged.replace(backup_path)
+
+
 def migrate_schema(
     db_path: Path,
     *,
@@ -158,8 +179,7 @@ def migrate_schema(
             "retired_edges_count": len(RETIRED_V14_EDGES),
         }
 
-    # --yes: back up first, then migrate in one BEGIN IMMEDIATE transaction.
-    shutil.copy2(db_path, backup_path)
+    # --yes: fence writers, back up the committed state, then migrate.
     adapter = SqlitePersistenceAdapter(db_path=db_path, fs_adapter=FilesystemAdapter())
 
     conn = sqlite3.connect(str(db_path), timeout=10.0, isolation_level=None)
@@ -169,6 +189,19 @@ def migrate_schema(
 
     try:
         conn.execute("BEGIN IMMEDIATE;")
+        locked_version = _read_version(conn)
+        if locked_version != current_version:
+            conn.rollback()
+            return {
+                "status": "already_v15" if locked_version >= CURRENT_SCHEMA_VERSION else "schema_changed",
+                "exit_code": 3 if locked_version >= CURRENT_SCHEMA_VERSION else 1,
+                "from_version": locked_version,
+                "to_version": CURRENT_SCHEMA_VERSION,
+                "message": "Schema changed before migration acquired the write transaction.",
+            }
+        tasks_to_map = _read_retired_tasks(conn)
+        journal_mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
+        _backup_database(db_path, backup_path, journal_mode)
 
         # 1. Apply v15 DDL (including trigger rebuild)
         for stmt in _V15_DDL_STATEMENTS:
