@@ -16,7 +16,8 @@ Rules define passive constraints and policy invariants; skills define active mul
 State hard invariants (`MUST`, `NEVER`, `ALWAYS`), forbidden actions, and deterministic verifiers.
 Enforce zero historical fluff: no session dates, incident post-mortems, commit hashes, or absolute machine paths (`/Users/...`).
 Target high information density (30–70 lines; hard ceiling <= 80 lines). Strip speculative rationale and background exposition.
-Plugin rules reside in `plugins/<plugin>/rules/<name>.md`. Installed rules must be self-contained; never invoke cross-plugin scripts directly.
+**Frontmatter schema**: use `trigger: glob` (or `always_on`, `model_decision`, `manual`) and a **comma-separated string** for `globs` (e.g., `globs: "*.py, *.ts"` or `globs: "**/*"`). **NEVER** use a YAML list (`["**/*"]` / `!!seq`) — Antigravity fails to unmarshal list values.
+**Global vs. project scoping**: Shared master rules reside in `plugins/<plugin>/rules/<name>.md` and deploy **once** to the workspace root (`<workspace>/.agent/rules/`) or globally (`~/.gemini/config/rules/`). Child/project repos keep **only repo-specific rules** in `<repo>/.agent/rules/`; never duplicate shared master rules into child repos (they drift into stale schemas and cause duplicate load errors). Installed rules must be self-contained; never invoke cross-plugin scripts directly.
 
 ## Quick start
 
@@ -24,8 +25,9 @@ Author the rule file at the designated target path using the canonical structure
 
 ```markdown
 ---
+trigger: glob
 description: Concise summary of the constraint and why it exists.
-globs: ["**/*"]
+globs: "**/*"
 ---
 
 # Rule: [Rule Title]

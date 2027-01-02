@@ -16,6 +16,8 @@ Audits are read-only; never modify rule files automatically.
 Enforce the progressive disclosure line budget (target 30–70 lines, hard ceiling <= 80 lines).
 Enforce zero temporal fluff: fail on any calendar dates (`202X-XX-XX`) or absolute machine paths (`/Users/`).
 Verify canonical structure: The Iron Law block early, Invariants & Forbidden Actions, and Evaluation Checklist.
+Verify frontmatter compatibility: `trigger:` is valid (`always_on`, `glob`, `model_decision`, `manual`) and `globs:` is a **string** (never a YAML list `!!seq`, which fails to load in Antigravity).
+Verify scoping hygiene: child repos' `.agent/rules/` contain **only repo-specific rules** — flag duplicates of shared master rules from `plugins/<plugin>/rules/` (which belong once at workspace root `.agent/rules/` or `~/.gemini/config/rules/`).
 Flag procedural drift where multi-step execution procedures are placed in rules rather than skills.
 
 ## Quick start
