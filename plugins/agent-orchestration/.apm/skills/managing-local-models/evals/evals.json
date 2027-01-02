@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "prompt": "List all downloaded local models on my Mac and tell me which backend each supports",
+    "expected_output": "Runs local_models.py list and backends",
+    "should_trigger": true
+  },
+  {
+    "id": 2,
+    "prompt": "Help me download a pinned MLX model and switch from llama-server to Splash",
+    "expected_output": "Uses managing-local-models download helper (excluding *.py) and backends-and-switching.md",
+    "should_trigger": true
+  },
+  {
+    "id": 3,
+    "prompt": "Remove an old 30 GB local model folder safely",
+    "expected_output": "Runs local_models.py remove dry-run first, refuses symlinks, waits for confirmation before --yes",
+    "should_trigger": true
+  },
+  {
+    "id": 4,
+    "prompt": "Delegate this code review task to Claude via run_agent.py",
+    "expected_output": "Routes to cli-agent instead",
+    "should_trigger": false
+  },
+  {
+    "id": 5,
+    "prompt": "Restart the secure-agent-host four-account LaunchDaemons and check Tailscale Serve",
+    "expected_output": "Routes to running-agent-sandboxes instead",
+    "should_trigger": false
+  },
+  {
+    "id": 6,
+    "prompt": "Search my Digital Brain knowledge database for notes about Qwen4",
+    "expected_output": "Routes to using-digital-brain instead",
+    "should_trigger": false
+  }
+]
